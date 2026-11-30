@@ -10,7 +10,11 @@ The existing likelihood structs rejected ForwardDiff duals because they required
 
 The [synthetic two-country check](../notes/synthetic-two-country-renewal.md) uses two Japan-like and two US-like locations with synthetic weather and one shared placeholder response. It produced February–March winter epidemics and an August–September summer epidemic in the hot, humid location. Slice likelihoods were calibrated over 60 replicate datasets, although the default seed is a tail draw. In this idealized setting, assuming mean immunity of 150–600 days instead of the true 300 shifted the fitted climate scale from +18% to −10% relative to the correctly specified fit. Location intercepts and ascertainment absorbed most of the misfit. All of these are synthetic diagnostics, not empirical findings.
 
-Will's next actions are: build daily population and birth inputs from the audited files on department, test the positivity link against NREVSS test volumes, and extend the misspecification scenarios. Torkel can review the recursion, then supply `climate_response` through `log_reproduction` and replace the placeholder in the synthetic script. [Will and Torkel actions](../notes/analysis-plan.md#decision-gates-and-immediate-actions)
+Will's next actions are: run the daily demography builder (below) on the audited department files, test the positivity link against NREVSS test volumes, and extend the misspecification scenarios. Torkel can review the recursion, then supply `climate_response` through `log_reproduction` and replace the placeholder in the synthetic script. [Will and Torkel actions](../notes/analysis-plan.md#decision-gates-and-immediate-actions)
+
+## Daily demography adapter
+
+A stacked follow-up converts the audited annual population panels and monthly natality CSVs into the daily population and births that the renewal model takes. Population is interpolated linearly between the October 1 (Japan) or July 1 (US) estimates. Births are spread uniformly within each month and summed across component states for HHS-region presets. Defaults for burn-in outside 2013–2019 are recorded for sensitivity comparison. A synthetic end-to-end fixture covers the script. It has not yet run on the department inputs. [Conventions](../notes/modelling-methodology.md#daily-renewal-implementation)
 
 ## Publication record
 
@@ -25,3 +29,8 @@ Checks run locally: `scripts/check_setup.jl` and `test/runtests.jl` passed on Ju
 - Added `notes/synthetic-two-country-renewal.md`; edited `notes/modelling-methodology.md`, `notes/analysis-plan.md`
 - Edited `README.md`, `AGENTS.md`
 - Added `Reports/2026-11-30_will_claude.md`
+
+Follow-up branch `claude/daily-demography-inputs`, stacked on this one:
+
+- Added `src/demography_inputs.jl`, `scripts/build_daily_demography.jl`, `test/demography_inputs.jl`, `test/build_daily_demography.jl`
+- Edited `src/RSVSeasonality.jl`, `test/runtests.jl`, `notes/modelling-methodology.md`, `notes/analysis-plan.md`, `README.md` and this report
