@@ -10,11 +10,12 @@ The initial analysis will jointly model Japan and winter-dominant regions of the
 - [Data sources and feasibility](notes/data-sources.md)
 - [Weekly RSV observation export for Japan and the US](notes/weekly-observations-2013-2019.md)
 - [Tentative modelling methodology](notes/modelling-methodology.md)
+- [Synthetic two-country renewal check](notes/synthetic-two-country-renewal.md)
 - [Analysis plan and Will/Torkel responsibilities](notes/analysis-plan.md)
 - [UDE types considered for integrating several datasets](notes/ude-types-considered.md)
 - [Introduction to UDEs and fitting unknown functions](notes/introduction-to-udes.pdf) (source: `notes/introduction-to-udes.tex`)
 
-These are provisional research notes dated 18 November 2026. No empirical models have been fitted and no source datasets have been downloaded into this repository.
+These are provisional research notes dated 18 November 2026. No empirical models have been fitted and no source datasets have been downloaded into this repository. The daily renewal model has been checked on synthetic inputs only.
 
 ## Julia setup
 
@@ -25,7 +26,11 @@ julia --startup-file=no --project=. scripts/check_setup.jl
 julia --startup-file=no --project=. test/runtests.jl
 ```
 
-`src/RSVSeasonality.jl` is the package entry point. See the [aggregate observation interface](notes/modelling-methodology.md#aggregate-observation-interface) for the synthetic likelihood API. Add dependencies and substantive modelling code as the design becomes concrete. Commit the generated `Manifest.toml` when establishing the first analysis environment; retain exact versions and random seeds for reported results.
+`src/RSVSeasonality.jl` is the package entry point. See the [aggregate observation interface](notes/modelling-methodology.md#aggregate-observation-interface) for the likelihood API and the [daily renewal implementation](notes/modelling-methodology.md#daily-renewal-implementation) for the dynamics and observation link. Run the synthetic two-country experiment (about three minutes; `--quick` for a coarse check) with:
+
+```sh
+julia --startup-file=no --project=. scripts/synthetic_two_country.jl
+``` Add dependencies and substantive modelling code as the design becomes concrete. Commit the generated `Manifest.toml` when establishing the first analysis environment; retain exact versions and random seeds for reported results.
 
 ## Layout
 
