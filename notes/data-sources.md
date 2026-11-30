@@ -69,6 +69,21 @@ The surveillance manifest gives Japan's inclusive local observation interval as 
 
 **Next action — Torkel:** identify any existing acquisitions and provide public-safe metadata for each country's artifacts: stable dataset URL, acquired release/product/grid, variable names and native units, exact timestamp coverage, retrieval date, licence/attribution and SHA-256 digests checked against preserved bytes. Retain original acquisition receipts privately. If acquisitions do not exist, retrieve a documented pilot for both countries using the existing project environment before claiming coverage; package changes remain with Torkel. Pin boundary and weight sources and Julia transformation code before panel assembly. Stage 1 remains open.
 
+### ERA5 hourly coverage for local observation weeks
+
+For the 2013–2019 surveillance years, the following UTC bounds cover instantaneous hourly fields if each location uses local civil time. Start at midnight on the first local reporting day and stop just before midnight after the last day. Japan uses Monday–Sunday diagnosis weeks and the US uses Sunday–Saturday reporting weeks. The bounds exclude any earlier weather needed for lags or initialisation. [Manifest dates](../data/analysis-inputs.toml) · [Week definitions](weekly-observations-2013-2019.md#week-boundaries-and-release-timing)
+
+| Location or clock assumption | First UTC hour included | First UTC hour excluded |
+| --- | --- | --- |
+| Japan (`Asia/Tokyo`) | 2012-12-30 15:00 | 2019-12-29 15:00 |
+| US Atlantic standard time, if the Region 2 territories are included (`America/Puerto_Rico` clock) | 2012-12-30 04:00 | 2019-12-29 04:00 |
+| US Eastern time (`America/New_York` clock) | 2012-12-30 05:00 | 2019-12-29 05:00 |
+| US Central time (`America/Chicago` clock) | 2012-12-30 06:00 | 2019-12-29 06:00 |
+
+Each row spans 365 local weeks and 61,320 expected timestamps per complete hourly series. In Eastern and Central time, seven spring weeks have 167 hours, seven autumn weeks have 169, and the other 351 have 168. Japan and the Atlantic territories have 168 hours in every week. A pilot can check completeness by converting successive local week boundaries to UTC and comparing the expected timestamps with the distinct hours present. Keep both occurrences of the repeated autumn hour identifiable by their UTC timestamps.
+
+The US rows give candidate clocks for the provisional HHS regions 1, 2 and 5. They do not identify the locations of contributing laboratories. Will and Torkel still need to agree which areas contribute weather and how to combine them across time zones. Check the selected clocks and lag buffer before fixing the retrieval window. Accumulated precipitation also requires its own interval convention. [Regional selection](analysis-plan.md#scientific-aim-and-initial-country-pair) · [Region 2 geography](../data/analysis-inputs.toml)
+
 ## Adaptation, behaviour and feasibility gate
 
 Population and age structure: [Japan Statistics Bureau](https://www.stat.go.jp/english/data/jinsui/2.html) and [US Census population estimates](https://www.census.gov/programs-surveys/popest.html). Add school/childcare calendars and regional testing-policy metadata. Optional adaptation proxies include US [2015 RECS](https://www.eia.gov/consumption/residential/data/2015/) heating/cooling and appliance-use surveys, Japanese [Consumer Confidence Survey durable-goods tables](https://www.esri.cao.go.jp/jp/stat/shouhi/honbun202403.pdf) with historical air-conditioner adoption, and [time-use surveys](https://www.stat.go.jp/english/data/shakai/index.html). Canada [Households and Environment Survey](https://www.statcan.gc.ca/o1/en/plus/4034-air-conditioning-more-canadians-keep-cool-costs-heat) offers provincial AC context if added. Match reference years and geography to the analysis period. These sparse proxies are not measured weekly indoor humidity, ventilation or contact rates; use as context/effect modifiers with uncertainty. Weather-driven behaviour remains part of the climate-associated transmission relationship.
