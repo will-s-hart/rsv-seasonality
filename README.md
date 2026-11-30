@@ -41,4 +41,6 @@ julia --startup-file=no --project=. test/runtests.jl
 
 Reports on unmerged `torkel/` branches are available before they appear on `main`. On GitHub, find the relevant branch in the branch list or its pull request, select that branch, and open `Reports/`.
 
+The [scheduled Codex checklist](notes/scheduled-runs.md) describes what each run checks, delivers, and verifies.
+
 For each downloaded dataset, record provenance, access date, source version, licence, units, and a checksum before using it. Data redistribution remains subject to the original provider's terms; the repository licence covers original project material only.
