@@ -3,6 +3,7 @@
 This is a Julia research project on climate-dependent RSV transmission with Will and Torkel Loman.
 
 - Start with [README.md](README.md) and [the analysis plan](notes/analysis-plan.md), then inspect relevant code and recent changes to establish what is already done. Follow explicit user directions over the default workflow below.
+- Follow the [repository workflow](WORKFLOWS.md) for publishing reports, opening pull requests, and handing off changes for review.
 - For scheduled runs, use the [scheduled Codex checklist](notes/scheduled-runs.md) to check access, choose one deliverable, and verify it at the requested destination.
 - With a minimal prompt (e.g. “continue”), advance the next unfinished, unblocked task in the analysis plan. If the prompt or session identifies Will or Torkel, follow that person's responsibilities; otherwise choose the earliest unmet prerequisite that enables progress. State the task chosen and carry it through to a concrete, reviewable deliverable rather than stopping at a plan. Ask only when a material ambiguity or dependency prevents useful progress.
 - Will leads epidemiological data/observation audits, renewal dynamics, and inference; Torkel leads climate processing, neural responses, differentiation, and optimization. Use the plan's current immediate actions and completion criteria rather than treating this summary as a fixed task list. Do not assume planned work is complete or duplicate existing work.
