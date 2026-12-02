@@ -73,9 +73,33 @@ Absent rows and explicit zero-test rows both lack a defined positivity, for diff
 
 The publications apply exclusions or separate strata for some states. The 2012–2014 report defines seasons using a 10% antigen positivity threshold. The 2014–2017 report uses a retrospective slope on smoothed and normalised PCR detections, and the 2017–2023 report uses a 3% PCR positivity threshold. Treat these as analysis rules and retain the weekly source fields. The aggregate file cannot reproduce those lab cohorts or state exclusions. Geographic weighting and reporting stability remain unresolved even for regions with a complete weekly grid. [HHS regional definitions](https://www.hhs.gov/about/agencies/iea/regional-offices/index.html), [CDC 2012–2014 methods](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm6348a3.htm), [CDC 2014–2017 methods](https://www.cdc.gov/mmwr/volumes/67/wr/mm6702a4.htm), [CDC 2017–2023 methods](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm).
 
+### Published PCR test totals
+
+On 2 December 2026, we checked seasonal PCR test denominators in the pinned public-use release against the 2023 MMWR table of consistently reporting laboratories. Both products use NREVSS. We summed `rsvtest` for PCR by `hhs_region` and `season` (`1718` and `1819`), retaining flagged rows, and independently selected by the inclusive week-ending ranges 2017-07-08–2018-06-30 and 2018-07-07–2019-06-29. Each region had all 52 Saturdays per season, and the two selections yielded the same sums. The table omits Regions 4, 9 and 10 because the MMWR analysis excluded Florida, Hawaii and Alaska from their regions, respectively. [Pinned release](../scripts/surveillance_sources.sha256) · [MMWR table and geographic notes](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm#T1_down) · [CDC 2017–2018 calendar](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2017-18.pdf) · [CDC 2018–2019 calendar](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2018-19.pdf).
+
+| HHS region | 2017–18 public-use | 2017–18 MMWR | 2018–19 public-use | 2018–19 MMWR |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 38,902 | 38,902 | 39,951 | 39,951 |
+| 2 | 52,010 | 52,010 | 62,066 | 62,066 |
+| 3 | 56,117 | 55,660 | 46,594 | 46,260 |
+| 5 | 202,079 | 201,222 | 187,731 | 185,950 |
+| 6 | 128,254 | 128,254 | 124,462 | 123,577 |
+| 7 | 24,443 | 24,443 | 32,630 | 32,138 |
+| 8 | 55,535 | 55,535 | 58,383 | 57,877 |
+
+Seven of fourteen regional totals agree exactly, including both seasons in Regions 1 and 2. In candidate Region 5 the public-use file has 857 and 1,781 more tests, respectively. Seasonal equality is an aggregate check. It leaves weekly counts, contributor identities, repeat tests and geographic coverage within a region unresolved. The two releases do not provide evidence to attribute their differences to specific laboratories, reporting rules or revisions.
+
+The PCR publications require at least 30 reporting weeks per season. The 2014–2017 publication and a 2026 analysis of overlapping years describe their volume thresholds in terms of total PCR tests. The 2017–2023 methods footnote describes its threshold in terms of positive PCR tests. These rules screen each season separately and leave cross-season lab overlap unknown. The current CDC roster lists participating institutions and a contact for data questions. It supplies no historical week-by-assay overlap. The reporting guide separately allows multiple specimens from the same patient and separate entries when different methods are used on one specimen. [2014–2017 methods](https://www.cdc.gov/mmwr/volumes/67/wr/mm6702a4.htm) · [2017–2023 methods](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm) · [2026 study methods](https://doi.org/10.1111/irv.70271) · [CDC participating labs](https://www.cdc.gov/nrevss/php/participating-labs/) · [NREVSS reporting guide](https://nrevss.cdc.gov/howto.aspx).
+
+In Region 1 the public-use file reports 3,018 and 2,832 PCR detections for the two seasons. If the later publication's threshold of ten positive tests per week uses all 52 weeks, its 9 and 10 qualifying labs would require at least 4,680 and 5,200 detections, respectively. Those totals exceed the public-use counts despite identical test totals. The comparison leaves the threshold's implementation and the relationship between the screened and public-use series unresolved. [MMWR methods footnote and table](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm).
+
+The next source check is to establish how the 2022 release handled lab eligibility and revisions. Will can ask the CDC data contact to clarify the published volume threshold and whether weekly contributor counts by region and method, overlap across years and assays, and tests and detections for a fixed set of anonymized contributors on matched weeks are available. Testing indications, specimen handling and repeat-testing information would help interpret changes even within a fixed set. [CDC data catalogue](https://data.cdc.gov/api/views/52kb-ccu2).
+
 ### US release provenance
 
 CDC lists July 2010 through June 2020 as the public-use dataset's observation coverage. The audited MMWR subset covers the inclusive reporting interval 2012-12-30 through 2019-12-28. The catalogue's `publicationDate` (2022-10-21 13:28:24 UTC) and `rowsUpdatedAt` (2022-10-21 13:28:18 UTC) are separate dataset-level timestamps. The export's `source_vintage` records the date of the catalogue row update. A compilation cutoff, weekly public posting history, the exact revision date of the pinned CSV bytes and their original local retrieval date remain undocumented. [CDC catalogue metadata](https://data.cdc.gov/api/views/52kb-ccu2), [2013 MMWR week-ending log](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2013-14.pdf), [2019 MMWR week-ending log](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2018-19.pdf).
+
+A fresh download from the ordered CDC endpoint on 2 December 2026 returned 10,313 rows and matched the pinned CSV byte for byte by SHA-256. The catalogue still reported the 2022 row-update timestamp, alongside `viewLastModified` of 2026-09-22 23:18:06 UTC. The download verifies availability of the pinned contents on 2 December. The later catalogue timestamp leaves the original posting and any intermediate revisions of those bytes unresolved. [Ordered CDC export](https://data.cdc.gov/resource/52kb-ccu2.csv?$limit=20000&$order=:id) · [CDC catalogue metadata](https://data.cdc.gov/api/views/52kb-ccu2).
 
 ## Date alignment and analysis decisions
 
