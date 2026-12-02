@@ -48,6 +48,8 @@ The [adjacent-year PCR and antigen comparison](nrevss-adjacent-assay-agreement-2
 
 The [PCR-only uncertainty study](nrevss-pcr-uncertainty-2013-2019.md) found excess variation against a binomial allocation benchmark in every year on baseline support. Screened supports gave descriptively similar comparisons, with eligibility partly determined by outcomes. Annual weekly-score sensitivity scales remained much larger than plug-in binomial standard errors when the analysis fixed the region mix. Will needs stable-contributor and test-eligibility summaries, alongside repeat-test or dependence evidence, to distinguish measurement variation from changes in the tested stream and validate an empirical uncertainty description.
 
+The [published PCR denominator check](surveillance-audit-2013-2019.md#published-pcr-test-totals) matched both seasonal test totals in Regions 1 and 2 to the CDC's screened NREVSS analysis. Region 5 had 857 and 1,781 more tests in the public-use file for 2017–18 and 2018–19, respectively. The published totals leave match quality at the week and laboratory levels unresolved. Will's next source question for CDC is whether the release has documented inclusion rules, weekly contributor counts, or fixed-contributor aggregates by assay.
+
 ### Annual Japan and US reporting directions
 
 The [national annual direction comparison](japan-us-annual-reporting-directions-2013-2019.md) found one agreement and one disagreement that survive both Japan's audited site-week bounds and US weighting. One pair is indeterminate under the Japan denominator bounds, and three depend on US weighting. The measures remain source-specific. The next shared provenance dependency is Torkel's independently versioned and checksum-pinned climate inputs for both countries.
