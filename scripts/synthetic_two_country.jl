@@ -158,15 +158,26 @@ struct LocationInputs
 end
 
 function expected_means(inputs::LocationInputs; intercept, climate_scale, waning_days,
-                        ascertainment)
+                        ascertainment, model=MODEL)
     location = inputs.location
     log_reproduction = intercept .+ climate_scale .* inputs.response
-    trajectory = simulate_renewal(MODEL, log_reproduction, inputs.demography, inputs.initial;
+    trajectory = simulate_renewal(model, log_reproduction, inputs.demography, inputs.initial;
                                   # waning_days is the exponential time constant.
                                   waning=1 - exp(-1 / waning_days),
                                   importation=importation(location))
     return expected_weekly_reports(trajectory, REPORTING_DELAY[location.country],
                                    WEEKS[location.country]; ascertainment=ascertainment)
+end
+
+function synthetic_location_inputs(rng)
+    weather = [synthetic_weather(rng, location) for location in LOCATIONS]
+    raw = [placeholder_response.(w.temperature, w.humidity) for w in weather]
+    train_days = model_day(TRAIN_START):model_day(TRAIN_END)
+    center = sum(sum(r[train_days]) for r in raw) / (length(raw) * length(train_days))
+    inputs = [LocationInputs(location, r .- center, demography(location), initial_state(location),
+                             location.country == :us ? other_tests(location) : Float64[])
+              for (location, r) in zip(LOCATIONS, raw)]
+    return inputs, center
 end
 
 truth_parameters(location) = (; intercept=location.intercept, climate_scale=TRUE_CLIMATE_SCALE,
@@ -309,13 +320,7 @@ function main(args)
 
     # Weather and centered response. Center over the training reference
     # distribution: all location-days in the 2013-2016 training years.
-    weather = [synthetic_weather(rng, location) for location in LOCATIONS]
-    raw = [placeholder_response.(w.temperature, w.humidity) for w in weather]
-    train_days = model_day(TRAIN_START):model_day(TRAIN_END)
-    center = sum(sum(r[train_days]) for r in raw) / (length(raw) * length(train_days))
-    inputs = [LocationInputs(location, r .- center, demography(location), initial_state(location),
-                             location.country == :us ? other_tests(location) : Float64[])
-              for (location, r) in zip(LOCATIONS, raw)]
+    inputs, center = synthetic_location_inputs(rng)
     data = [simulate_data(rng, input) for input in inputs]
 
     # Synthetic weekly series.

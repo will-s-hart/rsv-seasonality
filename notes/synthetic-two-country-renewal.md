@@ -45,5 +45,21 @@ Assuming shorter immunity than the truth inflates the fitted climate amplitude, 
 ## Limitations and next steps
 
 - The weather, response surface, demography and observation settings are illustrative. The search is a diagnostic grid, golden-section and coordinate-ascent scheme, not the planned optimizer. Results for one weather draw do not quantify recovery of response *shape*. That needs Torkel's flexible response and repeated fits.
-- Dispersion, the reporting delays, the generation interval and the other-testing model are fixed at their true values. Misspecifying them is the next scenario set (Will), together with testing epochs and ascertainment changes.
+- The immunity check fixes dispersion, reporting delays, the generation interval and the other-testing model at their true values. The [reporting and generation-interval experiments](#reporting-epochs-and-generation-interval) check three additional departures.
 - The synthetic US data follow the conditional-Poisson model exactly. Whether NREVSS test volumes support that model is an empirical question for the department data.
+
+## Reporting epochs and generation interval
+
+The [follow-up script](../scripts/synthetic_reporting_generation.jl) keeps the same four locations and refits them for each of five independent weather draws (seeds 20261130–20261134). It changes one assumption at a time:
+
+- Japan reports per infection increase by 50% from the reporting week beginning 4 July 2016. The fits either include or omit the known multiplier.
+- US expected PCR-negative tests increase by 50% from the reporting week beginning 3 July 2016. The positive-testing rate per infection stays fixed in the simulation. The fits either include or omit the known negative-testing multiplier.
+- The fit uses a shorter or longer generation interval with continuous mean 5.5 or 8.5 days (discrete means about 6.0 and 9.0 days), versus a continuous mean of 7.0 days (discrete mean about 7.5 days) in the simulation. Recovery and reporting delays stay fixed.
+
+The fits use the expected NB2 and conditional-binomial log scores, averaging over surveillance draws for each weather realization. For the US, expected test volume supplies the score weight in each week, and the fitted probability is conditional on the reported total. The script profiles the shared climate scale over each location's log reproduction intercept and baseline log ascertainment. All other model parameters are fixed. Score losses compare each fit with the true observation model for the **same** data-generating scenario. This uses all synthetic observation weeks and does not measure held-out performance or sampling uncertainty.
+
+```sh
+julia --startup-file=no --project=. scripts/synthetic_reporting_generation.jl
+```
+
+The ignored `results/synthetic-reporting-generation/` folder contains `fits.csv` with location-level estimates and losses and `run.toml` with the scenario settings, seeds, Julia version and Git commit. `--seed 20261130` replays one weather draw.
