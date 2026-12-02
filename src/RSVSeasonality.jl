@@ -21,12 +21,14 @@ export JapanObservation, SentinelSites, SentinelReporting,
        Demography, constant_demography, model_days, InitialState,
        RenewalTrajectory, daily_infections, simulate_renewal,
        population_balance_error, euler_lotka_growth_rate,
+       interpolate_population, spread_period_births, combine_demography,
        delayed_infections, weekly_totals, expected_weekly_reports,
        conditional_test_positivity, total_loglikelihood,
        sample_poisson, sample_reports, sample_positives
 
 include("observations.jl")
 include("renewal.jl")
+include("demography_inputs.jl")
 include("observation_link.jl")
 include("synthetic.jl")
 

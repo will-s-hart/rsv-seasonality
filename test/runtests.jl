@@ -218,3 +218,5 @@ end
 end
 
 include("renewal.jl")
+include("demography_inputs.jl")
+include("build_daily_demography.jl")
