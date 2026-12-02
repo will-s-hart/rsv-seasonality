@@ -67,6 +67,10 @@ A [synthetic two-country check](synthetic-two-country-renewal.md) runs on the Ja
 - Challenge the response with rainfall, weather anomalies, generation intervals, waning immunity, importation, age composition, testing epochs, and limited residual forcing. Distinguish a weather→behaviour pathway from calendar-driven contact changes and from direct biological effects; surveillance alone will not fully separate the first and last.
 - Use bootstrap refitting and simulation recovery to assess supported surface features. For climate/context swaps, specify epidemic history and whether the scenario changes weather immediately or re-equilibrates the system. Report climate-support/extrapolation flags. Transmission opportunities and incidence peaks need not coincide.
 
+### US holiday test volume
+
+The [holiday volume audit](weekly-reporting-qa-2013-2019.md#us-testing-volumes-around-holidays) documents calendar variation in reported US tests and negative counts. Thanksgiving PCR medians were lower against both neighbouring references, while year-end medians depended on which reference weeks were used. Will still needs contributor and testing-eligibility evidence to interpret the differences.
+
 ## Decision gates and immediate actions
 
 **Two-country data gate:** usable, interpretable streams from both Japan and a winter-seasonal comparator before substantive empirical claims; replace the comparator if needed. **Recovery gate:** if weather support cannot distinguish marginal temperature/humidity effects, report a supported joint response rather than force separate effects. **Behaviour gate:** describe evidence as consistent with a behavioural pathway unless independent data identify mediation. **Complexity gate:** justify extra neural/context parameters using recovery and held-out performance.

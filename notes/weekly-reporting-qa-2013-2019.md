@@ -20,6 +20,33 @@ The pinned NESID export has **17,155** present prefecture-weeks with positive si
 - **Japan.** The 2011 expansion of reimbursement for antigen testing preceded the audit window. The number of paediatric sites reporting at least one RSV case during a year grew over part of the study period. This annual information cannot establish which sites reported in a given week. The final 2013 counts supersede provisional releases. From 2018 week 9 the IDWR graph displays cases per sentinel. The export uses final counts and site denominators across that boundary, so annotate the date without screening the week on the basis of the display change. The final rate sheets include RSV in 2018–2019. Earlier ratios can be computed from the two count fields. A documented change in testing or notification practices would warrant separate review of its timing and scope. [Japan source audit](surveillance-audit-2013-2019.md#japan-idwr-and-nesid), [JIHS graph notice](https://id-info.jihs.go.jp/surveillance/idwr/graph/weekly/respiratory-syncytial-virus-infection/index.html), [NIID IASR, December 2018](https://id-info.jihs.go.jp/idsc/niid/images/idsc/iasr/39/466e.pdf).
 - **US PCR and antigen.** CDC documents changes in testing practice and participation in the voluntary laboratory network. The audited export shows rising PCR test volume and declining antigen volume between 2013 and 2019. Complete PCR rows establish aggregate presence only. The public file has no weekly lab roster, lab counts or catchment information. Report the PCR and antigen test volumes and flags separately. If antigen is used as a sensitivity stream, show its full coverage and use the intersection of tested region-weeks for a paired PCR comparison. Report the weeks removed by each proposed screen, with source keys, method, inclusive dates and reasons. Changes in method mix and the antigen gaps alone cannot identify a dated reporting break or its cause. [US source audit](surveillance-audit-2013-2019.md#us-historical-nrevss), [CDC 2014–2017 analysis](https://www.cdc.gov/mmwr/volumes/67/wr/mm6702a4.htm), [CDC source metadata](https://data.cdc.gov/api/views/52kb-ccu2).
 
+## US testing volumes around holidays
+
+The SHA-pinned historical NREVSS file gives weekly counts of reported tests and detections. For each method and reporting region, compare the Sunday–Saturday week containing Thanksgiving with the mean of its preceding and following weeks. Compare the two weeks containing Christmas and New Year's Day with the mean of the two weeks on either side. The audited MMWR years support seven Thanksgiving windows (2013–2019) and six year-end windows (Christmas 2013 through Christmas 2018). The flank following Christmas 2019 extends beyond the audited grid. The holiday dates provide calendar markers. The source gives no laboratory opening hours or specimen-level dates. [US holiday dates](https://uscode.house.gov/us/usc/t5/partIII-subpartE.html) · [MMWR calendar definitions](weekly-observations-2013-2019.md#week-boundaries-and-release-timing).
+
+Each eligible region–year contributes `100 × (holiday weekly mean / reference weekly mean − 1)`. Compute this separately for reported tests and for reported tests minus detections. Require every holiday and comparison week to have a source row and positive tests, even when the sensitivity uses one flank. A zero reference for the selected measure gives an undefined comparison. The primary summary weights eligible region–years equally and includes flagged rows. [Pinned input](../scripts/surveillance_sources.sha256).
+
+| Method and window | Regions | Eligible region–years | Median total test change | Median negative test change | Region–years with fewer total tests |
+| --- | --- | ---: | ---: | ---: | ---: |
+| PCR, Thanksgiving | All ten | 70 | −10.6% | −11.2% | 62 |
+| PCR, Thanksgiving | 1, 2, 5 | 21 | −11.8% | −10.6% | 18 |
+| Antigen, Thanksgiving | All ten | 68 | −0.9% | −1.3% | 35 |
+| Antigen, Thanksgiving | 1, 2, 5 | 21 | −12.9% | −7.7% | 15 |
+| PCR, year-end | All ten | 60 | +4.4% | +1.2% | 22 |
+| PCR, year-end | 1, 2, 5 | 18 | +1.0% | −1.9% | 9 |
+| Antigen, year-end | All ten | 59 | +12.8% | +9.9% | 11 |
+| Antigen, year-end | 1, 2, 5 | 18 | +4.5% | +0.2% | 6 |
+
+The Thanksgiving PCR median was lower against either flank alone (−5.9% preceding, −15.8% following), and all those windows were unflagged. Year-end PCR was higher relative to the preceding flank (+18.1%) and lower relative to the following flank (−8.9%). Excluding the single flagged PCR window changed the all-region year-end median from +4.4% to +4.2%. Antigen had two incomplete Thanksgiving windows and one incomplete year-end window, all in Region 8. No sampled week had a source row with zero tests.
+
+The results describe tests reported in the source, with substantial differences by window and assay. They support checking calendar-local variability in reported testing volume, including negative tests. The weekly totals leave the effects of testing demand, laboratory participation, report timing and changes in testing eligibility unresolved. Will still needs linked contributor or testing-eligibility evidence to distinguish them. [US surveillance limitations](surveillance-audit-2013-2019.md#us-historical-nrevss).
+
+```sh
+python -B scripts/summarize_nrevss_holiday_volume.py data/raw/surveillance-audit/nrevss.csv
+```
+
+The command checks the pin and writes the two-flank and one-flank summaries to CSV on stdout. It reports absent windows before counting source-present zero-test windows, quartiles of the relative differences, and the median after excluding windows with any flagged week.
+
 ## Reproduce the descriptive table
 
 Generate the checksum-verified [weekly export](weekly-observations-2013-2019.md#generate-the-csv), then run from the repository root.
