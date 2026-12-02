@@ -61,6 +61,28 @@ Both positivity likelihoods use point masses at `p=0` and `p=1`. A probability s
 
 The Japan count likelihood optionally accepts `coverage_adjustment=(obs, mu) -> adjusted_mu`. A caller can use a concrete coverage scenario to supply a finite, nonnegative expected reported count in the same units. The hook receives the stored network size and reporting status, changes the expected count only, and runs only for an observed response. With no hook, the supplied mean is used directly for the reported count. A scientific rule for adjusting the mean from site or reporting information, treatment of unknown or incomplete reporting, and screening of US coverage or source flags remain analysis decisions. The responses describe surveillance activity. Population incidence and attack rates require external information.
 
+Likelihood parameters accept any `Real` type, including forward-mode dual numbers. Until 30 November 2026 they required `AbstractFloat`, which rejected ForwardDiff duals. The beta-binomial also evaluated `log(0)` at the first term, which gives a NaN derivative. Both are fixed and covered by regression tests.
+
+### Daily renewal implementation
+
+`src/renewal.jl` and `src/observation_link.jl` implement the backbone above for one location. The code is checked on synthetic inputs only. It does not choose a climate response: every transmission modifier enters through a daily `log_reproduction` vector, e.g. `alpha_r .+ climate_response(theta, weather_r, context_r) .+ Z * gamma`. Torkel's response therefore plugs in without changing the dynamics or observation code.
+
+| Component | Implemented choice |
+| --- | --- |
+| Delays | `DiscreteDelay(mass; first_lag)` holds whole-day masses. `discretize_delay(cdf, max_lag; first_lag)` maps a continuous delay `x` to lag `first_lag + floor(x)` and refuses truncation above `1e-3` by default. This adds about half a day to the mean: an Erlang generation interval with continuous mean 7.0 days gives a discrete mean of 7.5 days. |
+| Generation and recovery | `RenewalModel(generation, recovery; incidence)`. Both delays start at lag ≥ 1. Recovery is the infection-to-immunity time. Every lag with generation-interval mass must have positive probability of not yet having recovered, so the generation interval stays separate from the infectious-period distribution. |
+| Incidence link | `HazardIncidence()` (default) gives `S (1 - exp(-R Λ / N))`: it is smooth and cannot exceed `S`. `LinearIncidence()` gives `min(S, S R Λ / N)`. |
+| Pools | Susceptible, infected and recovered pools are tracked at each day start. The infected pool is the sum of infection cohorts not yet recovered. Daily recoveries are `Σ h_a i_{t-a}`. A fraction `waning` (daily probability) of the recovered pool returns to susceptible. |
+| Demography | `Demography(population, births)` takes resident population at day starts and daily births. Births enter the susceptible pool. The remaining change in population (deaths plus net emigration, negative for net immigration) is drawn from the susceptible and recovered pools in proportion to their size. The infected pool is exempt, so the pools sum exactly to the input population; tests check this to `1e-12`. Two approximations follow: infected people do not die or migrate during their short infection, and net migrants share the immunity profile of susceptible and recovered residents. When both pools are empty, net immigrants enter the susceptible pool. Maternal protection of newborns is not modelled. |
+| Initial state | `InitialState(S_1, prehistory)` takes daily infections over at least the longest generation and recovery lag. The initial infected pool follows from the prehistory and the recovery time. The recovered pool is the rest of the day-1 population. Prehistory, initial immunity and import pressure remain sensitivity parameters. |
+| Count streams | `expected_weekly_reports(trajectory, delay, weeks; ascertainment)` computes `μ_w = Σ_{t∈w} ρ_t Σ_ℓ d_ℓ i_{t-ℓ}` over model-day ranges taken from the source week calendars. |
+| Positivity streams | `conditional_test_positivity(A, B) = A / (A + B)`. If RSV-positive and RSV-negative tests are independent Poisson counts with means `A` and `B`, then the positives given the reported total are exactly binomial with this probability (checked in the tests). `A` is an ascertainment-scaled delayed incidence and `B` describes testing for other illness. Only the ratio `A/B` is identified: scaling both leaves the likelihood unchanged. `B` must therefore be specified, e.g. with a seasonal form for co-circulating viruses. This is a candidate link, not the settled US likelihood. Its independence and background assumptions should be checked against the NREVSS test volumes. |
+| Summation | `total_loglikelihood(observations, models)` sums one stream's weekly log probabilities, skipping weeks without a response. |
+
+All routines are generic in the element type and fill preallocated arrays. Tests check gradients through the whole simulate → weekly mean → joint Japan/US likelihood chain. They use a minimal dual number (`test/dual_number.jl`) and compare against central finite differences, agreeing to `1e-5` relative. A local cross-check with ForwardDiff 1.0.1 agreed with finite differences to `3e-9`. ForwardDiff is not a package dependency. A reverse-mode AD that forbids array mutation (e.g. Zygote) would need a custom rule. Choosing the AD and optimizer combination remains Torkel's task.
+
+`sample_poisson`, `sample_reports` (NB2) and `sample_positives` (binomial or beta-binomial) draw synthetic responses with exact dependency-free samplers. [Synthetic two-country check](synthetic-two-country-renewal.md).
+
 ## Climate response and comparators
 
 Fit the same observation and susceptibility backbone with a staged response family:
@@ -84,7 +106,7 @@ Allow location intercepts first; compare the shared response with prespecified, 
 
 Use a single differentiable daily renewal implementation with interchangeable climate-response functions. Will leads renewal dynamics and the observation model; Torkel leads the neural component, automatic differentiation, and optimization. Both share responsibility for the behavioural assumptions and multi-country interpretation.
 
-Proposed tools: CSV/DataFrames for tables, NCDatasets for climate, Lux/ComponentArrays for explicit neural parameters, and an optimization/automatic-differentiation combination tested on the renewal recursion. These are candidates, not dependencies installed in the skeleton; [Lux documentation](https://lux.csail.mit.edu/stable/) describes explicit parameter/state handling. Pin a tested environment when implementing it. Check gradients against finite differences on a short trajectory.
+Proposed tools: CSV/DataFrames for tables, NCDatasets for climate, Lux/ComponentArrays for explicit neural parameters, and an optimization/automatic-differentiation combination tested on the renewal recursion. These are candidates, not dependencies installed in the skeleton; [Lux documentation](https://lux.csail.mit.edu/stable/) describes explicit parameter/state handling. Pin a tested environment when implementing it. Check gradients against finite differences on a short trajectory. The [daily renewal implementation](#daily-renewal-implementation) is dependency-free and already passes forward-mode dual-number gradient checks.
 
 ## Inference, identifiability, and interpretation
 

@@ -147,6 +147,8 @@ function _positive_dispersion(value::Real)
 end
 
 # Use at least Float64 for summing log factors, while retaining BigFloat inputs.
+# Parameter types are `Real` rather than `AbstractFloat` so that dual numbers
+# from forward-mode automatic differentiation pass through unchanged.
 _parameter_float(value::Real) = promote(float(value), 0.0)[1]
 
 """
@@ -157,7 +159,7 @@ cases in the week) and variance `mu + mu^2 / phi`. The dimensionless shape
 `phi` is finite and positive. A zero mean puts all mass on zero; increasing
 `phi` at fixed mean approaches the Poisson limit.
 """
-struct NB2{T<:AbstractFloat}
+struct NB2{T<:Real}
     mu::T
     phi::T
 
@@ -176,7 +178,7 @@ end
 Binomial model conditional on the actual number of tests of one method.
 `p` is the caller-supplied probability of a positive test, in `[0, 1]`.
 """
-struct BinomialPositivity{T<:AbstractFloat}
+struct BinomialPositivity{T<:Real}
     p::T
 
     function BinomialPositivity(p::Real)
@@ -193,7 +195,7 @@ finite positive `concentration`. The beta shapes are `p * concentration` and
 `(1 - p) * concentration`, with within-week correlation `1 / (1 + concentration)`.
 At `p = 0` or `p = 1`, use the point-mass limit.
 """
-struct BetaBinomialPositivity{T<:AbstractFloat}
+struct BetaBinomialPositivity{T<:Real}
     p::T
     concentration::T
 
@@ -283,6 +285,11 @@ end
 _softplus(x) = max(x, zero(x)) + log1p(exp(-abs(x)))
 _logaddexp(x, y) = max(x, y) + log1p(exp(-abs(x - y)))
 
+# log(shape + i). Return the shape term itself at i = 0 rather than adding
+# log(0): a dual-number log(0) has an undefined derivative (0 / 0).
+_log_shifted_shape(log_shape, i) =
+    iszero(i) ? log_shape : _logaddexp(log_shape, log(oftype(log_shape, i)))
+
 function _test_logmass(successes, failures, model::BetaBinomialPositivity)
     p = model.p
     log_concentration = log(model.concentration)
@@ -293,12 +300,12 @@ function _test_logmass(successes, failures, model::BetaBinomialPositivity)
     # conditional probabilities, then count the orders. Use log weights so
     # small positive beta shapes do not round to zero.
     success_terms = sum(0:(successes - 1); init=zero(p)) do i
-        log_success_weight = _logaddexp(log_alpha, log(oftype(p, i)))
+        log_success_weight = _log_shifted_shape(log_alpha, i)
         -_softplus(log_beta - log_success_weight)
     end
-    log_success_weight = _logaddexp(log_alpha, log(oftype(p, successes)))
+    log_success_weight = _log_shifted_shape(log_alpha, successes)
     failure_terms = sum(0:(failures - 1); init=zero(p)) do i
-        log_failure_weight = _logaddexp(log_beta, log(oftype(p, i)))
+        log_failure_weight = _log_shifted_shape(log_beta, i)
         -_softplus(log_success_weight - log_failure_weight)
     end
     return _logchoose(successes, failures, p) + success_terms + failure_terms
