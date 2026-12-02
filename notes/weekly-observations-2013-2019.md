@@ -93,3 +93,56 @@ For a CSV containing derived observations, add all three columns `interval_kind`
 The standalone synthetic regression uses weeks ending 23 December 2017, 30 December 2017 and 6 January 2018, each with 100 tests. With 1, 2 and 3 positives, both middle-week values are 2%. Changing only the last week's positives to 30 yields 11% for the centered value and 2% for the raw value. Of the two middle-week observations, the 31 December cutoff flags only the derived row, whose declared contributor interval runs from 17 December through 6 January. CDC documents a centered three-week calculation in a separate NAAT product. The fixture checks date validation with invented data, and period-end availability remains unknown. [CDC metadata for the separate NAAT product](https://data.cdc.gov/api/views/3cxc-4k8q).
 
 The final cutoff policy for the retrospective evaluation is a joint design decision.
+
+### Historical NREVSS cutoff replay
+
+On 2 December 2026 the diagnostic was run on the US portion of the export using the dates above. The CDC file matched its [SHA-256 pin](../scripts/surveillance_sources.sha256). The replay covered 7,300 grid rows, including 81 absent antigen rows. A separate calculation from the CDC `repweekcode` and `repweekdate` fields matched all affected keys and checked their counts, denominators and flags.
+
+Complete-interval assignment leaves 40 grid rows unassigned. Each affected week has ten PCR and ten antigen rows with positive test totals and no native flags. The US train–tune boundary falls between complete reporting weeks. All other US rows keep their label-year assignments.
+
+| Boundary | US reporting week and inclusive dates | Label-year assignment | PCR detections / tests excluded | Antigen detections / tests excluded |
+| --- | --- | --- | ---: | ---: |
+| Opening | `1301`, 2012-12-30 through 2013-01-05 | Train | 1,899 / 11,865 | 3,469 / 13,967 |
+| Tune–holdout | `1801`, 2017-12-31 through 2018-01-06 | Holdout | 3,816 / 33,444 | 783 / 4,066 |
+
+Pooled reported positivity is total detections divided by total tests within each period and method. The table shows the percentage-point change from label-year to complete-interval assignment. Both methods are unchanged in tuning.
+
+| US geography | PCR train | PCR holdout | Antigen train | Antigen holdout |
+| --- | ---: | ---: | ---: | ---: |
+| All ten regions | −0.064 | −0.071 | −0.255 | −0.111 |
+| Candidate HHS regions 1, 2 and 5 | −0.064 | −0.084 | −0.233 | −0.188 |
+
+The Japan calendar places 2013 W01 (2012-12-31 through 2013-01-06) across the opening and 2016 W52 (2016-12-26 through 2017-01-01) across train–tune. The tune–holdout boundary falls between complete diagnosis weeks. This calendar check does not measure the affected Japan case counts or site-weeks. The pinned workbooks were unavailable in the run environment and the attempt to reach the official archive returned a proxy HTTP 403. [Diagnosis week conventions](#week-boundaries-and-release-timing) · [Source provenance](surveillance-audit-2013-2019.md).
+
+To reproduce the US grid result without the Japanese workbooks, place the pinned `nrevss.csv` in `data/raw/surveillance-audit/` and run the following from the repository root. Use the full export and the [diagnostic command above](#check-candidate-calendar-cutoffs) when both sources are staged.
+
+```sh
+python -B - <<'PY'
+import csv
+from datetime import date
+from hashlib import sha256
+from io import StringIO
+from pathlib import Path
+import sys
+
+sys.path.insert(0, "scripts")
+import check_surveillance_sources as audit
+from check_weekly_cutoffs import report
+from export_weekly_observations import Observation, nrevss_observations
+
+directory = Path("data/raw/surveillance-audit")
+source = directory / audit.CDC_EXPORT
+if sha256(source.read_bytes()).hexdigest() != audit.load_pins()[audit.CDC_EXPORT]:
+    raise SystemExit("NREVSS SHA-256 mismatch")
+stream = StringIO(newline="")
+writer = csv.writer(stream)
+writer.writerow(Observation._fields)
+writer.writerows(nrevss_observations(directory))
+stream.seek(0)
+result = report(stream, date(2013, 1, 1), date(2016, 12, 31),
+                date(2017, 12, 31), date(2019, 12, 31))
+print(result["rows_examined"], len(result["affected_rows"]))
+PY
+```
+
+Will can replay the diagnosis weeks on the pinned Japan workbooks and quantify the excluded reports and sentinel-site weeks. Both owners can then choose whether a common-date comparison uses complete intervals and whether source-labelled periods serve as a sensitivity. Historical release availability remains unresolved under either rule.
