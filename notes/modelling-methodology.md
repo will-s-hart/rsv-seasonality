@@ -6,9 +6,49 @@ Working proposal, 18 November 2026. Read alongside the [literature review](liter
 
 The central hypothesis is that **climate-dependent behaviour amplifies transmission**: cold and hot/humid conditions can change indoor time, crowding, ventilation, heating, and air-conditioning use. These responses may depend on the combination of temperature and humidity and on local adaptation and infrastructure. They are a hypothesized explanation for contrasting epidemic timing, not an established universal behavioural rule.
 
-Estimate the **combined climate-associated multiplier**, including behavioural and direct biological pathways, within a renewal model fitted jointly to at least two countries. Japan and a well-observed winter-seasonal comparator are the minimum initial design; cross-country explanation is a primary aim. Separate this multiplier from susceptibility, non-climatic contact changes, and surveillance. A causal diagram should distinguish climate-mediated behaviour from confounding: adjusting for indoor time in the primary model would remove part of the effect we want to capture ([causal framework](https://doi.org/10.1038/s41559-024-02594-3)).
+Estimate the **combined climate-associated multiplier** in daily reproduction potential within a joint Japan–US renewal model. For two pairs of temperature and specific humidity `x` and `x_ref`, report `exp(fθ(x; c) − fθ(x_ref; c))` at the same local context `c` with other terms in the reproduction-potential equation fixed. Define support and the reference pair using training weather. Use a common reference pair where both countries support the comparison. This contrast describes a fitted daily multiplier in a fully susceptible population. A simulated change in epidemic timing or size also depends on the starting infection history and the subsequent evolution of susceptibility and infectious pressure. [Renewal equation](#daily-renewal-backbone-weekly-observation)
 
-The neural response alone cannot identify how much of the fitted effect is behavioural versus biological. Independent behaviour measurements can test mediation later; without them, interpret the surface as a combined response consistent or inconsistent with the behavioural hypothesis.
+### Proposed causal structure
+
+The arrows represent hypothesized dependencies within a location-day. Infection history precedes the focal day, and observations may follow it after a delay. The dashed arrow marks a possible weather association with observation that competes with a transmission interpretation.
+
+```mermaid
+flowchart TD
+    context[Location and structural context] --> weather[Outdoor temperature and humidity]
+    context --> behaviour[Weather-responsive behaviour and indoor conditions]
+    context --> potential[Daily reproduction potential]
+    context --> observation[Care-seeking, testing and reporting]
+    season[Calendar date and season] --> weather
+    season --> schedule[Scheduled contacts and other dated changes]
+    season --> observation
+    schedule --> potential
+    weather --> behaviour
+    weather --> biology[Biological pathways]
+    behaviour --> potential
+    biology --> potential
+    weather -.-> observation
+    history[Earlier infections] --> pressure[Infectious pressure]
+    history --> susceptibility[Current susceptibility]
+    imports[Imported infectious pressure] --> pressure
+    demography[Births, population turnover and waning] --> susceptibility
+    pressure --> incidence[New infections]
+    susceptibility --> incidence
+    potential --> incidence
+    incidence --> observation
+    other[Other respiratory illness] --> observation
+    observation --> weekly[Delayed weekly surveillance outcomes]
+```
+
+Keep weather-responsive indoor time, contacts and building operation within the primary weather response. Adjusting for them would remove part of the target pathway. Scheduled school and childcare calendars can explain shared seasonal variation, while weather-triggered changes in attendance can belong to the behavioural pathway. Use independently dated schedules or interventions for candidate covariates and compare with the calendar-only reference. The seasonal contrast and the contrast from within-location weather anomalies address different sources of variation. An anomaly check still depends on the observation and susceptibility assumptions. [Behavioural evidence](literature-review.md#primary-evidence-for-the-behavioural-pathway) · [Climate comparators](#climate-response-and-comparators) · [Causal framework](https://doi.org/10.1038/s41559-024-02594-3)
+
+### How surveillance enters the comparison
+
+| Stream | Observation process | What the audited fields support |
+| --- | --- | --- |
+| Japan NESID | Infections lead to paediatric consultations, testing or diagnosis, and notifications. Attendance and reporting can vary with calendars and catchment. | Weekly prefecture reports and paediatric network size support modelling reported counts on diagnosis weeks. Weekly participation and catchment remain unknown. The annual age tables describe the age mix of notifications. A site-coverage adjustment needs independent evidence at the relevant scale. |
+| US NREVSS | Symptoms, other respiratory illness, testing eligibility and participating laboratories shape which tests enter the counts. People can contribute multiple samples. | Within-assay positives and tests support modelling PCR positivity among reported tests. Weekly contributor, patient-age and catchment information remain unavailable. Use antigen as a separate sensitivity and make paired comparisons on common tested weeks. The empirical likelihood choice and the background-testing assumptions for the candidate conditional-Poisson link remain open. |
+
+Use source-specific observation delays and compare timing and held-out scores on each stream's measured scale. Conditioning on the number of tests still leaves selection into testing. Weather and calendars can affect care-seeking or the tested mix even if transmission is unchanged. Assess sensitivity to independently documented reporting changes and plausible testing variation. A causal reading of the contrast would require credible assumptions about common causes of weather and transmission, climate support and the observation process. The aggregate observations leave infection attack rates, age-aligned burden, and the shares of the fitted climate response attributable to behaviour and biology unidentified. Independent age- and setting-matched contact or indoor-environment measurements can challenge the behavioural explanation. [Surveillance audit](surveillance-audit-2013-2019.md) · [Weekly reporting QA](weekly-reporting-qa-2013-2019.md) · [Observation interface](#aggregate-observation-interface)
 
 ## Daily renewal backbone; weekly observation
 
