@@ -112,7 +112,7 @@ Pooled reported positivity is total detections divided by total tests within eac
 | All ten regions | −0.064 | −0.071 | −0.255 | −0.111 |
 | Candidate HHS regions 1, 2 and 5 | −0.064 | −0.084 | −0.233 | −0.188 |
 
-The Japan calendar places 2013 W01 (2012-12-31 through 2013-01-06) across the opening and 2016 W52 (2016-12-26 through 2017-01-01) across train–tune. The tune–holdout boundary falls between complete diagnosis weeks. This calendar check does not measure the affected Japan case counts or site-weeks. The pinned workbooks were unavailable in the run environment and the attempt to reach the official archive returned a proxy HTTP 403. [Diagnosis week conventions](#week-boundaries-and-release-timing) · [Source provenance](surveillance-audit-2013-2019.md).
+The Japan calendar places 2013 W01 across the opening and 2016 W52 across train–tune. The tune–holdout boundary falls between complete diagnosis weeks. The pinned workbooks were unavailable during the US-only replay, and the archive request returned a proxy HTTP 403 at that time. A subsequent run retrieved and verified those workbooks. [Final NESID cutoff replay](#final-nesid-cutoff-replay)
 
 To reproduce the US grid result without the Japanese workbooks, place the pinned `nrevss.csv` in `data/raw/surveillance-audit/` and run the following from the repository root. Use the full export and the [diagnostic command above](#check-candidate-calendar-cutoffs) when both sources are staged.
 
@@ -145,4 +145,18 @@ print(result["rows_examined"], len(result["affected_rows"]))
 PY
 ```
 
-Will can replay the diagnosis weeks on the pinned Japan workbooks and quantify the excluded reports and sentinel-site weeks. Both owners can then choose whether a common-date comparison uses complete intervals and whether source-labelled periods serve as a sensitivity. Historical release availability remains unresolved under either rule.
+### Final NESID cutoff replay
+
+On 2 December 2026, the official archive supplied all 28 final Japan workbooks. Each matched its SHA-256 pin, as did the staged historical CDC export. The full audited weekly export contained 17,155 Japan rows and 7,300 US grid rows. The complete-interval diagnostic left 94 Japan rows unassigned. They cover all 47 prefectures in each of the two weeks below, both labelled as training weeks. All 94 had reported cases and positive paediatric sentinel counts. [Official download commands](surveillance-audit-2013-2019.md#reproduce-the-tabulations) · [SHA-256 pins](../scripts/surveillance_sources.sha256)
+
+| Boundary | Japan diagnosis week and inclusive dates | Prefecture-weeks unassigned | Final RSV reports | Paediatric sentinel-site weeks |
+| --- | --- | ---: | ---: | ---: |
+| Opening | 2013 W01, 2012-12-31 through 2013-01-06 | 47 | 1,733 | 3,014 |
+| Train–tune | 2016 W52, 2016-12-26 through 2017-01-01 | 47 | 1,872 | 3,118 |
+| Total | | 94 | 3,605 | 6,132 |
+
+Summing all 47 prefectures, the source-label training split contains 421,771 reports over 657,808 sentinel-site weeks. Complete-interval assignment retains 418,166 reports over 651,676 site-weeks. The pooled training rate rises from 0.64118 to 0.64168 reports per site-week, a difference of +0.00050. Every Japan tuning and holdout row keeps its assignment. Site-week counts describe the designated paediatric sentinel network.
+
+Reproduce with the [audited export](#generate-the-csv) and the [cutoff command above](#check-candidate-calendar-cutoffs). Sum `count` and `denominator` over NESID rows whose year, source week code and region match the diagnostic's `affected_rows`. A separate read of the both-sex RSV column in table 8-1 and the week column in table 14-1 matched all 94 row values. The prefecture sums matched the workbook national rows for both measures in both weeks. Final national RSV totals are 8 and 22 higher, respectively, than the preliminary weekly archive totals recorded in issue #34. The cutoff diagnostic concerns dates of observation. The first public release dates of the final files remain undocumented. [Preliminary totals](https://github.com/will-s-hart/rsv-seasonality/issues/34#issuecomment-7344383830) · [Release provenance](surveillance-audit-2013-2019.md#japan-release-provenance)
+
+Will and Torkel still need to agree whether to use complete local observation intervals for the common-date evaluation and retain source-week labels as a sensitivity. [Decision thread](https://github.com/will-s-hart/rsv-seasonality/issues/34)
