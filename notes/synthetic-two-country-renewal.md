@@ -63,3 +63,18 @@ julia --startup-file=no --project=. scripts/synthetic_reporting_generation.jl
 ```
 
 The ignored `results/synthetic-reporting-generation/` folder contains `fits.csv` with location-level estimates and losses and `run.toml` with the scenario settings, seeds, Julia version and Git commit. `--seed 20261130` replays one weather draw.
+
+### Results across five synthetic weather draws
+
+The clean run at `32c3ef644fd574b493bb0dcfaea3a041eafdb614` used Julia 1.11.2. The baseline and fits with the correct epoch adjustment recover the true climate scale of 1 to within 10⁻⁵ in all five draws.
+
+| Fitted departure | Climate scale, min–max | Expected joint log-score loss, min–max |
+| --- | ---: | ---: |
+| Omit Japan ascertainment increase | 0.987–0.996 | 116.9–125.0 |
+| Omit US negative-testing increase | 0.999–1.004 | 476.5–483.4 |
+| Short generation interval (6.0 discrete days) | 0.821–0.834 | 26.5–95.0 |
+| Long generation interval (9.0 discrete days) | 1.171–1.191 | 18.4–32.2 |
+
+The omitted steps mainly shift the fitted constant reporting level in the affected stream. Japan's fitted baseline log ascertainment rises by 0.187–0.251, and the US fitted log ascertainment falls by 0.192–0.197. In the conditional US likelihood, increasing the negative-testing mean by 50% has the same effect on test-positive probability as dividing the positive-testing mean by 1.5. The source of an epoch change therefore needs evidence beyond conditional positivity. Shortening or lengthening the generation interval shifts the fitted climate amplitude by 17–19% in these fixtures, even after refitting the local intercepts and ascertainment.
+
+The ranges summarize five weather draws. The epoch multipliers are known in the comparison fits, and the step timing, weather response, immunity and reporting delays are fixed by design. Will can next test generation-interval sensitivity under weather from the audited panel and examine how uncertain epoch timing and dependence in reported counts affect recovery.
