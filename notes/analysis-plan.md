@@ -36,6 +36,8 @@ Both review each other's core acquisition/model code. Meet weekly around one dia
 
 Freeze climate transformations, train-only scaling, lag choices, input vintages, outcome likelihoods, and tuning budgets before final evaluation. Large US regions require a spatial-aggregation sensitivity check: average local climate response values versus responding to region-average weather, with explicit assumptions about mixing.
 
+The [CDC averaged release audit](weekly-observations-2013-2019.md#date-support-of-the-separate-cdc-averaged-series) verified field-specific contributor dates in the 27 November 2026 posting of the separate product beginning in 2020. The detection field matched a centered five-week window despite the trailing metadata description. Will can use these checks to qualify any use of derived observations and needs the intended provider convention and pinned posting before using the product in an extension.
+
 ### Annual demographics
 
 The [2013–2019 source contract and workflow](demographic-sources-2013-2019.md) covers resident totals and ages 0–4. The official Japan files yielded 329 prefecture-years and the official Puerto Rico workbook matched the counts from all 78 municipios on all seven dates. The prior US state/DC check reconciled 357 rows against national and county controls. The DC, NJ and NY workbooks also agree for both counts on all 21 dates. Japan's published rounding and the US Virgin Islands coverage gap are recorded in the audited input manifest. A separate [US Virgin Islands sensitivity](demographic-sources-2013-2019.md#us-virgin-islands) verifies the November 2026 IDB archive and quantifies differences relative to territorial resident totals. Natality has its own [validation audit](natality-sources-2013-2019.md).

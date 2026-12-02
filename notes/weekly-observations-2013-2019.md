@@ -72,6 +72,40 @@ Japan diagnosis weeks run Monday through Sunday. They use the ISO week conventio
 
 The fixtures check that Japan 2017 W52 and US 2018 W01 both include 31 December 2017, their only shared date. The export supports retrospective evaluation only. Establishing what data were available at a given week end requires historical release records. Japan's archived preliminary postings and annual compilation cutoffs document separate events. CDC provides catalogue timestamps for its historical public-use dataset. [Japan release provenance](surveillance-audit-2013-2019.md#japan-release-provenance), [US release provenance](surveillance-audit-2013-2019.md#us-release-provenance).
 
+### Date support of the separate CDC averaged series
+
+The CDC `3cxc-4k8q` product starts on 11 April 2020, after the primary analysis window. We compared its 27 November 2026 regional posting with same-week rows from the `rgnm-fkqb` dashboard dated the same day. The averaged posting contains 3,460 rows across ten regions and 346 weeks. Comparisons use the same region, the Saturday label and the surrounding weekly rows. A window is complete for a field if every required weekly value is numeric. Asterisks are left as missing. [Averaged series field definitions](https://data.cdc.gov/api/views/3cxc-4k8q) · [Same-week dashboard field definitions](https://data.cdc.gov/api/views/rgnm-fkqb).
+
+| Regional field | Weekly contributor labels relative to Saturday `t` | Agreement on complete windows |
+| --- | --- | --- |
+| `pcr_percent_positive` | Previous, current and following week | 3,450 / 3,450 within 0.055 percentage points of the mean of the displayed weekly percentages |
+| `pcr_tests` | Previous, current and following week | 2,787 / 2,787 within 0.05 tests of the mean |
+| `pcr_detections` | Two weeks before through two weeks after `t` | 2,650 / 2,650 exactly match the mean |
+
+The detection metadata describes the current and four preceding weeks. Among the 2,561 windows with numeric counts for both definitions, the centered mean matched 2,561 and the documented trailing mean matched 22. Restricting this comparison to April–June 2020 gave 13 centered matches and three trailing matches on 13 common windows. At the latest two Saturdays, 14 and 21 November 2026, the detections match four- and three-week means after clipping at the last published week in all ten regions. The latest Saturday's positivity and tests likewise match two-week means. These checks establish the behavior of the checked posting. Provider confirmation of the intended detection window and behavior across versions remains open.
+
+For complete interior weeks in this posting, the inclusive contributor intervals run from `t − 13 days` through `t + 7 days` for positivity and tests, and `t − 20 days` through `t + 14 days` for detections. In a cutoff diagnostic use the full field-specific contributor intervals and retain the published vintage. The label and a value at the newest edge leave the completeness of the underlying window unverified in other releases. [Cutoff diagnostic](#check-candidate-calendar-cutoffs).
+
+An archive query for 11 April–27 June 2020 returned 3,168 rows, with 24 distinct full posting timestamps per national or regional week and 22 distinct publication dates from July through November 2026. Two dates each contain two postings for the same region-week key. The five checked columns (`pcr_percent_positive`, `pcr_tests`, `pcr_detections`, `percent_pos_2_week`, `percent_pos_4_week`) were constant across those postings for every key. Use the full `posted` timestamp to identify releases. These retained 2026 postings establish no availability date for the original 2020 observations. [Averaged series posting metadata](https://data.cdc.gov/api/views/3cxc-4k8q).
+
+To repeat the paired comparison, retrieve the following snapshots in an ignored data directory. Both requests returned these SHA-256 digests on 2 December 2026. The dashboard stores the publication date at midnight. The averaged series has separate full timestamps for national and regional records.
+
+```sh
+curl -fsS --get 'https://data.cdc.gov/resource/3cxc-4k8q.csv' \
+  --data-urlencode '$select=mmwrweek_end,level,pcr_percent_positive,pcr_tests,pcr_detections,posted' \
+  --data-urlencode "\$where=posted='2026-11-27T10:06:27.000' AND level like 'Region %'" \
+  --data-urlencode '$order=mmwrweek_end,level' --data-urlencode '$limit=10000' -o centered.csv
+curl -fsS --get 'https://data.cdc.gov/resource/rgnm-fkqb.csv' \
+  --data-urlencode '$select=mmwrweek_end,level,percent_pos,tests,detections,posted' \
+  --data-urlencode "\$where=posted='2026-11-27T00:00:00.000' AND level like 'Region %' AND pathogen='RSV'" \
+  --data-urlencode '$order=mmwrweek_end,level' --data-urlencode '$limit=10000' -o raw.csv
+sha256sum centered.csv raw.csv
+```
+
+The digests are `1777b0cc840ae15051471f212938a8f184f58a32e4af8ac27ed16089a0a074ea` and `ece2207e07f6da44219b29516d47d72360dcdcf490ed73f421c61b1b701e2af7`, respectively. Compare numeric windows by arithmetic means of the matched raw fields and report agreement separately on the joint numeric support of the two detection definitions.
+
+For the repeat-posting check, query the averaged endpoint with `mmwrweek_end` between `2020-04-11T00:00:00` and `2020-06-27T23:59:59` and order by `posted,mmwrweek_end,level`. Select `level,mmwrweek_end,posted,pcr_percent_positive,pcr_tests,pcr_detections,percent_pos_2_week,percent_pos_4_week` in that order and include all geographic levels. The response SHA-256 was `6bb79dfe492d6a2324c572a14e479320e73dd332a09de34e28ec4bb34f5f9b58`.
+
 ## Check candidate calendar cutoffs
 
 Run the read-only diagnostic on an existing export or a CSV with the same calendar, row-key and coverage columns. This example uses the calendar dates corresponding to the provisional 2013–2016 training, 2017 tuning and 2018–2019 retrospective holdout years.
