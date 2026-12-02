@@ -48,6 +48,8 @@ The [adjacent-year PCR and antigen comparison](nrevss-adjacent-assay-agreement-2
 
 The [PCR-only uncertainty study](nrevss-pcr-uncertainty-2013-2019.md) found excess variation against a binomial allocation benchmark in every year on baseline support. Screened supports gave descriptively similar comparisons, with eligibility partly determined by outcomes. Annual weekly-score sensitivity scales remained much larger than plug-in binomial standard errors when the analysis fixed the region mix. Will needs stable-contributor and test-eligibility summaries, alongside repeat-test or dependence evidence, to distinguish measurement variation from changes in the tested stream and validate an empirical uncertainty description.
 
+In the [negative PCR volume replay](nrevss-background-testing-2013-2019.md), a fixed annual background trained on 2013–2016 underpredicted all nine later test-volume totals in HHS Regions 1, 2 and 5. Adding a log-linear trend overpredicted all nine. Will can use this comparison to design background sensitivity models and check them against changing test eligibility and contributor information. The empirical US observation likelihood remains open.
+
 ### Annual Japan and US reporting directions
 
 The [national annual direction comparison](japan-us-annual-reporting-directions-2013-2019.md) found one agreement and one disagreement that survive both Japan's audited site-week bounds and US weighting. One pair is indeterminate under the Japan denominator bounds, and three depend on US weighting. The measures remain source-specific. The next shared provenance dependency is Torkel's independently versioned and checksum-pinned climate inputs for both countries.
