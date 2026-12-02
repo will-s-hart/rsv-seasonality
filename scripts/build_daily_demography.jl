@@ -6,10 +6,9 @@
 # Population: resident totals at each panel's reference date (October 1 for
 # Japan, July 1 for US states), summed over the component geographies and
 # interpolated linearly to day starts. Births: monthly totals summed over the
-# components and spread uniformly within each month. Outside the audited
-# 2013-2019 span (e.g. a burn-in), population is held flat or extended
-# linearly, and each month's births reuse the same calendar month of the
-# nearest audited year. Months cut by the model start or end keep the full
+# components and spread uniformly within each month. Outside the first and
+# last reference dates, population is held flat or extended linearly. Months
+# outside 2013–2019 reuse the same calendar month of the nearest audited year. Months cut by the model start or end keep the full
 # month's daily rate.
 #
 # Usage (from the repository root, on a machine holding the processed inputs):
@@ -31,6 +30,9 @@ using RSVSeasonality
 using Dates
 using Printf
 using SHA
+using TOML
+
+const AUDITED_YEARS = 2013:2019
 
 const PRESETS = Dict(
     "hhs1" => ["US-09", "US-23", "US-25", "US-33", "US-44", "US-50"],
@@ -82,6 +84,7 @@ function read_csv(path)
     end
     isempty(rows) && error("$(path): empty CSV")
     header = first(rows)
+    allunique(header) || error("$(path): duplicate CSV columns")
     records = map(rows[2:end]) do values
         length(values) == length(header) || error("$(path): ragged row $(values)")
         Dict(zip(header, values))
@@ -97,7 +100,7 @@ end
 # Population ID (JP-13, US-09) to the natality location code (13, 09).
 natality_code(location) = last(split(location, '-'))
 
-function population_series(path, locations)
+function population_series(path, locations, country)
     header, records = read_csv(path)
     require_columns(path, header, ["location_id", "reference_date", "population_total"])
     totals = Dict{Date, Float64}()
@@ -118,13 +121,23 @@ function population_series(path, locations)
         present == Set(locations) ||
             error("$(path): $(date) lacks $(join(setdiff(locations, present), ", "))")
     end
-    dates = sort(collect(keys(totals)))
+    reference_month = country == "JP" ? 10 : 7
+    dates = [Date(year, reference_month, 1) for year in AUDITED_YEARS]
+    for date in dates
+        haskey(totals, date) || error("$(path): missing population for $(date)")
+    end
+    length(totals) == length(dates) || error("$(path): unexpected population reference dates")
     return dates, [totals[d] for d in dates]
 end
 
-function monthly_births(path, locations)
+function monthly_births(path, locations, country)
     header, records = read_csv(path)
     require_columns(path, header, ["year", "month", "location_id", "births"])
+    if country == "JP"
+        require_columns(path, header, ["male", "female"])
+    elseif "male" in header || "female" in header
+        error("$(path): expected the US natality schema")
+    end
     codes = Set(natality_code.(locations))
     totals = Dict{Tuple{Int, Int}, Float64}()
     seen = Dict{Tuple{Int, Int}, Set{String}}()
@@ -132,37 +145,46 @@ function monthly_births(path, locations)
         code = record["location_id"]
         (code in codes && record["month"] != "annual") || continue
         key = (parse(Int, record["year"]), parse(Int, record["month"]))
-        1 <= key[2] <= 12 || error("$(path): invalid month $(record["month"])")
+        (key[1] in AUDITED_YEARS && 1 <= key[2] <= 12) ||
+            error("$(path): unexpected monthly births period $(key)")
         code in get!(seen, key, Set{String}()) && error("$(path): duplicate births for $(code) in $(key)")
         push!(seen[key], code)
-        totals[key] = get(totals, key, 0.0) + parse(Float64, record["births"])
+        value = parse(Float64, record["births"])
+        (isfinite(value) && value >= 0) || error("$(path): invalid births for $(code) in $(key)")
+        totals[key] = get(totals, key, 0.0) + value
     end
     isempty(totals) && error("$(path): no monthly births for $(join(sort(collect(codes)), ", "))")
     for (key, present) in seen
         present == codes || error("$(path): $(key) lacks $(join(setdiff(codes, present), ", "))")
     end
-    years = sort(unique(first.(collect(keys(totals)))))
-    for year in years, month in 1:12
+    for year in AUDITED_YEARS, month in 1:12
         haskey(totals, (year, month)) || error("$(path): missing births for $(year)-$(month)")
     end
-    return totals, first(years), last(years)
+    return totals
 end
 
 function daily_demography(population_path, births_path, locations, start, finish; burn_in=:flat)
     finish >= start || error("--end must not precede --start")
+    isempty(locations) && error("at least one location is required")
+    all(location -> occursin(r"^(JP|US)-[0-9]{2}$", location), locations) ||
+        error("locations must use two-digit JP- or US- IDs")
+    allunique(locations) || error("locations must be unique")
+    country = first(split(first(locations), '-'))
+    all(location -> startswith(location, country * "-"), locations) ||
+        error("locations must come from the same country")
     days = Dates.value(finish - start) + 1
     model_day(date) = Dates.value(date - start) + 1
 
-    reference_dates, reference_population = population_series(population_path, locations)
+    reference_dates, reference_population = population_series(population_path, locations, country)
     population = interpolate_population(model_day.(reference_dates), reference_population, days;
                                         before=burn_in, after=burn_in)
 
-    totals, first_year, last_year = monthly_births(births_path, locations)
+    totals = monthly_births(births_path, locations, country)
     periods, period_births = UnitRange{Int}[], Float64[]
     month_start = firstdayofmonth(start)
     while month_start <= finish
         month_end = lastdayofmonth(month_start)
-        source_year = clamp(year(month_start), first_year, last_year)
+        source_year = clamp(year(month_start), first(AUDITED_YEARS), last(AUDITED_YEARS))
         total = totals[(source_year, month(month_start))]
         first_day, last_day = max(month_start, start), min(month_end, finish)
         push!(periods, model_day(first_day):model_day(last_day))
@@ -170,7 +192,7 @@ function daily_demography(population_path, births_path, locations, start, finish
         month_start = month_end + Day(1)
     end
     births = spread_period_births(periods, period_births, days)
-    return Demography(population, births), (; reference_dates, first_year, last_year)
+    return Demography(population, births), reference_dates
 end
 
 function parse_arguments(args)
@@ -197,36 +219,55 @@ function main(args)
     locations = get(PRESETS, spec, String.(split(spec, ',')))
     start, finish = Date(options["--start"]), Date(options["--end"])
     burn_in = Symbol(options["--burn-in"])
-    demography, span = daily_demography(options["--population"], options["--births"], locations,
-                                        start, finish; burn_in=burn_in)
-
+    population_path, births_path = options["--population"], options["--births"]
     output = options["--output"]
-    mkpath(dirname(abspath(output)))
-    temporary = output * ".partial"
-    open(temporary, "w") do io
-        println(io, "date,population,births")
-        for t in eachindex(demography.population)
-            # Shortest round-trip representations, so daily values sum back to the totals.
-            births = t <= model_days(demography) ? string(demography.births[t]) : ""
-            println(io, start + Day(t - 1), ",", string(demography.population[t]), ",", births)
-        end
+    sidecar = output * ".toml"
+    for destination in (output, sidecar), input in (population_path, births_path)
+        Base.Filesystem.samefile(destination, input) &&
+            error("output path $(destination) aliases input $(input)")
     end
-    mv(temporary, output; force=true)
-    open(output * ".toml", "w") do io
-        println(io, "script = \"scripts/build_daily_demography.jl\"")
-        println(io, "locations = [", join(("\"$(l)\"" for l in locations), ", "), "]")
-        println(io, "locations_argument = \"$(spec)\"")
-        println(io, "start = \"$(start)\"")
-        println(io, "end = \"$(finish)\"")
-        println(io, "burn_in_population = \"$(burn_in)\"")
-        println(io, "births_source_years = [$(span.first_year), $(span.last_year)]")
-        println(io, "population_reference_dates = [",
-                join(("\"$(d)\"" for d in span.reference_dates), ", "), "]")
-        for (name, path) in (("population", options["--population"]), ("births", options["--births"]))
-            println(io, "$(name)_input = \"$(basename(path))\"")
-            println(io, "$(name)_sha256 = \"$(bytes2hex(open(sha256, path)))\"")
+
+    digests = Dict(name => bytes2hex(open(sha256, path))
+                   for (name, path) in (("population", population_path), ("births", births_path)))
+    demography, reference_dates = daily_demography(population_path, births_path, locations,
+                                                   start, finish; burn_in=burn_in)
+    metadata = Dict(
+        "script" => "scripts/build_daily_demography.jl",
+        "locations" => locations,
+        "locations_argument" => spec,
+        "start" => string(start),
+        "end" => string(finish),
+        "burn_in_population" => string(burn_in),
+        "births_source_years" => [first(AUDITED_YEARS), last(AUDITED_YEARS)],
+        "population_reference_dates" => string.(reference_dates),
+        "generated_utc" => Dates.format(now(UTC), "yyyy-mm-ddTHH:MM:SS") * "Z",
+    )
+    for (name, path) in (("population", population_path), ("births", births_path))
+        digest = digests[name]
+        bytes2hex(open(sha256, path)) == digest || error("input changed while reading $(path)")
+        metadata[name * "_input"] = basename(path)
+        metadata[name * "_sha256"] = digest
+    end
+
+    directory = mkpath(dirname(abspath(output)))
+    mktempdir(directory) do staging
+        staged_output = joinpath(staging, "demography.csv")
+        staged_sidecar = joinpath(staging, "demography.toml")
+        open(staged_output, "w") do io
+            println(io, "date,population,births")
+            for t in eachindex(demography.population)
+                # Shortest round-trip representations for the daily values.
+                births = t <= model_days(demography) ? string(demography.births[t]) : ""
+                println(io, start + Day(t - 1), ",", string(demography.population[t]), ",", births)
+            end
         end
-        println(io, "generated_utc = \"$(Dates.format(now(UTC), "yyyy-mm-ddTHH:MM:SS"))Z\"")
+        metadata["output_sha256"] = bytes2hex(open(sha256, staged_output))
+        open(staged_sidecar, "w") do io
+            TOML.print(io, metadata; sorted=true)
+        end
+        # Publish the sidecar last so its digest can verify the resulting pair.
+        Base.Filesystem.rename(staged_output, output)
+        Base.Filesystem.rename(staged_sidecar, sidecar)
     end
     @printf("%s: %d days, population %.0f to %.0f, %.0f births\n", output, model_days(demography),
             first(demography.population), last(demography.population), sum(demography.births))
