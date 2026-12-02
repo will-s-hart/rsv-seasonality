@@ -3,11 +3,12 @@
 
 # Marsaglia and Tsang (2000) for shape >= 1, boosted for shape < 1.
 function _rand_gamma(rng, shape::Float64)
+    (isfinite(shape) && shape >= 0) || throw(ArgumentError("gamma shape must be finite and nonnegative"))
     if shape < 1
         return _rand_gamma(rng, shape + 1) * rand(rng)^(1 / shape)
     end
     d = shape - 1 / 3
-    c = 1 / sqrt(9d)
+    c = 1 / (3sqrt(d))
     while true
         x = randn(rng)
         v = (1 + c * x)^3
@@ -19,6 +20,7 @@ end
 
 # Sequential inversion on chunks of mean at most 32, so exp(-mean) never underflows.
 function _rand_poisson(rng, mean::Float64)
+    0 <= mean <= 1e6 || throw(ArgumentError("Poisson sampling requires a mean between 0 and 1e6"))
     mean == 0 && return 0
     count = 0
     remaining = mean
@@ -62,7 +64,8 @@ end
 """
     sample_poisson(rng, mean)
 
-Draw a Poisson count with finite, nonnegative `mean`.
+Draw a Poisson count with `mean` between 0 and 1e6. Inversion work
+is proportional to the mean.
 """
 function sample_poisson(rng, mean::Real)
     _nonnegative_mean(mean)
@@ -73,11 +76,12 @@ end
     sample_reports(rng, model::NB2)
 
 Draw a reported count from `NB2(mu, phi)` as a gamma-Poisson mixture.
+The Poisson component uses the same mean limit as [`sample_poisson`](@ref).
 """
 function sample_reports(rng, model::NB2)
     mu, phi = Float64(model.mu), Float64(model.phi)
     mu == 0 && return 0
-    return _rand_poisson(rng, _rand_gamma(rng, phi) * mu / phi)
+    return _rand_poisson(rng, (_rand_gamma(rng, phi) / phi) * mu)
 end
 
 """
@@ -99,5 +103,6 @@ function sample_positives(rng, tests::Integer, model::BetaBinomialPositivity)
     b = _rand_gamma(rng, (1 - p) * concentration)
     # Both draws can underflow for tiny shapes, where the beta is nearly Bernoulli(p).
     a + b == 0 && return _rand_binomial(rng, n, rand(rng) < p ? 1.0 : 0.0)
-    return _rand_binomial(rng, n, a / (a + b))
+    b == 0 && return n
+    return _rand_binomial(rng, n, conditional_test_positivity(a, b))
 end

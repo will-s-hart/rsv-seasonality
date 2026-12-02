@@ -348,22 +348,28 @@ function simulate_renewal(model::RenewalModel, log_reproduction::AbstractVector{
             recovering += h * history[P + t - (recovery.first_lag + k - 1)]
         end
 
+        reproduction = exp(log_reproduction[t])
+        isfinite(reproduction) ||
+            throw(ArgumentError("reproduction on day $(t) must be finite"))
         new_infections = _new_infections(model.incidence, susceptible[t], population[t],
-                                         exp(log_reproduction[t]), pressure)
+                                         reproduction, pressure)
         waned = waning * recovered[t]
         susceptible_after = susceptible[t] - new_infections + waned
         recovered_after = recovered[t] + recovering - waned
 
         pool = susceptible_after + recovered_after
-        exit_rate = (population[t] + births[t] - population[t + 1]) / pool
-        (pool > 0 && exit_rate < 1) ||
+        net_exits = population[t] + births[t] - population[t + 1]
+        net_exits <= pool ||
             throw(ArgumentError("net exits on day $(t) exceed the susceptible and recovered pools"))
+        remaining_fraction = iszero(pool) ? one(pool) : 1 - net_exits / pool
+        # With no residents in either pool, net immigrants enter susceptible.
+        susceptible_arrivals = iszero(pool) ? births[t] - net_exits : births[t]
 
         history[P + t] = new_infections
         force[t] = pressure
         recoveries[t] = recovering
-        susceptible[t + 1] = susceptible_after * (1 - exit_rate) + births[t]
-        recovered[t + 1] = recovered_after * (1 - exit_rate)
+        susceptible[t + 1] = susceptible_after * remaining_fraction + susceptible_arrivals
+        recovered[t + 1] = recovered_after * remaining_fraction
         infected[t + 1] = infected[t] + new_infections - recovering
     end
 
@@ -390,15 +396,20 @@ for a fully susceptible population under the linear link.
 function euler_lotka_growth_rate(generation::DiscreteDelay, reproduction::Real)
     (isfinite(reproduction) && reproduction > 0) ||
         throw(ArgumentError("reproduction must be finite and positive"))
-    excess(r) = reproduction * sum(m * exp(-r * (generation.first_lag + k - 1))
-                                   for (k, m) in enumerate(generation.mass)) - 1
-    lower, upper = -1.0, 1.0
-    while excess(lower) < 0
-        lower *= 2
+    generation.first_lag >= 1 ||
+        throw(ArgumentError("generation delays must start at lag one or later"))
+    log_reproduction = log(reproduction)
+    iszero(log_reproduction) && return zero(log_reproduction)
+    last_lag = generation.first_lag + findlast(>(0), generation.mass) - 1
+    function excess(r)
+        pivot = r < 0 ? last_lag : generation.first_lag
+        scaled = sum(m * exp(-r * (generation.first_lag + k - 1 - pivot))
+                     for (k, m) in enumerate(generation.mass) if !iszero(m))
+        return log_reproduction - r * pivot + log(scaled)
     end
-    while excess(upper) > 0
-        upper *= 2
-    end
+    # Every positive generation lag is at least first_lag.
+    bound = log_reproduction / generation.first_lag
+    lower, upper = minmax(zero(bound), bound)
     for _ in 1:200
         middle = (lower + upper) / 2
         excess(middle) > 0 ? (lower = middle) : (upper = middle)

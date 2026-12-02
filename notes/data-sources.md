@@ -82,7 +82,20 @@ For the 2013–2019 surveillance years, the following UTC bounds cover instantan
 
 Each row spans 365 local weeks and 61,320 expected timestamps per complete hourly series. In Eastern and Central time, seven spring weeks have 167 hours, seven autumn weeks have 169, and the other 351 have 168. Japan and the Atlantic territories have 168 hours in every week. A pilot can check completeness by converting successive local week boundaries to UTC and comparing the expected timestamps with the distinct hours present. Keep both occurrences of the repeated autumn hour identifiable by their UTC timestamps.
 
-The US rows give candidate clocks for the provisional HHS regions 1, 2 and 5. They do not identify the locations of contributing laboratories. Will and Torkel still need to agree which areas contribute weather and how to combine them across time zones. Check the selected clocks and lag buffer before fixing the retrieval window. Accumulated precipitation also requires its own interval convention. [Regional selection](analysis-plan.md#scientific-aim-and-initial-country-pair) · [Region 2 geography](../data/analysis-inputs.toml)
+The US rows give candidate clocks for the provisional HHS regions 1, 2 and 5. They do not identify the locations of contributing laboratories. Will and Torkel still need to agree which areas contribute weather and how to combine them across time zones. Check the selected clocks and lag buffer before fixing the retrieval window. [Regional selection](analysis-plan.md#scientific-aim-and-initial-country-pair) · [Region 2 geography](../data/analysis-inputs.toml)
+
+### Hourly precipitation at reporting-week boundaries
+
+If the pilot includes total precipitation, check the product, native units, accumulation period and meaning of the timestamp in the acquired file. For ERA5 hourly single-level totals labelled by the **end** of the preceding one-hour interval, let `S` and `E` be the UTC instants of consecutive local week starts. Sum the values with `S < valid_time ≤ E`. The value at `S` belongs to the previous week. The value at `E` supplies the last hour of this week. An extraction that also contains instantaneous fields therefore needs the closing timestamp at the end of the final week. [ECMWF accumulation conventions](https://confluence.ecmwf.int/display/CKB/ERA5%3A+data+documentation)
+
+| Reporting clock | First hourly total included (UTC) | Last hourly total included (UTC) |
+| --- | --- | --- |
+| Japan | 2012-12-30 16:00 | 2019-12-29 15:00 |
+| US Atlantic, if territories are included | 2012-12-30 05:00 | 2019-12-29 04:00 |
+| US Eastern | 2012-12-30 06:00 | 2019-12-29 05:00 |
+| US Central | 2012-12-30 07:00 | 2019-12-29 06:00 |
+
+These are retrieval requirements under the clock assumptions above, before any lag buffer. For each grid cell and week, check that every expected UTC interval ends exactly once and contains a value before summing. Flag an incomplete week as missing. If the file stores one-hour depths in metres of water equivalent, multiply their sum by 1,000 to obtain mm. A product with cumulative forecast-step values needs its increments derived within each forecast cycle before this rule applies.
 
 ## Adaptation, behaviour and feasibility gate
 

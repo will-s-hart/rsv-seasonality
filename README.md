@@ -32,7 +32,9 @@ julia --startup-file=no --project=. test/runtests.jl
 julia --startup-file=no --project=. scripts/synthetic_two_country.jl
 ```
 
-`scripts/build_daily_demography.jl` converts the processed annual population and monthly natality CSVs into the daily population and births the renewal model takes; its header gives the arguments. Add dependencies and substantive modelling code as the design becomes concrete. Commit the generated `Manifest.toml` when establishing the first analysis environment; retain exact versions and random seeds for reported results.
+`scripts/build_daily_demography.jl` converts the processed annual population and monthly natality CSVs into the daily population and births the renewal model takes. See the script header for its arguments.
+
+Add dependencies and substantive modelling code as the design becomes concrete. Commit the generated `Manifest.toml` when establishing the first analysis environment; retain exact versions and random seeds for reported results.
 
 ## Layout
 
@@ -48,6 +50,6 @@ julia --startup-file=no --project=. scripts/synthetic_two_country.jl
 
 Reports on unmerged `torkel/` branches are available before they appear on `main`. On GitHub, find the relevant branch in the branch list or its pull request, select that branch, and open `Reports/`.
 
-The [scheduled Codex checklist](notes/scheduled-runs.md) describes what each run checks, delivers, and verifies.
+The [repository workflow](WORKFLOWS.md) covers report publication, pull requests, and review. The [scheduled Codex checklist](notes/scheduled-runs.md) describes what each run checks, delivers, and verifies.
 
 For each downloaded dataset, record provenance, access date, source version, licence, units, and a checksum before using it. Data redistribution remains subject to the original provider's terms; the repository licence covers original project material only.

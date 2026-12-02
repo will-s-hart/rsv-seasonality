@@ -162,6 +162,7 @@ function expected_means(inputs::LocationInputs; intercept, climate_scale, waning
     location = inputs.location
     log_reproduction = intercept .+ climate_scale .* inputs.response
     trajectory = simulate_renewal(MODEL, log_reproduction, inputs.demography, inputs.initial;
+                                  # waning_days is the exponential time constant.
                                   waning=1 - exp(-1 / waning_days),
                                   importation=importation(location))
     return expected_weekly_reports(trajectory, REPORTING_DELAY[location.country],
