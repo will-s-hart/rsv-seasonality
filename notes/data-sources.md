@@ -47,6 +47,23 @@ Dashboard tests exceed the historical totals in 394 of the 418 numeric pairs and
 
 The overlapping publications support a comparison of reported totals and establish that series choice changes the counts on shared keys. The two extracts give no lab or specimen keys to explain the differences, identify the cause of the `*` entries, or establish a common tested stream. Retain the historical pin for the baseline. If extending the series, validate the revision and count availability of the intended dashboard snapshot and specify how the two releases will be handled before using the extension.
 
+##### Count availability in the full dashboard posting
+
+The same posting supplies every regional Saturday from 6 July 2019 through 21 November 2026. The table groups rows by the calendar year of the Saturday. Every row has both counts numeric or both displayed as asterisks. The first and last calendar years are partial. The asterisk rows have no reported test denominator available for a count-based analysis.
+
+| Calendar year | All regions, numeric / expected | Regions 1, 2 and 5, numeric / expected |
+| --- | ---: | ---: |
+| 2019 | 212 / 260 | 70 / 78 |
+| 2020 | 361 / 520 | 109 / 156 |
+| 2021 | 426 / 520 | 124 / 156 |
+| 2022 | 530 / 530 | 159 / 159 |
+| 2023 | 485 / 520 | 153 / 156 |
+| 2024 | 492 / 520 | 151 / 156 |
+| 2025 | 483 / 520 | 143 / 156 |
+| 2026 | 443 / 470 | 132 / 141 |
+
+For the full regional inventory, use the dashboard endpoint in the command below. Select `mmwrweek_end,level,percent_pos,tests,detections,posted` and replace the date predicate with `posted='2026-11-27T00:00:00.000' AND level like 'Region %' AND pathogen='RSV'`. Keep the same order and use a limit of 10,000. On 2 December 2026 this returned 3,860 rows with SHA-256 `ece2207e07f6da44219b29516d47d72360dcdcf490ed73f421c61b1b701e2af7`. Count availability varies by year and region even in this complete calendar grid.
+
 ##### Reproduce the overlap
 
 Run from the repository root with the pinned historical CSV at `data/raw/surveillance-audit/nrevss.csv`. The dashboard request below returned 46,829 bytes on 2 December 2026 with SHA-256 `ee692a876f98a1c55269f7f99487468dcbbb7180d55d2f33f47e59784b0e0759`. An independent retrieval returned the same digest. All 572 returned records have `posted=2026-11-27T00:00:00.000`, which CDC defines as the dataset publication date. This is a live endpoint and a later release can return different bytes.
