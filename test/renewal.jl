@@ -95,6 +95,10 @@ end
     @test reproduction * sum(m * exp(-r * k) for (k, m) in enumerate(generation.mass)) ≈ 1
     @test euler_lotka_growth_rate(generation, 1.0) ≈ 0 atol=1e-12
     @test euler_lotka_growth_rate(generation, 0.7) < 0
+    @test_throws ArgumentError euler_lotka_growth_rate(DiscreteDelay([1.0]), 2.0)
+    sparse_generation = DiscreteDelay([0.0, 1.0, 0.0]; first_lag=3)
+    @test euler_lotka_growth_rate(sparse_generation, floatmin(Float64)) ≈ log(floatmin(Float64)) / 4
+    @test euler_lotka_growth_rate(sparse_generation, floatmax(Float64)) ≈ log(floatmax(Float64)) / 4
 
     # Exponential prehistory at rate r in a population that stays almost
     # fully susceptible continues at rate r.
@@ -168,6 +172,19 @@ end
         @test length(trajectory.infection_history) == days + 40
     end
 
+    boundary_model = RenewalModel(DiscreteDelay([1.0]; first_lag=1),
+                                  DiscreteDelay([1.0]; first_lag=2))
+    for (initial_susceptible, first_population, last_population, expected_susceptible) in
+        [(0, 5, 5, 0), (0, 5, 7, 2), (2, 7, 5, 0)]
+        inputs = Demography([first_population, last_population], [0])
+        result = simulate_renewal(boundary_model, [-1000.0], inputs,
+                                  InitialState(initial_susceptible, [0.0, 5.0]))
+        @test result.susceptible[end] ≈ expected_susceptible atol=1e-12
+        @test population_balance_error(result, inputs) < 1e-12
+    end
+    @test_throws ArgumentError simulate_renewal(boundary_model, [1000.0],
+        constant_demography(10, 1), InitialState(10, [0.0, 0.0]))
+
     # The hazard link cannot exceed the susceptible pool at extreme transmission.
     model = RenewalModel(generation, recovery)
     days = 200
@@ -210,6 +227,8 @@ end
 
     @test conditional_test_positivity(1.0, 3.0) == 0.25
     @test conditional_test_positivity(0.0, 3.0) == 0
+    @test conditional_test_positivity(floatmax(Float64), floatmax(Float64)) == 0.5
+    @test conditional_test_positivity(typemax(Int), typemax(Int)) == 0.5
     @test_throws ArgumentError conditional_test_positivity(1.0, 0.0)
     @test_throws ArgumentError conditional_test_positivity(-1.0, 1.0)
     @test_throws ArgumentError conditional_test_positivity(Inf, 1.0)
@@ -259,6 +278,8 @@ end
     end
     @test sample_poisson(rng, 0) == 0
     @test_throws ArgumentError sample_poisson(rng, -1)
+    @test_throws ArgumentError sample_poisson(rng, 1e30)
+    @test_throws ArgumentError sample_reports(rng, NB2(1e30, 1.0))
 
     for (n, p) in ((20, 0.3), (5000, 0.02), (3000, 0.9))
         samples = [sample_positives(rng, n, BinomialPositivity(p)) for _ in 1:draws]

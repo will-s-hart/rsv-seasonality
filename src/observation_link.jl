@@ -79,7 +79,11 @@ function conditional_test_positivity(rsv_mean::Real, other_mean::Real)
         throw(ArgumentError("the expected RSV-positive tests must be finite and nonnegative"))
     (other_mean isa Bool || !isfinite(other_mean) || other_mean <= 0) &&
         throw(ArgumentError("the expected RSV-negative tests must be finite and positive"))
-    return rsv_mean / (rsv_mean + other_mean)
+    if rsv_mean <= other_mean
+        ratio = rsv_mean / other_mean
+        return ratio / (1 + ratio)
+    end
+    return inv(1 + other_mean / rsv_mean)
 end
 
 """

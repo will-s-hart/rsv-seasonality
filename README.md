@@ -30,7 +30,9 @@ julia --startup-file=no --project=. test/runtests.jl
 
 ```sh
 julia --startup-file=no --project=. scripts/synthetic_two_country.jl
-``` Add dependencies and substantive modelling code as the design becomes concrete. Commit the generated `Manifest.toml` when establishing the first analysis environment; retain exact versions and random seeds for reported results.
+```
+
+Add dependencies and substantive modelling code as the design becomes concrete. Commit the generated `Manifest.toml` when establishing the first analysis environment; retain exact versions and random seeds for reported results.
 
 ## Layout
 
