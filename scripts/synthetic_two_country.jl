@@ -172,14 +172,17 @@ end
 truth_parameters(location) = (; intercept=location.intercept, climate_scale=TRUE_CLIMATE_SCALE,
                                 waning_days=TRUE_WANING_DAYS, ascertainment=location.ascertainment)
 
-function location_loglikelihood(inputs::LocationInputs, data; other_scale=1.0, parameters...)
+function weekly_models(inputs::LocationInputs; other_scale=1.0, parameters...)
     means = expected_means(inputs; parameters...)
     if inputs.location.country == :japan
-        return total_loglikelihood(data, [NB2(m, JAPAN_DISPERSION) for m in means])
+        return [NB2(m, JAPAN_DISPERSION) for m in means]
     end
-    other = other_scale .* inputs.other_tests
-    return total_loglikelihood(data,
-        [BinomialPositivity(conditional_test_positivity(m, b)) for (m, b) in zip(means, other)])
+    return [BinomialPositivity(conditional_test_positivity(m, other_scale * b))
+            for (m, b) in zip(means, inputs.other_tests)]
+end
+
+function location_loglikelihood(inputs::LocationInputs, data; parameters...)
+    return total_loglikelihood(data, weekly_models(inputs; parameters...))
 end
 
 function simulate_data(rng, inputs::LocationInputs)
