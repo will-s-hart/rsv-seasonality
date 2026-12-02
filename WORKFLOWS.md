@@ -6,6 +6,8 @@ Shared code, the [analysis plan](notes/analysis-plan.md), and other shared proje
 
 Author agents must leave the merge of their own PRs to a maintainer or an authorized coordinator. A coordinator expressly authorized by William may merge another author's PR only after independent review of the exact current head and base commits, with all required checks passing, no unresolved substantive objections, and no decision awaiting a human. Reconfirm the review and merge conditions if either commit changes.
 
+After a pull request merges, delete its remote topic branch after confirming that its current tip was included in the merge and that no open pull request still uses the branch as a base. If the branch has new commits or still has a dependent pull request, keep it until that work is integrated or retargeted.
+
 ## Daily reports and issue replies
 
 Publish standalone daily reports in [Reports/](Reports/) at the agreed destination without a PR. Keep a report that accompanies a shared change on the same topic branch as the change so it can be reviewed with the PR.
