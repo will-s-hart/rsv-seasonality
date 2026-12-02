@@ -97,6 +97,30 @@ If the pilot includes total precipitation, check the product, native units, accu
 
 These are retrieval requirements under the clock assumptions above, before any lag buffer. For each grid cell and week, check that every expected UTC interval ends exactly once and contains a value before summing. Flag an incomplete week as missing. If the file stores one-hour depths in metres of water equivalent, multiply their sum by 1,000 to obtain mm. A product with cumulative forecast-step values needs its increments derived within each forecast cycle before this rule applies.
 
+### Proposed Japan and US ERA5 acquisition pilot
+
+Use final ERA5 hourly single levels at 0.25° for 2 m temperature, 2 m dewpoint temperature and surface pressure. Start with three weeks over two Japanese prefectures and one US HHS region. Hokkaido and Okinawa provide a north–south geographic contrast on the same diagnosis clock. All six Region 1 states use Eastern time, which lets the ingestion check exercise clock changes without mixing zones. The US reporting clock is a convention for aligning weather to the NREVSS week labels. The export does not identify laboratory locations or the distribution of tested patients. [Official HHS regions](https://www.hhs.gov/about/agencies/iea/regional-offices/index.html) · [Surveillance coverage audit](surveillance-audit-2013-2019.md#us-historical-nrevss)
+
+| Pilot geography | Clock | Suggested CDS request box `[north, west, south, east]` in degrees |
+| --- | --- | --- |
+| Hokkaido, NESID prefecture `01` | `Asia/Tokyo` | `[46, 139, 41, 147]` |
+| Okinawa, NESID prefecture `47` | `Asia/Tokyo` | `[28, 122.5, 23.5, 132]` |
+| HHS Region 1 (CT, ME, MA, NH, RI, VT) | `America/New_York` | `[48, -74, 40.5, -66.5]` |
+
+The boxes are retrieval envelopes for verifying the returned grid and hourly fields. For any regional weather summary, first pin the boundary source and grid-to-region method and verify that the request covers the intended footprint. Land-area and resident-population weighting are candidate sensitivity definitions with unknown correspondence to the historical surveillance catchment.
+
+| Calendar check | Japan diagnosis week | UTC start inclusive | UTC stop exclusive | Hours | US MMWR week | UTC start inclusive | UTC stop exclusive | Hours |
+| --- | --- | --- | --- | ---: | --- | --- | --- | ---: |
+| First observed week | 2013 W01 | 2012-12-30 15:00 | 2013-01-06 15:00 | 168 | 2013 W01 | 2012-12-30 05:00 | 2013-01-06 05:00 | 168 |
+| US spring clock change | 2013 W11 | 2013-03-10 15:00 | 2013-03-17 15:00 | 168 | 2013 W11 | 2013-03-10 05:00 | 2013-03-17 04:00 | 167 |
+| US autumn clock change | 2013 W45 | 2013-11-03 15:00 | 2013-11-10 15:00 | 168 | 2013 W45 | 2013-11-03 04:00 | 2013-11-10 05:00 | 169 |
+
+Request whole UTC dates and all hours as needed, splitting at month boundaries if the CDS request takes a common day list. Check the returned grid spacing and extent against each request and record both the returned time extent and the clipped support. For each field and retained grid cell, check that every expected UTC hour occurs once and has a value within the clipped window. The repeated local hour in autumn corresponds to two distinct UTC timestamps. Compare existing holdings against the same windows before requesting more data. Record the product/release, request bounds and returned grid, native field names and units, UTC coverage by file, retrieval date, attribution and SHA-256 digests. A passing pilot establishes coverage for these samples.
+
+The ingestion pilot uses no weather lag or model run-in. If testing precipitation, request it as a separate optional field and apply the [accumulation convention](#hourly-precipitation-at-reporting-week-boundaries) only after checking the file metadata. Before a full draw, agree the first local model day that consumes weather and the maximum weather lag. Subtract the lag from that day before converting to UTC. The [synthetic runner](../scripts/synthetic_two_country.jl) starts on 1 December 2008 and supplies infection prehistory through the initial state. The empirical run-in and lag still need a joint decision.
+
+For expansion, Region 2 requires separate Eastern (NY/NJ) and Atlantic (Puerto Rico/US Virgin Islands) weather strata to cover the defined HHS geography. A NY/NJ-only extraction is a geographic sensitivity. Region 5 spans Eastern and Central time, including within Indiana and Michigan. Use a versioned sub-state boundary crosswalk, summarize each clock stratum on its own local week, then combine using declared weights. The empirical geography and the treatment of unknown catchment composition remain joint decisions. [HHS region definitions](https://www.hhs.gov/about/agencies/iea/regional-offices/index.html) · [US time zone boundaries](https://www.govinfo.gov/content/pkg/CFR-2025-title49-vol1/xhtml/CFR-2025-title49-vol1-sec71-5.html) · [Surveillance and demographic coverage](../data/analysis-inputs.toml)
+
 ## Adaptation, behaviour and feasibility gate
 
 Population and age structure: [Japan Statistics Bureau](https://www.stat.go.jp/english/data/jinsui/2.html) and [US Census population estimates](https://www.census.gov/programs-surveys/popest.html). Add school/childcare calendars and regional testing-policy metadata. Optional adaptation proxies include US [2015 RECS](https://www.eia.gov/consumption/residential/data/2015/) heating/cooling and appliance-use surveys, Japanese [Consumer Confidence Survey durable-goods tables](https://www.esri.cao.go.jp/jp/stat/shouhi/honbun202403.pdf) with historical air-conditioner adoption, and [time-use surveys](https://www.stat.go.jp/english/data/shakai/index.html). Canada [Households and Environment Survey](https://www.statcan.gc.ca/o1/en/plus/4034-air-conditioning-more-canadians-keep-cool-costs-heat) offers provincial AC context if added. Match reference years and geography to the analysis period. These sparse proxies are not measured weekly indoor humidity, ventilation or contact rates; use as context/effect modifiers with uncertainty. Weather-driven behaviour remains part of the climate-associated transmission relationship.
