@@ -96,13 +96,13 @@ Select `testtype=PCR` from the historical file and parse `repweekdate` as the Sa
 | **ERA5-Land — sensitivity** | [CDS dataset](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land?tab=overview): 1950–present, hourly, 0.1° (~9 km native), land only. | Spatial-resolution check; atmospheric forcing comes from ERA5, so not independent validation. |
 | **Station observations** | [JMA download portal](https://www.data.jma.go.jp/risk/obsdl/), [NOAA Integrated Surface Database](https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database). | Selected-station temperature/dewpoint validation; station coverage, relocations and humidity completeness require audit. Bulk retrieval not tested. |
 
-CDS requires account/token and manual dataset-terms acceptance; current catalogue entries use CC-BY licensing. No climate retrieval has been performed. [Access instructions](https://cds.climate.copernicus.eu/how-to-api) document portal/API routes; pilot reproducible Julia-compatible retrieval and NetCDF/GRIB processing.
+CDS requires an account, token and acceptance of the dataset terms. The ERA5 catalogue uses CC BY 4.0. The [verified ingestion pilot](#verified-era5-ingestion-pilot) uses a public mirror with anonymous access. [CDS access instructions](https://cds.climate.copernicus.eu/how-to-api)
 
 Derive humidity **hourly before spatial/weekly averaging**: vapour pressure `e = es(Td)`, `RH = 100e/es(T)`, absolute humidity `e/(Rv*T_kelvin)` using consistent SI units, specific humidity `q = 0.622e/(p − 0.378e)`. Document water/ice convention. Compare temperature plus one humidity measure; humidity measures are mathematically related. [ECMWF example](https://era-explorer.climate.copernicus.eu/notebooks/content/humidity/humidity_monthly_climatology.html). Align actual local week boundaries; US weeks end Saturday, unlike Japanese reporting weeks. Preserve week 53.
 
 ### ERA5 inventory gap check, 27 November 2026
 
-Checked the supplied snapshot at `9ace6eb332cd601d57254ad3faf9757593fbf05d` for issue #22. The [analysis input manifest](../data/analysis-inputs.toml) explicitly records `unresolved.climate.status = "missing"` and contains no locked ERA5 artifacts. The catalogue specification above is the planned source; it does not establish an acquired Japan or US release. The source notes record no climate retrieval.
+At commit `9ace6eb332cd601d57254ad3faf9757593fbf05d`, the inventory for issue #22 recorded climate as missing. The table below describes that snapshot.
 
 | Requested provenance | Japan | United States |
 | --- | --- | --- |
@@ -169,6 +169,10 @@ Request whole UTC dates and all hours as needed, splitting at month boundaries i
 The ingestion pilot uses no weather lag or model run-in. If testing precipitation, request it as a separate optional field and apply the [accumulation convention](#hourly-precipitation-at-reporting-week-boundaries) only after checking the file metadata. Before a full draw, agree the first local model day that consumes weather and the maximum weather lag. Subtract the lag from that day before converting to UTC. The [synthetic runner](../scripts/synthetic_two_country.jl) starts on 1 December 2008 and supplies infection prehistory through the initial state. The empirical run-in and lag still need a joint decision.
 
 For expansion, Region 2 requires separate Eastern (NY/NJ) and Atlantic (Puerto Rico/US Virgin Islands) weather strata to cover the defined HHS geography. A NY/NJ-only extraction is a geographic sensitivity. Region 5 spans Eastern and Central time, including within Indiana and Michigan. Use a versioned sub-state boundary crosswalk, summarize each clock stratum on its own local week, then combine using declared weights. The empirical geography and the treatment of unknown catchment composition remain joint decisions. [HHS region definitions](https://www.hhs.gov/about/agencies/iea/regional-offices/index.html) · [US time zone boundaries](https://www.govinfo.gov/content/pkg/CFR-2025-title49-vol1/xhtml/CFR-2025-title49-vol1-sec71-5.html) · [Surveillance and demographic coverage](../data/analysis-inputs.toml)
+
+### Verified ERA5 ingestion pilot
+
+On 3 December 2026 the CDS catalogue returned HTTP 200. Direct CDS downloads require an authenticated account and accepted dataset terms. The public Earthmover mirror supplied the three planned boxes and windows from a pinned final ERA5 snapshot. All fields passed exact hourly coverage and native unit checks for every grid cell, including the repeated Eastern autumn hour. The files, source version, retrieval code, reuse terms and SHA-256 digests are in the [ERA5 pilot](../data/pilots/era5/). [Tracking issue #22](https://github.com/will-s-hart/rsv-seasonality/issues/22)
 
 ## Adaptation, behaviour and feasibility gate
 
