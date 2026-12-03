@@ -112,6 +112,8 @@ On 3 December 2026, a fresh ordered download matched the [CDC export's SHA-256 p
 
 In both 2017–18 offset discrepancies the seasonal test totals agree. Across all rows, 11 region-seasons match both the test total and the three timing weeks. Seven match all three timing weeks despite differing test totals. All six timing triplets for Regions 1 and 5 match. In Region 5 the difference in seasonal totals is 857, 1,781 and then zero tests across the three seasons. This supports the comparison of these timing summaries across the two products. The table leaves week-by-week equivalence, release revisions and stability of contributors unresolved. Both products draw on NREVSS, so agreement is a check across releases of the same system.
 
+The Region 1 threshold discrepancy persists in 2018–19 even if the average were taken only over the minimum 30 reporting weeks. Ten qualifying labs at ten positives per week would imply at least 3,000 detections, compared with 2,832 in the public-use file. The seasonal total of 39,951 tests and all three timing weeks agree for that region-season. This makes clarification of the threshold and source revisions necessary before equating the two contributor sets. [MMWR methods footnote and table](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm).
+
 ```sh
 python3 -B scripts/check_nrevss_season_timing.py /path/to/nrevss.csv
 ```
