@@ -12,7 +12,7 @@ from openpyxl import Workbook
 
 from demographic_sources import COUNTY_YEAR_CODES
 from japan_population import PREFECTURES, prefecture_age, reconcile
-from test_demographic_sources import fixture_checkout
+from test_demographic_sources import STATE_HEADER, fixture_checkout, state_rows, write_fixture
 
 EXPECTED_DATES = {
     5: "2013-07-01", 6: "2014-07-01", 7: "2015-07-01", 8: "2016-07-01",
@@ -158,6 +158,22 @@ class PopulationCLITest(unittest.TestCase):
         self.output.write_text("prior output\n")
         self.build_pr("2013: workbook and municipio sums disagree")
         self.assertEqual(self.output.read_text(), "prior output\n")
+
+    def test_us_extrapolation_uses_regional_july_estimates_and_elapsed_days(self):
+        states = self.root / "states.csv"
+        write_fixture(states, STATE_HEADER, state_rows())
+        self.cli("demographic_sources.py", "stage", "us-states", "--from-file", states)
+        output = self.cli("check_population.py", "check-us-extrapolation")
+        rows = {(row["region"], row["date"]): row for row in csv.DictReader(output.splitlines())}
+        self.assertEqual(len(rows), 12)
+        self.assertEqual(rows["hhs1", "2012-07-01"]["census_estimate"], "10307100")
+        self.assertEqual(rows["hhs5", "2012-07-01"]["census_estimate"], "10203900")
+        row = rows["hhs1", "2011-07-01"]
+        self.assertEqual(row["flat"], "10438680")
+        self.assertAlmostEqual(float(row["linear"]), 10438680 - 131580 * 731 / 365, places=5)
+        row = rows["hhs5", "2019-12-30"]
+        self.assertEqual(row["census_estimate"], "")
+        self.assertAlmostEqual(float(row["linear"]), 11124960 + 131580 * 182 / 365, places=5)
 
 
 class JapanPopulationTest(unittest.TestCase):

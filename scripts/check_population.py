@@ -5,6 +5,8 @@ import argparse
 import csv
 import json
 import sys
+from datetime import date
+from fractions import Fraction
 from itertools import product
 from pathlib import Path
 
@@ -38,6 +40,7 @@ PR_CODES = "pr-municipio-codes"
 PR_FIELDS = ("SUMLEV", "MUNICIPIO", "NAME", "YEAR", "POPESTIMATE", "UNDER5_TOT", "AGE04_TOT")
 PR_CODE_FIELDS = ("STATE", "STATEFP", "COUNTYFP", "COUNTYNAME")
 US_WORKBOOKS = {state: f"us-age-sex-{state:02}" for state in (11, 34, 36)}
+HHS_POPULATION_REGIONS = {"hhs1": (9, 23, 25, 33, 44, 50), "hhs5": (17, 18, 26, 27, 39, 55)}
 
 
 def census_workbook(path, table, geography):
@@ -210,6 +213,34 @@ def check_us_workbooks(cache, sources):
     return len(US_WORKBOOKS) * len(YEARS)
 
 
+def check_us_extrapolation(cache, sources):
+    path, _ = verify_stage(cache, sources[US_STATES])
+    earlier_years = tuple(range(2010, YEARS[0]))
+    years = (*earlier_years, *YEARS)
+    cells = read_states(path, years=years)
+    checkpoints = (date(2008, 12, 1), date(2012, 12, 30), date(2019, 12, 30))
+    targets = sorted([*checkpoints, *(date(year, 7, 1) for year in earlier_years)])
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    writer.writerow(("region", "date", "census_estimate", "flat", "linear"))
+    for region, states in HHS_POPULATION_REGIONS.items():
+        totals = {
+            date(year, 7, 1): sum(
+                cells[state, race, age][index]
+                for state, race, age in product(states, RACES, STATE_AGES)
+            )
+            for index, year in enumerate(years)
+        }
+        for target in targets:
+            anchor_year, neighbor_year = (YEARS[0], YEARS[1])
+            if target > date(YEARS[-1], 7, 1):
+                anchor_year, neighbor_year = (YEARS[-1], YEARS[-2])
+            anchor, neighbor = date(anchor_year, 7, 1), date(neighbor_year, 7, 1)
+            flat = totals[anchor]
+            slope = Fraction(totals[neighbor] - flat, (neighbor - anchor).days)
+            linear = flat + slope * (target - anchor).days
+            writer.writerow((region, target, totals.get(target, ""), flat, f"{float(linear):.6f}"))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache-dir", type=Path, default=ROOT / "data/raw/demography")
@@ -220,6 +251,9 @@ def main():
             "--output", type=Path, default=ROOT / "data/processed/demography" / f"{panel}-population.csv",
         )
     commands.add_parser("check-us-workbooks", help="check DC, NJ and NY against same-release workbooks")
+    commands.add_parser(
+        "check-us-extrapolation", help="compare HHS 1/5 population backcasts to July 2010–2012 Census estimates",
+    )
     vi_idb = commands.add_parser("check-vi-idb", help="verify and compare U.S. Virgin Islands IDB estimates")
     vi_idb.add_argument("--archive", required=True, type=Path, help="path to the original Census IDB ZIP")
     args = parser.parse_args()
@@ -236,6 +270,8 @@ def main():
         print(f"{count} Puerto Rico commonwealth rows match the sums of all 78 municipios")
     elif args.command == "check-vi-idb":
         check_vi_idb(args.archive, contract["sensitivity"]["vi_idb"])
+    elif args.command == "check-us-extrapolation":
+        check_us_extrapolation(args.cache_dir, sources)
     else:
         count = check_us_workbooks(args.cache_dir, sources)
         print(f"{count} DC, NJ and NY rows match the official state age-by-sex workbooks")
