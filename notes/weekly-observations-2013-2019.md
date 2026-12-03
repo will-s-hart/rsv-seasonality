@@ -126,7 +126,7 @@ For a CSV containing derived observations, add all three columns `interval_kind`
 
 The standalone synthetic regression uses weeks ending 23 December 2017, 30 December 2017 and 6 January 2018, each with 100 tests. With 1, 2 and 3 positives, both middle-week values are 2%. Changing only the last week's positives to 30 yields 11% for the centered value and 2% for the raw value. Of the two middle-week observations, the 31 December cutoff flags only the derived row, whose declared contributor interval runs from 17 December through 6 January. CDC documents a centered three-week calculation in a separate NAAT product. The fixture checks date validation with invented data, and period-end availability remains unknown. [CDC metadata for the separate NAAT product](https://data.cdc.gov/api/views/3cxc-4k8q).
 
-The final cutoff policy for the retrospective evaluation is a joint design decision.
+The primary retrospective split uses complete local intervals. Source-week labels define the sensitivity analysis. [Retrospective surveillance cutoffs](modelling-methodology.md#retrospective-surveillance-cutoffs).
 
 ### Historical NREVSS cutoff replay
 
@@ -192,4 +192,4 @@ The two weeks account for 3,605 reports and 6,132 site-weeks. Pooled Japan train
 
 The provisional CSVs were compiled on 10 January 2013 and 6 January 2017. Their archive pages are dated 15 January 2013 and 13 January 2017. The final counts exceed those archived preliminary versions by eight and 22 respectively. Any analysis of what was known at the cutoff would need archived releases and a rule for their publication timing. [2013 provisional CSV](https://id-info.jihs.go.jp/niid/images/idwr/sokuho/idwr-2013/201301/2013-01-teiten.csv) · [2016 provisional CSV](https://id-info.jihs.go.jp/niid/images/idwr/sokuho/idwr-2016/201652/2016-52-teiten.csv) · [Release provenance](surveillance-audit-2013-2019.md#japan-release-provenance).
 
-The joint replay covers 24,455 rows. It leaves 134 unassigned across the two source calendars. Will proposes complete local observation intervals for the common-date comparison, with source-week labels retained for sensitivity and full contributor intervals required when derived observations are used. Torkel can confirm the fit with the shared calendar implementation or identify the boundary or contributor handling that needs a different rule. [Cutoff decision](https://github.com/will-s-hart/rsv-seasonality/issues/34).
+The joint replay covers 24,455 rows. It leaves 134 unassigned across the two source calendars. Will and Torkel agreed to use complete local observation intervals for the common-date comparison, retain source-week labels for sensitivity and require full contributor intervals for any derived observations. Daily model trajectories continue through unassigned weeks. [Cutoff decision](https://github.com/will-s-hart/rsv-seasonality/issues/34).

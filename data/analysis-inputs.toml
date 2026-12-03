@@ -167,7 +167,7 @@ detail = "First prefectures and HHS regions, geographic folds, and HHS weather a
 [unresolved.holdout]
 status = "undecided"
 owner = "Will and Torkel"
-detail = "Calendar cutoffs, treatment of overlapping and edge weeks, and final retrospective holdout settings remain open."
+detail = "The retrospective temporal split uses complete local observation intervals, with source-week years retained for sensitivity. Geographic folds and the analysis-wide holdout freeze remain open. See notes/modelling-methodology.md#retrospective-surveillance-cutoffs."
 
 [unresolved.territories]
 status = "unresolved"

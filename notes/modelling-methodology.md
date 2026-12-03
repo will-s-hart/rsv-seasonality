@@ -63,6 +63,14 @@ The Japan count likelihood optionally accepts `coverage_adjustment=(obs, mu) -> 
 
 Likelihood parameters accept any `Real` type, including forward-mode dual numbers. Until 30 November 2026 they required `AbstractFloat`, which rejected ForwardDiff duals. The beta-binomial also evaluated `log(0)` at the first term, which gives a NaN derivative. Both are fixed and covered by regression tests.
 
+### Retrospective surveillance cutoffs
+
+Assign each raw observation by its complete local week. Japan uses Monday–Sunday diagnosis weeks and the US uses Sunday–Saturday MMWR reporting weeks. Training runs from 1 January 2013 to 31 December 2016, tuning covers 2017 and the temporal holdout covers 2018–2019. Both endpoints of each period are inclusive. Score a row only if its first and last contributing dates fall in the same period. Keep a week that ends on a cutoff in that period. Leave a week that straddles the opening, a split or the end unassigned, with its counts, denominator and coverage flag intact. Retain the native source-week label and label-year assignment for a separate sensitivity analysis. [Cutoff diagnostic](weekly-observations-2013-2019.md#check-candidate-calendar-cutoffs)
+
+For a derived observation, require the full inclusive span from the earliest to the latest contributing observation date, including every week used in its numerator or denominator. A centred three-week value can therefore cross a split even when its labelled week lies wholly within training. Withhold the value from scoring if its contributor dates are unknown or cross a boundary.
+
+Use the same assignments for separate, shared and partially pooled fits. Aggregate daily model output and align local weather using the source interval. Continue the daily trajectory across unscored weeks and provide the earlier weather and model history needed for lags and delays. Fit scaling and model parameters on training support, use tuning outcomes for model selection and reserve holdout outcomes for final evaluation. A reconstruction of what was known on a particular day also requires a dated release matched to the data version available then. [Daily observation link](../src/observation_link.jl) · [Release provenance](surveillance-audit-2013-2019.md#japan-release-provenance)
+
 ### Daily renewal implementation
 
 `src/renewal.jl` and `src/observation_link.jl` implement the backbone above for one location. The code is checked on synthetic inputs only. It does not choose a climate response: every transmission modifier enters through a daily `log_reproduction` vector, e.g. `alpha_r .+ climate_response(theta, weather_r, context_r) .+ Z * gamma`. Torkel's response therefore plugs in without changing the dynamics or observation code.
