@@ -11,6 +11,10 @@ from tempfile import NamedTemporaryFile
 from typing import NamedTuple, Optional
 
 import check_surveillance_sources as audit
+from check_weekly_cutoffs import RETROSPECTIVE_CUTOFFS, compare_interval, define_periods
+
+
+PANEL_COLUMNS = ("label_period", "strict_period", "strict_status", "crossed_cutoffs")
 
 
 class Observation(NamedTuple):
@@ -96,15 +100,37 @@ def nrevss_observations(directory):
             )
 
 
-def write_observations(directory, stream):
+def panel_rows(rows, us_regions):
+    window_start = RETROSPECTIVE_CUTOFFS[0]
+    periods, period_ends = define_periods(*RETROSPECTIVE_CUTOFFS)
+    for row in rows:
+        if row.source_id != "NESID" and (
+            row.method != "PCR" or int(row.region_id) not in us_regions
+        ):
+            continue
+        assignment = compare_interval(
+            row.source_week_year, row.week_start, row.week_end, periods, window_start, period_ends,
+        )
+        yield (
+            *row,
+            assignment["label_period"], assignment["strict_period"], assignment["strict_status"],
+            ",".join(assignment["crossed_cutoffs"]),
+        )
+
+
+def write_observations(directory, stream, panel_regions=None):
     audit.verify_inputs(directory)
     rows = [*nesid_observations(directory), *nrevss_observations(directory)]
     writer = csv.writer(stream, lineterminator="\n")
-    writer.writerow(Observation._fields)
-    writer.writerows(rows)
+    if panel_regions is None:
+        writer.writerow(Observation._fields)
+        writer.writerows(rows)
+    else:
+        writer.writerow((*Observation._fields, *PANEL_COLUMNS))
+        writer.writerows(panel_rows(rows, panel_regions))
 
 
-def write_output_file(directory, destination):
+def write_output_file(directory, destination, panel_regions=None):
     destination = destination.parent.resolve() / destination.name
     source_paths = {(directory / name).resolve() for name in audit.source_filenames()}
     if destination.resolve() in source_paths:
@@ -117,7 +143,7 @@ def write_output_file(directory, destination):
             prefix=".weekly-observations-", suffix=".tmp", delete=False,
         ) as stream:
             temporary = Path(stream.name)
-            write_observations(directory, stream)
+            write_observations(directory, stream, panel_regions)
 
         try:
             mode = destination.lstat().st_mode
@@ -141,12 +167,21 @@ def main():
         "-o", "--output", type=Path,
         help="write to a CSV file by atomic replacement (default: write to stdout)",
     )
+    parser.add_argument(
+        "--panel-us-pcr-regions", metavar="REGION", type=int, choices=audit.HHS_REGIONS, nargs="+",
+        help="stage every Japan prefecture and PCR for the listed HHS regions with split assignments",
+    )
     args = parser.parse_args()
+    panel_regions = None
+    if args.panel_us_pcr_regions is not None:
+        panel_regions = set(args.panel_us_pcr_regions)
+        if len(panel_regions) != len(args.panel_us_pcr_regions):
+            parser.error("--panel-us-pcr-regions requires distinct HHS region codes")
     if args.output is None:
         sys.stdout.reconfigure(encoding="utf-8", newline="")
-        write_observations(args.directory, sys.stdout)
+        write_observations(args.directory, sys.stdout, panel_regions)
     else:
-        write_output_file(args.directory, args.output)
+        write_output_file(args.directory, args.output, panel_regions)
 
 
 if __name__ == "__main__":
