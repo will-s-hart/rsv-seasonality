@@ -150,9 +150,9 @@ coverage_note = "Puerto Rico commonwealth, separately reconciled to all 78 munic
 sources = ["pr-commonwealth", "pr-municipios", "pr-municipio-codes"]
 
 [unresolved.climate]
-status = "missing"
+status = "pilot_verified"
 owner = "Torkel"
-detail = "No locked ERA5 artifacts, climate provenance, transformations or aggregation inputs."
+detail = "See data/pilots/era5 for the checksum-pinned three-week ERA5 ingestion pilot. Full hourly coverage, precipitation, run-in, and spatial and temporal aggregation inputs are pending."
 
 [unresolved.source_freeze]
 status = "pending"

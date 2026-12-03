@@ -15,7 +15,7 @@ The initial analysis will jointly model Japan and winter-dominant regions of the
 - [UDE types considered for integrating several datasets](notes/ude-types-considered.md)
 - [Introduction to UDEs and fitting unknown functions](notes/introduction-to-udes.pdf) (source: `notes/introduction-to-udes.tex`)
 
-These are provisional research notes dated 18 November 2026. No empirical models have been fitted and no source datasets have been downloaded into this repository. The daily renewal model has been checked on synthetic inputs only.
+These are provisional research notes. The [reusable pilot subsets](data/README.md#reusable-pilot-subsets) support ingestion and source checks. Model fitting has so far used synthetic inputs.
 
 ## Julia setup
 
@@ -44,7 +44,7 @@ Add dependencies and substantive modelling code as the design becomes concrete. 
 | [Reports/](Reports/) | Dated research progress reports, evidence, blockers, and next actions |
 | `src/` | Reusable Julia model, observation, and inference components |
 | `scripts/` | Reproducible command-line entry points |
-| `data/` | Data conventions and local raw/processed data, excluded from Git |
+| `data/` | Data conventions, source manifests and reusable pilot subsets. Full source and processed datasets are kept locally. |
 | `results/` | Local generated figures, tables, and fitted objects, excluded from Git |
 | `.github/workflows/` | Julia package-loading smoke check and synthetic Julia and Python fixtures |
 
