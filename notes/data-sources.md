@@ -16,6 +16,8 @@ Cases are clinically suspected **and test-diagnosed**, reported through paediatr
 
 An optional convenience input is the [published author CSV](https://github.com/parksw3/perturbation/blob/main/data/japan_rsv.csv): inspected 26,978 records, 47 prefectures, 2013–2023. It can accelerate data checking independently of any published model; pin its commit and reconcile against official reports before analysis. Its repository licence does not replace original data terms.
 
+Separate hospital studies and national claims diagnoses provide timing references for selected places and periods. Public NDB billing workbooks are a potential measure of broader testing volume. The [Japan comparability audit](japan-observation-comparability-2013-2019.md) records the availability limits, varying ages among NESID notifications and requirements for using the billing workbooks.
+
 ### US: historical NREVSS — recommended winter comparator
 
 The historical public-use file provides **weekly RSV-positive and total tests by diagnostic method and 10 HHS regions, July 2010–June 2020**. For 2013–2019, PCR has all 365 weekly rows per region with positive test denominators. Antigen has 81 absent rows and eight zero-test rows across the ten regions. The audit records which regions and weeks are affected, the coverage evidence from CDC studies, and the need to review source outlier flags individually. [CDC public-use dataset](https://data.cdc.gov/Laboratory-Surveillance/Respiratory-Syncytial-Virus-Laboratory-Data-NREVSS/52kb-ccu2/about_data), [2013–2019 surveillance audit](surveillance-audit-2013-2019.md).
