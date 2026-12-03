@@ -36,6 +36,8 @@ Both review each other's core acquisition/model code. Meet weekly around one dia
 
 Freeze climate transformations, train-only scaling, lag choices, input vintages, outcome likelihoods, and tuning budgets before final evaluation. Large US regions require a spatial-aggregation sensitivity check: average local climate response values versus responding to region-average weather, with explicit assumptions about mixing.
 
+The [retrospective observation panel export](weekly-observations-2013-2019.md#stage-the-retrospective-observation-panel) stages all 47 candidate Japan prefectures and HHS Regions 1 and 5 PCR. The pinned replay verifies 17,885 observations, including 98 preserved rows with no complete-interval assignment. Will can apply reporting sensitivities and reserve geographic folds with Torkel before fitting. Torkel can join verified weather to the intact local week dates after specifying the time-zone strata and spatial weights. The panel is the surveillance input for Stage 1. Daily demographic inputs, observation likelihood choices and weather coverage remain open.
+
 The [CDC averaged release audit](weekly-observations-2013-2019.md#date-support-of-the-separate-cdc-averaged-series) verified field-specific contributor dates in the 27 November 2026 posting of the separate product beginning in 2020. The detection field matched a centered five-week window despite the trailing metadata description. Will can use these checks to qualify any use of derived observations and needs the intended provider convention and pinned posting before using the product in an extension.
 
 ### Annual demographics
