@@ -1,0 +1,11 @@
+# Japan IDWR preliminary releases and revisions
+
+3 December 2026 · Run starting commit `16691273fdce65d12258aefeda42e17157585174`
+
+The official Japanese archive supplies a dated weekly posting page and a linked sentinel CSV for every diagnosis week from 2013 W01 through 2019 W52. All 730 captures are checksum-pinned in the provenance manifest. Their posting dates range from 8 to 17 days after week end, with a median of 9. Five Japan diagnosis weeks that had already completed at one of the three retrospective cutoffs had a later recorded preliminary posting. One archived notice has the wrong start day. Its linked CSV and the ISO week date agree on 13 March for 2017 W11. [Capture manifest](../data/japan-idwr-preliminary-2013-2019.csv) · [Source audit](../notes/surveillance-audit-2013-2019.md#archived-preliminary-releases-across-all-365-weeks).
+
+Across 17,155 prefecture-weeks, 1,239 counts differ between the archived preliminary and final releases. The annual final workbooks add 5,741 national reports (0.70% relative to the sum of archived preliminary weeks). The 2017 W52 and 2018 W01 snapshots contain 2,132 and 1,357 reports, rising to 2,226 and 1,380 in the pinned final workbooks. [Verified comparison entry point](../scripts/check_japan_preliminary_surveillance.py) · [Retrospective split decision](https://github.com/will-s-hart/rsv-seasonality/issues/34).
+
+The replay verifies the posting-page links, capture digests, calendar dates, CSV compilation dates, all prefecture labels and national sums. An independent join to the existing final export reproduced all prefecture comparisons. Sixteen fresh requests for eight reference weeks matched the capture pins. The 29 previously pinned final surveillance inputs passed checksum and source audit checks. Julia 1.11.2 setup and all 18 test sets passed with a writable local depot, and all 134 Python fixtures passed. Only provenance, project code and documentation are tracked in this branch.
+
+Will can use the archive for a preliminary-vintage sensitivity. Exact first-posted contents, intervening revisions and weekly sentinel denominators contemporaneous with the preliminary counts need additional evidence before a historical as-of evaluation. The existing retrospective split keeps the final annual Japan release.
