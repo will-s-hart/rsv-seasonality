@@ -21,10 +21,12 @@
 # parameters at the truth; profiles maximize them).
 #
 # Usage (from the repository root):
-#   julia --startup-file=no --project=. scripts/synthetic_two_country.jl [--quick] [--seed N]
+#   julia --startup-file=no --project=. scripts/synthetic_two_country.jl [--quick] [--seed N] [--sensitivity]
 #
 # Writes CSV tables and a run record to results/synthetic-two-country/seed-<N>/
 # (seed-<N>-quick/ with --quick, which uses coarser searches and fewer replicates).
+# --sensitivity profiles testing, reporting and generation-interval scenarios
+# and writes to a separate seed-<N>-sensitivity[-quick]/ directory.
 
 using RSVSeasonality
 using Dates
@@ -158,33 +160,37 @@ struct LocationInputs
 end
 
 function expected_means(inputs::LocationInputs; intercept, climate_scale, waning_days,
-                        ascertainment)
+                        ascertainment, model=MODEL, reporting_factor=1)
     location = inputs.location
     log_reproduction = intercept .+ climate_scale .* inputs.response
-    trajectory = simulate_renewal(MODEL, log_reproduction, inputs.demography, inputs.initial;
+    trajectory = simulate_renewal(model, log_reproduction, inputs.demography, inputs.initial;
                                   # waning_days is the exponential time constant.
                                   waning=1 - exp(-1 / waning_days),
                                   importation=importation(location))
-    return expected_weekly_reports(trajectory, REPORTING_DELAY[location.country],
-                                   WEEKS[location.country]; ascertainment=ascertainment)
+    reports = expected_weekly_reports(trajectory, REPORTING_DELAY[location.country],
+                                      WEEKS[location.country]; ascertainment=ascertainment)
+    # The sensitivity scenario's reporting change applies to whole source weeks.
+    return reports .* reporting_factor
 end
 
 truth_parameters(location) = (; intercept=location.intercept, climate_scale=TRUE_CLIMATE_SCALE,
                                 waning_days=TRUE_WANING_DAYS, ascertainment=location.ascertainment)
 
-function location_loglikelihood(inputs::LocationInputs, data; other_scale=1.0, parameters...)
+function location_loglikelihood(inputs::LocationInputs, data;
+                                other_scale=1.0, background=inputs.other_tests, parameters...)
     means = expected_means(inputs; parameters...)
     if inputs.location.country == :japan
         return total_loglikelihood(data, [NB2(m, JAPAN_DISPERSION) for m in means])
     end
-    other = other_scale .* inputs.other_tests
+    other = other_scale .* background
     return total_loglikelihood(data,
         [BinomialPositivity(conditional_test_positivity(m, b)) for (m, b) in zip(means, other)])
 end
 
-function simulate_data(rng, inputs::LocationInputs)
+function simulate_data(rng, inputs::LocationInputs;
+                       background=inputs.other_tests, parameters...)
     location = inputs.location
-    means = expected_means(inputs; truth_parameters(location)...)
+    means = expected_means(inputs; truth_parameters(location)..., parameters...)
     if location.country == :japan
         sites = SentinelSites(100, ReportingUnknown)
         return [JapanObservation(sample_reports(rng, NB2(m, JAPAN_DISPERSION)), sites) for m in means]
@@ -192,7 +198,7 @@ function simulate_data(rng, inputs::LocationInputs)
     # Positive and negative tests as independent Poisson counts; positives are
     # then binomial given the reported total.
     data = USObservation[]
-    for (m, b) in zip(means, inputs.other_tests)
+    for (m, b) in zip(means, background)
         positives = sample_poisson(rng, m)
         negatives = sample_poisson(rng, b)
         push!(data, USObservation(PCR, positives, ReportedTests(PCR, positives + negatives)))
@@ -248,11 +254,12 @@ end
 
 # Maximize over (intercept, log ascertainment) for one location by coordinate
 # ascent, starting from a global intercept grid and then narrowing.
-function fit_location(inputs, data; climate_scale, waning_days, max_sweeps=8)
+function fit_location(inputs, data; climate_scale, waning_days, max_sweeps=8, parameters...)
     location = inputs.location
     intercept, log_ascertainment = location.intercept, log(location.ascertainment)
     evaluate(a, r) = location_loglikelihood(inputs, data; intercept=a, climate_scale=climate_scale,
-                                            waning_days=waning_days, ascertainment=exp(r))
+                                            waning_days=waning_days, ascertainment=exp(r),
+                                            parameters...)
     best = -Inf
     for sweep in 1:max_sweeps
         previous = best
@@ -266,6 +273,98 @@ function fit_location(inputs, data; climate_scale, waning_days, max_sweeps=8)
         best - previous < 1e-3 && break
     end
     return (; intercept, ascertainment=exp(log_ascertainment), loglikelihood=best)
+end
+
+function profile_climate_scale(inputs, data; waning_days, quick,
+                               options=fill((;), length(inputs)))
+    cache = Dict{Float64, Any}()
+    function profile(scale)
+        fits = get!(cache, scale) do
+            [fit_location(i, d; climate_scale=scale, waning_days=waning_days, kwargs...)
+             for (i, d, kwargs) in zip(inputs, data, options)]
+        end
+        return sum(f.loglikelihood for f in fits)
+    end
+    lower, upper = 0.2, 2.0
+    scale, total = grid_golden_max(profile, lower, upper; points=quick ? 7 : 10, tolerance=2e-3)
+    low = threshold_crossing(profile, scale, total, lower; tolerance=2e-3)
+    high = threshold_crossing(profile, scale, total, upper; tolerance=2e-3)
+    return (; scale, low, high, total, fits=cache[scale])
+end
+
+# -----------------------------------------------------------------------------
+# Observation and generation-interval sensitivity
+
+const OBSERVATION_CHANGE = Date(2016, 7, 1)
+const OBSERVATION_FACTOR = 1.5
+
+function observation_epoch(country)
+    return [DATES[first(week)] >= OBSERVATION_CHANGE ? OBSERVATION_FACTOR : 1.0
+            for week in WEEKS[country]]
+end
+
+function simulate_panel(seed, inputs, options)
+    # Independent location streams preserve the unchanged country when one
+    # country's observation process changes how many random values are drawn.
+    return [simulate_data(Xoshiro(seed + 100_000 * index), input; kwargs...)
+            for (index, (input, kwargs)) in enumerate(zip(inputs, options))]
+end
+
+function generation_model(mean)
+    # The longer sensitivity kernel requires a wider cutoff to retain its tail.
+    generation = discretize_delay(erlang_cdf(8, mean), 28; first_lag=1)
+    return RenewalModel(generation, RECOVERY)
+end
+
+function mean_generation(model)
+    delay = model.generation
+    return sum((delay.first_lag + k - 1) * p for (k, p) in enumerate(delay.mass))
+end
+
+function observation_sensitivity(output, inputs, seed, quick)
+    generation_cases = (("shorter", generation_model(5.0)), ("longer", generation_model(9.0)))
+    defaults = fill((;), length(inputs))
+    us_step = [i.location.country == :us ? (; background=i.other_tests .* observation_epoch(:us)) : (;)
+               for i in inputs]
+    japan_step = [i.location.country == :japan ? (; reporting_factor=observation_epoch(:japan)) : (;)
+                  for i in inputs]
+    baseline = simulate_panel(seed, inputs, defaults)
+    us_data = simulate_panel(seed, inputs, us_step)
+    japan_data = simulate_panel(seed, inputs, japan_step)
+    matched_mean = mean_generation(MODEL)
+    rows, local_rows = [], []
+
+    function record(scenario, fit, data, options; generation_mean=matched_mean)
+        result = profile_climate_scale(inputs, data; waning_days=TRUE_WANING_DAYS, quick, options)
+        push!(rows, (scenario, fit, generation_mean, result.scale, result.low, result.high, result.total))
+        for (input, location_fit) in zip(inputs, result.fits)
+            location = input.location
+            push!(local_rows, (scenario, fit, location.id, location_fit.loglikelihood,
+                               location_fit.intercept - location.intercept,
+                               log(location_fit.ascertainment / location.ascertainment)))
+        end
+        @printf("%s %s: climate scale %.3f (profile interval %.3f-%.3f), joint loglik %.2f\n",
+                scenario, fit, result.scale, result.low, result.high, result.total)
+    end
+
+    record("baseline", "matched", baseline, defaults)
+    for (scenario, data, options) in (("us_testing_step", us_data, us_step),
+                                      ("japan_reporting_step", japan_data, japan_step))
+        record(scenario, "known_step", data, options)
+        record(scenario, "ignored_step", data, defaults)
+    end
+    for (fit, model) in generation_cases
+        record("generation_interval", fit, baseline, fill((; model), length(inputs));
+               generation_mean=mean_generation(model))
+    end
+
+    write_csv(joinpath(output, "sensitivity_profiles.csv"),
+              ["scenario", "fit", "assumed_mean_generation_days", "climate_scale", "profile_low",
+               "profile_high", "max_loglikelihood"], rows)
+    write_csv(joinpath(output, "sensitivity_locations.csv"),
+              ["scenario", "fit", "location_id", "loglikelihood", "intercept_minus_truth",
+               "log_ascertainment_ratio"], local_rows)
+    return nothing
 end
 
 # ----------------------------------------------------------------------------
@@ -298,13 +397,14 @@ end
 
 function main(args)
     quick = "--quick" in args
+    sensitivity = "--sensitivity" in args
     seed_index = findfirst(==("--seed"), args)
     seed = seed_index === nothing ? 20261130 : parse(Int, args[seed_index + 1])
     rng = Xoshiro(seed)
     commit, tracked_changes = git_commit(), git_dirty()
     started = now(UTC)
-    output = joinpath(dirname(@__DIR__), "results", "synthetic-two-country",
-                      quick ? "seed-$(seed)-quick" : "seed-$(seed)")
+    suffix = (sensitivity ? "-sensitivity" : "") * (quick ? "-quick" : "")
+    output = joinpath(dirname(@__DIR__), "results", "synthetic-two-country", "seed-$(seed)$(suffix)")
     mkpath(output)
 
     # Weather and centered response. Center over the training reference
@@ -316,6 +416,12 @@ function main(args)
     inputs = [LocationInputs(location, r .- center, demography(location), initial_state(location),
                              location.country == :us ? other_tests(location) : Float64[])
               for (location, r) in zip(LOCATIONS, raw)]
+    if sensitivity
+        observation_sensitivity(output, inputs, seed, quick)
+        write_run_record(output, commit, tracked_changes, seed, quick, started, center; sensitivity)
+        println("wrote ", output)
+        return nothing
+    end
     data = [simulate_data(rng, input) for input in inputs]
 
     # Synthetic weekly series.
@@ -437,18 +543,7 @@ function main(args)
     assumed_waning = quick ? [200.0, 300.0, 450.0] : [150.0, 200.0, 250.0, 300.0, 375.0, 450.0, 600.0]
     misspecification = Any[]
     for waning_days in assumed_waning
-        cache = Dict{Float64, Any}()
-        function profile(scale)
-            get!(cache, scale) do
-                [fit_location(i, d; climate_scale=scale, waning_days=waning_days)
-                 for (i, d) in zip(inputs, data)]
-            end
-            return sum(f.loglikelihood for f in cache[scale])
-        end
-        scale, total = grid_golden_max(profile, 0.2, 2.0; points=quick ? 7 : 10, tolerance=2e-3)
-        low = threshold_crossing(profile, scale, total, 0.2; tolerance=2e-3)
-        high = threshold_crossing(profile, scale, total, 2.0; tolerance=2e-3)
-        fits = cache[scale]
+        (; scale, total, low, high, fits) = profile_climate_scale(inputs, data; waning_days, quick)
         push!(misspecification, (waning_days, "all", scale, low, high, total, "", ""))
         for (input, fit) in zip(inputs, fits)
             push!(misspecification, (waning_days, input.location.id, scale, "", "", fit.loglikelihood,
@@ -463,6 +558,13 @@ function main(args)
                "profile_interval_high", "max_loglikelihood", "intercept_minus_truth",
                "log_ascertainment_ratio"], misspecification)
 
+    write_run_record(output, commit, tracked_changes, seed, quick, started, center; joint_truth)
+    println("wrote ", output)
+    return nothing
+end
+
+function write_run_record(output, commit, tracked_changes, seed, quick, started, center;
+                          joint_truth=nothing, sensitivity=false)
     open(joinpath(output, "run.toml"), "w") do io
         println(io, "script = \"scripts/synthetic_two_country.jl\"")
         println(io, "commit = \"$(commit)\"")
@@ -477,10 +579,15 @@ function main(args)
         println(io, "true_waning_days = $(TRUE_WANING_DAYS)")
         println(io, "true_climate_scale = $(TRUE_CLIMATE_SCALE)")
         println(io, "response_center = $(center)")
-        println(io, "joint_loglikelihood_at_truth = $(joint_truth)")
+        if sensitivity
+            println(io, "sensitivity = true")
+            println(io, "observation_change_date = \"$(OBSERVATION_CHANGE)\"")
+            println(io, "observation_factor = $(OBSERVATION_FACTOR)")
+        else
+            println(io, "joint_loglikelihood_at_truth = $(joint_truth)")
+        end
         println(io, "synthetic = true")
     end
-    println("wrote ", output)
     return nothing
 end
 

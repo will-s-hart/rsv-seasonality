@@ -42,8 +42,31 @@ The `waning_days` parameter is the exponential time constant used to convert imm
 
 Assuming shorter immunity than the truth inflates the fitted climate amplitude, and assuming longer immunity shrinks it, monotonically across the grid. Location intercepts and ascertainment absorb most of the misfit, and they shift by similar amounts in both countries. Every misspecified profile interval excludes the correctly specified estimate. In this idealized setting the likelihood penalizes immunity errors of −17% and +25% by 18.8 and 30.3 log-likelihood units, so the data would favour the right duration. With real model error, observation drift and process noise that penalty may be much smaller while the amplitude bias remains. Treat immunity duration as a sensitivity parameter with external information, and report climate-response features conditional on it.
 
+## Observation and generation-interval sensitivity
+
+The sensitivity mode changes one part of the synthetic design at a time. It increases the US mean of reported negative tests by 50% starting with the first source week that opens on or after 1 July 2016. A separate panel increases the Japan mean of reported cases by 50% at the corresponding Japan week. The US change starts on 3 July and the Japan change on 4 July. For each panel, fit the same draws with and without the supplied step. A third panel uses the baseline observations and fits two generation kernels of the original Erlang shape with discrete means of 5.500 and 9.499 days around the true 7.499 days. All fits use the full synthetic panel with fixed immunity, recoveries and observation delays. Each fit profiles a shared climate scale over per-location intercepts and baseline ascertainment. [Script](../scripts/synthetic_two_country.jl).
+
+| Perturbation | Climate scale, seed 20261130 | Climate scale, seed 20261202 |
+| --- | ---: | ---: |
+| Correctly specified baseline | 1.009 | 0.999 |
+| US testing step, known → ignored | 1.002 → 1.007 | 1.002 → 1.003 |
+| Japan reporting step, known → ignored | 1.003 → 0.988 | 0.994 → 0.982 |
+| Shorter generation interval | 0.747 | 0.757 |
+| Longer generation interval | 1.243 | 1.253 |
+
+The maximized joint log likelihood drops by 474.8 and 507.8 when the US testing step is ignored, and by 107.9 and 128.1 when the Japan step is ignored. Shared scale changes by less than 0.5% and about −1.2% to −1.5%, respectively, in these examples. Relative to the matched baseline fit on the same observations, the shorter generation interval reduces fitted scale by 24–26% and the longer interval increases it by 23–25%. The generation fits use longer truncation support for the sensitivity kernels to retain their tails.
+
+Both runs use invented weather, a fixed response shape and an illustrative step magnitude. They show that a small scale shift can accompany substantial observation misfit in this setting, and that the fitted amplitude can be sensitive to the generation interval. The joint fit still needs a realistic reporting model, an externally informed generation-interval sensitivity and replication with alternative weather and response shapes. Two seeds and a diagnostic optimizer give limited evidence about recovery.
+
+```sh
+julia --startup-file=no --project=. scripts/synthetic_two_country.jl --sensitivity
+julia --startup-file=no --project=. scripts/synthetic_two_country.jl --sensitivity --quick --seed 20261202
+```
+
+The default seed ran with the full search and the second seed with the coarser `--quick` search. Both used Julia 1.11.7. The two exercises wrote the scenario profile intervals, location fits and run metadata to their seed-specific `results/synthetic-two-country/` directories. The executed script and published version have identical Git blob `0e017379cbf158f3b4941876d334891eafd15569`. The original `--quick` run produced the same six CSVs byte for byte, and all 18 package test sets passed, including dual-number gradients against finite differences.
+
 ## Limitations and next steps
 
 - The weather, response surface, demography and observation settings are illustrative. The search is a diagnostic grid, golden-section and coordinate-ascent scheme, not the planned optimizer. Results for one weather draw do not quantify recovery of response *shape*. That needs Torkel's flexible response and repeated fits.
-- Dispersion, the reporting delays, the generation interval and the other-testing model are fixed at their true values. Misspecifying them is the next scenario set (Will), together with testing epochs and ascertainment changes.
+- The immunity profiles hold dispersion, reporting delays, generation interval and other testing at their true values. The separate sensitivity runs vary the generation interval and observation steps individually. Further profiles can vary dispersion and reporting delays, or combine the observation and transmission discrepancies.
 - The synthetic US data follow the conditional-Poisson model exactly. Whether NREVSS test volumes support that model is an empirical question for the department data.
