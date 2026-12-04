@@ -46,6 +46,8 @@ The [2013–2019 source contract and workflow](demographic-sources-2013-2019.md)
 
 The [committed demography replay](daily-demography-committed-pilot.md) verified both flat and linear population runs with daily births for Hokkaido, Okinawa and HHS Regions 1 and 5. Will and Torkel can use the observed differences to choose the empirical start and then check sensitivity to years whose population or birth inputs would be extrapolated.
 
+The [synthetic initialization replay](synthetic-initial-state-sensitivity.md) reproduced the long-run trajectory from the native opening day with the reference state. Generic opening states affected expected notifications and PCR positivity beyond the excluded opening week, and the benefit of a longer run-in depended on its start date. Will will check supported initial states using training weeks before interpreting the short-start pilot fit. Will and Torkel can then decide whether the empirical sensitivity requires additional weather and demography before the first native week.
+
 ### Annual NREVSS reported PCR positivity
 
 The [raw NREVSS dashboard overlap audit](data-sources.md#historical-pcr-and-raw-dashboard-overlap) matched all 520 regional keys in July 2019–June 2020. The dashboard reports both counts numerically at 418 keys, and both counts match the historical PCR export at 22. In the 2019 portion, both counts match at four of 212 comparable keys. Will can use the overlap to document the source discontinuity for any later extension. Before extending, Will should pin the dashboard input, verify how the published count fields are populated in the added years, and specify the release change in the observation design.
