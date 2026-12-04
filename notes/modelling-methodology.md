@@ -112,6 +112,32 @@ Include precipitation as a rival/additional behavioural or biological driver of 
 
 Allow location intercepts first; compare the shared response with prespecified, shrinkage-regularized island/region and country deviations. Within-Japan heterogeneity, including Hokkaido and Ryukyu, already motivates this check. Avoid a separate unconstrained network per location. Flexible calendar forcing, annual ascertainment, latent immunity, and a free time-varying residual can each absorb the same signal: introduce them separately and report which features cease to be identifiable.
 
+### What the training weather can identify in the two-feature UDE
+
+The [synthetic pooling experiment](https://github.com/will-s-hart/rsv-seasonality/blob/b5eee04/scripts/synthetic_climate_pooling.jl) fixes two hidden features, $x=\tanh(T)$ and $z=\tanh((T+q)/2)$, on training-standardised temperature and specific humidity. With free location intercepts, subtract each location's mean feature vector from its daily rows. This removes any constant that its intercept can absorb, including the common feature-centring offset. Let $J$ and $U$ indicate the two countries. Stack the following columns across the daily histories driving the training predictions, including run-in days when weather enters the dynamics.
+
+| Output weights | Columns after removing location means |
+| --- | --- |
+| Both shared | $x, z$ |
+| Shared temperature-feature weight, country-specific joint-feature weights | $x, Jz, Uz$ |
+| Both separate by country | $Jx, Jz, Ux, Uz$ |
+
+A null vector gives a change in weights that the location intercepts can absorb on every included day. With fixed initial states and other parameters this preserves the daily reproduction trajectory and every weekly observation likelihood. Full column rank distinguishes the weights at the level of daily climate responses. Weekly aggregation, unknown initial states and reporting parameters can still obscure those distinctions. [Renewal and observation links](#daily-renewal-implementation)
+
+**Worked example.** Suppose all within-location feature contrasts are multiples of the directions below. A direction has arbitrary scale. For example, the Japan and US contrasts in the second row could be $(1/4,1/4)$ and $(1/4,1/2)$ from a common zero-feature day. The entries give the number of distinguishable weight combinations out of the number fitted.
+
+| Japan directions | US directions | Shared | Mixed | Separate |
+| --- | --- | ---: | ---: | ---: |
+| (1, 1) | (1, 1) | 1/2 | 2/3 | 2/4 |
+| (1, 1) | (1, 2) | 2/2 | 2/3 | 2/4 |
+| (1, 1) and (1, 0) | (1, 2) | 2/2 | 3/3 | 3/4 |
+
+In the second row the two shared equations have determinant one. For synthetic response contrasts of 2 and 3 per unit direction, the unique shared solution is $(a,b)=(1,1)$. The mixed equations are $a+b_J=2$ and $a+2b_U=3$. Both $(a,b_J,b_U)=(1,1,1)$ and $(0,2,1.5)$ fit exactly. Equality of the country weights is therefore untestable from these directions even with exact daily responses. Adding the independent Japan contrast in the last row identifies $a$ and hence both mixed country weights. The separate US fit still has just one equation for two weights. These are algebraic fits to constructed feature contrasts.
+
+The first row shows why the estimand matters. There the two countries observe the same feature direction. Subtracting their slopes cancels $a$ and gives $b_J-b_U$, even though the three individual mixed weights cannot all be recovered. In the second row, subtraction gives $b_J-2b_U$. The changed weather direction improves identification under full sharing while removing the direct estimate of the country-weight difference.
+
+For the first empirical fit, form the three matrices on the same training histories after fixing scaling and spatial aggregation. Inspect their singular values and the weight combinations associated with small values. For a weak direction, profile the weekly training likelihood while refitting the location intercepts and agreed observation parameters. Compare the resulting response curves on weather observed in both countries. This separates a restriction imposed by pooling from a country contrast that the aggregate observations can resolve.
+
 ## Julia implementation and joint inference
 
 Use a single differentiable daily renewal implementation with interchangeable climate-response functions. Will leads renewal dynamics and the observation model; Torkel leads the neural component, automatic differentiation, and optimization. Both share responsibility for the behavioural assumptions and multi-country interpretation.
