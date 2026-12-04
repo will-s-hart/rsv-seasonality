@@ -62,6 +62,10 @@ The [published PCR denominator check](surveillance-audit-2013-2019.md#published-
 
 In the [negative PCR volume replay](nrevss-background-testing-2013-2019.md), a fixed annual background trained on 2013–2016 underpredicted all nine later test-volume totals in HHS Regions 1, 2 and 5. Adding a log-linear trend overpredicted all nine. Will can use this comparison to design background sensitivity models and check them against changing test eligibility and contributor information. The empirical US observation likelihood remains open.
 
+### Japan observation comparability
+
+The [Japan comparability audit](japan-observation-comparability-2013-2019.md) found that ages under two account for 66.8% of Hokkaido and 85.7% of Okinawa notifications across 2013–2019. Separate hospital records corroborate Okinawa's summer peaks in 2017–2019 at seasonal resolution. Will can use these references to test the interpretation of modelled timing and report source-specific age and catchment limits. For the next ascertainment check, Will can obtain the public NDB billing tables and verify the RSV antigen-test series by care setting and available periods. Weekly sentinel participation and age-specific ascertainment remain unresolved.
+
 ### Annual Japan and US reporting directions
 
 The [national annual direction comparison](japan-us-annual-reporting-directions-2013-2019.md) found one agreement and one disagreement that survive both Japan's audited site-week bounds and US weighting. One pair is indeterminate under the Japan denominator bounds, and three depend on US weighting. The measures remain source-specific. The next shared provenance dependency is Torkel's independently versioned and checksum-pinned climate inputs for both countries.
