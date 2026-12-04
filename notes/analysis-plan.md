@@ -93,9 +93,9 @@ A first substantive result should explain what a shared or partially pooled clim
 
 ### Natality source audit
 
-The [2013–2019 natality source audit](natality-sources-2013-2019.md) reconciled 3,948 Japan prefecture-months and checked all 329 prefecture-year totals against the corresponding official annual releases. It reconciled 4,284 WONDER state/DC-months and matched 357 independent state/DC annual controls and 84 national monthly controls from NCHS. The original WONDER TSVs and query notes have local receipts and checksum pins. Will will resolve any monthly territorial residence coverage required by the eventual joint region selection.
+The [2013–2019 natality source audit](natality-sources-2013-2019.md) reconciled 3,948 Japan prefecture-months and checked all 329 prefecture-year totals against the corresponding official annual releases. It reconciled 4,284 WONDER state/DC-months and matched 357 independent state/DC annual controls and 84 national monthly controls from NCHS. The original WONDER TSVs and query notes have local receipts and checksum pins.
 
-The [territorial natality file inventory](natality-sources-2013-2019.md#territorial-natality-file-inventory) identifies seven NCHS territory archives and the year-specific maternal-residence and birth-month fields. Will needs access to `ftp.cdc.gov` to acquire and reconcile them. U.S. Virgin Islands coverage remains open. For 2015–2016, the layout guides' Table A differs from the final residence tables.
+The [territorial natality replay](territorial-natality-2013-2019.md) verified 84 Puerto Rico and 24 U.S. Virgin Islands residence months in the pinned NCHS archives against the corresponding annual controls. The other five U.S. Virgin Islands year releases contain only cross-territory records from Puerto Rico. Full-coverage HHS Region 2 remains open. Will can use the verified Puerto Rico months in a scope sensitivity after the joint geography decision.
 
 ### Audited analysis input manifest
 

@@ -172,4 +172,4 @@ detail = "The retrospective temporal split uses complete local observation inter
 [unresolved.territories]
 status = "unresolved"
 owner = "Will, subject to joint geography"
-detail = "Puerto Rico annual population is verified separately and the annual NCHS residence reports cover Puerto Rico. Monthly territorial residence births remain unresolved, including Puerto Rico and the US Virgin Islands. US Virgin Islands annual population is outside the verified scope. State/DC coverage does not establish full HHS Region 2."
+detail = "Separate audits verify Puerto Rico annual population and monthly maternal-residence births in 2013–2019, and US Virgin Islands monthly residence births in 2015–2016. US Virgin Islands births are missing for the other five years, and its annual population is outside the verified scope of this manifest. Full HHS Region 2 remains unresolved."
