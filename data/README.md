@@ -16,6 +16,7 @@ The following limited, redistribution-eligible subsets have source attribution a
 
 - [ERA5 hourly ingestion pilot](pilots/era5/) includes the three exact boxes and reporting windows in issue #22.
 - [Demography pilot](pilots/demography/) includes monthly births and annual population anchors for Hokkaido, Okinawa and the states in HHS Regions 1 and 5.
+- [US clock controls](pilots/us-clock-controls/) give 2010 county resident counts and Eastern/Central strata for reconciling the Regions 1 and 5 weather weights.
 - [Japan NDB RSV antigen billing extract](pilots/ndb-rsv-antigen/) includes one billing code and its published suppression markers.
 
 See [annual demographic sources, 2013–2019](../notes/demographic-sources-2013-2019.md) for the source contract, staging commands, US state/DC build, and remaining official-file checks.
