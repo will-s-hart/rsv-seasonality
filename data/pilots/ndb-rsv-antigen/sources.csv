@@ -1,0 +1,14 @@
+fiscal_year,tabulation,workbook_url,sha256
+2014,prefecture,https://www.mhlw.go.jp/file/06-Seisakujouhou-12400000-Hokenkyoku/0000171424.xlsx,64b2b3add64f38e06c8da02c59879b9f300c90ab5ee5af3cfd691f10fb789be5
+2014,sex_age,https://www.mhlw.go.jp/file/06-Seisakujouhou-12400000-Hokenkyoku/0000140356.xlsx,724e3863fa17852b6c47da92fc9435c8175561400dce1bd82fa72097628665a8
+2015,prefecture,https://www.mhlw.go.jp/file/06-Seisakujouhou-12400000-Hokenkyoku/0000177244.xlsx,83bd844567b72f7bff847c985cf57a88f6a88bf142d4d48476150099e8011925
+2015,sex_age,https://www.mhlw.go.jp/file/06-Seisakujouhou-12400000-Hokenkyoku/0000177242.xlsx,fbf3fd07f98a79287f199bfbf4ace5a8cbc093733e55ec49e4862a532c4c6e31
+2016,prefecture,https://www.mhlw.go.jp/content/12400000/000347713.xlsx,6a1a853678aeaab6162e87d267a733ec91c295fea7dd9b90c44891aab64e9009
+2016,sex_age,https://www.mhlw.go.jp/content/12400000/000347712.xlsx,05baab64954af524dc9b2a387eb291242b33c5d8014c2ba1707b5c16f5f74b7c
+2017,prefecture,https://www.mhlw.go.jp/content/12400000/000711837.xlsx,d5604491e7ed066825a59ca87b26bfdf5196c334fbefff5a1bc1d608f81ba7bd
+2017,sex_age,https://www.mhlw.go.jp/content/12400000/000711834.xlsx,5b2e13057bf9da391380cf2a15b93f6c482399fafb9b4fa60d0403386fed8dca
+2018,prefecture,https://www.mhlw.go.jp/content/12400000/000539671.xlsx,a4c68fa353a4f0956b3e5d820113933ce75ebbbf721da09f893750acc22ee4c9
+2018,sex_age,https://www.mhlw.go.jp/content/12400000/000539670.xlsx,f2092a07b5dcb2bd8c79ccf13d4c4c0a1dfdeaffc88dc46f204223ac13b2a568
+2019,prefecture,https://www.mhlw.go.jp/content/12400000/000821450.xlsx,36df22f24e952290a1d0f6acdd084bd8d5ac363bb0c0b5da23eed5be128d6cf6
+2019,sex_age,https://www.mhlw.go.jp/content/12400000/000821449.xlsx,3cdd87a3ab953818d18f8e387ed9257cf5bc90e8b737e156fd8c0f39d552fe71
+2019,service_month,https://www.mhlw.go.jp/content/12400000/000825122.xlsx,ebb0a91c14e3a4c90b6ea76ef25f3b200eb1ed3da3893821f4d8e563872f90c9

@@ -29,7 +29,56 @@ Fields: `testtype`, `season`, `repweekcode`, `repweekdate`, `hhs_region`, `rsvpo
 
 [CDC surveillance](https://www.cdc.gov/rsv/php/surveillance/index.html) describes usual autumn/winter circulation and regional exceptions. A simple source-validation calculation pooling 2013–2019 PCR tests by calendar month placed peak positivity in December for HHS regions 1–6 and February for 7–10; this is descriptive, not a transmission estimate. Include regional heterogeneity rather than treating the US as homogeneous.
 
-NREVSS is voluntary; lab participation, diagnostic use and tested populations change. Multiple specimens can represent one person; patient demographics and catchment populations are unavailable. Positive tests/total tests support a sampling model, **not a population incidence denominator**. HHS regions are large, may include labs receiving out-of-region specimens, and need spatial-exposure sensitivity analyses. [Dataset limitations](https://data.cdc.gov/Laboratory-Surveillance/Respiratory-Syncytial-Virus-Laboratory-Data-NREVSS/52kb-ccu2/about_data). For later years, [current NREVSS raw national/regional data](https://data.cdc.gov/Laboratory-Surveillance/Percent-positivity-of-respiratory-viruses-by-nucle/rgnm-fkqb) begin July 2019; audit overlap before stitching. State series use moving averages and are unsuitable as equivalent raw weekly observations.
+NREVSS is voluntary; lab participation, diagnostic use and tested populations change. Multiple specimens can represent one person; patient demographics and catchment populations are unavailable. Positive tests/total tests support a sampling model, **not a population incidence denominator**. HHS regions are large, may include labs receiving out-of-region specimens, and need spatial-exposure sensitivity analyses. [Dataset limitations](https://data.cdc.gov/Laboratory-Surveillance/Respiratory-Syncytial-Virus-Laboratory-Data-NREVSS/52kb-ccu2/about_data). For later years, the [dashboard overlap audit](#historical-pcr-and-raw-dashboard-overlap) checks comparable fields and the consequences of substituting the dashboard release.
+
+#### Historical PCR and raw dashboard overlap
+
+The NREVSS dashboard export `rgnm-fkqb` supplies same-week `tests`, `detections` and `percent_pos` for national and HHS-region RSV NAAT observations beginning with the week ending 6 July 2019. CDC includes PCR in its current NAAT category. State-level moving averages and the separate `3cxc-4k8q` centered regional series use different observation intervals. The comparison uses the dashboard's regional same-week fields and the historical `52kb-ccu2` PCR fields. [Dashboard metadata](https://data.cdc.gov/api/views/rgnm-fkqb), [centered-series metadata](https://data.cdc.gov/api/views/3cxc-4k8q).
+
+The 27 November 2026 dashboard posting contains all 520 HHS-region keys from 6 July 2019 to 27 June 2020, one row per region and Saturday. The 52 national rows have no counterpart in the historical regional export. Both count fields are `*` on 102 regional rows, each with a numeric `percent_pos`. The paired count comparisons retain the other 418 rows. Each retained dashboard percentage agrees with its own counts to within 0.005 percentage points. [Historical export pin](../scripts/surveillance_sources.sha256), [dashboard field definitions](https://data.cdc.gov/api/views/rgnm-fkqb).
+
+| Region-week scope | All paired keys | Both dashboard counts numeric | Both counts equal | Historical → dashboard tests | Historical → dashboard detections |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| All regions, complete overlap | 520 | 418 | 22 | 944,225 → 1,006,210 | 72,143 → 78,048 |
+| All regions, 2019 week endings | 260 | 212 | 4 | 362,240 → 387,226 | 32,527 → 35,478 |
+| Regions 1, 2 and 5, complete overlap | 156 | 137 | 22 | 415,467 → 427,524 | 28,763 → 29,969 |
+
+Dashboard tests exceed the historical totals in 394 of the 418 numeric pairs and equal them in 24. Detections agree in 151 pairs. The mean absolute count-derived positivity difference is 0.201 percentage points, and the largest is 4.679 percentage points in Region 6 for the week ending 26 October 2019. Count-pooled positivity on the same 418 keys is 7.640% in the historical file and 7.757% in the dashboard. The 2019-only count comparison has larger mean absolute differences (0.281 percentage points), and its pooled positivity is 8.979% versus 9.162%. The candidate regions account for all 22 pairs with both counts equal. Region 5 accounts for 48 of their numeric pairs, with a higher dashboard test count in all 48.
+
+The overlapping publications support a comparison of reported totals and establish that series choice changes the counts on shared keys. The two extracts give no lab or specimen keys to explain the differences, identify the cause of the `*` entries, or establish a common tested stream. Retain the historical pin for the baseline. If extending the series, validate the revision and count availability of the intended dashboard snapshot and specify how the two releases will be handled before using the extension.
+
+##### Count availability in the full dashboard posting
+
+The same posting supplies every regional Saturday from 6 July 2019 through 21 November 2026. The table groups rows by the calendar year of the Saturday. Every row has both counts numeric or both displayed as asterisks. The first and last calendar years are partial. The asterisk rows have no reported test denominator available for a count-based analysis.
+
+| Calendar year | All regions, numeric / expected | Regions 1, 2 and 5, numeric / expected |
+| --- | ---: | ---: |
+| 2019 | 212 / 260 | 70 / 78 |
+| 2020 | 361 / 520 | 109 / 156 |
+| 2021 | 426 / 520 | 124 / 156 |
+| 2022 | 530 / 530 | 159 / 159 |
+| 2023 | 485 / 520 | 153 / 156 |
+| 2024 | 492 / 520 | 151 / 156 |
+| 2025 | 483 / 520 | 143 / 156 |
+| 2026 | 443 / 470 | 132 / 141 |
+
+For the full regional inventory, use the dashboard endpoint in the command below. Select `mmwrweek_end,level,percent_pos,tests,detections,posted` and replace the date predicate with `posted='2026-11-27T00:00:00.000' AND level like 'Region %' AND pathogen='RSV'`. Keep the same order and use a limit of 10,000. On 2 December 2026 this returned 3,860 rows with SHA-256 `ece2207e07f6da44219b29516d47d72360dcdcf490ed73f421c61b1b701e2af7`. Count availability varies by year and region even in this complete calendar grid.
+
+##### Reproduce the overlap
+
+Run from the repository root with the pinned historical CSV at `data/raw/surveillance-audit/nrevss.csv`. The dashboard request below returned 46,829 bytes on 2 December 2026 with SHA-256 `ee692a876f98a1c55269f7f99487468dcbbb7180d55d2f33f47e59784b0e0759`. An independent retrieval returned the same digest. All 572 returned records have `posted=2026-11-27T00:00:00.000`, which CDC defines as the dataset publication date. This is a live endpoint and a later release can return different bytes.
+
+```sh
+dashboard_csv=data/raw/surveillance-audit/nrevss-dashboard-overlap.csv
+curl --fail --silent --show-error --get 'https://data.cdc.gov/resource/rgnm-fkqb.csv' \
+  --data-urlencode '$select=mmwrweek_end,level,tests,detections,percent_pos,posted' \
+  --data-urlencode "\$where=pathogen='RSV' AND mmwrweek_end between '2019-07-06T00:00:00' and '2020-06-27T23:59:59'" \
+  --data-urlencode '$order=mmwrweek_end,level' --data-urlencode '$limit=1000' \
+  --output "$dashboard_csv"
+sha256sum data/raw/surveillance-audit/nrevss.csv "$dashboard_csv"
+```
+
+Select `testtype=PCR` from the historical file and parse `repweekdate` as the Saturday date. Join its `hhs_region` to the number in the dashboard's `Region N` label and `repweekdate` to the date in `mmwrweek_end`. Check unique keys and complete matching coverage within the overlap, including keys with asterisks. Drop those keys only for the count comparisons. For each scope in the table, sum `rsvtest` and `rsvpos` in the historical file and `tests` and `detections` in the dashboard over the same remaining keys. Count an exact pair when both tests and detections agree. Compute row positivity as 100 times detections divided by tests and pooled positivity as 100 times summed detections divided by summed tests. A standalone CSV calculation and an independent SQLite join agreed on the overlap and matched-count statistics.
 
 ### Alternatives compared
 
@@ -47,13 +96,13 @@ NREVSS is voluntary; lab participation, diagnostic use and tested populations ch
 | **ERA5-Land — sensitivity** | [CDS dataset](https://cds.climate.copernicus.eu/datasets/reanalysis-era5-land?tab=overview): 1950–present, hourly, 0.1° (~9 km native), land only. | Spatial-resolution check; atmospheric forcing comes from ERA5, so not independent validation. |
 | **Station observations** | [JMA download portal](https://www.data.jma.go.jp/risk/obsdl/), [NOAA Integrated Surface Database](https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database). | Selected-station temperature/dewpoint validation; station coverage, relocations and humidity completeness require audit. Bulk retrieval not tested. |
 
-CDS requires account/token and manual dataset-terms acceptance; current catalogue entries use CC-BY licensing. No climate retrieval has been performed. [Access instructions](https://cds.climate.copernicus.eu/how-to-api) document portal/API routes; pilot reproducible Julia-compatible retrieval and NetCDF/GRIB processing.
+CDS requires an account, token and acceptance of the dataset terms. The ERA5 catalogue uses CC BY 4.0. The [verified ingestion pilot](#verified-era5-ingestion-pilot) uses a public mirror with anonymous access. [CDS access instructions](https://cds.climate.copernicus.eu/how-to-api)
 
 Derive humidity **hourly before spatial/weekly averaging**: vapour pressure `e = es(Td)`, `RH = 100e/es(T)`, absolute humidity `e/(Rv*T_kelvin)` using consistent SI units, specific humidity `q = 0.622e/(p − 0.378e)`. Document water/ice convention. Compare temperature plus one humidity measure; humidity measures are mathematically related. [ECMWF example](https://era-explorer.climate.copernicus.eu/notebooks/content/humidity/humidity_monthly_climatology.html). Align actual local week boundaries; US weeks end Saturday, unlike Japanese reporting weeks. Preserve week 53.
 
 ### ERA5 inventory gap check, 27 November 2026
 
-Checked the supplied snapshot at `9ace6eb332cd601d57254ad3faf9757593fbf05d` for issue #22. The [analysis input manifest](../data/analysis-inputs.toml) explicitly records `unresolved.climate.status = "missing"` and contains no locked ERA5 artifacts. The catalogue specification above is the planned source; it does not establish an acquired Japan or US release. The source notes record no climate retrieval.
+At commit `9ace6eb332cd601d57254ad3faf9757593fbf05d`, the inventory for issue #22 recorded climate as missing. The table below describes that snapshot.
 
 | Requested provenance | Japan | United States |
 | --- | --- | --- |
@@ -120,6 +169,10 @@ Request whole UTC dates and all hours as needed, splitting at month boundaries i
 The ingestion pilot uses no weather lag or model run-in. If testing precipitation, request it as a separate optional field and apply the [accumulation convention](#hourly-precipitation-at-reporting-week-boundaries) only after checking the file metadata. Before a full draw, agree the first local model day that consumes weather and the maximum weather lag. Subtract the lag from that day before converting to UTC. The [synthetic runner](../scripts/synthetic_two_country.jl) starts on 1 December 2008 and supplies infection prehistory through the initial state. The empirical run-in and lag still need a joint decision.
 
 For expansion, Region 2 requires separate Eastern (NY/NJ) and Atlantic (Puerto Rico/US Virgin Islands) weather strata to cover the defined HHS geography. A NY/NJ-only extraction is a geographic sensitivity. Region 5 spans Eastern and Central time, including within Indiana and Michigan. Use a versioned sub-state boundary crosswalk, summarize each clock stratum on its own local week, then combine using declared weights. The empirical geography and the treatment of unknown catchment composition remain joint decisions. [HHS region definitions](https://www.hhs.gov/about/agencies/iea/regional-offices/index.html) · [US time zone boundaries](https://www.govinfo.gov/content/pkg/CFR-2025-title49-vol1/xhtml/CFR-2025-title49-vol1-sec71-5.html) · [Surveillance and demographic coverage](../data/analysis-inputs.toml)
+
+### Verified ERA5 ingestion pilot
+
+On 3 December 2026 the CDS catalogue returned HTTP 200. Direct CDS downloads require an authenticated account and accepted dataset terms. The public Earthmover mirror supplied the three planned boxes and windows from a pinned final ERA5 snapshot. All fields passed exact hourly coverage and native unit checks for every grid cell, including the repeated Eastern autumn hour. The files, source version, retrieval code, reuse terms and SHA-256 digests are in the [ERA5 pilot](../data/pilots/era5/). [Tracking issue #22](https://github.com/will-s-hart/rsv-seasonality/issues/22)
 
 ## Adaptation, behaviour and feasibility gate
 

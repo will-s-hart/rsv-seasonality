@@ -11,6 +11,9 @@ import sys
 
 
 LABEL_YEARS = {"train": (2013, 2016), "tune": (2017, 2017), "holdout": (2018, 2019)}
+RETROSPECTIVE_CUTOFFS = (
+    date(2013, 1, 1), date(2016, 12, 31), date(2017, 12, 31), date(2019, 12, 31),
+)
 ROW_FIELDS = (
     "source_id", "source_calendar", "source_week_year", "source_week_code",
     "week_start", "week_end", "region_id", "method", "coverage",
@@ -26,6 +29,46 @@ def parse_date(value):
     if day.isoformat() != value:
         raise ValueError(f"expected a YYYY-MM-DD date, got {value!r}")
     return day
+
+
+def define_periods(window_start, train_through, tune_through, holdout_through):
+    periods = (
+        ("train", window_start, train_through),
+        ("tune", train_through + timedelta(days=1), tune_through),
+        ("holdout", tune_through + timedelta(days=1), holdout_through),
+    )
+    period_ends = {
+        "train_through": train_through, "tune_through": tune_through,
+        "holdout_through": holdout_through,
+    }
+    return periods, period_ends
+
+
+def compare_interval(source_year, start, end, periods, window_start, period_ends):
+    label_period = next(
+        (name for name, (first, last) in LABEL_YEARS.items() if first <= source_year <= last),
+        None,
+    )
+    strict_period = next(
+        (name for name, first, last in periods if first <= start and end <= last),
+        None,
+    )
+    crossings = ["window_start"] if start < window_start <= end else []
+    crossings.extend(name for name, cutoff in period_ends.items() if start <= cutoff < end)
+    if crossings:
+        status = "crosses_cutoff"
+    elif strict_period is None:
+        status = "outside_window"
+    else:
+        status = "assigned"
+
+    return {
+        "label_period": label_period,
+        "strict_period": strict_period,
+        "strict_status": status,
+        "crossed_cutoffs": crossings,
+        "assignments_differ": label_period != strict_period,
+    }
 
 
 def compare_row(row, periods, window_start, period_ends):
@@ -60,44 +103,15 @@ def compare_row(row, periods, window_start, period_ends):
         else:
             raise ValueError("interval_kind must be raw or derived")
 
-    label_period = next(
-        (name for name, (first, last) in LABEL_YEARS.items() if first <= source_year <= last),
-        None,
-    )
-    strict_period = next(
-        (name for name, first, last in periods if first <= start and end <= last),
-        None,
-    )
-    crossings = ["window_start"] if start < window_start <= end else []
-    crossings.extend(name for name, cutoff in period_ends.items() if start <= cutoff < end)
-    if crossings:
-        status = "crosses_cutoff"
-    elif strict_period is None:
-        status = "outside_window"
-    else:
-        status = "assigned"
-
     return {
         **{field: row[field] for field in ROW_FIELDS},
         **contributor_metadata,
-        "label_period": label_period,
-        "strict_period": strict_period,
-        "strict_status": status,
-        "crossed_cutoffs": crossings,
-        "assignments_differ": label_period != strict_period,
+        **compare_interval(source_year, start, end, periods, window_start, period_ends),
     }
 
 
 def report(stream, window_start, train_through, tune_through, holdout_through):
-    periods = (
-        ("train", window_start, train_through),
-        ("tune", train_through + timedelta(days=1), tune_through),
-        ("holdout", tune_through + timedelta(days=1), holdout_through),
-    )
-    period_ends = {
-        "train_through": train_through, "tune_through": tune_through,
-        "holdout_through": holdout_through,
-    }
+    periods, period_ends = define_periods(window_start, train_through, tune_through, holdout_through)
     reader = csv.DictReader(stream, strict=True)
     fields = reader.fieldnames or []
     field_set = set(fields)
