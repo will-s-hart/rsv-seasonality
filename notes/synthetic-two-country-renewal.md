@@ -78,3 +78,23 @@ The clean run at `32c3ef644fd574b493bb0dcfaea3a041eafdb614` used Julia 1.11.2. T
 The omitted steps mainly shift the fitted constant reporting level in the affected stream. Japan's fitted baseline log ascertainment rises by 0.187–0.251, and the US fitted log ascertainment falls by 0.192–0.197. In the conditional US likelihood, increasing the negative-testing mean by 50% has the same effect on test-positive probability as dividing the positive-testing mean by 1.5. The source of an epoch change therefore needs evidence beyond conditional positivity. Shortening or lengthening the generation interval shifts the fitted climate amplitude by 17–19% in these fixtures, even after refitting the local intercepts and ascertainment.
 
 The ranges summarize five weather draws. The epoch multipliers are known in the comparison fits, and the step timing, weather response, immunity and reporting delays are fixed by design. Will can next test generation-interval sensitivity under weather from the audited panel and examine how uncertain epoch timing and dependence in reported counts affect recovery.
+
+### Match the kernel and score across the two experiments
+
+The reporting-generation experiment and the [sampled sensitivity](https://github.com/will-s-hart/rsv-seasonality/pull/48) changed both the assumed generation kernels and the scoring targets. To compare these choices, replay the same two weather seeds with a common fit budget, one expected target and one sampled target per seed. Compare the original 7.499-day kernel with each experiment's short and long alternatives under both scores. All other model parameters and the observation background are fixed. Each trial re-estimates the four location intercepts and ascertainment scales before profiling the shared climate scale.
+
+| Assumed discrete mean | Seed 20261130 expected | Seed 20261130 sampled | Seed 20261202 expected | Seed 20261202 sampled |
+| ---: | ---: | ---: | ---: | ---: |
+| 7.499 days | 1.000 | 1.009 | 1.000 | 0.999 |
+| 6.000 days | 0.821 | 0.823 | 0.816 | 0.815 |
+| 9.000 days | 1.171 | 1.181 | 1.189 | 1.189 |
+| 5.500 days | 0.747 | 0.747 | 0.758 | 0.757 |
+| 9.499 days | 1.233 | 1.243 | 1.252 | 1.252 |
+
+The largest expected-to-sampled scale difference at a fixed kernel was 0.0103. Switching from the narrower to the wider kernel range changed the short or long expected fit by 0.059–0.074 across these two seeds. The two earlier results therefore describe different ranges of generation-interval misspecification. This comparison fixes the climate shape and uses one surveillance realization per seed. Will can use the common fixture and explicitly declared kernel ranges when extending the reporting and generation sensitivities to empirical weather. The joint reporting-epoch and generation-interval sensitivity remains open.
+
+```sh
+julia --startup-file=no --project=. scripts/compare_synthetic_generation_scores.jl
+```
+
+The script writes all 20 fits and their run record under `results/synthetic-generation-score-comparison/`. Score losses compare each fit with the fit using the generating kernel in the same seed and score type. The sampled target uses independent location streams with `seed + 100_000 * location_index`, as in the earlier sampled experiment.

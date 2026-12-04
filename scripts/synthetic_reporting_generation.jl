@@ -45,14 +45,14 @@ function expected_reporting_loss(::Val{:us}, rsv, target, other)
 end
 
 function fit_expected_location(input, target, offsets, model, climate_scale;
-                               intercept_points, tolerance)
+                               intercept_points, tolerance, loss=expected_reporting_loss)
     country = Val(input.location.country)
     function fit_ascertainment(intercept)
         rsv = expected_means(input; intercept, climate_scale, model,
             waning_days=TRUE_WANING_DAYS, ascertainment=1)
         weighted_rsv = rsv .* offsets.rsv_multiplier
         log_rate, score = golden_section_max(log(1e-7), log(0.1); tolerance) do log_rate
-            -expected_reporting_loss(country, exp(log_rate) .* weighted_rsv, target, offsets.other)
+            -loss(country, exp(log_rate) .* weighted_rsv, target, offsets.other)
         end
         return (; intercept, log_rate, score)
     end
@@ -62,10 +62,11 @@ function fit_expected_location(input, target, offsets, model, climate_scale;
 end
 
 function fit_expected_panel(inputs, targets, offsets, model;
-                            scale_points=21, intercept_points=31, tolerance=1e-5)
+                            scale_points=21, intercept_points=31, tolerance=1e-5,
+                            loss=expected_reporting_loss)
     cache = Dict{Float64, Float64}()
     function fit_locations(scale)
-        return [fit_expected_location(i, t, o, model, scale; intercept_points, tolerance)
+        return [fit_expected_location(i, t, o, model, scale; intercept_points, tolerance, loss)
                 for (i, t, o) in zip(inputs, targets, offsets)]
     end
     function profile(scale)
