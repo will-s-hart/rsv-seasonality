@@ -72,6 +72,10 @@ Stage 2 has a first dependency-free [daily renewal implementation](modelling-met
 
 A [synthetic two-country check](synthetic-two-country-renewal.md) runs on the Japan and US source week calendars. It produces winter and summer-dominant epidemics from one shared placeholder response. Likelihood slices are calibrated across replicate datasets, and US positivity identifies only the ratio of RSV-positive to other testing. Misspecifying mean immunity (true 300 days, assumed 150–600) shifted the shared climate scale monotonically, from +18% to −10% relative to the correctly specified fit. Location intercepts and ascertainment absorbed most of the misfit. These are synthetic results, not empirical findings. They support treating immunity duration as a sensitivity parameter for Stage 3.
 
+The [paired generation-interval replay](synthetic-two-country-renewal.md#match-the-kernel-and-score-across-the-two-experiments) uses a common profile search for the expected and sampled sensitivity designs. In two weather seeds, changing the kernel range moved the climate scale more than changing the score target for a fixed kernel. Will can use the shared harness for generation and reporting sensitivity on audited weather once feasible.
+
+The [reporting and generation-interval check](synthetic-two-country-renewal.md#reporting-epochs-and-generation-interval) adds two reporting steps and shorter and longer fitted kernels over five synthetic weather draws. The omitted reporting steps mainly shift fitted local reporting levels, and the wrong generation interval shifts the fitted climate amplitude by 17–19%. Will can carry generation-interval sensitivity into Stage 3 and test uncertain reporting epochs once audited weather and independent reporting evidence are available.
+
 ## Comparisons and interpretation
 
 - Compare simple climate curves and splines against the main joint neural response and a behaviour-informed response with a learned low-amplification region. Include a calendar-forcing reference within the same renewal backbone. Test temperature–humidity interactions and modest adaptation shifts; do not require a double peak in every country.
