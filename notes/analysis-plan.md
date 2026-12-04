@@ -60,6 +60,8 @@ The [PCR-only uncertainty study](nrevss-pcr-uncertainty-2013-2019.md) found exce
 
 The [published PCR denominator check](surveillance-audit-2013-2019.md#published-pcr-test-totals) matched both seasonal test totals in Regions 1 and 2 to the CDC's screened NREVSS analysis. Region 5 had 857 and 1,781 more tests in the public-use file for 2017–18 and 2018–19, respectively. The published totals leave match quality at the week and laboratory levels unresolved. Will's next source question for CDC is whether the release has documented inclusion rules, weekly contributor counts, or fixed-contributor aggregates by assay.
 
+The [historical NREVSS download replay](surveillance-audit-2013-2019.md#us-release-provenance) verified the ordered public-use file against the existing byte pin and isolated an unordered download difference to row positions. An independent published national total agrees in 2018–19 and is 74 tests lower in 2019–20. Its national mean reporting-lab counts leave the regional, weekly contributor evidence open. Will can use the ordered route for the existing panel and ask the CDC data contact about release rules and week-by-assay coverage. [National denominator check](surveillance-audit-2013-2019.md#published-pcr-test-totals)
+
 In the [negative PCR volume replay](nrevss-background-testing-2013-2019.md), a fixed annual background trained on 2013–2016 underpredicted all nine later test-volume totals in HHS Regions 1, 2 and 5. Adding a log-linear trend overpredicted all nine. Will can use this comparison to design background sensitivity models and check them against changing test eligibility and contributor information. The empirical US observation likelihood remains open.
 
 ### Annual Japan and US reporting directions
