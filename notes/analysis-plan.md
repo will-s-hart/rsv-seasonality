@@ -26,6 +26,8 @@ Indicative effort is active working weeks, with overlap and no calendar deadline
 
 Both review each other's core acquisition/model code. Meet weekly around one diagnostic or figure and record decisions in these notes or short linked decision files. The deliverable is one neural renewal model, with interchangeable response functions for hypothesis testing.
 
+Stage 0 now has a proposed causal diagram and climate contrast, with separate observation assumptions for Japan and the US. Will’s next step is to document age, catchment and calendar evidence for the candidate regions. Will and Torkel still need to agree on the first panel and the supported weather contrasts before empirical fitting. [Causal diagram and contrast](modelling-methodology.md#central-hypothesis-and-estimand) · [Observation assumptions](modelling-methodology.md#how-surveillance-enters-the-comparison) · [ERA5 scope and geography](https://github.com/will-s-hart/rsv-seasonality/issues/22)
+
 ## Initial data and held-out design
 
 1. **Common baseline window:** target 2013–2019 Japan prefecture-week surveillance and US HHS-region-week NREVSS, paired with ERA5 temperature, dewpoint, pressure, and precipitation. Use final Japan NESID weekly cases and paediatric sentinel counts. Start with US PCR and treat antigen as a separate sensitivity stream. Retain local diagnosis or reporting periods and model outcome delays separately. [2013–2019 surveillance audit](surveillance-audit-2013-2019.md).
