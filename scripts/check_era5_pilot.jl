@@ -1,11 +1,12 @@
 # Read the three frozen NetCDF4 boxes with the system netCDF-C library.
 # Run from the repository root with julia --startup-file=no --project=. scripts/check_era5_pilot.jl
+# Set RSV_NETCDF_LIBRARY to the installed library path when its loader name differs.
 using Dates
 using SHA
 using Printf
 
 const PILOT = joinpath(@__DIR__, "..", "data", "pilots", "era5")
-const LIBNC = "libnetcdf"
+const LIBNC = get(ENV, "RSV_NETCDF_LIBRARY", "libnetcdf")
 const EPOCH = DateTime(2012, 12, 30)  # valid_time is hours since midnight UTC
 const US_STARTS = (Date(2012, 12, 30), Date(2013, 3, 10), Date(2013, 11, 3))
 
