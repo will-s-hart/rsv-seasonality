@@ -6,6 +6,7 @@ import csv
 from collections import Counter, defaultdict
 from hashlib import file_digest
 from pathlib import Path
+from statistics import median
 from zipfile import ZipFile
 
 import shapefile
@@ -45,14 +46,17 @@ def read_table(path):
 
 def read_boundaries(path, code):
     feature_keys = Counter()
-    total = 0
+    residents = Counter()
+    area = Counter()
     with ZipFile(path) as archive:
         with archive.open(f"h22ka{code}.dbf") as dbf:
             with shapefile.Reader(dbf=dbf, encoding="cp932") as table:
-                for row in table.iterRecords(fields=["KEY_CODE", "JINKO"]):
-                    feature_keys[row["KEY_CODE"]] += 1
-                    total += row["JINKO"]
-    return feature_keys, total
+                for row in table.iterRecords(fields=["KEY_CODE", "JINKO", "AREA"]):
+                    key = row["KEY_CODE"]
+                    feature_keys[key] += 1
+                    residents[key] += row["JINKO"]
+                    area[key] += row["AREA"]
+    return feature_keys, residents, area
 
 
 def check_combined_groups(rows, features):
@@ -84,6 +88,86 @@ def check_combined_groups(rows, features):
     )
 
 
+def check_population_ownership(code, rows, features, gis_residents, area):
+    owners = {}
+    empty_keys = set()
+    unlinked_keys = features.keys() - rows.keys()
+    if unlinked_keys - ({"47"} if code == "47" else set()):
+        raise ValueError("Unexpected boundary keys without a Table 2 row")
+    if any(gis_residents[key] != 0 for key in unlinked_keys):
+        raise ValueError("Boundary keys without a Table 2 row carry GIS population")
+    for key in features.keys() & rows.keys():
+        row = rows[key]
+        if row[11] == "-":
+            if row[5] or row[6] or gis_residents[key] != 0:
+                raise ValueError("Published no-count geometry has an unexpected link or GIS population")
+            empty_keys.add(key)
+            continue
+        owner = row[1] + row[5] if row[11] == "X" else key
+        if owner not in rows or not rows[owner][11].isdigit():
+            raise ValueError("Boundary geometry lacks a published numeric population owner")
+        owners[key] = owner
+
+    controls = {key: int(row[11]) for key, row in rows.items() if row[3] == "1"}
+    totals = Counter()
+    for owner in set(owners.values()):
+        totals[owner[:5]] += int(rows[owner][11])
+    if totals != controls:
+        raise ValueError("Population owners do not reproduce the municipality and ward controls")
+
+    children = defaultdict(set)
+    for key in rows:
+        if len(key) == 11:
+            children[key[:9]].add(key)
+    withheld_children = set()
+    combined_children = set()
+    combined_empty_fractions = []
+    for key in children.keys() - features.keys():
+        row = rows[key]
+        if row[11] != "X" and not row[6]:
+            continue
+        group = children[key]
+        if group - features.keys():
+            raise ValueError("Missing geometry for a child of a withheld parent or combined destination")
+        if row[11] == "X":
+            if any(owners[child] == key for child in group - empty_keys):
+                raise ValueError("A withheld parent's child points to the withheld parent")
+            withheld_children.update(group)
+        else:
+            if any(owners[child] != key for child in group - empty_keys):
+                raise ValueError("A combined parent has a child with an unexpected numeric owner")
+            combined_children.update(group)
+            empty_area = sum(area[child] for child in group & empty_keys)
+            if empty_area > 0:
+                combined_empty_fractions.append(empty_area / sum(area[child] for child in group))
+
+    print(
+        f"{len(set(owners.values()))} unique published population owners, "
+        f"{sum(features[key] for key in owners)} pieces with an owner, "
+        f"{sum(features[key] for key in empty_keys)} no-count pieces and "
+        f"{sum(features[key] for key in unlinked_keys)} unlinked zero-GIS-population pieces. "
+        f"All {len(controls)} municipality and ward controls match."
+    )
+    if withheld_children:
+        linked = withheld_children - empty_keys
+        print(
+            f"Withheld-parent children: {len(linked)} linked keys to "
+            f"{len({owners[child] for child in linked})} published owners, "
+            f"{len(withheld_children & empty_keys)} no-count keys."
+        )
+    if combined_children:
+        print(
+            f"Combined-parent children: {len(combined_children - empty_keys)} linked keys, "
+            f"{len(combined_children & empty_keys)} no-count keys."
+        )
+    if combined_empty_fractions:
+        print(
+            f"{len(combined_empty_fractions)} parents have positive no-count area "
+            f"(median {median(combined_empty_fractions):.1%}, max {max(combined_empty_fractions):.1%} "
+            "of published child area among those parents)."
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inputs", type=Path, help="directory with the four pinned files")
@@ -91,9 +175,9 @@ def main():
     paths = check_sources(args.inputs)
     for code, (name, expected) in PREFECTURES.items():
         rows = read_table(paths[code, "population"])
-        features, boundary_total = read_boundaries(paths[code, "boundary"], code)
+        features, gis_residents, area = read_boundaries(paths[code, "boundary"], code)
         municipal_total = sum(int(row[11]) for row in rows.values() if row[3] == "1")
-        if municipal_total != expected or boundary_total != expected:
+        if municipal_total != expected or sum(gis_residents.values()) != expected:
             raise ValueError(f"{name}: prefecture population totals do not reconcile")
         sources, recipients, parent_recipients, withheld_parents = check_combined_groups(
             rows, features
@@ -108,6 +192,7 @@ def main():
             f"{parent_recipients} combined destinations with child geometry, "
             f"{withheld_parents} withheld parents without direct geometry"
         )
+        check_population_ownership(code, rows, features, gis_residents, area)
 
 
 if __name__ == "__main__":
