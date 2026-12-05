@@ -47,3 +47,23 @@ Assuming shorter immunity than the truth inflates the fitted climate amplitude, 
 - The weather, response surface, demography and observation settings are illustrative. The search is a diagnostic grid, golden-section and coordinate-ascent scheme, not the planned optimizer. Results for one weather draw do not quantify recovery of response *shape*. That needs Torkel's flexible response and repeated fits.
 - Dispersion, the reporting delays, the generation interval and the other-testing model are fixed at their true values. Misspecifying them is the next scenario set (Will), together with testing epochs and ascertainment changes.
 - The synthetic US data follow the conditional-Poisson model exactly. Whether NREVSS test volumes support that model is an empirical question for the department data.
+
+## Refit local transmission, reporting and the native opening state
+
+The [fixed-parameter opening replay](https://github.com/will-s-hart/rsv-seasonality/pull/76) used generating location intercepts and reporting scales. This continuation repeats its six weather and outcome draws and fits a local intercept and one reporting multiplier in every comparison. It contrasts the generating long run-in, the generic native start and a native start with fitted susceptibility and constant infection prehistory. All settings use the same complete 2013–2016 weeks, with 207 per Japan-like location and 208 per US-like location. The 2018–2019 predictions use the training fits and include 104 Japan-like or 103 US-like weeks per location. This is a synthetic recovery test.
+
+The shared climate grid spans 0.625–2.0 with 0.0625 spacing and generating value 1.0. At each scale, the native fitted rule considers susceptible fractions 0.2–0.9 in increments of 0.1 and daily infections per resident of `1e-6`, `1e-5`, `1e-4`, `1e-3` or `5e-3` in the 40-day prehistory. The generic state uses 0.45 and `1e-5` at the native start. The long reference applies that same state on 1 December 2008, the generating start date. Each candidate uses a 25-point log-intercept grid spanning reproduction potential 1.2–2.7. For up to three leading states per location and scale, refine the best intercept locally. At every step, solve for the single reporting multiplier over 0.1–20. This multiplies expected sentinel counts in Japan and positive-to-background odds in US PCR. The US background and Japan NB2 shape stay at their generating settings.
+
+| Start rule | Selected climate scales across the six repeats | Mean 2018–2019 log-score difference per week versus long reference |
+| --- | --- | --- |
+| Long reference | 1.000 in all six | Reference |
+| Native fixed | 2.000 in all six, at the search ceiling | Japan north −3.922, Japan south −9.448, US northeast −4.091, US midwest −6.322 |
+| Native fitted | 0.9375 in two, 1.000 in three, 1.0625 in one | Japan north −0.008, Japan south −0.120, US northeast −0.008, US midwest −0.050 |
+
+Refitting intercepts and reporting still left the fixed native state at the climate-scale ceiling. This establishes a boundary estimate for the search, with the unrestricted optimum unknown. The native fitted variant recovered scales within one grid increment of the planted value, and its reporting multipliers spanned 0.923–1.194. The search over finite state grids and locally refined intercepts illustrates recovery under these generating settings. It leaves response shape, state identifiability under observation misspecification and empirical initialization unsettled. Will can repeat the comparison with alternative reporting links after Torkel specifies the weak climate directions and reports their training support. [Issue #65](https://github.com/will-s-hart/rsv-seasonality/issues/65)
+
+```sh
+julia --startup-file=no --threads=4 --project=. scripts/synthetic_opening_nuisance_profile.jl
+```
+
+The ignored output under `results/synthetic-opening-nuisance-profile/` records the training grid, selected fits, weekly replay and run provenance. A positional seed replays just that draw. An independent calculation matched the 22,392 sampled weeks to the earlier fixture and reconstructed 144 exact score summaries and the maxima across 414 profile rows. Perturbing each feasible fitted reporting value by 0.1% in either direction reduced the training score. With 49 intercept points on the first seed, all three selected climate scales matched and the largest absolute change in summed training score was 0.00011.
