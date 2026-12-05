@@ -44,8 +44,6 @@ The [two-feature identifiability check](modelling-methodology.md#what-the-traini
 
 Use the [four single-location pilot diagnostics and two directional country transfers](modelling-methodology.md#climate-transfer-in-the-four-location-pilot). Torkel specified the retained-training weather reference, joint-support check and the target climate coefficients available under each pooling assumption. Once the four continuous resident-weighted histories are available, Torkel can compute support by fold. Will can identify the independent target observation-scale inputs for blind scores and compare those scores with training-period scale calibration on the same held weeks. The broader geographic reserve remains open. [Fold decision and calendar counts](../Reports/2026-12-05_2_torkel_codex.md)
 
-Will can use the [daily weather join checker](data-sources.md#check-the-first-daily-weather-join) on the first validated extraction. The staged observation intervals and synthetic weather passed the check for all four locations, including all eight unassigned weeks and seven weather-only days per location. Torkel owns the Japan spatial reconciliation and full hourly coverage checks before publishing the continuous daily inputs.
-
 ### Annual demographics
 
 The [2013–2019 source contract and workflow](demographic-sources-2013-2019.md) covers resident totals and ages 0–4. The official Japan files yielded 329 prefecture-years and the official Puerto Rico workbook matched the counts from all 78 municipios on all seven dates. The prior US state/DC check reconciled 357 rows against national and county controls. The DC, NJ and NY workbooks also agree for both counts on all 21 dates. Japan's published rounding and the US Virgin Islands coverage gap are recorded in the audited input manifest. A separate [US Virgin Islands sensitivity](demographic-sources-2013-2019.md#us-virgin-islands) verifies the November 2026 IDB archive and quantifies differences relative to territorial resident totals. Natality has its own [validation audit](natality-sources-2013-2019.md).
@@ -90,6 +88,8 @@ The [holiday volume audit](weekly-reporting-qa-2013-2019.md#us-testing-volumes-a
 ## Decision gates and immediate actions
 
 **Two-country data gate:** usable, interpretable streams from both Japan and a winter-seasonal comparator before substantive empirical claims; replace the comparator if needed. **Recovery gate:** if weather support cannot distinguish marginal temperature/humidity effects, report a supported joint response rather than force separate effects. **Behaviour gate:** describe evidence as consistent with a behavioural pathway unless independent data identify mediation. **Complexity gate:** justify extra neural/context parameters using recovery and held-out performance.
+
+Will can use the [daily weather join checker](data-sources.md#check-the-first-daily-weather-join) on the first validated extraction. The staged observation intervals and synthetic weather passed the check for all four locations, including all eight unassigned weeks and seven weather-only days per location. Torkel owns the Japan spatial reconciliation and full hourly coverage checks before publishing the continuous daily inputs.
 
 A first substantive result should explain what a shared or partially pooled climate response can account for across the initial two countries, how behavioural interpretations stand up to alternatives, and which features remain uncertain. Further countries strengthen this aim without being prerequisites for the first analysis.
 
