@@ -63,6 +63,26 @@ The Japan count likelihood optionally accepts `coverage_adjustment=(obs, mu) -> 
 
 Likelihood parameters accept any `Real` type, including forward-mode dual numbers. Until 30 November 2026 they required `AbstractFloat`, which rejected ForwardDiff duals. The beta-binomial also evaluated `log(0)` at the first term, which gives a NaN derivative. Both are fixed and covered by regression tests.
 
+### Retrospective surveillance cutoffs
+
+Assign each raw observation by its complete local week. Japan uses Monday–Sunday diagnosis weeks and the US uses Sunday–Saturday MMWR reporting weeks. Training runs from 1 January 2013 to 31 December 2016, tuning covers 2017 and the temporal holdout covers 2018–2019. Both endpoints of each period are inclusive. Score a row only if its first and last contributing dates fall in the same period. Keep a week that ends on a cutoff in that period. Leave a week that straddles the opening, a split or the end unassigned, with its counts, denominator and coverage flag intact. Retain the native source-week label and label-year assignment for a separate sensitivity analysis. [Cutoff diagnostic](weekly-observations-2013-2019.md#check-candidate-calendar-cutoffs)
+
+For a derived observation, require the full inclusive span from the earliest to the latest contributing observation date, including every week used in its numerator or denominator. A centred three-week value can therefore cross a split even when its labelled week lies wholly within training. Withhold the value from scoring if its contributor dates are unknown or cross a boundary.
+
+Use the same assignments for separate, shared and partially pooled fits. Aggregate daily model output and align local weather using the source interval. Continue the daily trajectory across unscored weeks and provide the earlier weather and model history needed for lags and delays. Fit scaling and model parameters on training support, use tuning outcomes for model selection and reserve holdout outcomes for final evaluation. A reconstruction of what was known on a particular day also requires a dated release matched to the data version available then. [Daily observation link](../src/observation_link.jl) · [Release provenance](surveillance-audit-2013-2019.md#japan-release-provenance)
+
+### Climate transfer in the four-location pilot
+
+Use four single-location folds (Hokkaido, Okinawa, HHS Region 1 and HHS Region 5). Each retains a location from the target country. Run Japan-to-US and US-to-Japan transfer as two separate experiments. Fit on retained locations' complete 2013–2016 weeks, select on their 2017 weeks and evaluate the target on its complete 2018–2019 weeks. Keep crossing weeks in the daily recursion. Report scores by target and source so a US PCR log score and a Japan sentinel count log score each have an interpretable comparison. [Fold design](https://github.com/will-s-hart/rsv-seasonality/pull/67)
+
+**Fit the weather reference inside each fold.** Use one resident-weighted daily temperature and specific-humidity pair per retained location and local date in 2013–2016. Give each location equal weight and each of its dates equal weight within location. Save the two weighted means and standard deviations and use the same reference to centre the climate response in all three fits. A constant input has no training contrast. Apply the frozen transforms to run-in, tuning and target weather. Include all earlier weather driving training predictions in the within-location design-rank check, while keeping the scaling dates fixed. [Two-feature design](#what-the-training-weather-can-identify-in-the-two-feature-ude)
+
+**Check joint support before reading target outcomes.** For each target day record its nearest retained training day's Euclidean distance in standardised temperature and humidity. For an interpretable reference, compute distances for retained training days with their entire calendar year excluded from the neighbour pool. Report median and upper-tail target distances and the fraction exceeding the retained reference's 95th percentile. Tabulate by target location, period and season, with run-in shown separately. For country-specific coefficients, repeat against the retained days of that country where available. Also show the paired weather points so gaps between seasonal trajectories are visible. Keep the planned evaluation weeks and report the exposure to extrapolation alongside scores. The percentile is descriptive. Geometric overlap alone cannot establish that the weekly likelihood distinguishes the country coefficients.
+
+**Freeze the target prediction rule.** A single-location fold can use a shared curve, a mixed curve with the target country's coefficient, or that country's separately fitted curve. In a country holdout the training likelihood contains no information about weights exclusive to the absent country. A shared curve transfers directly. For the mixed fit, a prespecified rule can transfer the fitted source coefficient or fix a target deviation to its prior mean under a specified hierarchical model. Name that assumption in the score. For separate fits, applying the source country's curve is a source-curve transfer benchmark. Neither experiment estimates an independent target climate curve.
+
+For blind transfer, specify the target transmission intercept, opening state, observation link, dispersion where applicable and reporting scale using retained or external information before accessing target outcomes. Where a required input is unknown, leave the blind observation score pending. For the calibrated comparison, fit only one prespecified observation-scale multiplier per target location on complete 2013–2016 target weeks. For a Japan count model this multiplies expected reports. For conditional US PCR positivity it multiplies the positive-to-background odds with the background shape fixed. Condition on the reported PCR test total when scoring. Keep the climate function, dynamics, initialisation and other likelihood parameters fixed in both comparisons and score the same eligible target weeks. [Aggregate observation interface](#aggregate-observation-interface) · [Issue #34](https://github.com/will-s-hart/rsv-seasonality/issues/34#issuecomment-7407251383)
+
 ### Daily renewal implementation
 
 `src/renewal.jl` and `src/observation_link.jl` implement the backbone above for one location. The code is checked on synthetic inputs only. It does not choose a climate response: every transmission modifier enters through a daily `log_reproduction` vector, e.g. `alpha_r .+ climate_response(theta, weather_r, context_r) .+ Z * gamma`. Torkel's response therefore plugs in without changing the dynamics or observation code.
@@ -113,6 +133,32 @@ The [synthetic pooling experiment](../scripts/synthetic_climate_pooling.jl) isol
 When standardised humidity equals temperature throughout the reference and simulated histories, the two centred features coincide. Each country's daily trajectory then depends only on the sum of its weights. In the mixed fit a common increment to the temperature weight can be offset by the same decrement to each country's joint weight. Even exact weekly observations cannot distinguish that direction. With partially overlapping weather, inspect the country likelihood grids alongside the error in the fitted daily response on the sampled weather.
 
 Run `julia --startup-file=no --project=. scripts/synthetic_climate_pooling.jl` (optional integer seed, default 20261202). The synthetic truth is mixed. Fits use complete local weeks in 2013–2016 and are scored separately by country on complete local weeks in 2017. The output includes each country's training likelihood grid, fitted coefficients, tuning log likelihood, number of tuning location-weeks and root mean squared error against the true daily log response on 2017 weather. The seed directory under `results/synthetic-climate-pooling/` also contains the run record. Single-seed scores measure conditional recovery in this fixture. Repeated seeds and refitted nuisance parameters are needed to assess uncertainty.
+
+### What the training weather can identify in the two-feature UDE
+
+The [synthetic pooling experiment](https://github.com/will-s-hart/rsv-seasonality/blob/b5eee04/scripts/synthetic_climate_pooling.jl) fixes two hidden features, $x=\tanh(T)$ and $z=\tanh((T+q)/2)$, on training-standardised temperature and specific humidity. With free location intercepts, subtract each location's mean feature vector from its daily rows. This removes any constant that its intercept can absorb, including the common feature-centring offset. Let $J$ and $U$ indicate the two countries. Stack the following columns across the daily histories driving the training predictions, including run-in days when weather enters the dynamics.
+
+| Output weights | Columns after removing location means |
+| --- | --- |
+| Both shared | $x, z$ |
+| Shared temperature-feature weight, country-specific joint-feature weights | $x, Jz, Uz$ |
+| Both separate by country | $Jx, Jz, Ux, Uz$ |
+
+A null vector gives a change in weights that the location intercepts can absorb on every included day. With fixed initial states and other parameters this preserves the daily reproduction trajectory and every weekly observation likelihood. Full column rank distinguishes the weights at the level of daily climate responses. Weekly aggregation, unknown initial states and reporting parameters can still obscure those distinctions. [Renewal and observation links](#daily-renewal-implementation)
+
+**Worked example.** Suppose all within-location feature contrasts are multiples of the directions below. A direction has arbitrary scale. For example, the Japan and US contrasts in the second row could be $(1/4,1/4)$ and $(1/4,1/2)$ from a common zero-feature day. The entries give the number of distinguishable weight combinations out of the number fitted.
+
+| Japan directions | US directions | Shared | Mixed | Separate |
+| --- | --- | ---: | ---: | ---: |
+| (1, 1) | (1, 1) | 1/2 | 2/3 | 2/4 |
+| (1, 1) | (1, 2) | 2/2 | 2/3 | 2/4 |
+| (1, 1) and (1, 0) | (1, 2) | 2/2 | 3/3 | 3/4 |
+
+In the second row the two shared equations have determinant one. For synthetic response contrasts of 2 and 3 per unit direction, the unique shared solution is $(a,b)=(1,1)$. The mixed equations are $a+b_J=2$ and $a+2b_U=3$. Both $(a,b_J,b_U)=(1,1,1)$ and $(0,2,1.5)$ fit exactly. Equality of the country weights is therefore untestable from these directions even with exact daily responses. Adding the independent Japan contrast in the last row identifies $a$ and hence both mixed country weights. The separate US fit still has just one equation for two weights. These are algebraic fits to constructed feature contrasts.
+
+The first row shows why the estimand matters. There the two countries observe the same feature direction. Subtracting their slopes cancels $a$ and gives $b_J-b_U$, even though the three individual mixed weights cannot all be recovered. In the second row, subtraction gives $b_J-2b_U$. The changed weather direction improves identification under full sharing while removing the direct estimate of the country-weight difference.
+
+For the first empirical fit, form the three matrices on the same training histories after fixing scaling and spatial aggregation. Inspect their singular values and the weight combinations associated with small values. For a weak direction, profile the weekly training likelihood while refitting the location intercepts and agreed observation parameters. Compare the resulting response curves on weather observed in both countries. This separates a restriction imposed by pooling from a country contrast that the aggregate observations can resolve.
 
 ## Julia implementation and joint inference
 

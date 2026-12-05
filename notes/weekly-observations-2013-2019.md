@@ -21,6 +21,26 @@ python -B -m unittest discover -s scripts -p 'test_*.py'
 python -B scripts/check_surveillance_sources.py data/raw/surveillance-audit
 ```
 
+## Stage the retrospective observation panel
+
+Use the same pinned sources to stage all 47 candidate Japan prefectures and the selected historical NREVSS PCR regions. The first US comparison uses HHS Regions 1 and 5. Keep the full export available for separate antigen and wider geography analyses. [Retrospective split agreement](https://github.com/will-s-hart/rsv-seasonality/issues/34#issuecomment-7345166618) · [US geography agreement](https://github.com/will-s-hart/rsv-seasonality/issues/50#issuecomment-7373237792).
+
+```sh
+python -B scripts/export_weekly_observations.py data/raw/surveillance-audit \
+    --panel-us-pcr-regions 1 5 \
+    --output data/processed/weekly_observation_panel.csv
+```
+
+The panel retains all [source columns](#columns) and appends four assignment columns. `strict_period` uses complete local weeks within the inclusive dates 2013-01-01–2016-12-31, 2017-01-01–2017-12-31 and 2018-01-01–2019-12-31. `label_period` assigns the source week year to `train`, `tune` or `holdout` for the sensitivity analysis. `strict_status` records `assigned`, `crosses_cutoff` or `outside_window`. `crossed_cutoffs` lists the crossed boundaries and is empty for assigned rows. Unassigned observations have an empty `strict_period` and remain in the table with their original dates and values. Simulate daily states continuously through the unassigned weeks. The panel uses raw weekly counts and retrospective vintages. For derived observations, check the full contributor interval with the [cutoff diagnostic](#check-candidate-calendar-cutoffs).
+
+| Stream | Locations | Grid rows | Train | Tune | Holdout | Unassigned | Denominator range | Zero outcomes | Native flags |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| Japan NESID | 47 | 17,155 | 9,729 | 2,444 | 4,888 | 94 | 11–264 designated sites | 839 | — |
+| HHS Region 1 PCR | 1 | 365 | 208 | 52 | 103 | 2 | 1–2,032 reported tests | 71 | 2 |
+| HHS Region 5 PCR | 1 | 365 | 208 | 52 | 103 | 2 | 286–9,962 reported tests | 5 | 2 |
+
+Every staged row is source-present with a positive denominator. The export retains the four native PCR flags and all 36 Region 1 weeks with fewer than 100 reported tests, all in training. Japanese zeros are zero notifications at a positive designated-site count. US zeros are zero detections at a positive reported test count. Any additional screen is an observation-design choice. The geographic folds, joined weather and demographics, reporting eligibility and historical release-time availability still require separate evidence or decisions. [Source coverage](#coverage-in-the-pinned-inputs) · [Reporting QA](weekly-reporting-qa-2013-2019.md).
+
 ## Columns
 
 The row key is `source_id`, `region_id`, `source_week_year`, `source_week_code` and, for the US, `method`. Read IDs and week codes as strings to preserve their formatting.
@@ -72,6 +92,40 @@ Japan diagnosis weeks run Monday through Sunday. They use the ISO week conventio
 
 The fixtures check that Japan 2017 W52 and US 2018 W01 both include 31 December 2017, their only shared date. The export supports retrospective evaluation only. Establishing what data were available at a given week end requires historical release records. Japan's archived preliminary postings and annual compilation cutoffs document separate events. CDC provides catalogue timestamps for its historical public-use dataset. [Japan release provenance](surveillance-audit-2013-2019.md#japan-release-provenance), [US release provenance](surveillance-audit-2013-2019.md#us-release-provenance).
 
+### Date support of the separate CDC averaged series
+
+The CDC `3cxc-4k8q` product starts on 11 April 2020, after the primary analysis window. We compared its 27 November 2026 regional posting with same-week rows from the `rgnm-fkqb` dashboard dated the same day. The averaged posting contains 3,460 rows across ten regions and 346 weeks. Comparisons use the same region, the Saturday label and the surrounding weekly rows. A window is complete for a field if every required weekly value is numeric. Asterisks are left as missing. [Averaged series field definitions](https://data.cdc.gov/api/views/3cxc-4k8q) · [Same-week dashboard field definitions](https://data.cdc.gov/api/views/rgnm-fkqb).
+
+| Regional field | Weekly contributor labels relative to Saturday `t` | Agreement on complete windows |
+| --- | --- | --- |
+| `pcr_percent_positive` | Previous, current and following week | 3,450 / 3,450 within 0.055 percentage points of the mean of the displayed weekly percentages |
+| `pcr_tests` | Previous, current and following week | 2,787 / 2,787 within 0.05 tests of the mean |
+| `pcr_detections` | Two weeks before through two weeks after `t` | 2,650 / 2,650 exactly match the mean |
+
+The detection metadata describes the current and four preceding weeks. Among the 2,561 windows with numeric counts for both definitions, the centered mean matched 2,561 and the documented trailing mean matched 22. Restricting this comparison to April–June 2020 gave 13 centered matches and three trailing matches on 13 common windows. At the latest two Saturdays, 14 and 21 November 2026, the detections match four- and three-week means after clipping at the last published week in all ten regions. The latest Saturday's positivity and tests likewise match two-week means. These checks establish the behavior of the checked posting. Provider confirmation of the intended detection window and behavior across versions remains open.
+
+For complete interior weeks in this posting, the inclusive contributor intervals run from `t − 13 days` through `t + 7 days` for positivity and tests, and `t − 20 days` through `t + 14 days` for detections. In a cutoff diagnostic use the full field-specific contributor intervals and retain the published vintage. The label and a value at the newest edge leave the completeness of the underlying window unverified in other releases. [Cutoff diagnostic](#check-candidate-calendar-cutoffs).
+
+An archive query for 11 April–27 June 2020 returned 3,168 rows, with 24 distinct full posting timestamps per national or regional week and 22 distinct publication dates from July through November 2026. Two dates each contain two postings for the same region-week key. The five checked columns (`pcr_percent_positive`, `pcr_tests`, `pcr_detections`, `percent_pos_2_week`, `percent_pos_4_week`) were constant across those postings for every key. Use the full `posted` timestamp to identify releases. These retained 2026 postings establish no availability date for the original 2020 observations. [Averaged series posting metadata](https://data.cdc.gov/api/views/3cxc-4k8q).
+
+To repeat the paired comparison, retrieve the following snapshots in an ignored data directory. Both requests returned these SHA-256 digests on 2 December 2026. The dashboard stores the publication date at midnight. The averaged series has separate full timestamps for national and regional records.
+
+```sh
+curl -fsS --get 'https://data.cdc.gov/resource/3cxc-4k8q.csv' \
+  --data-urlencode '$select=mmwrweek_end,level,pcr_percent_positive,pcr_tests,pcr_detections,posted' \
+  --data-urlencode "\$where=posted='2026-11-27T10:06:27.000' AND level like 'Region %'" \
+  --data-urlencode '$order=mmwrweek_end,level' --data-urlencode '$limit=10000' -o centered.csv
+curl -fsS --get 'https://data.cdc.gov/resource/rgnm-fkqb.csv' \
+  --data-urlencode '$select=mmwrweek_end,level,percent_pos,tests,detections,posted' \
+  --data-urlencode "\$where=posted='2026-11-27T00:00:00.000' AND level like 'Region %' AND pathogen='RSV'" \
+  --data-urlencode '$order=mmwrweek_end,level' --data-urlencode '$limit=10000' -o raw.csv
+sha256sum centered.csv raw.csv
+```
+
+The digests are `1777b0cc840ae15051471f212938a8f184f58a32e4af8ac27ed16089a0a074ea` and `ece2207e07f6da44219b29516d47d72360dcdcf490ed73f421c61b1b701e2af7`, respectively. Compare numeric windows by arithmetic means of the matched raw fields and report agreement separately on the joint numeric support of the two detection definitions.
+
+For the repeat-posting check, query the averaged endpoint with `mmwrweek_end` between `2020-04-11T00:00:00` and `2020-06-27T23:59:59` and order by `posted,mmwrweek_end,level`. Select `level,mmwrweek_end,posted,pcr_percent_positive,pcr_tests,pcr_detections,percent_pos_2_week,percent_pos_4_week` in that order and include all geographic levels. The response SHA-256 was `6bb79dfe492d6a2324c572a14e479320e73dd332a09de34e28ec4bb34f5f9b58`.
+
 ## Check candidate calendar cutoffs
 
 Run the read-only diagnostic on an existing export or a CSV with the same calendar, row-key and coverage columns. This example uses the calendar dates corresponding to the provisional 2013–2016 training, 2017 tuning and 2018–2019 retrospective holdout years.
@@ -92,4 +146,70 @@ For a CSV containing derived observations, add all three columns `interval_kind`
 
 The standalone synthetic regression uses weeks ending 23 December 2017, 30 December 2017 and 6 January 2018, each with 100 tests. With 1, 2 and 3 positives, both middle-week values are 2%. Changing only the last week's positives to 30 yields 11% for the centered value and 2% for the raw value. Of the two middle-week observations, the 31 December cutoff flags only the derived row, whose declared contributor interval runs from 17 December through 6 January. CDC documents a centered three-week calculation in a separate NAAT product. The fixture checks date validation with invented data, and period-end availability remains unknown. [CDC metadata for the separate NAAT product](https://data.cdc.gov/api/views/3cxc-4k8q).
 
-The final cutoff policy for the retrospective evaluation is a joint design decision.
+The primary retrospective split uses complete local intervals. Source-week labels define the sensitivity analysis. [Retrospective surveillance cutoffs](modelling-methodology.md#retrospective-surveillance-cutoffs).
+
+### Historical NREVSS cutoff replay
+
+On 2 December 2026 the diagnostic was run on the US portion of the export using the dates above. The CDC file matched its [SHA-256 pin](../scripts/surveillance_sources.sha256). The replay covered 7,300 grid rows, including 81 absent antigen rows. A separate calculation from the CDC `repweekcode` and `repweekdate` fields matched all affected keys and checked their counts, denominators and flags.
+
+Complete-interval assignment leaves 40 grid rows unassigned. Each affected week has ten PCR and ten antigen rows with positive test totals and no native flags. The US train–tune boundary falls between complete reporting weeks. All other US rows keep their label-year assignments.
+
+| Boundary | US reporting week and inclusive dates | Label-year assignment | PCR detections / tests excluded | Antigen detections / tests excluded |
+| --- | --- | --- | ---: | ---: |
+| Opening | `1301`, 2012-12-30 through 2013-01-05 | Train | 1,899 / 11,865 | 3,469 / 13,967 |
+| Tune–holdout | `1801`, 2017-12-31 through 2018-01-06 | Holdout | 3,816 / 33,444 | 783 / 4,066 |
+
+Pooled reported positivity is total detections divided by total tests within each period and method. The table shows the percentage-point change from label-year to complete-interval assignment. Both methods are unchanged in tuning.
+
+| US geography | PCR train | PCR holdout | Antigen train | Antigen holdout |
+| --- | ---: | ---: | ---: | ---: |
+| All ten regions | −0.064 | −0.071 | −0.255 | −0.111 |
+| Candidate HHS regions 1, 2 and 5 | −0.064 | −0.084 | −0.233 | −0.188 |
+
+The subsequent [Japan cutoff replay](#final-nesid-cutoff-replay) verifies the two affected diagnosis weeks from the pinned workbooks.
+
+To reproduce the US grid result without the Japanese workbooks, place the pinned `nrevss.csv` in `data/raw/surveillance-audit/` and run the following from the repository root. Use the full export and the [diagnostic command above](#check-candidate-calendar-cutoffs) when both sources are staged.
+
+```sh
+python -B - <<'PY'
+import csv
+from datetime import date
+from hashlib import sha256
+from io import StringIO
+from pathlib import Path
+import sys
+
+sys.path.insert(0, "scripts")
+import check_surveillance_sources as audit
+from check_weekly_cutoffs import report
+from export_weekly_observations import Observation, nrevss_observations
+
+directory = Path("data/raw/surveillance-audit")
+source = directory / audit.CDC_EXPORT
+if sha256(source.read_bytes()).hexdigest() != audit.load_pins()[audit.CDC_EXPORT]:
+    raise SystemExit("NREVSS SHA-256 mismatch")
+stream = StringIO(newline="")
+writer = csv.writer(stream)
+writer.writerow(Observation._fields)
+writer.writerows(nrevss_observations(directory))
+stream.seek(0)
+result = report(stream, date(2013, 1, 1), date(2016, 12, 31),
+                date(2017, 12, 31), date(2019, 12, 31))
+print(result["rows_examined"], len(result["affected_rows"]))
+PY
+```
+
+### Final NESID cutoff replay
+
+On 2 December 2026, a fresh retrieval from JIHS and CDC matched all 29 existing surveillance SHA-256 pins. The source audit, full weekly export and cutoff diagnostic completed on those bytes. Complete-interval assignment leaves 94 of 17,155 Japan rows unassigned. Both weeks had case and site counts for all 47 prefectures. A direct read of the four boundary workbooks independently matched the exported national totals and verified that each national row equals the sum across prefectures. [Official acquisition commands](surveillance-audit-2013-2019.md#reproduce-the-tabulations) · [Input pins](../scripts/surveillance_sources.sha256).
+
+| Boundary | Diagnosis week and inclusive dates | Label-year assignment | Final RSV reports | Paediatric sentinel site-weeks | Preliminary RSV reports | Prefectures with revised reports |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Opening | 2013 W01, 2012-12-31 through 2013-01-06 | Train | 1,733 | 3,014 | 1,725 | 4 |
+| Train–tune | 2016 W52, 2016-12-26 through 2017-01-01 | Train | 1,872 | 3,118 | 1,850 | 7 |
+
+The two weeks account for 3,605 reports and 6,132 site-weeks. Pooled Japan training reports per sentinel site-week rise from 0.641176 (421,771 / 657,808) to 0.641678 (418,166 / 651,676). Tuning and holdout are unchanged. The training change is −0.000345 in Hokkaido and +0.007303 in Okinawa, the two provisional Japan ERA5 pilot prefectures. These ratios describe published notifications per designated paediatric sentinel site-week.
+
+The provisional CSVs were compiled on 10 January 2013 and 6 January 2017. Their archive pages are dated 15 January 2013 and 13 January 2017. The final counts exceed those archived preliminary versions by eight and 22 respectively. Any analysis of what was known at the cutoff would need archived releases and a rule for their publication timing. [2013 provisional CSV](https://id-info.jihs.go.jp/niid/images/idwr/sokuho/idwr-2013/201301/2013-01-teiten.csv) · [2016 provisional CSV](https://id-info.jihs.go.jp/niid/images/idwr/sokuho/idwr-2016/201652/2016-52-teiten.csv) · [Release provenance](surveillance-audit-2013-2019.md#japan-release-provenance).
+
+The joint replay covers 24,455 rows. It leaves 134 unassigned across the two source calendars. Will and Torkel agreed to use complete local observation intervals for the common-date comparison, retain source-week labels for sensitivity and require full contributor intervals for any derived observations. Daily model trajectories continue through unassigned weeks. [Cutoff decision](https://github.com/will-s-hart/rsv-seasonality/issues/34).
