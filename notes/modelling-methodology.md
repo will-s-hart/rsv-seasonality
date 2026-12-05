@@ -105,6 +105,21 @@ All routines are generic in the element type and fill preallocated arrays. Tests
 
 `sample_poisson`, `sample_reports` (NB2) and `sample_positives` (binomial or beta-binomial) draw synthetic responses with exact dependency-free samplers. [Synthetic two-country check](synthetic-two-country-renewal.md).
 
+### First pilot inputs
+
+Use Hokkaido, Okinawa, and HHS Regions 1 and 5 for the first integration pilot. Carry the final JIHS notifications and historical NREVSS PCR counts and denominators from the [staged observations](weekly-observations-2013-2019.md#stage-the-retrospective-observation-panel). Defer HHS Region 2 because its PCR aggregate cannot identify the four jurisdictions’ shares and the territorial demography is incomplete. The territorial replay verifies 24 US Virgin Islands maternal-residence months. The other five years have 26 births to US Virgin Islands residents that occurred in Puerto Rico and no independent annual residence controls. A full-region sensitivity needs those controls and defined coverage for the partial counts. Keep the primary complete-local-interval assignment and the source-label sensitivity. Retain the source dates and day indices for weeks that cross a cutoff. [US scope agreement](https://github.com/will-s-hart/rsv-seasonality/issues/50#issuecomment-7373237792) · [Territorial review](https://github.com/will-s-hart/rsv-seasonality/issues/50#issuecomment-7386040286)
+
+Start each daily table on the first day of its native surveillance calendar. The observation windows run from 31 December 2012 through 29 December 2019 for Japan and from 30 December 2012 through 28 December 2019 for the US. The opening crossing weeks retain their source labels and have an empty primary split. Use the committed demography subset with flat population outside its annual anchors. Department verified the selected counts against the older archived files, including all 1,008 US monthly counts. [Department replay](../Reports/2026-12-03_will_department_demography.md)
+
+From the repository root, with the [pinned surveillance files](surveillance-audit-2013-2019.md#reproduce-the-tabulations) and Julia on `PATH`, run:
+
+```sh
+python3 -B scripts/stage_first_panel.py data/raw/surveillance-audit \
+    --output data/processed/first-panel
+```
+
+The bundle contains `weekly.csv`, daily CSVs and sidecars under `demography/`, and `manifest.json` with the local date windows and SHA-256 digests. `first_model_day` and `last_model_day` are inclusive, one-based indices into the matching location's daily rows. The terminal population row is one day after the last observation day and has no birth value. Weather can be joined by `location_id` and local date after the footprints and clock strata have been implemented.
+
 ## Climate response and comparators
 
 Fit the same observation and susceptibility backbone with a staged response family:
