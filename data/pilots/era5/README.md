@@ -35,6 +35,22 @@ lag and run-in coverage are outside this pilot.
 
 From the repository root, verify the committed files with
 `(cd data/pilots/era5 && sha256sum -c SHA256SUMS)`.
+
+Run the daily ERA5 check with the system netCDF-C library.
+
+```sh
+julia --startup-file=no --project=. scripts/check_era5_pilot.jl
+```
+
+If the system provides only a versioned library, set `RSV_NETCDF_LIBRARY` to
+its installed path for the same command. For example, with a path stored in
+`NETCDF_LIBRARY_PATH`, run:
+
+```sh
+RSV_NETCDF_LIBRARY="$NETCDF_LIBRARY_PATH" \
+  julia --startup-file=no --project=. scripts/check_era5_pilot.jl
+```
+
 To rebuild in a Python 3.12 environment, run:
 
 ```sh
