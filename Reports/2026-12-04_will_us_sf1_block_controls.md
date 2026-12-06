@@ -13,3 +13,8 @@ The [replay](../scripts/check_us_sf1_blocks.py) matched all 2,327,929 block popu
 | HHS 5 Eastern | 247 | 26,643,510 |
 
 Torkel can pin the twelve TIGER/Line archives, confirm one-to-one coverage of the block GEOIDs in the spatial join, and reconcile these control sums after allocation to cell–clock pairs. The resident counts describe census geography. The historical laboratory catchment and weighted daily weather are still open. [Reproduction instructions and allocation proposal](../notes/data-sources.md#proposed-first-extraction-for-the-retrospective-panel)
+
+
+## 6 December refresh
+
+Ran the three focused Python fixtures and the complete population-source replay against the twelve archived ZIPs and a fresh rebuild of the committed county controls. All 2,327,929 blocks, 591 counties and twelve state totals reconciled. Separately replayed the published TIGER join and reproduced the 2,122 committed cell–clock rows byte for byte. This branch retains the original SF1 manifest and parser. The source notes link to the accepted allocation and use the committed county control table. Torkel can use the retained US rows and proceed with the Japan owner overlay and continuous extraction. Will can verify the delivered weighted dates and lag coverage. [Merged TIGER replay](https://github.com/will-s-hart/rsv-seasonality/pull/71) · [Weather issue](https://github.com/will-s-hart/rsv-seasonality/issues/22)
