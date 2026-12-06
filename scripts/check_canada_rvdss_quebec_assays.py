@@ -10,13 +10,13 @@ import re
 import subprocess
 import sys
 
-from check_canada_rvdss_early_regions import SUBSET as EARLY_PHAC, html_table
 from check_surveillance_sources import mmwr_week_code
 
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 SOURCE_LEDGER = DATA / "canada-rvdss-quebec-assay-sources.csv"
 IMAGE_ROWS = DATA / "canada-rvdss-quebec-assay-image-rows.csv"
+PHAC_LEDGER = DATA / "pilots" / "canada-rvdss-early" / "sources.csv"
 FIRST = date(2015, 10, 10)
 WEEKS = tuple(FIRST + timedelta(weeks=offset) for offset in range(29))
 MONTHS = ("JANVIER", "FÉVRIER", "MARS", "AVRIL", "MAI", "JUIN", "JUILLET", "AOÛT",
@@ -94,6 +94,8 @@ def text_cells(path, week):
 
 
 def phac_counts(directory, record, week):
+    from check_canada_rvdss_early_regions import html_table
+
     path = directory / record["filename"]
     ending, code, table = html_table(path, path.read_bytes(), record["table1_sha256"])
     if ending != week or code != "20" + mmwr_week_code(week):
@@ -124,7 +126,7 @@ def reconcile(inspq_directory, phac_directory):
     if (len(images) != len(transcriptions)
             or images.keys() != {row["week_end"] for row in sources if row["table_mode"] == "image"}):
         raise ValueError("INSPQ image transcription dates do not match the source ledger")
-    phac_sources = {row["week_end"]: row for row in csv_rows(EARLY_PHAC / "sources.csv")}
+    phac_sources = {row["week_end"]: row for row in csv_rows(PHAC_LEDGER)}
     output = []
     for week, receipt in zip(WEEKS, sources):
         key = week.isoformat()
@@ -153,7 +155,7 @@ def main():
     args = parser.parse_args()
     try:
         rows = reconcile(args.inspq, args.phac)
-    except (OSError, ValueError, KeyError, IndexError, csv.Error, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, KeyError, IndexError, ImportError, csv.Error, subprocess.SubprocessError) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(FIELDS)
