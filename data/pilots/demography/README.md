@@ -54,5 +54,14 @@ julia --startup-file=no --project=. scripts/build_daily_demography.jl \
 ```
 
 The example uses the flat population extension and the adapter's boundary
-year birth rates for December 2012. The final model start and run-in are
-scientific design choices.
+year birth rates for December 2012. Pass `--opening-2012
+data/pilots/demography/opening-2012.csv` to use the verified opening inputs below.
+The final model start and run-in are scientific design choices.
+
+## December 2012 opening inputs
+
+[`opening-2012.csv`](opening-2012.csv) contains the two Japan prefectures and twelve US states in the pilot. Each row gives the official July 1 (US) or October 1 (Japan) 2012 resident anchor, expressed in persons, and the published December birth count. With `--opening-2012`, the adapter interpolates from the 2012 anchor to the 2013 anchor and uses the December 2012 total for the corresponding daily birth rate. The input digest, December source month and additional population reference date appear in the output sidecar. Earlier months still use the boundary-year birth rule. [Source pins](opening-2012-sources.toml) · [Opening-date replay](../../../notes/daily-demography-committed-pilot.md#december-2012-opening-replay)
+
+To rebuild the Japan rows, take all-resident, both-sex totals from Population Estimates Table 10 and multiply the published thousands by 1,000. Use the total-sex December entries from final Vital Statistics Volume 2 Table 2. Check the prefecture population totals against Table 4, the national control in Table 2, and the monthly births against both the annual Table 4.3 and the two prefecture archival tables. The Japanese vital events have the same coverage as the baseline natality extract. [Japan population workflow](../../../notes/demographic-sources-2013-2019.md) · [Natality scope](../../../notes/natality-sources-2013-2019.md) · [e-Stat reuse terms](https://www.e-stat.go.jp/en/terms-of-use)
+
+For the US, sum every age and race category of `POPESTIMATE2012` after selecting all sexes and Hispanic origins (`SEX=0`, `ORIGIN=0`). Reconcile each state/DC total to the county file's `YEAR=4` entries and check the national total. Query D66 for 2012 with the same grouping and options as the baseline and export TSV. Use the December state rows from `stage_us_natality.py` after checking the 12 national months and 51 state/DC annual rows against the NCHS tables. Captured TSV digests identify these specific exports. Fresh captures include their own query timestamp. [Census county layout](https://www2.census.gov/programs-surveys/popest/technical-documentation/file-layouts/2010-2020/intercensal/county/CC-EST2020INT-AGESEX.pdf) · [Census citation policy](https://www.census.gov/about/policies/citation.html) · [WONDER terms](https://wonder.cdc.gov/datause.html)
