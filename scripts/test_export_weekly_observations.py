@@ -170,6 +170,23 @@ class ExportTests(unittest.TestCase):
         ))
         self.assertTrue(all(row["strict_period"] == row["label_period"] for row in assigned))
 
+    def test_first_panel_records_only_demography_files_used(self):
+        with TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            expected = {}
+            for name in ("jp-population.csv", "jp-births.csv", "us-population.csv", "us-births.csv"):
+                path = directory / name
+                path.write_text(name, encoding="utf-8")
+                expected[name] = first_panel.digest(path)
+            sums = [f"{checksum}  {name}" for name, checksum in expected.items()]
+            sums.append(f"{'0' * 64}  opening-2012.csv")
+            (directory / "SHA256SUMS").write_text("\n".join(sums) + "\n", encoding="utf-8")
+            with patch.object(first_panel, "DEMOGRAPHY", directory):
+                self.assertEqual(first_panel.verify_demography(), expected)
+                path.write_text("different bytes", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "pilot demography SHA-256 mismatch"):
+                    first_panel.verify_demography()
+
     def test_first_panel_starts_each_local_calendar_at_model_day_one(self):
         with TemporaryDirectory() as temporary:
             destination = Path(temporary) / "weekly.csv"
