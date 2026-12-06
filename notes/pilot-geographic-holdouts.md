@@ -36,6 +36,18 @@ python -B scripts/export_pilot_target_exposure.py "$PILOT_BUNDLE" --target hhs5 
 
 The command verifies the weekly digest against the staging manifest and writes a fixed set of fields. Target counts, positivity, source flags and outcome-availability metadata stay in the scoring input. The target PCR background rule cannot use the observed difference between total tests and positive tests. Freeze the reporting link and other target inputs under the [transfer protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) before prediction or scoring. [Source replay](../Reports/2026-12-06_will_pilot_blind_exposure.md)
 
+### Observation files for fitting and tuning
+
+Export one fitting role from the [staged panel](modelling-methodology.md#first-pilot-inputs). The `training` and `tuning` exports use retained locations only. Specify `--target none` for the four-location temporal baseline. The `calibration` export uses complete 2013–2016 weeks from the held location or locations. Provide it only to the run that fits a target observation multiplier. Use the same native keys to join predictors and apply the prespecified [observation screens](weekly-reporting-qa-2013-2019.md#eligibility-on-the-staged-four-location-panel) at the appropriate step.
+
+```sh
+python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" --target hhs5 --purpose training > results/hhs5-retained-training.csv
+python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" --target hhs5 --purpose tuning > results/hhs5-retained-tuning.csv
+python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" --target hhs5 --purpose calibration > results/hhs5-target-calibration.csv
+```
+
+The export checks the staging digest and native weeks, preserves missing observations as blanks, and keeps the source, denominator and model-day keys. Crossing weeks and 2018–2019 outcomes stay in the staged bundle for their designated roles. Check the weather join and freeze the observation, initialization and transmission choices before scoring. [Replay](../Reports/2026-12-06_will_pilot_fit_observations.md)
+
 ## Verification and decision
 
 The count replay used PR #60 head `3a87232df0af08653b78165c066cd8c8ac109bc0` and the staged `weekly.csv` with SHA-256 `bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e`. An independent date-containment check reproduced each row's primary assignment. To reproduce the support counts, group the staged rows by `location_id` and `strict_period`. Sum the training and tuning counts over the retained locations, and count target `holdout` rows. Use target `train` rows only for the separate calibration variant. [Exact panel review](https://github.com/will-s-hart/rsv-seasonality/pull/60#pullrequestreview-6186342013)
