@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import check_surveillance_sources as audit
 import export_weekly_observations as export
+import stage_first_panel as first_panel
 
 
 FULLWIDTH_DIGITS = str.maketrans("0123456789", "０１２３４５６７８９")
@@ -123,6 +124,71 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(row["source_version"], "final_annual_2015")
         for field in ("source_vintage", "source_outlier", "positivity"):
             self.assertEqual(row[field], "")
+
+    def test_cli_panel_preserves_source_rows_and_adds_both_assignments(self):
+        with TemporaryDirectory() as temporary:
+            destination = Path(temporary) / "weekly-panel.csv"
+            argv = [
+                export.__file__, str(self.directory), "--panel-us-pcr-regions", "1", "5",
+                "--output", str(destination),
+            ]
+            with patch.object(sys, "argv", argv), patch.object(
+                audit, "workbook", nesid_fixture
+            ), patch.object(audit, "verify_inputs") as verify:
+                export.main()
+                verify.assert_called_once_with(self.directory)
+            with destination.open(encoding="utf-8", newline="") as stream:
+                reader = csv.DictReader(stream)
+                self.assertEqual(
+                    reader.fieldnames, [*export.Observation._fields, *export.PANEL_COLUMNS],
+                )
+                panel = list(reader)
+
+        expected = [
+            row for row in self.rows
+            if row["source_id"] == "NESID" or (
+                row["method"] == "PCR" and row["region_id"] in {"1", "5"}
+            )
+        ]
+        self.assertEqual(
+            [{field: row[field] for field in export.Observation._fields} for row in panel], expected,
+        )
+        unassigned = [row for row in panel if row["strict_period"] == ""]
+        self.assertTrue(all(row["strict_status"] == "crosses_cutoff" for row in unassigned))
+        self.assertEqual(len(unassigned), 98)
+        self.assertEqual(
+            {(row["source_id"], row["week_end"], row["label_period"], row["crossed_cutoffs"])
+             for row in unassigned},
+            {("NESID", "2013-01-06", "train", "window_start"),
+             ("NESID", "2017-01-01", "train", "train_through"),
+             ("NREVSS:52kb-ccu2", "2013-01-05", "train", "window_start"),
+             ("NREVSS:52kb-ccu2", "2018-01-06", "holdout", "tune_through")},
+        )
+        assigned = [row for row in panel if row["strict_period"]]
+        self.assertTrue(all(
+            row["strict_status"] == "assigned" and not row["crossed_cutoffs"] for row in assigned
+        ))
+        self.assertTrue(all(row["strict_period"] == row["label_period"] for row in assigned))
+
+    def test_first_panel_starts_each_local_calendar_at_model_day_one(self):
+        with TemporaryDirectory() as temporary:
+            destination = Path(temporary) / "weekly.csv"
+            with patch.object(audit, "workbook", nesid_fixture), patch.object(audit, "verify_inputs"):
+                first_panel.stage_weekly(self.directory, destination)
+            with destination.open(encoding="utf-8", newline="") as stream:
+                rows = list(csv.DictReader(stream))
+
+        self.assertEqual(len(rows), 1460)
+        self.assertEqual(sum(row["strict_period"] == "" for row in rows), 8)
+        for location, first, last in (
+            ("JP-01", "2012-12-31", "2019-12-29"),
+            ("JP-47", "2012-12-31", "2019-12-29"),
+            ("hhs1", "2012-12-30", "2019-12-28"),
+            ("hhs5", "2012-12-30", "2019-12-28"),
+        ):
+            weeks = [row for row in rows if row["location_id"] == location]
+            self.assertEqual((weeks[0]["week_start"], weeks[0]["first_model_day"]), (first, "1"))
+            self.assertEqual((weeks[-1]["week_end"], weeks[-1]["last_model_day"]), (last, "2555"))
 
     def test_us_retains_2014_week_53_and_inclusive_cross_source_overlap(self):
         us = self.by_key["NREVSS:52kb-ccu2", "PCR", "2", "2014", "1453"]

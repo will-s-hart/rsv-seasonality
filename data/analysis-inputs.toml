@@ -150,9 +150,9 @@ coverage_note = "Puerto Rico commonwealth, separately reconciled to all 78 munic
 sources = ["pr-commonwealth", "pr-municipios", "pr-municipio-codes"]
 
 [unresolved.climate]
-status = "missing"
+status = "pilot_verified"
 owner = "Torkel"
-detail = "No locked ERA5 artifacts, climate provenance, transformations or aggregation inputs."
+detail = "The three-week ERA5 ingestion pilot is checksum-pinned. The first continuous draw has a specified snapshot, hourly fields and seven local lag days. Japan cell allocation and verified continuous resident-weighted values remain pending. Precipitation is a separate sensitivity. See notes/data-sources.md."
 
 [unresolved.source_freeze]
 status = "pending"
@@ -160,16 +160,16 @@ owner = "Will and Torkel"
 detail = "Analysis-wide source vintages and freeze date remain to be agreed. Verified source artifacts and retrospective observation dates do not establish historical availability."
 
 [unresolved.joint_geography]
-status = "undecided"
+status = "pilot_defined"
 owner = "Will and Torkel"
-detail = "First prefectures and HHS regions, geographic folds, and HHS weather and catchment weighting remain open. Region 2 includes NJ, NY, Puerto Rico and the US Virgin Islands."
+detail = "Use Hokkaido, Okinawa and HHS Regions 1 and 5 in the four-location pilot. The broader geographic reserve and observation catchment weights remain open. Region 2 is deferred pending a coverage sensitivity."
 
 [unresolved.holdout]
-status = "undecided"
+status = "pilot_protocol_defined"
 owner = "Will and Torkel"
-detail = "Calendar cutoffs, treatment of overlapping and edge weeks, and final retrospective holdout settings remain open."
+detail = "The pilot uses complete local observation intervals, four single-location folds and two directional country transfers. Broader geographic reserves, weather support, blind observation scale and the analysis-wide holdout freeze remain open. See notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot."
 
 [unresolved.territories]
 status = "unresolved"
 owner = "Will, subject to joint geography"
-detail = "Puerto Rico annual population is verified separately and the annual NCHS residence reports cover Puerto Rico. Monthly territorial residence births remain unresolved, including Puerto Rico and the US Virgin Islands. US Virgin Islands annual population is outside the verified scope. State/DC coverage does not establish full HHS Region 2."
+detail = "Separate audits verify Puerto Rico annual population and monthly maternal-residence births in 2013–2019, and US Virgin Islands monthly residence births in 2015–2016. US Virgin Islands births are missing for the other five years, and its annual population is outside the verified scope of this manifest. Full HHS Region 2 remains unresolved."

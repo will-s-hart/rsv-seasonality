@@ -1,0 +1,7 @@
+# Paired replay of the early synthetic generation-interval experiments
+
+4 December 2026. Started from main `a2fa6cda5219b3599025b84e487aa7910e2c407f` and the original PR #46 head `1d0213683114a616463516b5b6e5121e68dfab54`.
+
+The two experiments used different generation-interval ranges. A paired two-seed replay used a common search budget, the same synthetic weather, and both expected and sampled score targets. The wider fitted ranges changed the expected climate scale by 0.059–0.074 relative to the narrower alternatives. Switching score target at a fixed kernel changed it by at most 0.0103. [Results and replay command](../notes/synthetic-two-country-renewal.md#match-the-kernel-and-score-across-the-two-experiments)
+
+The 20 fits matched a separate scratch calculation. Sampled-score differences agreed with the package likelihood for all four locations, and the original single-seed expected-score command reproduced its previous CSV byte for byte. Julia setup, the 18 Julia test sets and 135 Python fixtures passed. The comparison uses a fixed climate shape and two invented weather draws. Will can use the common harness with explicitly matched kernels and extend the reporting sensitivity when continuous weighted weather is available. [Expected-score PR #46](https://github.com/will-s-hart/rsv-seasonality/pull/46) · [Sampled-score PR #48](https://github.com/will-s-hart/rsv-seasonality/pull/48)
