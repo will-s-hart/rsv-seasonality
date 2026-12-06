@@ -166,6 +166,8 @@ The ignored output under `results/synthetic-opening-nuisance-profile/` records t
 
 The sampled replay compares the known and omitted Japan reporting step and US negative-testing step from the expected-score fixture. It uses the same 50% increase, native week starts and generating response as that fixture. The baseline, Japan-step and US-step scenarios reuse the same random stream by location, and each known-versus-omitted pair uses identical observations. Fit the shared climate scale, location intercepts and reporting levels with the common profile search. Condition the US score on the sampled test total.
 
+The table uses Julia 1.11.2. Julia 1.10.14 produced different draws.
+
 | Seed | Omitted reporting step | Climate scale, known | Climate scale, omitted | Joint log-score loss |
 | --- | --- | ---: | ---: | ---: |
 | 20261130 | Japan | 1.0032 | 0.9884 | 107.92 |
