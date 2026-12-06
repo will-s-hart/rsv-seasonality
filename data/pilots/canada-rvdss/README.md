@@ -10,7 +10,7 @@ Table 2 uses season-to-date cumulative values. The national totals at each archi
 
 ## Reproduce
 
-The replay used Python 3.12, `lxml` 6.1.1 and `pdftotext` 25.03.0. Save each source in the ignored archive directory under its `week_end.format` name. The command checks every date and original file digest before emitting results. To download missing originals, use the manifest’s source URLs with a client that handles redirects, such as `curl --fail --location`.
+The replay used Python 3.12, `lxml` 6.1.1 and `pdftotext` 25.03.0. Use the retained exact source captures whose SHA-256 digests match [sources.csv](sources.csv), named `week_end.format` in the ignored archive directory. The command checks each original file digest before emitting results. Fresh requests can return different whole-page HTML bytes even when the weekly Table 1 values agree. The published links identify the source and can be used for acquisition, with SHA-256 verification deciding which files the strict replay accepts.
 
 ```sh
 (cd data/pilots/canada-rvdss && sha256sum -c SHA256SUMS)
