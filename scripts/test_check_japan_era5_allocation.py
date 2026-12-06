@@ -11,9 +11,9 @@ from check_japan_era5_allocation import reconcile_controls, verify_receipt
 
 PUBLISHED_OWNERSHIP = {
     "010010001": "010010001", "010010002": "010010001", "010010003": "",
-    "010020001": "010020001", "470010001": "470010001", "47": "",
+    "010020001": "010020001", "010020002": "010020002", "470010001": "470010001", "47": "",
 }
-PUBLISHED_COUNTS = {"010010001": 100, "010020001": 0, "470010001": 60}
+PUBLISHED_COUNTS = {"010010001": 100, "010020001": 0, "010020002": 0, "470010001": 60}
 MUNICIPAL_CONTROLS = {"01001": 100, "01002": 0, "47001": 60}
 PREFECTURE_CONTROLS = {"01": 100, "47": 60}
 
@@ -34,6 +34,7 @@ class JapanAllocationReceiptTests(unittest.TestCase):
                 ("010010001", "43.5", "141", "20", "7.5", "37.5"),
                 ("010010001", "43.75", "141", "20", "12.5", "62.5"),
                 ("010020001", "", "", "0", "0", "0"),
+                ("010020002", "", "", "0", "0", "0"),
                 ("470010001", "26", "127.25", "20", "20", "60"),
             )
         ]
@@ -64,7 +65,7 @@ class JapanAllocationReceiptTests(unittest.TestCase):
         self.ledger.reverse()
         self.ownership.reverse()
         receipt = self.verify()
-        self.assertEqual(receipt["published_owners"], 3)
+        self.assertEqual(receipt["published_owners"], 4)
         self.assertEqual(receipt["municipality_ward_controls"], 3)
         self.assertEqual(receipt["unassigned_boundary_keys"], 2)
         self.assertEqual(receipt["positive_cells_by_prefecture"], {"01": 2, "47": 1})
@@ -117,6 +118,15 @@ class JapanAllocationReceiptTests(unittest.TestCase):
         self.ledger.append(dict(self.ledger[0]))
         with self.assertRaisesRegex(ValueError, "duplicate owner-cell key"):
             self.verify()
+
+    def test_group_area_residuals_preserve_accumulation_as_a_diagnostic(self):
+        for row in self.ledger[2:4]:
+            row.update(latitude="43.5", longitude="141", owner_area_m2="1", overlap_area_m2="0.99")
+        report = self.verify(area_atol="0.01")
+        self.assertEqual(Decimal(report["max_abs_owner_area_residual_m2"]), Decimal("0.01"))
+        self.assertEqual(Decimal(report["area_residuals_m2_by_municipality_ward"]["01002"]), Decimal("-0.02"))
+        self.assertEqual(Decimal(report["area_residuals_m2_by_prefecture"]["01"]), Decimal("-0.02"))
+        self.assertEqual(Decimal(report["population_residuals_by_municipality_ward"]["01002"]), Decimal(0))
 
     def test_larger_control_detects_accumulated_rounding(self):
         owners = {"010010001": Decimal("55.01"), "010010002": Decimal("45.01")}

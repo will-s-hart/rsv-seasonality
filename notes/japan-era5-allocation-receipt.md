@@ -16,7 +16,7 @@ The checker verifies the four e-Stat files against their SHA-256 pins before der
 
 ## Run the check
 
-Use Python with `pyshp` for the boundary DBFs. The replay used version 2.3.1. Pass explicit, finite absolute tolerances consistent with the written precision and the allocation receipt's documented numerical error. The same resident tolerance applies to both row and aggregate comparisons. The area tolerance is in square metres and the share tolerance is on the unit scale. The check reports the values supplied and makes no production choice about them.
+Use Python with `pyshp` for the boundary DBFs. The replay used version 2.3.1. Pass explicit, finite absolute tolerances consistent with the written precision and the allocation receipt's documented numerical error. The same resident tolerance applies to both row and aggregate comparisons. The area tolerance is an acceptance limit for each owner in square metres. The signed area sums by municipality or ward and prefecture are diagnostics, and they can exceed an individual owner's tolerance through accumulation. The share tolerance is on the unit scale. The check reports the values supplied and makes no production choice about them.
 
 ```sh
 python3 -B scripts/check_japan_era5_allocation.py \

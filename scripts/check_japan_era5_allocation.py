@@ -86,7 +86,7 @@ def reconcile_ledger(rows, published, area_atol, residents_atol):
     owner_areas = {}
     area_totals, resident_totals, cells = (defaultdict(Decimal) for _ in range(3))
     seen = set()
-    max_area_residual = Decimal(0)
+    area_residuals = {}
     max_population_residual = Decimal(0)
     for row in rows:
         owner = row["owner_key"]
@@ -118,19 +118,25 @@ def reconcile_ledger(rows, published, area_atol, residents_atol):
         resident_totals[owner] += allocated
     require_same_keys(owner_areas, published, "ledger owners")
     for owner, area in owner_areas.items():
-        residual = checked_residual(area_totals[owner], area, area_atol, f"{owner} area closure")
-        max_area_residual = max(max_area_residual, abs(residual))
+        area_residuals[owner] = checked_residual(
+            area_totals[owner], area, area_atol, f"{owner} area closure",
+        )
         residual = checked_residual(
             resident_totals[owner], published[owner], residents_atol, f"{owner} population closure",
         )
         max_population_residual = max(max_population_residual, abs(residual))
-    return resident_totals, cells, max_area_residual, max_population_residual
+    return resident_totals, cells, area_residuals, max_population_residual
+
+
+def owner_group_totals(values, key_length):
+    totals = defaultdict(Decimal)
+    for owner, value in values.items():
+        totals[owner[:key_length]] += value
+    return totals
 
 
 def reconcile_controls(allocated_by_owner, controls, key_length, tolerance):
-    totals = defaultdict(Decimal)
-    for owner, residents in allocated_by_owner.items():
-        totals[owner[:key_length]] += residents
+    totals = owner_group_totals(allocated_by_owner, key_length)
     require_same_keys(totals, controls, "population controls")
     return {
         code: checked_residual(totals[code], control, tolerance, f"{code} population control")
@@ -172,11 +178,13 @@ def verify_receipt(inputs, ownership_file, ledger_file, cell_file, *, area_atol,
     cells, cell_hash = read_table(cell_file, SUMMARY_FIELDS)
 
     reconcile_ownership(ownership, boundary_owners)
-    resident_totals, cell_totals, max_area_residual, max_population_residual = reconcile_ledger(
+    resident_totals, cell_totals, area_residuals, max_population_residual = reconcile_ledger(
         ledger, published, area_atol, residents_atol,
     )
     municipal_residuals = reconcile_controls(resident_totals, municipalities, 5, residents_atol)
     prefectural_residuals = reconcile_controls(resident_totals, prefectures, 2, residents_atol)
+    municipal_area_residuals = owner_group_totals(area_residuals, 5)
+    prefectural_area_residuals = owner_group_totals(area_residuals, 2)
     cell_counts = reconcile_cells(cells, cell_totals, prefectures, residents_atol, share_atol)
     return {
         "source_manifest_sha256": sha256(census.SOURCES.read_bytes()).hexdigest(),
@@ -190,8 +198,11 @@ def verify_receipt(inputs, ownership_file, ledger_file, cell_file, *, area_atol,
         "ledger_rows": len(ledger),
         "positive_cells_by_prefecture": dict(cell_counts),
         "population_by_prefecture": prefectures,
+        "population_residuals_by_municipality_ward": {k: str(v) for k, v in municipal_residuals.items()},
         "population_residuals_by_prefecture": {k: str(v) for k, v in prefectural_residuals.items()},
-        "max_abs_owner_area_residual_m2": str(max_area_residual),
+        "area_residuals_m2_by_municipality_ward": {k: str(v) for k, v in municipal_area_residuals.items()},
+        "area_residuals_m2_by_prefecture": {k: str(v) for k, v in prefectural_area_residuals.items()},
+        "max_abs_owner_area_residual_m2": str(max(map(abs, area_residuals.values()))),
         "max_abs_owner_population_residual": str(max_population_residual),
         "max_abs_municipality_ward_population_residual": str(max(map(abs, municipal_residuals.values()))),
         "area_atol_m2": str(area_atol),
