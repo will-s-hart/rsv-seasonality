@@ -160,3 +160,25 @@ julia --startup-file=no --threads=4 --project=. scripts/synthetic_opening_nuisan
 ```
 
 The ignored output under `results/synthetic-opening-nuisance-profile/` records the training grid, selected fits, weekly replay and run provenance. A positional seed replays just that draw. An independent calculation matched the 22,392 sampled weeks to the earlier fixture and reconstructed 144 exact score summaries and the maxima across 414 profile rows. Perturbing each feasible fitted reporting value by 0.1% in either direction reduced the training score. With 49 intercept points on the first seed, all three selected climate scales matched and the largest absolute change in summed training score was 0.00011.
+
+
+## Sampled reporting-step sensitivity
+
+The sampled replay compares the known and omitted Japan reporting step and US negative-testing step from the expected-score fixture. It uses the same 50% increase, native week starts and generating response as that fixture. The baseline, Japan-step and US-step scenarios reuse the same random stream by location, and each known-versus-omitted pair uses identical observations. Fit the shared climate scale, location intercepts and reporting levels with the common profile search. Condition the US score on the sampled test total.
+
+The table uses Julia 1.11.2. Julia 1.10.14 produced different draws.
+
+| Seed | Omitted reporting step | Climate scale, known | Climate scale, omitted | Joint log-score loss |
+| --- | --- | ---: | ---: | ---: |
+| 20261130 | Japan | 1.0032 | 0.9884 | 107.92 |
+| 20261130 | US | 1.0019 | 1.0064 | 474.83 |
+| 20261202 | Japan | 0.9934 | 0.9815 | 128.06 |
+| 20261202 | US | 1.0014 | 1.0036 | 507.79 |
+
+The exported score omits constants that cancel within a sampled dataset. Compare losses within each known-versus-omitted pair. The results describe two synthetic draws with a fixed climate-response shape. The paired generation-interval comparison remains the common replay for kernel sensitivity. [Generation-interval results](#match-the-kernel-and-score-across-the-two-experiments)
+
+```sh
+julia --startup-file=no --project=. scripts/synthetic_observation_sensitivity.jl
+```
+
+The run writes ten fits, forty location rows and the code and Julia pins under `results/synthetic-observation-sensitivity/two-seeds/`.

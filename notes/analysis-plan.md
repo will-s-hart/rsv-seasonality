@@ -146,6 +146,8 @@ The [paired generation-interval replay](synthetic-two-country-renewal.md#match-t
 
 The [reporting and generation-interval check](synthetic-two-country-renewal.md#reporting-epochs-and-generation-interval) adds two reporting steps and shorter and longer fitted kernels over five synthetic weather draws. The omitted reporting steps mainly shift fitted local reporting levels, and the wrong generation interval shifts the fitted climate amplitude by 17–19%. Will can carry generation-interval sensitivity into Stage 3 and test uncertain reporting epochs once audited weather and independent reporting evidence are available.
 
+The sampled reporting-step replay fits known and omitted reporting changes on identical constructed observations. In two seeds the observed score was sensitive to the reporting steps while the least-bad shared scale moved by less than 0.015. Will can use the result when planning recovery around reporting changes. [Sampled reporting sensitivity](synthetic-two-country-renewal.md#sampled-reporting-step-sensitivity)
+
 The [joint opening and local-parameter replay](synthetic-two-country-renewal.md#refit-local-transmission-reporting-and-the-native-opening-state) refits location intercepts and reporting on six synthetic training histories. A generic native state puts all six climate fits at the 2.0 search ceiling. Fitting the native state recovers 0.9375–1.0625 around the planted 1.0. Torkel can specify and profile the weak climate directions on the same training support. Will can use the fitted opening-state variant to check whether those profiles persist under different reporting assumptions.
 
 ## Comparisons and interpretation
