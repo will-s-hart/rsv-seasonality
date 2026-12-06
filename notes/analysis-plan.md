@@ -142,6 +142,8 @@ The [Canadian API vintage check](canada-rvdss-delphi-vintages.md) matched the fi
 
 ### External US winter timing
 
+The [RSV-NET coverage check](rsvnet-timing-support.md) verified a candidate admission timing reference for winter weeks in Connecticut, Michigan and Minnesota. Minnesota adults supply 13 complete training and 31 complete tuning weeks. Connecticut, Michigan and the Minnesota pediatric strata overlap only the held period. Will can confirm the historical catchments and predefine a common winter comparison before reading the rates. The NREVSS catchment, lab participation and blind target observation scale remain open.
+
 The [proposed RSV-NET comparison](rsvnet-common-winter-protocol.md) uses the 29 complete held weeks within October 2018–April 2019 for Connecticut, Michigan and Minnesota. It sets the age strata, regional PCR comparators, peak rule and handling of ties and boundary maxima before inspecting weekly values. Will can confirm the historical federal catchments, freeze the model and outcome pins, and apply the comparison as a descriptive check on timing. The regional PCR networks and the hospital catchments cover different populations. The timing check leaves the blind NREVSS observation scale unresolved.
 
 ### US holiday test volume
