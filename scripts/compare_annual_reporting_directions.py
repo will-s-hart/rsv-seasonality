@@ -8,16 +8,20 @@ from io import StringIO
 from pathlib import Path
 
 import check_surveillance_sources as audit
-from summarize_japan_sentinel_volume import read_controls, site_week_bounds
+from summarize_japan_sentinel_volume import observed_site_weeks, read_controls, site_week_bounds
 from summarize_nrevss_weighting import write_summary
 
 
 SIGN_LABEL = {-1: "fall", 0: "tie", 1: "rise"}
 
 
-def japan_controls():
+def japan_controls(directory=None):
+    controls = read_controls()
+    if directory is not None:
+        observed = observed_site_weeks(directory, controls)
+        return {row.year: (row.cases, observed[row.year], observed[row.year]) for row in controls}
     return {row.year: (row.cases, *site_week_bounds(row.weeks, row.weekly_min, row.weekly_max))
-            for row in read_controls()}
+            for row in controls}
 
 
 def japan_signs(earlier, later):
@@ -69,14 +73,17 @@ def us_matched_rates(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv", type=Path, help="original nrevss.csv matching the repository SHA-256 pin")
+    parser.add_argument("--surveillance-directory", type=Path,
+                        help="original surveillance inputs for exact Japan totals")
     args = parser.parse_args()
     try:
         us = us_matched_rates(args.csv)
-        japan = japan_controls()
+        japan = japan_controls(args.surveillance_directory)
     except (OSError, ValueError, KeyError, csv.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
 
-    print("| Years | Japan possible signs | US equal (pp) | US pooled (pp) | Equal agreement | Pooled agreement |")
+    japan_column = "Japan sign" if args.surveillance_directory else "Japan possible signs"
+    print(f"| Years | {japan_column} | US equal (pp) | US pooled (pp) | Equal agreement | Pooled agreement |")
     print("| --- | --- | ---: | ---: | --- | --- |")
     for earlier, later in zip(audit.YEARS, audit.YEARS[1:]):
         signs = japan_signs(japan[earlier], japan[later])

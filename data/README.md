@@ -8,7 +8,17 @@ Suggested epidemiology fields: `location_id`, `period_start`, `period_end`, `out
 
 Suggested daily climate fields: `location_id`, `date`, `temperature_c`, `dewpoint_c`, `surface_pressure_pa`, `specific_humidity_g_kg`, `relative_humidity_pct`, and `precipitation_mm`. Derive humidity at the native temporal resolution before aggregation and record spatial weights. Use source-defined epidemiological weeks when aggregating observations.
 
-See [data sources](../notes/data-sources.md) for access routes, limitations, and the initial feasibility gate. No data files are bundled in the skeleton.
+See [data sources](../notes/data-sources.md) for access routes, limitations, and the initial feasibility gate.
+
+## Reusable pilot subsets
+
+The following limited, redistribution-eligible subsets have source attribution and SHA-256 checks.
+
+- [ERA5 hourly ingestion pilot](pilots/era5/) includes the three exact boxes and reporting windows in issue #22.
+- [Demography pilot](pilots/demography/) includes monthly births and annual population anchors for Hokkaido, Okinawa and the states in HHS Regions 1 and 5.
+- [US clock controls](pilots/us-clock-controls/) give 2010 county resident counts and Eastern/Central strata for reconciling the Regions 1 and 5 weather weights.
+- [Japan NDB RSV antigen billing extract](pilots/ndb-rsv-antigen/) includes one billing code and its published suppression markers.
+- [Japan statutory holidays](pilots/japan-holidays/) gives dated national holidays for the native NESID diagnosis weeks.
 
 See [annual demographic sources, 2013–2019](../notes/demographic-sources-2013-2019.md) for the source contract, staging commands, US state/DC build, and remaining official-file checks.
 
@@ -34,4 +44,6 @@ python3 -B scripts/check_analysis_inputs.py verify \
 
 `verify` exits nonzero for missing or unmatched bytes, pins or population receipts. A successful run checks file identity against the expected digests, verifies population receipt source metadata, size and UTC capture time, applies the population format checks, and reports verified artifact counts. It has no writes and does not load outcome rows. The source audits describe the coverage reconciliations and supporting documents. For the accompanying WONDER receipt check, match each native TSV and its query notes to the original acquisition receipt. Confirm the D66 collection, recorded capture and query dates, and the documented groupings, year filter and display settings. The CLI checks the TSV digests. The receipt comparison, other historical captures, control transcriptions, and manual spot checks are outside the CLI. Exact original surveillance retrieval dates remain undocumented.
 
-The report keeps analysis readiness false. ERA5 and other climate inputs are missing. The analysis-wide source and date freeze, joint geography and holdout settings remain open. State/DC does not establish full HHS Region 2 coverage. Puerto Rico's annual population has a separate validation, while US Virgin Islands annual population and monthly territorial residence births remain unresolved.
+The report keeps analysis readiness false. The four-location pilot and its temporal and geographic folds are specified. Continuous resident-weighted climate inputs, blind observation scale, the broader geographic reserve and the analysis-wide freeze remain open. The ERA5 pilot has its own provenance and checksums. The first continuous request has a pinned snapshot and a seven-day weather buffer. [Pilot folds](../notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot) · [Weather specification](../notes/data-sources.md#proposed-first-extraction-for-the-retrospective-panel)
+
+The first US pilot uses Regions 1 and 5. Puerto Rico's annual population has a separate validation. State/DC covers only part of Region 2, and the US Virgin Islands annual population and monthly territorial residence births remain outside the manifest's verified inputs. [Primary geography decision](https://github.com/will-s-hart/rsv-seasonality/issues/50#issuecomment-7373237792)

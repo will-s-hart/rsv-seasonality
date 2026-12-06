@@ -29,7 +29,7 @@ FIELDS = (
 )
 
 
-def load_pinned_groups(path):
+def load_pinned_groups(path, *, week_ends=None):
     # Hash and parse the same bytes, including any fields outside the audit window.
     data = path.read_bytes()
     expected = audit.load_pins()[audit.CDC_EXPORT]
@@ -40,7 +40,7 @@ def load_pinned_groups(path):
     audit.require(regions == {str(region) for region in audit.HHS_REGIONS}, "Unexpected CDC geography inventory")
     source_rows = Counter(row["testtype"] for row in rows)
     audit.require(source_rows == SOURCE_ROWS, f"Unexpected CDC assay inventory: {dict(source_rows)}")
-    groups, codes, _ = audit.parse_nrevss(rows)
+    groups, codes, _ = audit.parse_nrevss(rows, week_ends=week_ends)
     return groups, codes
 
 

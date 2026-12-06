@@ -1,0 +1,86 @@
+access_date = 2026-12-05
+birth_month = 2012-12-01
+
+[[sources]]
+id = "jp-population"
+description = "2012 Population Estimates Table 10, 1 October total residents of all nationalities, in thousand persons"
+url = "https://www.e-stat.go.jp/en/stat-search/file-download?statInfId=000020402444&fileKind=0"
+sha256 = "db7487ad72d33f1b08f82866017e45ec7e4f0e429c1b3a301bdb4e4469216584"
+
+[[sources]]
+id = "jp-population-prefecture-control"
+description = "2012 Population Estimates Table 4, total residents by prefecture"
+url = "https://www.e-stat.go.jp/en/stat-search/file-download?statInfId=000020402438&fileKind=0"
+sha256 = "ef8fb59b8e0357088cf9b655c43182fc02228dcac7a1aec1878369ba92785709"
+
+[[sources]]
+id = "jp-population-national-control"
+description = "2012 Population Estimates Table 2, October national total and ages 0–4"
+url = "https://www.e-stat.go.jp/en/stat-search/file-download?statInfId=000020402436&fileKind=0"
+sha256 = "b5a6c04bc91990937bfbff63f91e828bfa34666af5c14f212904f2b5523c25c1"
+
+[[sources]]
+id = "jp-births"
+description = "2012 final Vital Statistics Volume 2 Table 2, live births by child's address and birth month"
+url = "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000021996961&fileKind=1"
+sha256 = "d0e366c65edbaabe5ef9b2a99e48d3836cf450976fd06a8fe4cf8973123932c8"
+
+[[sources]]
+id = "jp-births-annual-control"
+description = "2012 final Vital Statistics Volume 1 Table 4.3, annual live births"
+url = "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000021996903&fileKind=1"
+sha256 = "f5d7e4d8563ba32f75bdb56c47e42f44892cb4b376f320b47fa25ea9738d7690"
+
+[[sources]]
+id = "jp-births-hokkaido-month-control"
+description = "2012 final prefecture archival natality Table 2, monthly Hokkaido totals"
+url = "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000021997361&fileKind=1"
+sha256 = "73c8e0ff96b43b5e7fe667baafa9a730e41d63d1689031113711ec88c93cb999"
+
+[[sources]]
+id = "jp-births-okinawa-month-control"
+description = "2012 final prefecture archival natality Table 2, monthly Okinawa totals"
+url = "https://www.e-stat.go.jp/stat-search/file-download?statInfId=000021997427&fileKind=1"
+sha256 = "3984f0a518a46a71d564f84aee71f706e01f20467171b92fbb83f6e0e3cb2b0a"
+
+[[sources]]
+id = "us-population"
+description = "2010–2020 Census intercensal estimates, POPESTIMATE2012, 1 July all-age residents"
+url = "https://www2.census.gov/programs-surveys/popest/datasets/2010-2020/intercensal/state/asrh/sc-est2020int-alldata6.csv"
+sha256 = "a88c2879490e3283896e953d1aeddc8f9afb95cd90ab40f2910304a2548bd654"
+
+[[sources]]
+id = "us-population-county-control"
+description = "2010–2020 Census intercensal county estimates, YEAR code 4, 1 July 2012"
+url = "https://www2.census.gov/programs-surveys/popest/datasets/2010-2020/intercensal/county/asrh/cc-est2020int-agesex-all.csv"
+sha256 = "c32ec8c76125c795946066da3b371d9a67c7afe83765cb56bf4557ca49797a88"
+
+[[sources]]
+id = "us-population-national-control"
+description = "2010–2020 Census intercensal national estimates, SEX=0, AGE=999, POPESTIMATE2012"
+url = "https://www2.census.gov/programs-surveys/popest/datasets/2010-2020/intercensal/national/asrh/nc-est2020int-agesex-res.csv"
+sha256 = "494672c99edd48ebc3f8052a0fdae54083ef7bc1467d9c5394de47cd8a1525e3"
+
+[[sources]]
+id = "us-births"
+description = "CDC WONDER D66 Natality 2007–2025 TSV capture, births by maternal state of residence, State / Year / Month, 2012 only"
+url = "https://wonder.cdc.gov/natality-current.html"
+sha256 = "57dbffa15c71cf32e4c35f518d5e675dff245873ed41e40cb085eee7c0ee98b5"
+
+[[sources]]
+id = "us-births-national-query"
+description = "CDC WONDER D66 companion TSV capture, Year / Month, 2012 only"
+url = "https://wonder.cdc.gov/natality-current.html"
+sha256 = "0073df91d3185c7e879454cbf137bdd0b09e70e7aae74a4c4501a5cc37d47af4"
+
+[[sources]]
+id = "us-births-annual-control"
+description = "Births: Final Data for 2012, Table 10, by maternal state of residence"
+url = "https://stacks.cdc.gov/view/cdc/231836/cdc_231836_DS1.pdf"
+sha256 = "835a6a41392389b7cf6d49b751b2907285a31efa4b56f1d12f4549fe2b23b923"
+
+[[sources]]
+id = "us-births-national-month-control"
+description = "Births: Final Data for 2012, supplemental Table I–2, observed national birth counts by month"
+url = "https://stacks.cdc.gov/view/cdc/231836/cdc_231836_DS2.pdf"
+sha256 = "22267ef78852490b695e0fce55fe5ebcbf9452ef3b6e5463c41f493a6d756985"
