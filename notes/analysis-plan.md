@@ -66,7 +66,7 @@ In the [negative PCR volume replay](nrevss-background-testing-2013-2019.md), a f
 
 ### Annual Japan and US reporting directions
 
-The [national annual direction comparison](japan-us-annual-reporting-directions-2013-2019.md) found one agreement and one disagreement that survive both Japan's audited site-week bounds and US weighting. One pair is indeterminate under the Japan denominator bounds, and three depend on US weighting. The measures remain source-specific. The next shared provenance dependency is Torkel's independently versioned and checksum-pinned climate inputs for both countries.
+The [exact Japan site-week replay](japan-annual-sentinel-volume-2013-2019.md#exact-weekly-aggregation) resolves the formerly indeterminate 2013–2014 change as a rise of 22.71 reports per 1,000 site-weeks. The [national annual direction comparison](japan-us-annual-reporting-directions-2013-2019.md) now has one agreement and two disagreements under both US weightings, with the other three depending on US weighting. Will can carry forward the verified designated site counts and test reporting sensitivities on the weekly source-specific streams. Weekly participation, eligibility and the continuously weighted weather remain open.
 
 ### Renewal backbone and synthetic two-country check
 
