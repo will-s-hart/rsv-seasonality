@@ -23,6 +23,8 @@ The dispersed likelihood improves the held log score in all 32 comparisons and i
 
 Will can carry NB2 and beta-binomial candidates into the training-only renewal comparison, using matched weeks, frozen evaluation outcomes and a fresh dispersion check against renewal means. The range in this table supplies starting values for that check. Empirical blind transfer still needs independently justified reporting scales and target initial states. [Transfer and reporting scales](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) · [Issue #34](https://github.com/will-s-hart/rsv-seasonality/issues/34)
 
+The [within-country calendar transfer check](../Reports/2026-12-06_will_pilot_calendar_transfer.md) carries a donor's full calendar shape and dispersion to the other pilot location in its country. Before each 2015 or 2016 score window, one target reporting multiplier is fitted on earlier complete weeks. The multiplier improved 14 of 16 scores and reduced both 2016 HHS Region 1 scores. Keep the blind and calibrated comparisons paired at evaluation and assess them separately for each location. The 2017 tuning and 2018–2019 final evaluation windows remain reserved.
+
 ## Replay
 
 Use the [pinned surveillance files](surveillance-audit-2013-2019.md#reproduce-the-tabulations), the repository's workbook readers, NumPy 2.3.5 and SciPy 1.17.0. From the repository root, produce the fold summaries, weekly score and interval replay, and software and digest record under an ignored results directory.
