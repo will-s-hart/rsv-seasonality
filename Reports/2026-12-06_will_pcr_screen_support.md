@@ -1,0 +1,9 @@
+# PCR reporting screen support for the US pilot
+
+6 December 2026 · Started from GitHub main `a58f0fe178457264d44c312d1c020cb2fb38b098`.
+
+In HHS Region 1, requiring at least 100 tests per week removes 36 of 208 training weeks and 1,591 of 53,365 training tests. Thirty of those weeks are consecutive, spanning week endings from 2 March through 21 September 2013. A 25-test minimum still removes a 17-week stretch that year. Region 5 loses no weeks under either volume rule. The volume screens leave all 52 tuning and 103 evaluation dates in both regions. A separate CDC flag screen removes three common training dates and one evaluation date, the Region 5 week ending 5 January 2019. [Coverage table and replay](../notes/weekly-reporting-qa-2013-2019.md#pcr-screen-support-in-the-two-us-pilot-regions)
+
+The command verifies the raw CDC CSV SHA-256 before staging the two regions. The independent raw-source calculation reproduced all 730 keys, four crossing weeks and 4,380 screen memberships. The pinned replay of the entire two-country panel verified all 29 source files, and its 730 US rows matched the eligibility output on dates, assignments, denominators and flags. A modified source copy was rejected. Julia 1.11.2 setup and 21 test sets passed, along with 135 Python fixtures.
+
+The analysis reports calendar and denominator support. It uses the CDC flags as published, which can reflect outlying detections and rely on counts in the wider surveillance season. Will can keep all tested complete weeks for the baseline, vary the training support separately and compare scores on identical evaluation keys. Independent weekly contributor counts and a defensible reporting scale remain open. [Retrospective cutoff and observation decisions](https://github.com/will-s-hart/rsv-seasonality/issues/34)

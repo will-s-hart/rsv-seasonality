@@ -1,0 +1,9 @@
+# Target observation calibration in the four-location pilot
+
+5 December 2026 · Starting GitHub main `37ffe0d0890bb371b15539eda1ab0f0f59d62afe` · [Transfer protocol](https://github.com/will-s-hart/rsv-seasonality/pull/73) · [Issue #34](https://github.com/will-s-hart/rsv-seasonality/issues/34)
+
+One reporting multiplier per synthetic target improved all 48 held-out scores when the observation error was stable and worsened all 48 when the generating scale changed at evaluation. The fitted multipliers ranged from 1.930 to 2.123 for a planted training multiplier of 2. The two scenarios used identical calibration weeks, fixed incidence trajectories and matched evaluation dates. The US scenarios also shared the reported PCR test totals. [Experiment and scores](../notes/synthetic-two-country-renewal.md#target-observation-scale-calibration)
+
+Julia 1.11.2 reproduced the fits across 12 seeds. An independent calculation from the 29,856 replay rows maximized the NB2 and binomial log masses directly. It reproduced 96 fitted multipliers to within 1.1 × 10⁻⁷ and the held-out log scores to within 2.4 × 10⁻⁵. Replacing evaluation outcomes left every calibration fit identical. The diagnostic holds transmission, reporting delays, initial states, NB2 shape and the modelled PCR background fixed.
+
+The NESID network size gives weekly exposure information. The historical NREVSS total gives the PCR conditioning denominator. A validated target infection-to-observation scale remains pending for both streams. Will can pursue programme evidence or prespecify a within-country transport assumption with sensitivity ranges. Both countries still need agreed empirical observation links, independent blind target assumptions and continuous weighted weather before producing empirical scores. [Observation inputs and limitations](../notes/modelling-methodology.md#observation-inputs-for-blind-transfer)

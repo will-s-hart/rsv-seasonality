@@ -1,10 +1,10 @@
 # Japan annual reports and paediatric sentinel volume, 2013–2019
 
-Adjusting for the total number of paediatric sentinel-site weeks can reverse the 2013–2014 increase in national reported cases. The other five adjacent-year changes retain their direction across the full range allowed by the audit. The 2013–2019 change is a guaranteed rise of 229.86 to 335.44 reports per 1,000 sentinel-site weeks using outward-rounded bounds.
+The pinned weekly workbooks establish a national increase of 22.71 reports per 1,000 paediatric sentinel-site weeks from 2013 to 2014. The increase from 2013 to 2019 was 262.22 per 1,000 site-weeks. The earlier bounds show what the annual controls alone could establish. [Exact replay](#exact-weekly-aggregation)
 
 ## Source and bounds
 
-The input is the seven committed national rows in the [surveillance audit](surveillance-audit-2013-2019.md#final-annual-tables-checked) at main commit `53010b95d91a6128aaf1736d75353023def9763d`. The source audit derived the rows from SHA-verified final NESID workbooks and reconciled the national and prefecture totals. This Cloud run replays the committed aggregate controls. The original Japan workbooks were unavailable in the Cloud cache, so exact site-week totals and fresh verification against the [SHA-256 manifest](../scripts/surveillance_sources.sha256) remain pending.
+The original bounds use the seven committed national rows in the [surveillance audit](surveillance-audit-2013-2019.md#final-annual-tables-checked) at main commit `53010b95d91a6128aaf1736d75353023def9763d`. The source audit derived the rows from SHA-verified final NESID workbooks and reconciled the national and prefecture totals. The earlier Cloud run could access the annual controls. The 6 December replay used the pinned weekly sheets to obtain the exact totals below. [SHA-256 manifest](../scripts/surveillance_sources.sha256)
 
 Let `C` be annual reports, `W` diagnosis weeks, `L` and `U` the observed minimum and maximum national paediatric site counts, and `D` the sum of the weekly site counts. The broad envelope is `W × L ≤ D ≤ W × U`. Both observed extrema were attained, so
 
@@ -52,4 +52,33 @@ python3 -B -m unittest discover -s scripts -p test_summarize_japan_sentinel_volu
 
 Fixtures exhaustively enumerate small integer site-count sequences and denominator pairs, including constant networks, a single week and a sign-ambiguous contrast. An independent replay transcribed the seven committed rows, enumerated attainable integer totals with a bit set, and used decimal arithmetic for the ratios and all four endpoint combinations of each difference. It reproduced all 14 displayed rows and confirmed the same directions under the broad envelope.
 
-The remaining measurement check is to sum the national weekly counts in the seven pinned table 14-1 workbooks when Will has access to the authorized archive and confirm the exact 2013–2014 sign. The calculation uses existing observation fields and has no dependency on Torkel's input.
+## Exact weekly aggregation
+
+On 6 December 2026, the replay verified all 29 source pins before opening the workbooks. It summed the national paediatric line in all seven table 14-1 sheets across the exact diagnosis-week support and reconciled it to all 47 prefectures each week. The national weekly table 8-1 cases likewise sum from prefectures. The weekly records reproduced the seven documented annual counts, week counts and site extrema. The denominator increased by 93 site-weeks from 2013 to 2014, about 0.057%, while reports increased by 3.9006%. The observed annual site-week sums fall inside all seven earlier bounds. [Source workbooks and retrieval](surveillance-audit-2013-2019.md#reproduce-the-tabulations)
+
+| Year | Weeks | Reports | Sentinel-site weeks | Reports per 1,000 site-weeks |
+| --- | ---: | ---: | ---: | ---: |
+| 2013 | 52 | 96,625 | 163,415 | 591.29 |
+| 2014 | 52 | 100,394 | 163,508 | 614.00 |
+| 2015 | 53 | 120,049 | 166,769 | 719.85 |
+| 2016 | 52 | 104,703 | 164,116 | 637.98 |
+| 2017 | 52 | 139,557 | 164,211 | 849.86 |
+| 2018 | 52 | 120,743 | 164,005 | 736.22 |
+| 2019 | 52 | 140,093 | 164,138 | 853.51 |
+
+| Years | Change in reports | Change per 1,000 site-weeks | Direction |
+| --- | ---: | ---: | --- |
+| 2013–2014 | +3,769 | +22.71 | rise |
+| 2014–2015 | +19,655 | +105.85 | rise |
+| 2015–2016 | -15,346 | -81.87 | fall |
+| 2016–2017 | +34,854 | +211.88 | rise |
+| 2017–2018 | -18,814 | -113.65 | fall |
+| 2018–2019 | +19,350 | +117.29 | rise |
+| 2013–2019 | +43,468 | +262.22 | rise |
+
+```sh
+python -B scripts/summarize_japan_sentinel_volume.py \
+    --surveillance-directory data/raw/surveillance-audit
+```
+
+These exact rates use the documented site counts as exposure. Active reporting, consultation volumes, testing practices and the population served by each site still require separate evidence. Retain the observed counts and the reporting status used by the weekly observation model. [Reporting QA](weekly-reporting-qa-2013-2019.md)
