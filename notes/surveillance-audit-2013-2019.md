@@ -130,6 +130,8 @@ The PCR publications require at least 30 reporting weeks per season. The 2014–
 
 In Region 1 the public-use file reports 3,018 and 2,832 PCR detections for the two seasons. If the later publication's threshold of ten positive tests per week uses all 52 weeks, its 9 and 10 qualifying labs would require at least 4,680 and 5,200 detections, respectively. Those totals exceed the public-use counts despite identical test totals. The comparison leaves the threshold's implementation and the relationship between the screened and public-use series unresolved. [MMWR methods footnote and table](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm).
 
+Anderson et al. (2026) report a **national mean of 165 weekly reporting laboratories** in 2018–19 and **169** in 2019–20 among laboratories meeting their analysis criteria. The pinned public-use PCR file sums across all ten regions to 821,434 and 999,567 tests for those seasons, respectively. The publication reports 821,434 and 999,493 national tests, leaving a difference of zero and 74. Selection by season label and independently by 52 Saturday endings gave the same totals, with flagged rows retained. These are seasonal national aggregates. Weekly counts and changes in contributors within Regions 1 and 5 still require source evidence. [Anderson et al., Methods and Table 2](https://doi.org/10.1111/irv.70284) · [Pinned release](../scripts/surveillance_sources.sha256)
+
 The next source check is to establish how the 2022 release handled lab eligibility and revisions. Will can ask the CDC data contact to clarify the published volume threshold and whether weekly contributor counts by region and method, overlap across years and assays, and tests and detections for a fixed set of anonymized contributors on matched weeks are available. Testing indications, specimen handling and repeat-testing information would help interpret changes even within a fixed set. [CDC data catalogue](https://data.cdc.gov/api/views/52kb-ccu2).
 
 ### Published PCR season timing
@@ -170,6 +172,10 @@ CDC lists July 2010 through June 2020 as the public-use dataset's observation co
 A [dated replication copy](nrevss-replication-vintage.md) verifies the pinned values against a December 2023 study file and traces the earlier HHS catalogue entries.
 
 A fresh download from the ordered CDC endpoint on 2 December 2026 returned 10,313 rows and matched the pinned CSV byte for byte by SHA-256. The catalogue still reported the 2022 row-update timestamp, alongside `viewLastModified` of 2026-09-22 23:18:06 UTC. The download verifies availability of the pinned contents on 2 December. The later catalogue timestamp leaves the original posting and any intermediate revisions of those bytes unresolved. [Ordered CDC export](https://data.cdc.gov/resource/52kb-ccu2.csv?$limit=20000&$order=:id) · [CDC catalogue metadata](https://data.cdc.gov/api/views/52kb-ccu2).
+
+On 4 December, the ordered endpoint again reproduced the existing byte pin. Two requests without `$order=:id` returned the same alternate SHA-256 `390b440e6a8fd119c409ca3b04f8c457891c28ebb0dfc9796d5cc3b05b4efc62`. The unordered file moved 1,291 row positions and preserved every CSV line, including the header. All eight fields agreed on all 10,313 unique method, region and reporting-date keys. Supply `$order=:id` and verify the pinned bytes before rebuilding the panel. [Pinned digest list](../scripts/surveillance_sources.sha256) · [Ordered CDC export](https://data.cdc.gov/resource/52kb-ccu2.csv?$limit=20000&$order=:id)
+
+DataLumos lists an independent CDC export archived on 12 January 2026. Its file download required ICPSR sign-in during the 4 December check. The archived contents and their relationship to the pinned release remain unverified. [DataLumos archive record](https://doi.org/10.3886/E243718V1)
 
 ## Date alignment and analysis decisions
 

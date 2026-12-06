@@ -22,10 +22,10 @@ The historical public-use file provides **weekly RSV-positive and total tests by
 
 ```text
 https://data.cdc.gov/resource/52kb-ccu2.json?$limit=20000
-https://data.cdc.gov/resource/52kb-ccu2.csv?$limit=20000
+https://data.cdc.gov/resource/52kb-ccu2.csv?$limit=20000&$order=:id
 ```
 
-Fields: `testtype`, `season`, `repweekcode`, `repweekdate`, `hhs_region`, `rsvpos`, `rsvtest`, `outlier`. The date is a string such as `10JUL2010`; weeks end Saturday. JSON retrieval was tested; CSV is the equivalent Socrata export route. Use PCR primarily and antigen as a separate sensitivity stream. The catalogue lists **Public Domain U.S. Government** licensing and unrestricted public access; retain CDC's requested citation and source metadata.
+The eight fields are `testtype`, `season`, `repweekcode`, `repweekdate`, `hhs_region`, `rsvpos`, `rsvtest` and `outlier`. The date is a string such as `10JUL2010` and weeks end Saturday. Use the ordered CSV for the audited input and verify it against the existing SHA-256 pin. The JSON route is available for inspection. Use PCR primarily and antigen as a separate sensitivity stream. The catalogue lists **Public Domain U.S. Government** licensing and unrestricted public access. Retain CDC's requested citation and source metadata. [Release provenance and order check](surveillance-audit-2013-2019.md#us-release-provenance)
 
 [CDC surveillance](https://www.cdc.gov/rsv/php/surveillance/index.html) describes usual autumn/winter circulation and regional exceptions. A simple source-validation calculation pooling 2013–2019 PCR tests by calendar month placed peak positivity in December for HHS regions 1–6 and February for 7–10; this is descriptive, not a transmission estimate. Include regional heterogeneity rather than treating the US as homogeneous.
 
