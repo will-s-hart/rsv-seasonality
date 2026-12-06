@@ -9,7 +9,8 @@
 # components and spread uniformly within each month. Outside the first and
 # last reference dates, population is held flat or extended linearly. Months
 # outside 2013–2019 reuse the same calendar month of the nearest audited year. Months cut by the model start or end keep the full
-# month's daily rate.
+# month's daily rate. The optional --opening-2012 input supplies the 2012
+# population anchor and December birth counts for the pilot locations.
 #
 # Usage (from the repository root, on a machine holding the processed inputs):
 #
@@ -163,7 +164,32 @@ function monthly_births(path, locations, country)
     return totals
 end
 
-function daily_demography(population_path, births_path, locations, start, finish; burn_in=:flat)
+function opening_demography(path, locations, country)
+    header, records = read_csv(path)
+    require_columns(path, header, ["location_id", "reference_date", "population_total", "december_births"])
+    reference_date = Date(2012, country == "JP" ? 10 : 7, 1)
+    seen = Set{String}()
+    population, births = 0.0, 0.0
+    for record in records
+        location = record["location_id"]
+        location in locations || continue
+        location in seen && error("$(path): duplicate 2012 inputs for $(location)")
+        Date(record["reference_date"]) == reference_date ||
+            error("$(path): expected $(reference_date) for $(location)")
+        people = parse(Float64, record["population_total"])
+        count = parse(Float64, record["december_births"])
+        (isfinite(people) && people > 0) || error("$(path): invalid 2012 population for $(location)")
+        (isfinite(count) && count >= 0) || error("$(path): invalid December 2012 births for $(location)")
+        population += people
+        births += count
+        push!(seen, location)
+    end
+    seen == Set(locations) || error("$(path): 2012 inputs lack $(join(setdiff(locations, seen), ", "))")
+    return reference_date, population, births
+end
+
+function daily_demography(population_path, births_path, locations, start, finish;
+                          burn_in=:flat, opening_2012=nothing)
     finish >= start || error("--end must not precede --start")
     isempty(locations) && error("at least one location is required")
     all(location -> occursin(r"^(JP|US)-[0-9]{2}$", location), locations) ||
@@ -176,16 +202,23 @@ function daily_demography(population_path, births_path, locations, start, finish
     model_day(date) = Dates.value(date - start) + 1
 
     reference_dates, reference_population = population_series(population_path, locations, country)
+    totals = monthly_births(births_path, locations, country)
+    if opening_2012 !== nothing
+        date, people, december_births = opening_demography(opening_2012, locations, country)
+        pushfirst!(reference_dates, date)
+        pushfirst!(reference_population, people)
+        totals[(2012, 12)] = december_births
+    end
     population = interpolate_population(model_day.(reference_dates), reference_population, days;
                                         before=burn_in, after=burn_in)
 
-    totals = monthly_births(births_path, locations, country)
     periods, period_births = UnitRange{Int}[], Float64[]
     month_start = firstdayofmonth(start)
     while month_start <= finish
         month_end = lastdayofmonth(month_start)
         source_year = clamp(year(month_start), first(AUDITED_YEARS), last(AUDITED_YEARS))
-        total = totals[(source_year, month(month_start))]
+        month_number = month(month_start)
+        total = get(totals, (year(month_start), month_number), totals[(source_year, month_number)])
         first_day, last_day = max(month_start, start), min(month_end, finish)
         push!(periods, model_day(first_day):model_day(last_day))
         push!(period_births, total * (Dates.value(last_day - first_day) + 1) / daysinmonth(month_start))
@@ -200,7 +233,8 @@ function parse_arguments(args)
     i = 1
     while i <= length(args)
         key = args[i]
-        key in ("--population", "--births", "--locations", "--start", "--end", "--output", "--burn-in") ||
+        key in ("--population", "--births", "--locations", "--start", "--end", "--output", "--burn-in",
+                "--opening-2012") ||
             error("unknown argument $(key)")
         i < length(args) || error("$(key) needs a value")
         options[key] = args[i + 1]
@@ -220,17 +254,19 @@ function main(args)
     start, finish = Date(options["--start"]), Date(options["--end"])
     burn_in = Symbol(options["--burn-in"])
     population_path, births_path = options["--population"], options["--births"]
+    opening_2012 = get(options, "--opening-2012", nothing)
+    inputs = [("population", population_path), ("births", births_path)]
+    opening_2012 === nothing || push!(inputs, ("opening_2012", opening_2012))
     output = options["--output"]
     sidecar = output * ".toml"
-    for destination in (output, sidecar), input in (population_path, births_path)
+    for destination in (output, sidecar), (_, input) in inputs
         Base.Filesystem.samefile(destination, input) &&
             error("output path $(destination) aliases input $(input)")
     end
 
-    digests = Dict(name => bytes2hex(open(sha256, path))
-                   for (name, path) in (("population", population_path), ("births", births_path)))
+    digests = Dict(name => bytes2hex(open(sha256, path)) for (name, path) in inputs)
     demography, reference_dates = daily_demography(population_path, births_path, locations,
-                                                   start, finish; burn_in=burn_in)
+                                                   start, finish; burn_in=burn_in, opening_2012=opening_2012)
     metadata = Dict(
         "script" => "scripts/build_daily_demography.jl",
         "locations" => locations,
@@ -242,7 +278,8 @@ function main(args)
         "population_reference_dates" => string.(reference_dates),
         "generated_utc" => Dates.format(now(UTC), "yyyy-mm-ddTHH:MM:SS") * "Z",
     )
-    for (name, path) in (("population", population_path), ("births", births_path))
+    opening_2012 === nothing || (metadata["opening_births_month"] = "2012-12")
+    for (name, path) in inputs
         digest = digests[name]
         bytes2hex(open(sha256, path)) == digest || error("input changed while reading $(path)")
         metadata[name * "_input"] = basename(path)

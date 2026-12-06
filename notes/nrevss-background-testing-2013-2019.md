@@ -22,3 +22,32 @@ Run from the repository root with Python and NumPy. The command verifies the ori
 ```sh
 python -B scripts/check_nrevss_background.py data/raw/surveillance-audit/nrevss.csv
 ```
+
+## Forecasts from recent testing levels in HHS Regions 1 and 5
+
+4 December 2026. The first US panel uses historical PCR from Regions 1 and 5. To allow the level of PCR testing to change, fit a separate log-count intercept for each year in 2013–2016 with one common annual harmonic per region. Start the forecasts from the 2016 intercept. Project the 2015–2016 intercept change with yearly damping factors of 0, 0.5 or 1. A forecast `h` years ahead adds the last intercept change multiplied by the sum of the first `h` powers of the damping factor. As in the previous replay, use the training mean of exponentiated residuals to return to count scale. [US geography agreement](https://github.com/will-s-hart/rsv-seasonality/issues/50#issuecomment-7373237792)
+
+Select one damping factor per support using the average of the two regions' median absolute weekly log ratios in 2017. This weights the regions equally. Keep the coefficients and damping fixed for evaluation in 2018–2019. Include the earlier fixed-wave and log-linear models as reference forecasts. The main support retains all flags and uses complete local weeks. There are 208 training weeks, 52 tuning weeks and 51 plus 52 evaluation weeks for each region. The alternatives use source-week labels or exclude native flags from the complete intervals.
+
+| HHS region | Forecast | 2018 observed / predicted negatives | 2019 observed / predicted negatives | 2018 weekly median absolute log error | 2019 weekly median absolute log error |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | Annual harmonic | 2.569 | 2.963 | 0.940 | 1.112 |
+| 1 | Annual harmonic and trend | 0.360 | 0.233 | 1.006 | 1.424 |
+| 1 | Latest level | 1.614 | 1.862 | 0.473 | 0.652 |
+| 1 | Damped recent drift | 1.467 | 1.666 | 0.378 | 0.541 |
+| 1 | Recent drift | 1.252 | 1.272 | 0.230 | 0.271 |
+| 5 | Annual harmonic | 2.334 | 2.401 | 0.743 | 0.864 |
+| 5 | Annual harmonic and trend | 0.778 | 0.577 | 0.392 | 0.599 |
+| 5 | Latest level | 1.478 | 1.521 | 0.285 | 0.406 |
+| 5 | Damped recent drift | 1.116 | 1.095 | 0.160 | 0.157 |
+| 5 | Recent drift | 0.698 | 0.494 | 0.466 | 0.719 |
+
+All three supports selected the 0.5 damping factor. With complete intervals, the equal-region 2017 score was 0.202 for half damping, 0.252 for the fixed latest level and 0.220 for undamped drift. The selected forecast improved 2018–2019 median weekly log errors relative to both reference forecasts in each region and year. It still underpredicted negative counts by a larger factor in Region 1. Undamped drift had smaller errors in Region 1 and larger errors in Region 5. Both sensitivity supports reproduced that regional ordering.
+
+At fixed expected positives `A`, the conditional model has log odds `log(A) − log(B)` for negative background `B`. Error in log background therefore enters the predicted log odds directly. The residual volume errors motivate testing how the recent-level forecasts change fitted climate effects before choosing an empirical observation model. Negative counts summarize the reported test stream, with lab participation, testing eligibility and repeat testing unresolved. The replay supplies no evidence on conditional independence of positives and negatives and fits no RSV transmission model.
+
+```sh
+python -B scripts/check_nrevss_background.py data/raw/surveillance-audit/nrevss.csv --first-panel-levels
+```
+
+The command verifies the CDC source hash. It writes 90 rows with the annual volume ratios, median log errors and the selection flag for each support. A separate raw-CSV calculation reproduced the 90 rows to printed precision. Changing both positives and negatives in evaluation years left the predictions and selection flags unchanged. The original command produced identical output before and after the change.

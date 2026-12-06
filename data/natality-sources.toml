@@ -101,7 +101,7 @@ measure = "Births, all characteristics"
 expected_state_months = 4284
 national_control_url = "https://stacks.cdc.gov/view/cdc/231899/cdc_231899_DS1.pdf"
 national_control_table = 1
-territory_status = "Monthly resident series pending. Annual report coverage varies."
+territory_status = "Puerto Rico 2013–2019 and U.S. Virgin Islands 2015–2016 verified in a separate territorial archive audit."
 
 [us.years.2013]
 report_url = "https://stacks.cdc.gov/view/cdc/221896/cdc_221896_DS1.pdf"
@@ -158,3 +158,48 @@ national_births = 3747540
 report_sha256 = "ed9f5ea977d167b7cbf016bf65208f6269356726fbf0a717653ed0cfe960e457"
 monthly_report_url = "https://stacks.cdc.gov/view/cdc/231899/cdc_231899_DS2.pdf"
 monthly_report_sha256 = "ca28d167191d033e30da78abfa6b22acfcc90483e3a6670ae1bdb3d7529c07b1"
+
+[territories]
+publisher = "CDC/NCHS National Vital Statistics System"
+catalogue_url = "https://www.cdc.gov/nchs/data_access/VitalStatsOnline.htm"
+archive_url_template = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/DVS/natality/Nat{year}ps.zip"
+universe = "Births registered in the reporting territories, classified by maternal residence"
+coverage_audit = "notes/territorial-natality-2013-2019.md"
+
+[territories.years.2013]
+member = "Nat2013PublicPS.r20150408"
+sha256 = "1e4790b9dd0c588df4450ea43684626ffc8296adb090f948e81c6849510aacd3"
+pr_annual = 36486
+
+[territories.years.2014]
+member = "Nat2014PublicPS.c20150514.r20151007.txt"
+sha256 = "fcac9d5bf03233a1402d91f0989a8b08ff6908a87ed9c7b97a791d7041e21daf"
+pr_annual = 34434
+
+[territories.years.2015]
+member = "Nat2015PublicPS.c20160517.r20160907.txt"
+sha256 = "17f352d6c0223582353bd9d94566d0e093eafd794b85eeeef9f52980f629d049"
+pr_annual = 31157
+vi_annual = 1325
+member_sha256 = "f4527bac21f3eceb433ab10c9e1b3881c1a464aa0e2dada4e2a6a6f218dcd3e0"
+
+[territories.years.2016]
+member = "Nat2016PublicPS.c20170517.r20170918.txt"
+sha256 = "9f5295ff1602ec8df4ee1aeef4bc127cd4ea1a761865e834b07e67bde2e0fddc"
+pr_annual = 28257
+vi_annual = 1187
+
+[territories.years.2017]
+member = "Nat2017PublicPS.c20180516.r20180809.txt"
+sha256 = "6e02d9d3e7879bf07251bcb5c7ff4ac0d980a306cc3fa0b9f045917f56229b36"
+pr_annual = 24310
+
+[territories.years.2018]
+member = "Nat2018PublicPS.c20190509.r20190710.txt"
+sha256 = "20b828b219878369b2c9998806ba5e124b6e6716841bcf97e059084ed99d3b69"
+pr_annual = 21424
+
+[territories.years.2019]
+member = "Nat2019PublicPS.c20200506.r20200915.txt"
+sha256 = "0073a27b97ab0cb0423f2d621328444f7aede3735d62d855b53084b67676414c"
+pr_annual = 20353
