@@ -10,6 +10,8 @@ The US is the leading winter-seasonal comparator because historical NREVSS provi
 
 The [first integration pilot](modelling-methodology.md#first-pilot-inputs) stages Hokkaido, Okinawa, and historical PCR from US HHS Regions 1 and 5. Region 2 is deferred while its territorial surveillance coverage and demography remain incomplete. Broader US regions can subsequently add climate contrast. Canada is the strongest alternative under further archive audit; the UK is optional. The [early national FluWatch audit](canada-national-rvdss-vintages.md) verified the 243 weeks before the 2017–2019 regional archive and documented substantial differences between retrospective and original weekly counts. Will can verify earlier regional coverage and establish a vintage rule. If a candidate's observation process proves unusable, replace it before joint empirical fitting and maintain at least two countries in the primary analysis.
 
+The [Canadian laboratory support replay](../Reports/2026-12-06_will_canada_rvdss_lab_support.md) finds full positive-test support for the 13 training-selected labels on 49 of 52 tuning dates and 90 of 104 holdout dates in the pinned API snapshot. Original PHAC releases include contributor rows at both dates absent from the API lab table. Will can reconcile original and API labels and keep provincial pairs on the same issue before any regional comparison. [Canadian comparator qualification](https://github.com/will-s-hart/rsv-seasonality/issues/107)
+
 ## Stages, deliverables, and ownership
 
 Indicative effort is active working weeks, with overlap and no calendar deadlines; access delays and compute costs remain uncertain.
