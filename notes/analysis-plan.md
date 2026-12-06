@@ -104,6 +104,10 @@ In the [negative PCR volume replay](nrevss-background-testing-2013-2019.md), a f
 
 In the [first-panel recent-level comparison](nrevss-background-testing-2013-2019.md#forecasts-from-recent-testing-levels-in-hhs-regions-1-and-5), the 2017 score selected half damping of the last training-year drift on all three supports. Its 2018–2019 errors were lower than both original reference forecasts, with residual underprediction concentrated in Region 1. Will can carry the fixed and drifting recent levels into the conditional positivity sensitivity, keeping lab eligibility and the empirical likelihood choice open.
 
+### Japan observation comparability
+
+The [Japan comparability audit](japan-observation-comparability-2013-2019.md) found that ages under two account for 66.8% of Hokkaido and 85.7% of Okinawa notifications across 2013–2019. Separate hospital records corroborate Okinawa's summer peaks in 2017–2019 at seasonal resolution. Will can use these references to test the interpretation of modelled timing and report source-specific age and catchment limits. For the next ascertainment check, use the [verified NDB antigen billing extract](../data/pilots/ndb-rsv-antigen/) and the [proposed billing comparison](https://github.com/will-s-hart/rsv-seasonality/pull/59) at the published resolution. Weekly sentinel participation and age-specific ascertainment remain unresolved.
+
 ### Annual Japan and US reporting directions
 
 The [exact Japan site-week replay](japan-annual-sentinel-volume-2013-2019.md#exact-weekly-aggregation) resolves the formerly indeterminate 2013–2014 change as a rise of 22.71 reports per 1,000 site-weeks. The [national annual direction comparison](japan-us-annual-reporting-directions-2013-2019.md) now has one agreement and two disagreements under both US weightings, with the other three depending on US weighting. Will can carry forward the verified designated site counts and test reporting sensitivities on the weekly source-specific streams. Weekly participation, eligibility and the continuously weighted weather remain open.
