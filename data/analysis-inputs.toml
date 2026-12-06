@@ -152,7 +152,7 @@ sources = ["pr-commonwealth", "pr-municipios", "pr-municipio-codes"]
 [unresolved.climate]
 status = "pilot_verified"
 owner = "Torkel"
-detail = "See data/pilots/era5 for the checksum-pinned three-week ERA5 ingestion pilot. Full hourly coverage, precipitation, run-in, and spatial and temporal aggregation inputs are pending."
+detail = "The three-week ERA5 ingestion pilot is checksum-pinned. The first continuous draw has a specified snapshot, hourly fields and seven local lag days. Japan cell allocation and verified continuous resident-weighted values remain pending. Precipitation is a separate sensitivity. See notes/data-sources.md."
 
 [unresolved.source_freeze]
 status = "pending"
@@ -160,14 +160,14 @@ owner = "Will and Torkel"
 detail = "Analysis-wide source vintages and freeze date remain to be agreed. Verified source artifacts and retrospective observation dates do not establish historical availability."
 
 [unresolved.joint_geography]
-status = "undecided"
+status = "pilot_defined"
 owner = "Will and Torkel"
-detail = "First prefectures and HHS regions, geographic folds, and HHS weather and catchment weighting remain open. Region 2 includes NJ, NY, Puerto Rico and the US Virgin Islands."
+detail = "Use Hokkaido, Okinawa and HHS Regions 1 and 5 in the four-location pilot. The broader geographic reserve and observation catchment weights remain open. Region 2 is deferred pending a coverage sensitivity."
 
 [unresolved.holdout]
-status = "undecided"
+status = "pilot_protocol_defined"
 owner = "Will and Torkel"
-detail = "The retrospective temporal split uses complete local observation intervals, with source-week years retained for sensitivity. Geographic folds and the analysis-wide holdout freeze remain open. See notes/modelling-methodology.md#retrospective-surveillance-cutoffs."
+detail = "The pilot uses complete local observation intervals, four single-location folds and two directional country transfers. Broader geographic reserves, weather support, blind observation scale and the analysis-wide holdout freeze remain open. See notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot."
 
 [unresolved.territories]
 status = "unresolved"
