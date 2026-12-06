@@ -118,6 +118,10 @@ A [synthetic two-country check](synthetic-two-country-renewal.md) runs on the Ja
 
 The [training-only opening-state profiles](synthetic-two-country-renewal.md#fit-the-opening-state-on-training-weeks) found that fitting a native state greatly reduced the climate-scale shift caused by a generic native state in the synthetic fixture. Will can repeat the comparison with location intercept and observation parameters refit before using it to choose an empirical opening state. Will and Torkel can then assess any additional demographic and weather history needed.
 
+The [paired generation-interval replay](synthetic-two-country-renewal.md#match-the-kernel-and-score-across-the-two-experiments) uses a common profile search for the expected and sampled sensitivity designs. In two weather seeds, changing the kernel range moved the climate scale more than changing the score target for a fixed kernel. Will can use the shared harness for generation and reporting sensitivity on audited weather once feasible.
+
+The [reporting and generation-interval check](synthetic-two-country-renewal.md#reporting-epochs-and-generation-interval) adds two reporting steps and shorter and longer fitted kernels over five synthetic weather draws. The omitted reporting steps mainly shift fitted local reporting levels, and the wrong generation interval shifts the fitted climate amplitude by 17–19%. Will can carry generation-interval sensitivity into Stage 3 and test uncertain reporting epochs once audited weather and independent reporting evidence are available.
+
 ## Comparisons and interpretation
 
 The [Canadian API vintage check](canada-rvdss-delphi-vintages.md) matched the first API issue to original PHAC national count pairs on 224 of 226 dates. The last available issue often contains reconstructed fractional detections. Will can use the pinned original integers for count comparisons and keep the API's revised estimates for a separately labeled sensitivity. Regional and laboratory API coverage still needs verification.
