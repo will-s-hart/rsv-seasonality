@@ -78,6 +78,8 @@ The Regions 1 and 5 sensitivity checks population extrapolation against the same
 
 The [US clock controls](../data/pilots/us-clock-controls/) verify 2010 counts and legal clock assignments for 591 counties. Torkel can use the county and clock totals to reconcile the block-to-ERA5 allocation. Will can check the date coverage of the weighted local-day inputs and interpret the resident weights alongside the limits on surveillance catchment coverage.
 
+The [2010 SF1 population replay](data-sources.md#allocating-the-pinned-2010-resident-counts) reconciles the geographic header and segment 01 counts across all 2,327,929 blocks and independently checks the 591 county totals used in the cell allocation. The committed SF1 manifest pins each source archive and its two required members.
+
 The [2010 TIGER/Line tabulation-block replay](us-2010-tabulation-blocks.md#retained-cells-and-county-reconciliation) verifies all twelve US archive pins, one-to-one coverage of 2,327,929 SF1 block GEOIDs and all 591 county populations after cell allocation. Torkel can use the retained US cell–clock rows to specify the continuous request. The Japan land-area weights and continuous weather remain open.
 
 The [Japanese 2010 boundary ownership replay](japan-2010-small-area-sources.md#population-owners-for-boundary-pieces) matched all 229 municipality and ward population controls from unique published owners and accounted for the child geometry under all 33 withheld Hokkaido parents. Torkel can use the explicit linked pieces and zero-allocation pieces when building the land-area weights, then verify the municipality and prefecture totals after grid allocation.
