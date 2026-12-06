@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Bound annual Japan reports per sentinel-site week using the committed audit."""
+"""Summarize annual Japan reports per sentinel-site week."""
 
+import argparse
 from dataclasses import dataclass
 from fractions import Fraction
 from math import ceil, floor
 from pathlib import Path
 import re
 
-from check_surveillance_sources import YEARS, japan_week_dates
+from check_surveillance_sources import (
+    YEARS, japan_week_dates, nesid_week_counts, read_nesid_sites, verify_inputs, workbook,
+)
 
 
 AUDIT = Path(__file__).resolve().parent.parent / "notes" / "surveillance-audit-2013-2019.md"
@@ -89,6 +92,27 @@ def site_week_bounds(weeks, low, high):
     return weeks * low + span, weeks * high - span
 
 
+def observed_site_weeks(directory, controls):
+    verify_inputs(directory)
+    totals = {}
+    for control in controls:
+        weeks, sites = read_nesid_sites(directory, control.year)
+        national_sites = []
+        national_cases = 0
+        with workbook(directory, control.year, "8-1") as (names, read_cases):
+            for _, _, counts, denominators in nesid_week_counts(
+                control.year, weeks, sites, names, read_cases
+            ):
+                national_cases += counts[0]
+                national_sites.append(denominators[0])
+        if (weeks, national_cases, min(national_sites), max(national_sites)) != (
+            control.weeks, control.cases, control.weekly_min, control.weekly_max
+        ):
+            raise ValueError(f"{control.year}: pinned weekly workbooks differ from annual controls")
+        totals[control.year] = sum(national_sites)
+    return totals
+
+
 def report_bounds(cases, site_weeks):
     if cases < 0:
         raise ValueError("Reports must be nonnegative")
@@ -122,19 +146,24 @@ def format_interval(bounds):
     return f"[{decimal(floor(100 * low))}, {decimal(ceil(100 * high))}]"
 
 
-def main():
-    controls = read_controls()
+def summary(controls, observed=None):
     rates = {}
     rows = [
         "| Year | Weeks | Reports | Sentinel-site weeks | Reports per 1,000 site-weeks |",
         "| --- | ---: | ---: | ---: | ---: |",
     ]
     for control in controls:
-        low, high = site_week_bounds(control.weeks, control.weekly_min, control.weekly_max)
+        if observed is None:
+            low, high = site_week_bounds(control.weeks, control.weekly_min, control.weekly_max)
+            site_text = f"{low:,}–{high:,}"
+        else:
+            low = high = observed[control.year]
+            site_text = f"{low:,}"
         rate = report_bounds(control.cases, (low, high))
         rates[control.year] = rate
+        rate_text = format_interval(rate) if observed is None else f"{float(rate[0]):.2f}"
         rows.append(f"| {control.year} | {control.weeks} | {control.cases:,} | "
-                    f"{low:,}–{high:,} | {format_interval(rate)} |")
+                    f"{site_text} | {rate_text} |")
 
     rows.extend([
         "",
@@ -144,9 +173,22 @@ def main():
     pairs = list(zip(controls, controls[1:])) + [(controls[0], controls[-1])]
     for earlier, later in pairs:
         bounds = change_bounds(rates[earlier.year], rates[later.year])
+        change_text = format_interval(bounds) if observed is None else f"{float(bounds[0]):+.2f}"
         rows.append(f"| {earlier.year}–{later.year} | {later.cases - earlier.cases:+,} | "
-                    f"{format_interval(bounds)} | {direction(bounds)} |")
-    print("\n".join(rows))
+                    f"{change_text} | {direction(bounds)} |")
+    return "\n".join(rows)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--surveillance-directory", type=Path,
+                        help="original surveillance inputs for exact totals")
+    args = parser.parse_args()
+    controls = read_controls()
+    observed = None
+    if args.surveillance_directory is not None:
+        observed = observed_site_weeks(args.surveillance_directory, controls)
+    print(summary(controls, observed))
 
 
 if __name__ == "__main__":
