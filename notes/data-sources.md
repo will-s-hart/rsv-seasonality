@@ -214,6 +214,17 @@ Retain residents by cell **and clock** where a cell spans the boundary. Derive s
 
 Use the pilot’s pinned Earthmover Icechunk snapshot `VKGPX45BPEQJMVZZXZEG`, group `single/temporal`, for the first continuous draw. If Region 5 is retrieved in one request, take the union from 05:00 UTC at the start to 06:00 UTC at the stop, then clip separately by clock. Will verified the US coordinates, hourly labels and 30 sampled field values. Check the Japan coordinates after allocation and verify every field at every retained cell and required hour during extraction. An earlier simulation start or longer weather lag moves the opening bound. [Archive check](https://github.com/will-s-hart/rsv-seasonality/blob/0bd456bdb10361d4f551dd112e1da376b5de21f5/Reports/2026-12-05_will_us_resident_cells.md)
 
+### Check the first daily weather join
+
+After producing the resident-weighted daily file, check it against `weekly.csv` from the [first panel staging procedure](https://github.com/will-s-hart/rsv-seasonality/pull/60). Use the [daily climate fields](../data/README.md) `location_id`, `date`, `temperature_c` and `specific_humidity_g_kg`. Dates are local, and `location_id` matches `JP-01`, `JP-47`, `hhs1` and `hhs5` in the panel.
+
+```sh
+python3 -B scripts/check_pilot_weather_join.py \
+    data/processed/first-panel/weekly.csv data/processed/first-panel/weather_daily.csv
+```
+
+The checker requires 365 consecutive source weeks and their one-based day indices per location. It verifies strict split assignments and preserves the two unassigned weeks per location. It requires one usable weather row on each of 2,562 dates per location, including seven weather-only dates before the native start. The summary includes both file digests, date bounds, split totals and the number of weather rows outside the required support. Run this after the grid, cell–clock weights, UTC-hour values and humidity derivation checks. The checker verifies the local-date join and finite daily inputs.
+
 ## Adaptation, behaviour and feasibility gate
 
 Population and age structure: [Japan Statistics Bureau](https://www.stat.go.jp/english/data/jinsui/2.html) and [US Census population estimates](https://www.census.gov/programs-surveys/popest.html). Add school/childcare calendars and regional testing-policy metadata. Optional adaptation proxies include US [2015 RECS](https://www.eia.gov/consumption/residential/data/2015/) heating/cooling and appliance-use surveys, Japanese [Consumer Confidence Survey durable-goods tables](https://www.esri.cao.go.jp/jp/stat/shouhi/honbun202403.pdf) with historical air-conditioner adoption, and [time-use surveys](https://www.stat.go.jp/english/data/shakai/index.html). Canada [Households and Environment Survey](https://www.statcan.gc.ca/o1/en/plus/4034-air-conditioning-more-canadians-keep-cool-costs-heat) offers provincial AC context if added. Match reference years and geography to the analysis period. These sparse proxies are not measured weekly indoor humidity, ventilation or contact rates; use as context/effect modifiers with uncertainty. Weather-driven behaviour remains part of the climate-associated transmission relationship.
