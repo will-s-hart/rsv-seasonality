@@ -6,9 +6,49 @@ Working proposal, 18 November 2026. Read alongside the [literature review](liter
 
 The central hypothesis is that **climate-dependent behaviour amplifies transmission**: cold and hot/humid conditions can change indoor time, crowding, ventilation, heating, and air-conditioning use. These responses may depend on the combination of temperature and humidity and on local adaptation and infrastructure. They are a hypothesized explanation for contrasting epidemic timing, not an established universal behavioural rule.
 
-Estimate the **combined climate-associated multiplier**, including behavioural and direct biological pathways, within a renewal model fitted jointly to at least two countries. Japan and a well-observed winter-seasonal comparator are the minimum initial design; cross-country explanation is a primary aim. Separate this multiplier from susceptibility, non-climatic contact changes, and surveillance. A causal diagram should distinguish climate-mediated behaviour from confounding: adjusting for indoor time in the primary model would remove part of the effect we want to capture ([causal framework](https://doi.org/10.1038/s41559-024-02594-3)).
+Estimate the **combined climate-associated multiplier** in daily reproduction potential within a joint Japan–US renewal model. For two pairs of temperature and specific humidity `x` and `x_ref`, report `exp(fθ(x; c) − fθ(x_ref; c))` at the same local context `c` with other terms in the reproduction-potential equation fixed. Define support and the reference pair using training weather. Use a common reference pair where both countries support the comparison. This contrast describes a fitted daily multiplier in a fully susceptible population. A simulated change in epidemic timing or size also depends on the starting infection history and the subsequent evolution of susceptibility and infectious pressure. [Renewal equation](#daily-renewal-backbone-weekly-observation)
 
-The neural response alone cannot identify how much of the fitted effect is behavioural versus biological. Independent behaviour measurements can test mediation later; without them, interpret the surface as a combined response consistent or inconsistent with the behavioural hypothesis.
+### Proposed causal structure
+
+The arrows represent hypothesized dependencies within a location-day. Infection history precedes the focal day, and observations may follow it after a delay. The dashed arrow marks a possible weather association with observation that competes with a transmission interpretation.
+
+```mermaid
+flowchart TD
+    context[Location and structural context] --> weather[Outdoor temperature and humidity]
+    context --> behaviour[Weather-responsive behaviour and indoor conditions]
+    context --> potential[Daily reproduction potential]
+    context --> observation[Care-seeking, testing and reporting]
+    season[Calendar date and season] --> weather
+    season --> schedule[Scheduled contacts and other dated changes]
+    season --> observation
+    schedule --> potential
+    weather --> behaviour
+    weather --> biology[Biological pathways]
+    behaviour --> potential
+    biology --> potential
+    weather -.-> observation
+    history[Earlier infections] --> pressure[Infectious pressure]
+    history --> susceptibility[Current susceptibility]
+    imports[Imported infectious pressure] --> pressure
+    demography[Births, population turnover and waning] --> susceptibility
+    pressure --> incidence[New infections]
+    susceptibility --> incidence
+    potential --> incidence
+    incidence --> observation
+    other[Other respiratory illness] --> observation
+    observation --> weekly[Delayed weekly surveillance outcomes]
+```
+
+Keep weather-responsive indoor time, contacts and building operation within the primary weather response. Adjusting for them would remove part of the target pathway. Scheduled school and childcare calendars can explain shared seasonal variation, while weather-triggered changes in attendance can belong to the behavioural pathway. Use independently dated schedules or interventions for candidate covariates and compare with the calendar-only reference. The seasonal contrast and the contrast from within-location weather anomalies address different sources of variation. An anomaly check still depends on the observation and susceptibility assumptions. [Behavioural evidence](literature-review.md#primary-evidence-for-the-behavioural-pathway) · [Climate comparators](#climate-response-and-comparators) · [Causal framework](https://doi.org/10.1038/s41559-024-02594-3)
+
+### How surveillance enters the comparison
+
+| Stream | Observation process | What the audited fields support |
+| --- | --- | --- |
+| Japan NESID | Infections lead to paediatric consultations, testing or diagnosis, and notifications. Attendance and reporting can vary with calendars and catchment. | Weekly prefecture reports and paediatric network size support modelling reported counts on diagnosis weeks. Weekly participation and catchment remain unknown. The annual age tables describe the age mix of notifications. A site-coverage adjustment needs independent evidence at the relevant scale. |
+| US NREVSS | Symptoms, other respiratory illness, testing eligibility and participating laboratories shape which tests enter the counts. People can contribute multiple samples. | Within-assay positives and tests support modelling PCR positivity among reported tests. Weekly contributor, patient-age and catchment information remain unavailable. Use antigen as a separate sensitivity and make paired comparisons on common tested weeks. The empirical likelihood choice and the background-testing assumptions for the candidate conditional-Poisson link remain open. |
+
+Use source-specific observation delays and compare timing and held-out scores on each stream's measured scale. Conditioning on the number of tests still leaves selection into testing. Weather and calendars can affect care-seeking or the tested mix even if transmission is unchanged. Assess sensitivity to independently documented reporting changes and plausible testing variation. A causal reading of the contrast would require credible assumptions about common causes of weather and transmission, climate support and the observation process. The aggregate observations leave infection attack rates, age-aligned burden, and the shares of the fitted climate response attributable to behaviour and biology unidentified. Independent age- and setting-matched contact or indoor-environment measurements can challenge the behavioural explanation. [Surveillance audit](surveillance-audit-2013-2019.md) · [Weekly reporting QA](weekly-reporting-qa-2013-2019.md) · [Observation interface](#aggregate-observation-interface)
 
 ## Daily renewal backbone; weekly observation
 
@@ -69,7 +109,34 @@ Assign each raw observation by its complete local week. Japan uses Monday–Sund
 
 For a derived observation, require the full inclusive span from the earliest to the latest contributing observation date, including every week used in its numerator or denominator. A centred three-week value can therefore cross a split even when its labelled week lies wholly within training. Withhold the value from scoring if its contributor dates are unknown or cross a boundary.
 
-Use the same assignments for separate, shared and partially pooled fits. Aggregate daily model output and align local weather using the source interval. Continue the daily trajectory across unscored weeks and provide the earlier weather and model history needed for lags and delays. Fit scaling and model parameters on training support, use tuning outcomes for model selection and reserve holdout outcomes for final evaluation. A reconstruction of what was known on a particular day also requires a dated release matched to the data version available then. [Daily observation link](../src/observation_link.jl) · [Release provenance](surveillance-audit-2013-2019.md#japan-release-provenance)
+Use the same assignments for separate, shared and partially pooled fits. Aggregate daily model output and align local weather using the source interval. Continue the daily trajectory across unscored weeks and provide the earlier weather and model history needed for lags and delays. Fit scaling and model parameters on training support, use tuning outcomes for model selection and reserve holdout outcomes for final evaluation. [Daily observation link](../src/observation_link.jl)
+
+Use the pinned final-vintage Japan notifications and pinned historical US PCR export for the primary retrospective analysis. In a separate Japan sensitivity, pair archived counts with the sentinel-site denominators from the same release and compare vintages on matched native intervals. A historical as-of analysis remains pending. It requires a specified publication-lag rule, matched dated outcome releases in both countries, and predictors available at each cutoff. [Release provenance](surveillance-audit-2013-2019.md#japan-release-provenance) · [Paired-vintage audit](https://github.com/will-s-hart/rsv-seasonality/pull/103) · [Issue #34](https://github.com/will-s-hart/rsv-seasonality/issues/34)
+
+### Climate transfer in the four-location pilot
+
+Use four single-location folds (Hokkaido, Okinawa, HHS Region 1 and HHS Region 5). Each retains a location from the target country. Run Japan-to-US and US-to-Japan transfer as two separate experiments. Fit on retained locations' complete 2013–2016 weeks, select on their 2017 weeks and evaluate the target on its complete 2018–2019 weeks. Keep crossing weeks in the daily recursion. Report scores by target and source so a US PCR log score and a Japan sentinel count log score each have an interpretable comparison. [Fold design](https://github.com/will-s-hart/rsv-seasonality/pull/67)
+
+Specify denominator, coverage, missingness and source-flag screens before fitting. Within each comparison use common eligible native weeks and report the number and reasons for exclusions by location and period. Public source audits have already described some 2018–2019 observations. Protect comparative model evaluation from tuning by recording all model choices, screens and sensitivity specifications before using those outcomes for final scoring.
+
+**Fit the weather reference inside each fold.** Use one resident-weighted daily temperature and specific-humidity pair per retained location and local date in 2013–2016. Give each location equal weight and each of its dates equal weight within location. Save the two weighted means and standard deviations and use the same reference to centre the climate response in all three fits. A constant input has no training contrast. Apply the frozen transforms to run-in, tuning and target weather. Include all earlier weather driving training predictions in the within-location design-rank check, while keeping the scaling dates fixed. [Two-feature design](#what-the-training-weather-can-identify-in-the-two-feature-ude)
+
+**Check joint support before using target outcomes.** For each target day record its nearest retained training day's Euclidean distance in standardised temperature and humidity. For an interpretable reference, compute distances for retained training days with their entire calendar year excluded from the neighbour pool. Report median and upper-tail target distances and the fraction exceeding the retained reference's 95th percentile. Tabulate by target location, period and season, with run-in shown separately. For country-specific coefficients, repeat against the retained days of that country where available. Also show the paired weather points so gaps between seasonal trajectories are visible. Keep the planned evaluation weeks and report the exposure to extrapolation alongside scores. The percentile and daily design-rank checks describe the available weather contrasts. Use the weekly training likelihood to assess whether the observations distinguish those contrasts. [Identifiability diagnostic](#what-the-training-weather-can-identify-in-the-two-feature-ude)
+
+**Freeze the target prediction rule.** A single-location fold can use a shared curve, a mixed curve with the target country's coefficient, or that country's separately fitted curve. In a country holdout the training likelihood contains no information about weights exclusive to the absent country. A shared curve transfers directly. For the mixed fit, a prespecified rule can transfer the fitted source coefficient or fix a target deviation to its prior mean under a specified hierarchical model. Name that assumption in the score. For separate fits, applying the source country's curve is a source-curve transfer benchmark. Neither experiment estimates an independent target climate curve.
+
+For blind transfer, specify the target transmission intercept, opening state, observation link, dispersion where applicable and reporting scale using retained or external information independent of target outcomes. If a required blind input remains unknown, leave the blind observation score pending. The separately labelled calibrated score is eligible once its other required inputs are fixed. Fit only one prespecified observation-scale multiplier per target location on complete 2013–2016 target weeks. For a Japan count model this multiplies expected reports. For conditional US PCR positivity it multiplies the positive-to-background odds with the background shape fixed. Condition on the reported PCR test total when scoring. Keep the climate function, dynamics, initialisation and other likelihood parameters fixed in both comparisons and score the same eligible target weeks. [Aggregate observation interface](#aggregate-observation-interface) · [Issue #34](https://github.com/will-s-hart/rsv-seasonality/issues/34#issuecomment-7407251383)
+
+Compare the joint response with calendar-only, simple single-variable and additive weather benchmarks on the same renewal and observation backbone. Compare contemporaneous weather with a prespecified short lag. Will and Torkel should calibrate quantitative criteria for advancing a more flexible response using repeated synthetic recovery on the verified pilot weather, including null scenarios, then record them before 2018–2019 model scoring. Evaluate score differences and uncertainty from refitting across countries and folds, and check whether the supported response contrasts persist under opening-state, observation and immunity sensitivities. Keep conclusions about country differences pending where profiles or score comparisons cannot distinguish them. [Climate comparators](#climate-response-and-comparators) · [Inference and recovery](#inference-identifiability-and-interpretation) · [Weather coverage](https://github.com/will-s-hart/rsv-seasonality/issues/22)
+
+#### Observation inputs for blind transfer
+
+| Stream | Published quantity available at a target week | Evidence needed to freeze a blind observation rule |
+| --- | --- | --- |
+| Japan final NESID | Designated paediatric sentinel network size. The recorded site count can enter a prespecified exposure rule. | An independently justified mapping from delayed infections to reported diagnoses and a count dispersion. That mapping needs a basis for RSV-specific reporting participation and catchment, or a transport assumption. Aggregate MHLW antigen billing supports timing checks at month and fiscal-year resolution. Weekly consultations, reporting fraction and tests for the target sentinel network remain unknown. |
+| Historical US NREVSS PCR | Total reported PCR tests can serve as the conditioning denominator. | An independently justified detection-to-background odds scale, any time variation in background testing, and an observation variance rule. Estimating negative volume as total minus positive tests uses the target response. Weekly testing eligibility, repeat tests and fixed-contributor catchments remain unknown. |
+
+For a single-location holdout, carrying parameters from the retained site in the same country is a transport assumption that can be specified before scoring. A country holdout transfers across distinct outcome streams. Both directions need independently specified observation assumptions before scoring. Use the published outcome-free denominators under the same rule in the blind and calibrated variants. A later change in reporting odds or case capture can invalidate a fixed calibration even with the correct incidence trajectory. [Japan and US source audit](surveillance-audit-2013-2019.md) · [MHLW billing extract](../data/pilots/ndb-rsv-antigen/) · [Synthetic calibration check](synthetic-two-country-renewal.md#target-observation-scale-calibration)
 
 ### Daily renewal implementation
 
@@ -93,6 +160,21 @@ All routines are generic in the element type and fill preallocated arrays. Tests
 
 `sample_poisson`, `sample_reports` (NB2) and `sample_positives` (binomial or beta-binomial) draw synthetic responses with exact dependency-free samplers. [Synthetic two-country check](synthetic-two-country-renewal.md).
 
+### First pilot inputs
+
+Use Hokkaido, Okinawa, and HHS Regions 1 and 5 for the first integration pilot. Carry the final JIHS notifications and historical NREVSS PCR counts and denominators from the [staged observations](weekly-observations-2013-2019.md#stage-the-retrospective-observation-panel). Defer HHS Region 2 because its PCR aggregate cannot identify the four jurisdictions’ shares and the territorial demography is incomplete. The territorial replay verifies 24 US Virgin Islands maternal-residence months. The other five years have 26 births to US Virgin Islands residents that occurred in Puerto Rico and no independent annual residence controls. A full-region sensitivity needs those controls and defined coverage for the partial counts. Keep the primary complete-local-interval assignment and the source-label sensitivity. Retain the source dates and day indices for weeks that cross a cutoff. [US scope agreement](https://github.com/will-s-hart/rsv-seasonality/issues/50#issuecomment-7373237792) · [Territorial review](https://github.com/will-s-hart/rsv-seasonality/issues/50#issuecomment-7386040286)
+
+Start each daily table on the first day of its native surveillance calendar. The observation windows run from 31 December 2012 through 29 December 2019 for Japan and from 30 December 2012 through 28 December 2019 for the US. The opening crossing weeks retain their source labels and have an empty primary split. Use the committed demography subset with flat population outside its annual anchors. Department verified the selected counts against the older archived files, including all 1,008 US monthly counts. [Department replay](../Reports/2026-12-03_will_department_demography.md)
+
+From the repository root, with the [pinned surveillance files](surveillance-audit-2013-2019.md#reproduce-the-tabulations) and Julia on `PATH`, run:
+
+```sh
+python3 -B scripts/stage_first_panel.py data/raw/surveillance-audit \
+    --output data/processed/first-panel
+```
+
+The bundle contains `weekly.csv`, daily CSVs and sidecars under `demography/`, and `manifest.json` with the local date windows and SHA-256 digests. `first_model_day` and `last_model_day` are inclusive, one-based indices into the matching location's daily rows. The terminal population row is one day after the last observation day and has no birth value. Weather can be joined by `location_id` and local date after the footprints and clock strata have been implemented.
+
 ## Climate response and comparators
 
 Fit the same observation and susceptibility backbone with a staged response family:
@@ -112,6 +194,42 @@ Include precipitation as a rival/additional behavioural or biological driver of 
 
 Allow location intercepts first; compare the shared response with prespecified, shrinkage-regularized island/region and country deviations. Within-Japan heterogeneity, including Hokkaido and Ryukyu, already motivates this check. Avoid a separate unconstrained network per location. Flexible calendar forcing, annual ascertainment, latent immunity, and a free time-varying residual can each absorb the same signal: introduce them separately and report which features cease to be identifiable.
 
+### Synthetic comparison of shared and country-specific neural weights
+
+The [daily climate response](../src/climate_response.jl) maps standardised temperature and specific humidity through a tanh hidden layer to daily log reproduction. Each fit centres the response on the same fixed set of training location-days, including when the weights change. The renewal intercept supplies the level.
+
+The [synthetic pooling experiment](../scripts/synthetic_climate_pooling.jl) isolates the last layer first. It fixes two hidden features, `tanh(T)` and `tanh((T + q)/2)`, where both inputs use the pooled 2013–2016 daily means and population standard deviations. It fits the output weights on a five-value grid for each feature. Two locations per country contribute their native weekly likelihoods. The shared fit uses one pair of weights, the mixed fit shares the temperature weight and estimates the joint weight per country, and the separate fit estimates both weights per country. The mixed fit estimates its country weights freely. A shrinkage penalty would be a further modelling choice. Across the three fits the synthetic observation and renewal parameters stay at their generating values.
+
+When standardised humidity equals temperature throughout the reference and simulated histories, the two centred features coincide. Each country's daily trajectory then depends only on the sum of its weights. In the mixed fit a common increment to the temperature weight can be offset by the same decrement to each country's joint weight. Even exact weekly observations cannot distinguish that direction. With partially overlapping weather, inspect the country likelihood grids alongside the error in the fitted daily response on the sampled weather.
+
+Run `julia --startup-file=no --project=. scripts/synthetic_climate_pooling.jl` (optional integer seed, default 20261202). The synthetic truth is mixed. Fits use complete local weeks in 2013–2016 and are scored separately by country on complete local weeks in 2017. The output includes each country's training likelihood grid, fitted coefficients, tuning log likelihood, number of tuning location-weeks and root mean squared error against the true daily log response on 2017 weather. The seed directory under `results/synthetic-climate-pooling/` also contains the run record. Single-seed scores measure conditional recovery in this fixture. Repeated seeds and refitted nuisance parameters are needed to assess uncertainty.
+
+### What the training weather can identify in the two-feature UDE
+
+The [synthetic pooling experiment](https://github.com/will-s-hart/rsv-seasonality/blob/b5eee04/scripts/synthetic_climate_pooling.jl) fixes two hidden features, $x=\tanh(T)$ and $z=\tanh((T+q)/2)$, on training-standardised temperature and specific humidity. With free location intercepts, subtract each location's mean feature vector from its daily rows. This removes any constant that its intercept can absorb, including the common feature-centring offset. Let $J$ and $U$ indicate the two countries. Stack the following columns across the daily histories driving the training predictions, including run-in days when weather enters the dynamics.
+
+| Output weights | Columns after removing location means |
+| --- | --- |
+| Both shared | $x, z$ |
+| Shared temperature-feature weight, country-specific joint-feature weights | $x, Jz, Uz$ |
+| Both separate by country | $Jx, Jz, Ux, Uz$ |
+
+A null vector gives a change in weights that the location intercepts can absorb on every included day. With fixed initial states and other parameters this preserves the daily reproduction trajectory and every weekly observation likelihood. Full column rank distinguishes the weights at the level of daily climate responses. Weekly aggregation, unknown initial states and reporting parameters can still obscure those distinctions. [Renewal and observation links](#daily-renewal-implementation)
+
+**Worked example.** Suppose all within-location feature contrasts are multiples of the directions below. A direction has arbitrary scale. For example, the Japan and US contrasts in the second row could be $(1/4,1/4)$ and $(1/4,1/2)$ from a common zero-feature day. The entries give the number of distinguishable weight combinations out of the number fitted.
+
+| Japan directions | US directions | Shared | Mixed | Separate |
+| --- | --- | ---: | ---: | ---: |
+| (1, 1) | (1, 1) | 1/2 | 2/3 | 2/4 |
+| (1, 1) | (1, 2) | 2/2 | 2/3 | 2/4 |
+| (1, 1) and (1, 0) | (1, 2) | 2/2 | 3/3 | 3/4 |
+
+In the second row the two shared equations have determinant one. For synthetic response contrasts of 2 and 3 per unit direction, the unique shared solution is $(a,b)=(1,1)$. The mixed equations are $a+b_J=2$ and $a+2b_U=3$. Both $(a,b_J,b_U)=(1,1,1)$ and $(0,2,1.5)$ fit exactly. Equality of the country weights is therefore untestable from these directions even with exact daily responses. Adding the independent Japan contrast in the last row identifies $a$ and hence both mixed country weights. The separate US fit still has just one equation for two weights. These are algebraic fits to constructed feature contrasts.
+
+The first row shows why the estimand matters. There the two countries observe the same feature direction. Subtracting their slopes cancels $a$ and gives $b_J-b_U$, even though the three individual mixed weights cannot all be recovered. In the second row, subtraction gives $b_J-2b_U$. The changed weather direction improves identification under full sharing while removing the direct estimate of the country-weight difference.
+
+For the first empirical fit, form the three matrices on the same training histories after fixing scaling and spatial aggregation. Inspect their singular values and the weight combinations associated with small values. Profile weak directions on common weekly training support, refitting location intercepts and agreed observation parameters on those weeks. Repeat under prespecified opening-state, observation and immunity settings. Compare function-scale contrasts and their uncertainty on weather observed in both countries. This shows whether the observations can resolve a country contrast allowed by the model. [Issue #65](https://github.com/will-s-hart/rsv-seasonality/issues/65)
+
 ## Julia implementation and joint inference
 
 Use a single differentiable daily renewal implementation with interchangeable climate-response functions. Will leads renewal dynamics and the observation model; Torkel leads the neural component, automatic differentiation, and optimization. Both share responsibility for the behavioural assumptions and multi-country interpretation.
@@ -124,6 +242,6 @@ Begin with a joint penalized likelihood/MAP fit over the entire incidence trajec
 
 Before empirical interpretation, simulate the actual locations' weather under null, monotone, U-shaped, and interacting climate mechanisms, including wrong immunity, changing testing, rainfall effects, and contact shifts. Measure recovery of function values and supported curve features, rather than individual neural weights. For flexible models, use block/parametric bootstrap refitting and independent initialization; an optimization ensemble alone is not a confidence interval. Use posterior sampling for manageable parametric benchmarks if feasible.
 
-Fit the initial two-country panel jointly and evaluate held-out contiguous years and regions in both countries. Also test leave-country-out transfer in both directions. Separate transfer with no target epidemic calibration from transfer allowing a target intercept/observation calibration; neither may tune the shared curve on held-out outcomes. Use predictive log scores, interval coverage, timing, and epidemic size where scale is identifiable. Reserve COVID-era and later surveillance/prevention epochs for separate perturbation tests. Additional countries can strengthen climate overlap and test adaptation once this joint design works.
+Fit the initial two-country panel jointly and evaluate held-out contiguous years and regions in both countries. Also test leave-country-out transfer in both directions, with separate blind and one-multiplier calibration scores under the [pilot transfer protocol](#climate-transfer-in-the-four-location-pilot). Freeze the shared curve before final evaluation. Use predictive log scores, interval coverage, timing, and epidemic size where scale is identifiable. Reserve COVID-era and later surveillance/prevention epochs for separate perturbation tests. Additional countries can strengthen climate overlap and test adaptation once this joint design works.
 
 Report climate-support maps and uncertainty on the sampled trajectories. Elevated low/high ends of a U-shaped one-dimensional curve are not evidence of two interior local maxima. Two annual transmission peaks along a country's climate trajectory are also different from two incidence peaks: depletion and mixing can suppress or shift outbreaks. Assess extrema only within supported climate ranges; use counterfactual climate/mixing swaps with explicit extrapolation flags and label these as model-based scenarios. If different climate surfaces fit equally well, report the non-identifiability rather than selecting an attractive double peak.
