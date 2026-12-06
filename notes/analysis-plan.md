@@ -118,6 +118,8 @@ The [training-only opening-state profiles](synthetic-two-country-renewal.md#fit-
 
 ## Comparisons and interpretation
 
+The [Canadian API vintage check](canada-rvdss-delphi-vintages.md) matched the first API issue to original PHAC national count pairs on 224 of 226 dates. The last available issue often contains reconstructed fractional detections. Will can use the pinned original integers for count comparisons and keep the API's revised estimates for a separately labeled sensitivity. Regional and laboratory API coverage still needs verification.
+
 - Compare simple climate curves and splines against the main joint neural response and a behaviour-informed response with a learned low-amplification region. Include a calendar-forcing reference within the same renewal backbone. Test temperature–humidity interactions and modest adaptation shifts; do not require a double peak in every country.
 - Evaluate predictive log scores, interval coverage, onset/peak timing, seasonal center of gravity, and warm-season fraction in both countries. Compare epidemic size only where its scale is identifiable. Report gains or failures by country, rather than allowing a much larger surveillance dataset to hide failure in the other; retain genuine likelihood weights and add country-balanced evaluation summaries.
 - Challenge the response with rainfall, weather anomalies, generation intervals, waning immunity, importation, age composition, testing epochs, and limited residual forcing. Distinguish a weather→behaviour pathway from calendar-driven contact changes and from direct biological effects; surveillance alone will not fully separate the first and last.
