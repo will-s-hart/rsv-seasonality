@@ -42,8 +42,50 @@ The `waning_days` parameter is the exponential time constant used to convert imm
 
 Assuming shorter immunity than the truth inflates the fitted climate amplitude, and assuming longer immunity shrinks it, monotonically across the grid. Location intercepts and ascertainment absorb most of the misfit, and they shift by similar amounts in both countries. Every misspecified profile interval excludes the correctly specified estimate. In this idealized setting the likelihood penalizes immunity errors of −17% and +25% by 18.8 and 30.3 log-likelihood units, so the data would favour the right duration. With real model error, observation drift and process noise that penalty may be much smaller while the amplitude bias remains. Treat immunity duration as a sensitivity parameter with external information, and report climate-response features conditional on it.
 
+## Target observation scale calibration
+
+The four-location [transfer protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) compares a prespecified target observation scale with one fitted multiplier per target location. To test this comparison in isolation, reuse the four fixture trajectories and source calendars above. For each of 12 weather and observation seeds, start the blind score with half the generating report mean for Japan and half the generating positive-to-background odds for US PCR. Use the true synthetic trajectory, NB2 shape and PCR background. In the constant scenario the generating scale stays fixed. In the evaluation-shift scenario the generating Japan mean and US odds drop to the blind values for every complete evaluation week. Within each location and seed, the scenarios share all calibration outcomes. The US scenarios also share all conditioning test totals. These results isolate observation-scale calibration with known dynamics.
+
+The only fitted coefficient is the log of the multiplier. Fit it on the 207 Japan or 208 US complete 2013–2016 weeks, and evaluate blind and calibrated scores on the same 104 Japan or 103 US complete 2018–2019 weeks. With fitted mean \(m\), observed count \(y\) and fixed NB2 shape \(\phi\), the Japan score derivative is \((y-m)/(1+m/\phi)\). In US PCR, with fitted positivity \(p\) and reported total \(n\), multiplying the odds yields derivative \(y-np\). Both sums decrease with the log multiplier on this support. The script bisects the zero and evaluates the package's normalized log masses.
+
+| Synthetic target | Fitted multiplier range across seeds | Constant scale, mean change per week | Evaluation scale change, mean change per week |
+| --- | ---: | ---: | ---: |
+| Japan north | 1.952–2.074 | +1.848 | −1.275 |
+| Japan south | 1.930–2.123 | +2.509 | −1.650 |
+| US northeast | 1.969–2.035 | +6.377 | −5.038 |
+| US midwest | 1.974–2.030 | +6.424 | −5.170 |
+
+Values are calibrated minus blind log score. Calibration recovered the planted training multiplier near 2 in both scenarios. Its evaluation score rose in all 48 constant cases and fell in all 48 scale-change cases. The change in evaluation outcomes left every fitted multiplier identical. These directional results depend on the planted scenarios. The synthetic PCR scores depend on the paired reported-test totals, and should be interpreted within stream. Empirical catchment, PCR background drift, observation variance and trajectory error remain open.
+
+```sh
+julia --startup-file=no --project=. scripts/synthetic_target_observation_calibration.jl
+```
+
+The ignored `results/synthetic-target-observation-calibration/` directory records seed and code metadata, 96 summary rows, and 29,856 replay rows with the matched weekly counts and unscaled model values.
+
 ## Limitations and next steps
 
 - The weather, response surface, demography and observation settings are illustrative. The search is a diagnostic grid, golden-section and coordinate-ascent scheme, not the planned optimizer. Results for one weather draw do not quantify recovery of response *shape*. That needs Torkel's flexible response and repeated fits.
 - Dispersion, the reporting delays, the generation interval and the other-testing model are fixed at their true values. Misspecifying them is the next scenario set (Will), together with testing epochs and ascertainment changes.
 - The synthetic US data follow the conditional-Poisson model exactly. Whether NREVSS test volumes support that model is an empirical question for the department data.
+
+## Fit the opening state on training weeks
+
+The [fixed-state sensitivity](https://github.com/will-s-hart/rsv-seasonality/pull/62) showed that generic native-start states can distort the weekly signal even after crossing weeks are omitted. This continuation tests whether estimating a native-start state on complete 2013–2016 training weeks helps recover the shared climate scale. Six sampled weather and observation replicates use the four trajectories and observation links above. The climate response, location intercepts, waning, population, recovery and observation parameters otherwise use their generating settings.
+
+Every comparison searches the same nine climate scales from 0.75 to 1.25 at increments of 0.0625, with truth 1.0. The reference starts at the generating 1 December 2008 state. The two fixed alternatives use the fixture's defaults at the native opening or 182 days earlier. The native fitted alternative searches 40 combinations at each tested scale and location. Its susceptible fractions span 0.2 to 0.9 in increments of 0.1 and its constant daily infection prehistory is one of `1e-6`, `1e-5`, `1e-4`, `1e-3` or `5e-3` infections per resident across the previous 40 days. Scores sum over 207 complete training weeks per Japan location and 208 per US region. The weekly trajectory continues through skipped weeks. The 2017 and 2018–2019 scores use the parameters selected on 2013–2016 alone.
+
+| Start rule | Selected climate scales across six replicates | Mean 2018–2019 log-score differences per week versus reference, by synthetic location |
+| --- | --- | --- |
+| Long reference | 1.000 in all six | Reference |
+| Native start with fixed state | 1.250 in all six, at the search boundary | Japan north −0.736, Japan south −0.471, US northeast −1.344, US midwest −0.820 |
+| Native start with fitted state | 0.9375 in two, 1.000 in four | Japan north +0.002, Japan south −0.012, US northeast −0.003, US midwest −0.028 |
+| 182 days of run-in with fixed state | 0.8125 to 1.0625 | Japan north −0.034, Japan south −0.077, US northeast −0.075, US midwest −0.128 |
+
+In this fixture, fitting the native state recovered the planted scale more closely than using either generic state. Fitted susceptible fractions span 0.5 to 0.8, and fitted daily prehistory rates are 0.0001 or 0.001 per resident. Early in-sample scores still show discrepancies. Over the first 13 complete weeks, the mean score difference for the fitted native state ranges from −0.62 to −4.41 log units per week across locations. These experiments leave the transmission intercept and ascertainment at their known generating values. Will can repeat the profile with a joint intercept and observation sensitivity before accepting a short-start empirical interpretation. Will and Torkel can compare native and earlier starts once the continuous weather and initial-state assumptions are specified. [First extraction design](data-sources.md#proposed-first-extraction-for-the-retrospective-panel)
+
+```sh
+julia --startup-file=no --project=. scripts/synthetic_opening_state_profile.jl
+```
+
+The ignored output records each training profile, the selected states, and matched weeks and scores under `results/synthetic-opening-state-profile/`. The replay compared parameter-dependent likelihood differences against the package likelihoods. A separate calculation checked all 34,848 weeks, 288 normalized score summaries and 216 training-profile rows.

@@ -97,9 +97,42 @@ Anderson et al. (2026) report a **national mean of 165 weekly reporting laborato
 
 The next source check is to establish how the 2022 release handled lab eligibility and revisions. Will can ask the CDC data contact to clarify the published volume threshold and whether weekly contributor counts by region and method, overlap across years and assays, and tests and detections for a fixed set of anonymized contributors on matched weeks are available. Testing indications, specimen handling and repeat-testing information would help interpret changes even within a fixed set. [CDC data catalogue](https://data.cdc.gov/api/views/52kb-ccu2).
 
+### Published PCR season timing
+
+On 3 December 2026, a fresh ordered download matched the [CDC export's SHA-256 pin](../scripts/surveillance_sources.sha256). We applied the 2023 MMWR timing rules to that export for all three shared July–June seasons, 2017–18 through 2019–20. For each HHS region and season, the replay selected the consecutive Saturday endings from MMWR week 27 through the following year’s week 26 and verified positive denominators. It kept source-flagged counts. We used unrounded weekly positivity and identified onset and offset as the first and last weeks belonging to any adjacent pair at or above 3%. The peak was the maximum weekly positivity. All 21 peaks were unique. Regions 4, 9 and 10 had state exclusions in MMWR and were left out of the direct comparison. The full 2019–20 surveillance season is used here only for source verification beyond the project’s 2019 observation cutoff. [MMWR methods and table](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm#T1_down) · [Archived MMWR copy](https://pmc.ncbi.nlm.nih.gov/articles/PMC10078848/) · [Replay](../scripts/check_nrevss_season_timing.py).
+
+| HHS region | Matched seasonal test totals | Matched onset, peak and offset | Timing differences, public-use vs. MMWR |
+| --- | ---: | ---: | --- |
+| 1 | 3/3 | 3/3 | |
+| 2 | 3/3 | 3/3 | |
+| 3 | 0/3 | 3/3 | |
+| 5 | 1/3 | 3/3 | |
+| 6 | 2/3 | 2/3 | 2017–18 offset at 2018 W15 vs. W17 |
+| 7 | 2/3 | 1/3 | 2017–18 offset at 2018 W18 vs. W20, 2018–19 onset at 2018 W47 vs. W46 |
+| 8 | 2/3 | 3/3 | |
+| **Total** | **13/21** | **18/21** | |
+
+In both 2017–18 offset discrepancies the seasonal test totals agree. Across all rows, 11 region-seasons match both the test total and the three timing weeks. Seven match all three timing weeks despite differing test totals. All six timing triplets for Regions 1 and 5 match. In Region 5 the difference in seasonal totals is 857, 1,781 and then zero tests across the three seasons. This supports the comparison of these timing summaries across the two products. The table leaves week-by-week equivalence, release revisions and stability of contributors unresolved. Both products draw on NREVSS, so agreement is a check across releases of the same system.
+
+The Region 1 threshold discrepancy persists in 2018–19 even if the average were taken only over the minimum 30 reporting weeks. Ten qualifying labs at ten positives per week would imply at least 3,000 detections, compared with 2,832 in the public-use file. The seasonal total of 39,951 tests and all three timing weeks agree for that region-season. This makes clarification of the threshold and source revisions necessary before equating the two contributor sets. [MMWR methods footnote and table](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm).
+
+```sh
+python3 -B scripts/check_nrevss_season_timing.py /path/to/nrevss.csv
+```
+
+### Testing eligibility and contributor summaries
+
+The 2014 CDC laboratory interviews found 33 of 108 respondents used a standard protocol for selecting diagnostic methods, 49 followed a physician order and 22 reported temporarily changing practices outside RSV season. The fall 2016 CDC survey obtained 131 replies from 367 selected participating laboratories. Reported PCR capability was 100% among responding children's hospital laboratories and 48.7% among responding general-hospital laboratories. Both surveys describe the responding labs and leave the weights and age composition of historical Region 1 and 5 PCR test counts unresolved. Testing eligibility could change even among laboratories that report consistently. [2014 interviews](https://pmc.ncbi.nlm.nih.gov/articles/PMC5712458/) · [2016 survey](https://pubmed.ncbi.nlm.nih.gov/30189412/).
+
+The NREVSS reporting guide instructs sending facilities to omit results referred to a participating reference laboratory and asks reference laboratories to flag their receipt of out-of-state specimens to the programme. Geographic coverage by reporting facility can therefore differ from the residential catchment. The public-use catalogue describes variable catchments, and the roster does not establish that a facility contributed in a given week. [Reporting guide](https://nrevss.cdc.gov/howto.aspx) · [CDC data catalogue](https://data.cdc.gov/api/views/52kb-ccu2) · [CDC participating labs](https://www.cdc.gov/nrevss/php/participating-labs/).
+
+The 2026 HHS privacy assessment documents that the system records reporting-entity identifiers and submission dates for aggregate tests and positives by virus, method and week, and supports authorized external research requests. Availability of historical records for sharing remains unverified. Will can ask the NREVSS data contact for the `52kb-ccu2` contributor and revision rules and whether CDC can provide, for Regions 1 and 5 over 2013–2019, weekly counts of distinct contributing laboratories by assay and tests and detections on matched weeks for the same laboratories across each adjacent surveillance-year pair. The comparison requires definitions of how county, state and reference-lab submissions map to distinct labs, eligibility and suppression rules, and how much of each public-use denominator the matched cohort covers. Testing indications, ages and specimen linkage require evidence outside the weekly aggregate submissions. [HHS privacy assessment, pp. 2–3 and 5](https://www.hhs.gov/sites/default/files/pia-cdc-ocio-azure-gss-national-respiratory-and-enteric-virus-surveillance-system.pdf#page=2) · [NREVSS data contact](https://www.cdc.gov/nrevss/php/participating-labs/).
+
 ### US release provenance
 
 CDC lists July 2010 through June 2020 as the public-use dataset's observation coverage. The audited MMWR subset covers the inclusive reporting interval 2012-12-30 through 2019-12-28. The catalogue's `publicationDate` (2022-10-21 13:28:24 UTC) and `rowsUpdatedAt` (2022-10-21 13:28:18 UTC) are separate dataset-level timestamps. The export's `source_vintage` records the date of the catalogue row update. A compilation cutoff, weekly public posting history, the exact revision date of the pinned CSV bytes and their original local retrieval date remain undocumented. [CDC catalogue metadata](https://data.cdc.gov/api/views/52kb-ccu2), [2013 MMWR week-ending log](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2013-14.pdf), [2019 MMWR week-ending log](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2018-19.pdf).
+
+A [dated replication copy](nrevss-replication-vintage.md) verifies the pinned values against a December 2023 study file and traces the earlier HHS catalogue entries.
 
 A fresh download from the ordered CDC endpoint on 2 December 2026 returned 10,313 rows and matched the pinned CSV byte for byte by SHA-256. The catalogue still reported the 2022 row-update timestamp, alongside `viewLastModified` of 2026-09-22 23:18:06 UTC. The download verifies availability of the pinned contents on 2 December. The later catalogue timestamp leaves the original posting and any intermediate revisions of those bytes unresolved. [Ordered CDC export](https://data.cdc.gov/resource/52kb-ccu2.csv?$limit=20000&$order=:id) · [CDC catalogue metadata](https://data.cdc.gov/api/views/52kb-ccu2).
 
