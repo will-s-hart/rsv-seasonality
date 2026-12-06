@@ -74,6 +74,8 @@ The [published timing replay](surveillance-audit-2013-2019.md#published-pcr-seas
 
 In the [negative PCR volume replay](nrevss-background-testing-2013-2019.md), a fixed annual background trained on 2013–2016 underpredicted all nine later test-volume totals in HHS Regions 1, 2 and 5. Adding a log-linear trend overpredicted all nine. Will can use this comparison to design background sensitivity models and check them against changing test eligibility and contributor information. The empirical US observation likelihood remains open.
 
+In the [first-panel recent-level comparison](nrevss-background-testing-2013-2019.md#forecasts-from-recent-testing-levels-in-hhs-regions-1-and-5), the 2017 score selected half damping of the last training-year drift on all three supports. Its 2018–2019 errors were lower than both original reference forecasts, with residual underprediction concentrated in Region 1. Will can carry the fixed and drifting recent levels into the conditional positivity sensitivity, keeping lab eligibility and the empirical likelihood choice open.
+
 ### Annual Japan and US reporting directions
 
 The [national annual direction comparison](japan-us-annual-reporting-directions-2013-2019.md) found one agreement and one disagreement that survive both Japan's audited site-week bounds and US weighting. One pair is indeterminate under the Japan denominator bounds, and three depend on US weighting. The measures remain source-specific. The next shared provenance dependency is Torkel's independently versioned and checksum-pinned climate inputs for both countries.
