@@ -58,7 +58,7 @@ In the [negative PCR volume replay](nrevss-background-testing-2013-2019.md), a f
 
 ### Japan observation comparability
 
-The [Japan comparability audit](japan-observation-comparability-2013-2019.md) found that ages under two account for 66.8% of Hokkaido and 85.7% of Okinawa notifications across 2013–2019. Separate hospital records corroborate Okinawa's summer peaks in 2017–2019 at seasonal resolution. Will can use these references to test the interpretation of modelled timing and report source-specific age and catchment limits. For the next ascertainment check, Will can obtain the public NDB billing tables and verify the RSV antigen-test series by care setting and available periods. Weekly sentinel participation and age-specific ascertainment remain unresolved.
+The [Japan comparability audit](japan-observation-comparability-2013-2019.md) found that ages under two account for 66.8% of Hokkaido and 85.7% of Okinawa notifications across 2013–2019. Separate hospital records corroborate Okinawa's summer peaks in 2017–2019 at seasonal resolution. Will can use these references to test the interpretation of modelled timing and report source-specific age and catchment limits. For the next ascertainment check, use the [verified NDB antigen billing extract](../data/pilots/ndb-rsv-antigen/) and the [proposed billing comparison](https://github.com/will-s-hart/rsv-seasonality/pull/59) at the published resolution. Weekly sentinel participation and age-specific ascertainment remain unresolved.
 
 ### Annual Japan and US reporting directions
 
