@@ -52,6 +52,8 @@ The [committed demography replay](daily-demography-committed-pilot.md) verified 
 
 The [US clock controls](../data/pilots/us-clock-controls/) verify 2010 counts and legal clock assignments for 591 counties. Torkel can use the county and clock totals to reconcile the block-to-ERA5 allocation. Will can check the date coverage of the weighted local-day inputs and interpret the resident weights alongside the limits on surveillance catchment coverage.
 
+The [Japanese 2010 boundary ownership replay](japan-2010-small-area-sources.md#population-owners-for-boundary-pieces) matched all 229 municipality and ward population controls from unique published owners and accounted for the child geometry under all 33 withheld Hokkaido parents. Torkel can use the explicit linked pieces and zero-allocation pieces when building the land-area weights, then verify the municipality and prefecture totals after grid allocation.
+
 ### Annual NREVSS reported PCR positivity
 
 The [raw NREVSS dashboard overlap audit](data-sources.md#historical-pcr-and-raw-dashboard-overlap) matched all 520 regional keys in July 2019–June 2020. The dashboard reports both counts numerically at 418 keys, and both counts match the historical PCR export at 22. In the 2019 portion, both counts match at four of 212 comparable keys. Will can use the overlap to document the source discontinuity for any later extension. Before extending, Will should pin the dashboard input, verify how the published count fields are populated in the added years, and specify the release change in the observation design.
@@ -69,6 +71,8 @@ In the [negative PCR volume replay](nrevss-background-testing-2013-2019.md), a f
 ### Annual Japan and US reporting directions
 
 The [national annual direction comparison](japan-us-annual-reporting-directions-2013-2019.md) found one agreement and one disagreement that survive both Japan's audited site-week bounds and US weighting. One pair is indeterminate under the Japan denominator bounds, and three depend on US weighting. The measures remain source-specific. The next shared provenance dependency is Torkel's independently versioned and checksum-pinned climate inputs for both countries.
+
+The [2010 Japan small-area source audit](japan-2010-small-area-sources.md) pins the Hokkaido and Okinawa population tables and matching boundary archives. Will verified prefecture totals and all explicit combined-area links. Torkel can account for destination keys with child geometry and separate withheld parent rows when building the land-area weights. Will can check the resulting population reconciliation.
 
 ### Renewal backbone and synthetic two-country check
 
