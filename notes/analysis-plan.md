@@ -83,6 +83,8 @@ A [synthetic two-country check](synthetic-two-country-renewal.md) runs on the Ja
 - Challenge the response with rainfall, weather anomalies, generation intervals, waning immunity, importation, age composition, testing epochs, and limited residual forcing. Distinguish a weather→behaviour pathway from calendar-driven contact changes and from direct biological effects; surveillance alone will not fully separate the first and last.
 - Use bootstrap refitting and simulation recovery to assess supported surface features. For climate/context swaps, specify epidemic history and whether the scenario changes weather immediately or re-equilibrates the system. Report climate-support/extrapolation flags. Transmission opportunities and incidence peaks need not coincide.
 
+The [Canadian API vintage check](canada-rvdss-delphi-vintages.md) matched the first API issue to original PHAC national count pairs on 224 of 226 dates. The last available issue often contains reconstructed fractional detections. Will can use the pinned original integers for count comparisons and keep the API's revised estimates for a separately labeled sensitivity. Regional and laboratory API coverage still needs verification.
+
 ### US holiday test volume
 
 The [holiday volume audit](weekly-reporting-qa-2013-2019.md#us-testing-volumes-around-holidays) documents calendar variation in reported US tests and negative counts. Thanksgiving PCR medians were lower against both neighbouring references, while year-end medians depended on which reference weeks were used. Will still needs contributor and testing-eligibility evidence to interpret the differences.
