@@ -49,6 +49,41 @@ The archived weekly pages explicitly give public posting dates for **preliminary
 | 2018 W01 | 2018-01-01 to 2018-01-07 | 2018-01-17 | [2018 W01](https://id-info.jihs.go.jp/niid/ja/data/7759-idwr-sokuho-data-j-1801.html) |
 | 2019 W52 | 2019-12-23 to 2019-12-29 | 2020-01-15 | [2019 W52](https://id-info.jihs.go.jp/niid/ja/data/9289-idwr-sokuho-data-j-1952.html) |
 
+#### Archived preliminary releases across all 365 weeks
+
+On 3 December 2026 we captured all 365 official weekly posting pages and the weekly sentinel CSV linked on each page. The [capture manifest](../data/japan-idwr-preliminary-2013-2019.csv) records both URLs, SHA-256 digests, UTC retrieval times, the compilation date in each CSV and the public posting date stated on its archive page. The diagnosis weeks run from 2013 W01 through 2019 W52 on the Japan Monday–Sunday calendar. Each CSV supplies national and prefectural RSV notification counts. At all 365 weeks the national count equalled the sum of the numeric prefecture counts, so dashes contribute zero to this reconciliation. [JIHS preliminary archive](https://id-info.jihs.go.jp/surveillance/idwr/archive/sokuhou.html) · [2019 index of weekly posting pages](https://id-info.jihs.go.jp/niid/ja/idwr/rapid/2019.html) · [JIHS usage terms](https://id-info.jihs.go.jp/usage-contract.html).
+
+Compilation was 3–10 calendar days after the diagnosis week ended. The archived posting was 8–17 days after week end, with a median of 9 days. It followed compilation by 3–13 days. The dated notice for 2017 W11 gives a start date of 3 March. Its week label, linked CSV and the ISO week calendar place the start on 13 March. The audit keeps the stated posting date of 28 March and flags the discrepancy in the notice. [2017 W11 archive page](https://id-info.jihs.go.jp/niid/ja/data/7150-idwr-sokuho-data-j-1711.html) · [2017 W11 weekly sentinel CSV](https://id-info.jihs.go.jp/niid/images/idwr/sokuho/idwr-2017/201711/2017-11-teiten.csv).
+
+We compared those archived counts with the SHA-pinned final table 8-1 for the same 17,155 prefecture-weeks. Counts differ in 1,239 prefecture-weeks (7.2%) across 337 weeks. National counts rose in 334 weeks, fell in three and stayed the same in 28. The 365 preliminary weekly counts sum to 816,423 reports. The final counts sum to 822,164, an increase of 5,741 (0.70%). The largest national difference was 2019 W32, which rose from 5,033 to 5,473 reports across 25 revised prefectures. These comparisons describe each archived weekly snapshot relative to the annual compilation. A preliminary year-end cumulative file can include revisions to earlier weeks, so it answers a different question. [2019 W32 archive page](https://id-info.jihs.go.jp/niid/ja/data/9031-idwr-sokuho-data-j-1932.html) · [Final workbook pins](../scripts/surveillance_sources.sha256).
+
+The archive dates identify Japan weeks that had completed locally by a retrospective split date and whose preliminary posting was dated later. At the opening date no Japan diagnosis week in the audit window had ended.
+
+| End of local date | Already complete diagnosis week(s) | Recorded preliminary posting date(s) |
+| --- | --- | --- |
+| 2016-12-31 | 2016 W51 | 2017-01-10 |
+| 2017-12-31 | 2017 W51 and W52 | 2018-01-09 and 2018-01-12 |
+| 2019-12-31 | 2019 W51 and W52 | 2020-01-07 and 2020-01-15 |
+
+These day-level dates support a release-date sensitivity using the archived preliminary counts. The dates alone leave the exact first-posted bytes, within-day release time, intervening revisions and contemporaneous paediatric site denominators unresolved. An as-of evaluation would need historical snapshots or publisher confirmation linking each dated release to its contents and a rule for when to update observed counts. It would also need dated US inputs and predictors available at each origin. The [retrospective split](weekly-observations-2013-2019.md#check-candidate-calendar-cutoffs) continues to use the pinned final vintages.
+
+Run the read-only comparison with the archived page and CSV for each manifest key saved as `YYYY-Www.html` and `YYYY-Www.csv` under `data/raw/japan-idwr-preliminary-2013-2019/`. Stage the final workbooks under `data/raw/surveillance-audit/` using the [acquisition commands](#reproduce-the-tabulations) below. The comparison verifies the paired captures, public date, link, compile date, CSV interval and prefecture sums, and reuses the final workbook audit for weekly case and sentinel tables. Write its week-level checks to the ignored results directory.
+
+```sh
+archive_dir=data/raw/japan-idwr-preliminary-2013-2019
+mkdir -p "$archive_dir"
+tail -n +2 data/japan-idwr-preliminary-2013-2019.csv | \
+while IFS=, read -r week page_url page_sha csv_url rest; do
+    curl -fsSL "$page_url" -o "$archive_dir/$week.html" || exit 1
+    curl -fsSL "$csv_url" -o "$archive_dir/$week.csv" || exit 1
+done || exit 1
+python3 -B scripts/check_japan_preliminary_surveillance.py \
+    "$archive_dir" \
+    data/raw/surveillance-audit > results/japan-preliminary-comparison.csv
+```
+
+The acquisition loop is for an empty staging directory. If the publisher changes an archive page or CSV, the comparison reports the checksum mismatch. Keep the original capture for exact replay and review any later copy separately.
+
 ## US historical NREVSS
 
 **Observation and denominator.** CDC dataset `52kb-ccu2` contains 10,313 aggregate rows, 5,210 PCR and 5,103 antigen, from July 2010 to June 2020. A row is diagnostic method × HHS region × reporting week, with positive detections `rsvpos`, total tests `rsvtest` and statistical flag `outlier`. The laboratory network is voluntary and includes hospital, public health and commercial labs. A person may account for multiple samples. The export has no patient demographics, lab identifiers, weekly lab counts, state rows or catchment sizes. Test positivity conditions on tests reported by laboratories, whose testing practices and service areas can change. Keep PCR and antigen numerators, denominators and flags separate. CDC documented a shift toward PCR and differences in method-specific positivity and season definitions. [CDC historical public-use dataset](https://data.cdc.gov/Laboratory-Surveillance/Respiratory-Syncytial-Virus-Laboratory-Data-NREVSS/52kb-ccu2/about_data), [CDC metadata and field definitions](https://data.cdc.gov/api/views/52kb-ccu2), [Midgley et al., CDC study](https://stacks.cdc.gov/view/cdc/50468), [CDC 2014–2017 analysis](https://www.cdc.gov/mmwr/volumes/67/wr/mm6702a4.htm).
