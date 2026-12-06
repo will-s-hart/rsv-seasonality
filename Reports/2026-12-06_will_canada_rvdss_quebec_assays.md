@@ -8,6 +8,8 @@ The provincial and federal reports match both RSV counts for 169 of 174 Quebec r
 
 The 29 Saturday endings run from 10 October 2015 through 23 April 2016. The dates match the winter qualification comparison. Each provincial report attributes its records to the location of the reporting sentinel laboratories. The region codes in the table are those printed in the reports. The provincial legend identifies its NAAT column as RT-PCR. The assay proportions use each group’s full 29-week provincial test sum. The agreement column compares both all-assay counts against the original federal Table 1 for the same group and Saturday. [Winter comparison](https://github.com/will-s-hart/rsv-seasonality/pull/115) · [Example INSPQ report](https://www.inspq.qc.ca/sites/default/files/documents/influenza/20152016/2016-06.pdf#page=1)
 
+Quebec's statistical agency lists 32 municipal codes transferred from health region 16 (Montérégie) to 05 (Estrie) effective 1 April 2015. The two codes belong to different INSPQ reporting groups in this replay. A geography comparison spanning the change requires date-specific boundaries and evidence on when the surveillance reporting assignments used them. The bulletin PDF was verified on 6 December 2026 at SHA-256 `b74ab10abc98d421664210f26dbc9611204e983e48087163e12f828eefe2bcb0`. [Quebec territorial bulletin, PDF page 4](https://statistique.quebec.ca/statistiques/divisions-territoriales/bulletins/modifications-municipalites-mai17.pdf#page=4)
+
 | PHAC label | Quebec health region codes | Exact count pairs, out of 29 | INSPQ tests | Culture | Antigen | NAAT | Weeks with NAAT tests |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Région Nord-Est | 01, 02, 09, 10, 11, 17, 18 | 28 | 4,592 | 0.0% | 3.9% | 96.1% | 29 |
