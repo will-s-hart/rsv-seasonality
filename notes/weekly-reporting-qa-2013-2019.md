@@ -101,3 +101,14 @@ An independent read-only replay on the department system at commit `aa2523ee80e8
 The export contained 24,455 grid rows. Positivity was blank for all 81 structurally absent US antigen weeks and all eight source-present antigen weeks with zero tests. Tested weeks with zero detections had numeric zero positivity.
 
 The replay establishes coverage for the pinned aggregate inputs. The exact release, revision and retrieval dates of the pinned Japan workbooks and historical CDC weekly posting dates remain unverified. [Japan release provenance](surveillance-audit-2013-2019.md#japan-release-provenance), [US release provenance](surveillance-audit-2013-2019.md#us-release-provenance).
+
+
+## Eligibility on the staged four-location panel
+
+The provisional baseline keeps a complete local interval with a present response and positive exposure. Exposure is the published paediatric network size for Japan and reported PCR tests for the US. Keep zero responses with positive denominators. Record crossing, absent, missing and zero-denominator rows by their native keys. The site count does not establish weekly participation. The historical NREVSS flag is a separate sensitivity and can depend on detections.
+
+```sh
+python3 -B scripts/audit_pilot_observation_eligibility.py "$PILOT_BUNDLE" > results/pilot-observation-support.json
+```
+
+Use the original [staged bundle](modelling-methodology.md#first-pilot-inputs). The replay checks the weekly file against its staging digest, validates the native calendar, and writes the retained keys and totals by screen, site and split. The output uses response presence and source metadata and omits numeric outcome counts and positivity. For a screen comparison, intersect the eligible evaluation keys by location and native interval. Keep the source, denominator and exclusion reason attached when the output is paired with verified weather. Will and Torkel still need to settle the empirical likelihood, external inputs for blind transfer and final input and scoring freeze. [Reporting decision](https://github.com/will-s-hart/rsv-seasonality/issues/34#issuecomment-7457106003) · [Pilot release](https://github.com/will-s-hart/rsv-seasonality/issues/108)
