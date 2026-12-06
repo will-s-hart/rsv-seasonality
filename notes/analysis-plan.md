@@ -83,6 +83,10 @@ A [synthetic two-country check](synthetic-two-country-renewal.md) runs on the Ja
 - Challenge the response with rainfall, weather anomalies, generation intervals, waning immunity, importation, age composition, testing epochs, and limited residual forcing. Distinguish a weather→behaviour pathway from calendar-driven contact changes and from direct biological effects; surveillance alone will not fully separate the first and last.
 - Use bootstrap refitting and simulation recovery to assess supported surface features. For climate/context swaps, specify epidemic history and whether the scenario changes weather immediately or re-equilibrates the system. Report climate-support/extrapolation flags. Transmission opportunities and incidence peaks need not coincide.
 
+### Canadian weekly report archive
+
+The [federal web archive replay](../Reports/2026-12-06_will_canada_rvdss_library_archive.md) adds 40 early Canadian regional reports and verifies 363 of 365 Saturdays across the original weekly subsets. Two holiday-period dates remain missing. The archived HTML settles the week-ending date of report `201414` as 5 April 2014, with the same count pairs as the PDF labelled 1 April. Will can define the gap treatment, reporting geography and release-vintage rules before a regional comparator assessment.
+
 ### US holiday test volume
 
 The [holiday volume audit](weekly-reporting-qa-2013-2019.md#us-testing-volumes-around-holidays) documents calendar variation in reported US tests and negative counts. Thanksgiving PCR medians were lower against both neighbouring references, while year-end medians depended on which reference weeks were used. Will still needs contributor and testing-eligibility evidence to interpret the differences.
