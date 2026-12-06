@@ -60,8 +60,6 @@ Use the [four single-location pilot diagnostics and two directional country tran
 
 The [held-location synthetic calibration check](synthetic-two-country-renewal.md#target-observation-scale-calibration) verified that fitting one scale on complete target training weeks can fix a stable reporting error and can worsen evaluation after an observation-scale change. The [blind-score source audit](modelling-methodology.md#observation-inputs-for-blind-transfer) found weekly exposure information but no validated target infection-to-observation scale for either stream. Will can pursue programme evidence and specify source-specific sensitivity ranges. Will and Torkel can evaluate the calibrated scores on fixed pilot predictions after agreeing the empirical observation link, initial state, target transmission intercept and testing-background treatment.
 
-The [calendar transport check](pilot-reporting-dispersion.md#calendar-baseline) now tests the paired observation-scale comparison inside the training calendar. In 2016 HHS Region 1, calibrating a Region 5 calendar on earlier target weeks reduced its score at both harmonic orders. Will can retain the blind and calibrated scores separately at every location. The joint empirical transfer rules still need the model's fixed predictions and the source and methods freeze.
-
 The [training-year dispersion replay](pilot-reporting-dispersion.md) found better weekly scores with NB2 for Japan and beta-binomial for US PCR across 32 matched calendar-mean comparisons. Will can reassess the dispersion around training-fitted renewal trajectories on matched weeks once Torkel has verified continuous weather. The calendar-baseline estimates include variation in epidemic timing and intensity. Independent target reporting scales are still needed for blind scores.
 
 ### Annual demographics
@@ -143,6 +141,8 @@ The [Canadian API vintage check](canada-rvdss-delphi-vintages.md) matched the fi
 - Challenge the response with rainfall, weather anomalies, generation intervals, waning immunity, importation, age composition, testing epochs, and limited residual forcing. Distinguish a weather→behaviour pathway from calendar-driven contact changes and from direct biological effects; surveillance alone will not fully separate the first and last.
 - In the [synthetic PCR dispersion comparison](synthetic-pcr-dispersion-slices.md), the fixed binomial and beta-binomial laws changed calibration and fitted climate amplitudes when used against the other generating law. Will can re-estimate observation dispersion around training-fitted renewal means before interpreting likelihood profiles. The synthetic slices hold other parameters fixed.
 - Use bootstrap refitting and simulation recovery to assess supported surface features. For climate/context swaps, specify epidemic history and whether the scenario changes weather immediately or re-equilibrates the system. Report climate-support/extrapolation flags. Transmission opportunities and incidence peaks need not coincide.
+
+The [calendar transport check](pilot-reporting-dispersion.md#calendar-baseline) now tests the paired observation-scale comparison inside the training calendar. In 2016 HHS Region 1, calibrating a Region 5 calendar on earlier target weeks reduced its score at both harmonic orders. Will can retain the blind and calibrated scores separately at every location. The joint empirical transfer rules still need the model's fixed predictions and the source and methods freeze.
 
 ### External US winter timing
 
