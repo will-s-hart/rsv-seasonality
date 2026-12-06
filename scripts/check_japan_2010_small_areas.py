@@ -9,8 +9,6 @@ from pathlib import Path
 from statistics import median
 from zipfile import ZipFile
 
-import shapefile
-
 SOURCES = Path(__file__).resolve().parents[1] / "data" / "japan-2010-small-area-sources.csv"
 PREFECTURES = {"01": ("Hokkaido", 5_506_419), "47": ("Okinawa", 1_392_818)}
 
@@ -45,6 +43,8 @@ def read_table(path):
 
 
 def read_boundaries(path, code):
+    import shapefile
+
     feature_keys = Counter()
     residents = Counter()
     area = Counter()
@@ -88,7 +88,7 @@ def check_combined_groups(rows, features):
     )
 
 
-def check_population_ownership(code, rows, features, gis_residents, area):
+def check_population_ownership(code, rows, features, gis_residents, area, *, report=True):
     owners = {}
     empty_keys = set()
     unlinked_keys = features.keys() - rows.keys()
@@ -141,31 +141,33 @@ def check_population_ownership(code, rows, features, gis_residents, area):
             if empty_area > 0:
                 combined_empty_fractions.append(empty_area / sum(area[child] for child in group))
 
-    print(
-        f"{len(set(owners.values()))} unique published population owners, "
-        f"{sum(features[key] for key in owners)} pieces with an owner, "
-        f"{sum(features[key] for key in empty_keys)} no-count pieces and "
-        f"{sum(features[key] for key in unlinked_keys)} unlinked zero-GIS-population pieces. "
-        f"All {len(controls)} municipality and ward controls match."
-    )
-    if withheld_children:
-        linked = withheld_children - empty_keys
+    if report:
         print(
-            f"Withheld-parent children: {len(linked)} linked keys to "
-            f"{len({owners[child] for child in linked})} published owners, "
-            f"{len(withheld_children & empty_keys)} no-count keys."
+            f"{len(set(owners.values()))} unique published population owners, "
+            f"{sum(features[key] for key in owners)} pieces with an owner, "
+            f"{sum(features[key] for key in empty_keys)} no-count pieces and "
+            f"{sum(features[key] for key in unlinked_keys)} unlinked zero-GIS-population pieces. "
+            f"All {len(controls)} municipality and ward controls match."
         )
-    if combined_children:
-        print(
-            f"Combined-parent children: {len(combined_children - empty_keys)} linked keys, "
-            f"{len(combined_children & empty_keys)} no-count keys."
-        )
-    if combined_empty_fractions:
-        print(
-            f"{len(combined_empty_fractions)} parents have positive no-count area "
-            f"(median {median(combined_empty_fractions):.1%}, max {max(combined_empty_fractions):.1%} "
-            "of published child area among those parents)."
-        )
+        if withheld_children:
+            linked = withheld_children - empty_keys
+            print(
+                f"Withheld-parent children: {len(linked)} linked keys to "
+                f"{len({owners[child] for child in linked})} published owners, "
+                f"{len(withheld_children & empty_keys)} no-count keys."
+            )
+        if combined_children:
+            print(
+                f"Combined-parent children: {len(combined_children - empty_keys)} linked keys, "
+                f"{len(combined_children & empty_keys)} no-count keys."
+            )
+        if combined_empty_fractions:
+            print(
+                f"{len(combined_empty_fractions)} parents have positive no-count area "
+                f"(median {median(combined_empty_fractions):.1%}, max {max(combined_empty_fractions):.1%} "
+                "of published child area among those parents)."
+            )
+    return owners, controls
 
 
 def main():
