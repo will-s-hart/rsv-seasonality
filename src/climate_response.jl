@@ -1,0 +1,28 @@
+"""
+    climate_response(parameters, weather, reference)
+
+Daily contribution to log reproduction from a single tanh hidden layer. Each
+row of `parameters` holds a temperature weight, specific-humidity weight,
+hidden bias and output weight. Columns of the two weather matrices are days,
+with temperature and specific humidity in rows 1 and 2. Supply both matrices
+on the same training-derived scale. The response has zero mean over the
+equally weighted columns of the fixed training reference at every parameter
+value. Add a location intercept in the renewal model.
+"""
+function climate_response(parameters::AbstractMatrix{<:Real}, weather::AbstractMatrix{<:Real},
+                          reference::AbstractMatrix{<:Real})
+    size(parameters, 2) == 4 && size(parameters, 1) > 0 ||
+        throw(ArgumentError("each hidden unit needs four parameters"))
+    size(weather, 1) == size(reference, 1) == 2 ||
+        throw(ArgumentError("weather and reference need temperature and humidity rows"))
+    size(reference, 2) > 0 || throw(ArgumentError("the training reference needs at least one day"))
+    all(isfinite, parameters) && all(isfinite, weather) && all(isfinite, reference) ||
+        throw(ArgumentError("parameters and standardised weather must be finite"))
+
+    function surface(day)
+        return sum(row[4] * tanh(row[1] * day[1] + row[2] * day[2] + row[3])
+                   for row in eachrow(parameters))
+    end
+    centre = sum(surface, eachcol(reference)) / size(reference, 2)
+    return [surface(day) - centre for day in eachcol(weather)]
+end

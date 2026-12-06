@@ -214,10 +214,29 @@ Retain residents by cell **and clock** where a cell spans the boundary. Derive s
 
 Use the pilot’s pinned Earthmover Icechunk snapshot `VKGPX45BPEQJMVZZXZEG`, group `single/temporal`, for the first continuous draw. If Region 5 is retrieved in one request, take the union from 05:00 UTC at the start to 06:00 UTC at the stop, then clip separately by clock. Will verified the US coordinates, hourly labels and 30 sampled field values. Check the Japan coordinates after allocation and verify every field at every retained cell and required hour during extraction. An earlier simulation start or longer weather lag moves the opening bound. [Archive check](https://github.com/will-s-hart/rsv-seasonality/blob/0bd456bdb10361d4f551dd112e1da376b5de21f5/Reports/2026-12-05_will_us_resident_cells.md)
 
+### Check the first daily weather join
+
+After producing the resident-weighted daily file, check it against `weekly.csv` from the [first panel staging procedure](https://github.com/will-s-hart/rsv-seasonality/pull/60). Use the [daily climate fields](../data/README.md) `location_id`, `date`, `temperature_c` and `specific_humidity_g_kg`. Dates are local, and `location_id` matches `JP-01`, `JP-47`, `hhs1` and `hhs5` in the panel.
+
+```sh
+python3 -B scripts/check_pilot_weather_join.py \
+    data/processed/first-panel/weekly.csv data/processed/first-panel/weather_daily.csv
+```
+
+The checker requires 365 consecutive source weeks and their one-based day indices per location. It verifies strict split assignments and preserves the two unassigned weeks per location. It requires one usable weather row on each of 2,562 dates per location, including seven weather-only dates before the native start. The summary includes both file digests, date bounds, split totals and the number of weather rows outside the required support. Run this after the grid, cell–clock weights, UTC-hour values and humidity derivation checks. The checker verifies the local-date join and finite daily inputs.
+
 ## Adaptation, behaviour and feasibility gate
 
 Population and age structure: [Japan Statistics Bureau](https://www.stat.go.jp/english/data/jinsui/2.html) and [US Census population estimates](https://www.census.gov/programs-surveys/popest.html). Add school/childcare calendars and regional testing-policy metadata. Optional adaptation proxies include US [2015 RECS](https://www.eia.gov/consumption/residential/data/2015/) heating/cooling and appliance-use surveys, Japanese [Consumer Confidence Survey durable-goods tables](https://www.esri.cao.go.jp/jp/stat/shouhi/honbun202403.pdf) with historical air-conditioner adoption, and [time-use surveys](https://www.stat.go.jp/english/data/shakai/index.html). Canada [Households and Environment Survey](https://www.statcan.gc.ca/o1/en/plus/4034-air-conditioning-more-canadians-keep-cool-costs-heat) offers provincial AC context if added. Match reference years and geography to the analysis period. These sparse proxies are not measured weekly indoor humidity, ventilation or contact rates; use as context/effect modifiers with uncertainty. Weather-driven behaviour remains part of the climate-associated transmission relationship.
 
 Monthly live births and their official annual and monthly controls are documented in the [2013–2019 natality source audit](natality-sources-2013-2019.md).
+
+### Archived Japan school calendar support
+
+Public primary-school vacation dates are determined by the school authority under Japan's education regulations. The MEXT review documents cases where a school principal can set or change vacation dates within local rules. Track scheduled term breaks, school-office closure and childcare separately. [School Education Act enforcement rule, Article 61](https://laws.e-gov.go.jp/law/322M40000080011?occasion_date=20190701) · [MEXT 2017 examples, pp. 9–13](https://www.mext.go.jp/b_menu/shingi/chousa/shotou/123/shiryo/__icsFiles/afieldfile/2017/05/16/1384980_006.pdf)
+
+Three official calendars from school year 2018 illustrate the geographic resolution required. Two Sapporo primary schools scheduled their first term to end on 25 July and second term to begin on 20 August. The Itoman primary school scheduled term ceremonies on 20 July and 3 September, and listed summer break from 23 July to 31 August. This yields 17 and 30 Monday–Friday days between the term ceremonies. Both Sapporo sources mark 13–15 August as school-office closure. The Itoman calendar marks 20–24 August. [Tonden calendar](https://www16.sapporo-c.ed.jp/tonden-e/attach/get2/601/0) · [Atsubetsu-Nishi calendar, pp. 1–2](https://www16.sapporo-c.ed.jp/atsubetsunishi-e/attach/get2/1593/0) · [Kanegusuku calendar](https://kanegusukus.school.city.itoman.okinawa.jp/nenkangyouji.pdf) · [2018 municipal office closure comparison](https://www.city.kawasaki.jp/980/cmsfiles/contents/0000096/96962/300530bunkyou1-6.pdf)
+
+The calendar comparison is for selected primary schools in one academic year. Prefecture-wide coverage, enrolment weights, retrospective calendar revisions, dates for younger children in care and actual attendance remain unknown. Collect dated calendars and their geographic and age coverage before building a prefecture-week sensitivity. The archived contrast can verify how a join handles boundaries without using outcome counts. [Calendar receipts and replay](../Reports/2026-12-06_will_japan_school_calendar_support.md)
 
 Before fitting, retrieve and validate both countries together; audit surveillance changes, observations, population weighting, climate support and sampling differences. Lock a manifest with original licence, URL/version, retrieval date, checksum, revisions and transformations. Treat 2020 onward separately, including pandemic disruption and prevention-programme changes. Missing or suspended surveillance is not zero transmission.
