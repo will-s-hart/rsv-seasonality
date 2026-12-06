@@ -1,0 +1,33 @@
+# Proposed geographic holdouts for the four-location integration pilot
+
+The first panel stages Hokkaido, Okinawa and HHS Regions 1 and 5. There are two locations per country. Holding out one location leaves a single training location in its country. A four-fold rotation makes that limitation explicit and preserves both countries in each training fold. These folds can diagnose transfer within the pilot. Final region selection and geographic validation at broader scale remain joint decisions. [First panel bundle](https://github.com/will-s-hart/rsv-seasonality/pull/60) · [Retrospective split agreement](https://github.com/will-s-hart/rsv-seasonality/issues/34)
+
+## Proposed folds and exact support
+
+Use complete local weeks in 2013–2016 for training, 2017 for tuning, and 2018–2019 for evaluation. Freeze the comparison before scoring the all-location temporal baseline or any geographic fold. In each geographic fold, withhold the target location's outcomes at every date from the shared fit and tuning. Estimate feature scaling and model parameters from retained training locations only. Score the final temporal window at the target location. Run the two country holdouts through the same split and report them separately.
+
+| Held location or country | Retained training weeks | Retained tuning weeks | Held evaluation weeks | Held 2013–2016 weeks available for separate calibration |
+| --- | ---: | ---: | ---: | ---: |
+| None, all-location temporal baseline | 830 | 208 | 414 across four locations | — |
+| Hokkaido | 623 | 156 | 104 | 207 |
+| Okinawa | 623 | 156 | 104 | 207 |
+| HHS Region 1 | 622 | 156 | 103 | 208 |
+| HHS Region 5 | 622 | 156 | 103 | 208 |
+| Japan, training in the US | 416 | 104 | 208 | 414 |
+| US, training in Japan | 414 | 104 | 206 | 416 |
+
+All staged rows have an observed count and a positive denominator. The eight unassigned crossing weeks advance the model state but enter no primary likelihood, calibration or score. The source-week-label sensitivity gives 209 training, 52 tuning and 104 evaluation weeks per location. Japan's two train-labelled crossing weeks and the US's opening and first 2018 weeks explain the differences from the primary support. The Japan 2016/17 shift test keeps its separate training cutoff through 2015. [Cutoff policy](modelling-methodology.md#retrospective-surveillance-cutoffs)
+
+## Predictions and calibration
+
+- **Without target outcomes.** Specify the target's observation mapping, baseline and initialization using external assumptions or a training-location rule before looking at target outcomes. Fix these for evaluation. For conditional US positivity the reported test total can supply the conditioning denominator. Its division into positive and negative tests comes from the outcome and stays outside the blind prediction. Japan's designated sentinel count can enter as recorded exposure information. If the target stream lacks a defensible observation distribution, record the blind score as unavailable and state the missing assumption.
+- **With target calibration.** Use only the target's complete 2013–2016 weeks to fit a prespecified local observation scale. Use a log-ascertainment offset for Japan or a log-odds offset for US positivity. Keep transmission, initial-state rules, climate response and scaling fixed as estimated on the retained locations. Treat a baseline adaptation fit as a separate sensitivity with its own recorded degrees of freedom. Apply the same calibration policy to the calendar comparator. Freeze target parameters before the final score.
+- **Across countries.** A single-country fit supplies no data on the held country's deviation from the shared climate curve. Use the shared curve for this transfer exercise and report the conditioning or calibration level explicitly. Use the two directions separately because the source streams and climates differ.
+
+Check held-location weather against retained training support using the fixed training transformation. Record support by season and examine the weak climate-response directions before comparing the folds. Report log-score differences from the calendar and simple climate comparators at each location, along with coverage and timing diagnostics. Show every location's result before any country-balanced summary. Peaks at the scoring window edge need their own flag. The four pilot locations provide no estimate of variability across unobserved regions. [Climate identifiability check](https://github.com/will-s-hart/rsv-seasonality/issues/65) · [Opening-state check](https://github.com/will-s-hart/rsv-seasonality/pull/62)
+
+## Verification and decision
+
+The count replay used PR #60 head `3a87232df0af08653b78165c066cd8c8ac109bc0` and the staged `weekly.csv` with SHA-256 `bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e`. An independent date-containment check reproduced each row's primary assignment. To reproduce the support counts, group the staged rows by `location_id` and `strict_period`. Sum the training and tuning counts over the retained locations, and count target `holdout` rows. Use target `train` rows only for the separate calibration variant. [Exact panel review](https://github.com/will-s-hart/rsv-seasonality/pull/60#pullrequestreview-6186342013)
+
+The [agreed four-location protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) uses these four single-location diagnostics and the two separate directional transfers. The counts here describe calendar support before observation screening. Will owns the blind observation inputs and the separate one-multiplier calibration. Torkel owns the continuous weather, training-only transformation, support diagnostics and fold-specific climate fit. The broader geographic reserve and joint freeze remain open.

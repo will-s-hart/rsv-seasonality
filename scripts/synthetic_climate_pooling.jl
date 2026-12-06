@@ -65,14 +65,18 @@ function pooling_maxima(japan, us)
             separate=(argmax(japan), argmax(us)))
 end
 
-function fit_synthetic_pooling(seed; results_root=joinpath(dirname(@__DIR__), "results"))
+function synthetic_pooling_panel(seed)
     rng = Xoshiro(seed)
     features = synthetic_features(rng)
-    panel = map(LOCATIONS, features) do location, f
+    return map(LOCATIONS, features) do location, f
         truth = readout(f, true_weights(location.country)...)
         data = simulate_data(rng, pooling_inputs(location, truth))
         (; location, features=f, truth, data)
     end
+end
+
+function fit_synthetic_pooling(seed; results_root=joinpath(dirname(@__DIR__), "results"))
+    panel = synthetic_pooling_panel(seed)
     scores = map(COUNTRIES) do country
         [score_readout(panel, country, a, b, TRAIN_START, TRAIN_END).score
          for a in READOUT_GRID, b in READOUT_GRID]
