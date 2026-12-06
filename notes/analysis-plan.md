@@ -94,6 +94,8 @@ Stage 2 has a first dependency-free [daily renewal implementation](modelling-met
 
 A [synthetic two-country check](synthetic-two-country-renewal.md) runs on the Japan and US source week calendars. It produces winter and summer-dominant epidemics from one shared placeholder response. Likelihood slices are calibrated across replicate datasets, and US positivity identifies only the ratio of RSV-positive to other testing. Misspecifying mean immunity (true 300 days, assumed 150–600) shifted the shared climate scale monotonically, from +18% to −10% relative to the correctly specified fit. Location intercepts and ascertainment absorbed most of the misfit. These are synthetic results, not empirical findings. They support treating immunity duration as a sensitivity parameter for Stage 3.
 
+The [training-only opening-state profiles](synthetic-two-country-renewal.md#fit-the-opening-state-on-training-weeks) found that fitting a native state greatly reduced the climate-scale shift caused by a generic native state in the synthetic fixture. Will can repeat the comparison with location intercept and observation parameters refit before using it to choose an empirical opening state. Will and Torkel can then assess any additional demographic and weather history needed.
+
 ## Comparisons and interpretation
 
 - Compare simple climate curves and splines against the main joint neural response and a behaviour-informed response with a learned low-amplification region. Include a calendar-forcing reference within the same renewal backbone. Test temperature–humidity interactions and modest adaptation shifts; do not require a double peak in every country.

@@ -68,3 +68,24 @@ The ignored `results/synthetic-target-observation-calibration/` directory record
 - The weather, response surface, demography and observation settings are illustrative. The search is a diagnostic grid, golden-section and coordinate-ascent scheme, not the planned optimizer. Results for one weather draw do not quantify recovery of response *shape*. That needs Torkel's flexible response and repeated fits.
 - Dispersion, the reporting delays, the generation interval and the other-testing model are fixed at their true values. Misspecifying them is the next scenario set (Will), together with testing epochs and ascertainment changes.
 - The synthetic US data follow the conditional-Poisson model exactly. Whether NREVSS test volumes support that model is an empirical question for the department data.
+
+## Fit the opening state on training weeks
+
+The [fixed-state sensitivity](https://github.com/will-s-hart/rsv-seasonality/pull/62) showed that generic native-start states can distort the weekly signal even after crossing weeks are omitted. This continuation tests whether estimating a native-start state on complete 2013–2016 training weeks helps recover the shared climate scale. Six sampled weather and observation replicates use the four trajectories and observation links above. The climate response, location intercepts, waning, population, recovery and observation parameters otherwise use their generating settings.
+
+Every comparison searches the same nine climate scales from 0.75 to 1.25 at increments of 0.0625, with truth 1.0. The reference starts at the generating 1 December 2008 state. The two fixed alternatives use the fixture's defaults at the native opening or 182 days earlier. The native fitted alternative searches 40 combinations at each tested scale and location. Its susceptible fractions span 0.2 to 0.9 in increments of 0.1 and its constant daily infection prehistory is one of `1e-6`, `1e-5`, `1e-4`, `1e-3` or `5e-3` infections per resident across the previous 40 days. Scores sum over 207 complete training weeks per Japan location and 208 per US region. The weekly trajectory continues through skipped weeks. The 2017 and 2018–2019 scores use the parameters selected on 2013–2016 alone.
+
+| Start rule | Selected climate scales across six replicates | Mean 2018–2019 log-score differences per week versus reference, by synthetic location |
+| --- | --- | --- |
+| Long reference | 1.000 in all six | Reference |
+| Native start with fixed state | 1.250 in all six, at the search boundary | Japan north −0.736, Japan south −0.471, US northeast −1.344, US midwest −0.820 |
+| Native start with fitted state | 0.9375 in two, 1.000 in four | Japan north +0.002, Japan south −0.012, US northeast −0.003, US midwest −0.028 |
+| 182 days of run-in with fixed state | 0.8125 to 1.0625 | Japan north −0.034, Japan south −0.077, US northeast −0.075, US midwest −0.128 |
+
+In this fixture, fitting the native state recovered the planted scale more closely than using either generic state. Fitted susceptible fractions span 0.5 to 0.8, and fitted daily prehistory rates are 0.0001 or 0.001 per resident. Early in-sample scores still show discrepancies. Over the first 13 complete weeks, the mean score difference for the fitted native state ranges from −0.62 to −4.41 log units per week across locations. These experiments leave the transmission intercept and ascertainment at their known generating values. Will can repeat the profile with a joint intercept and observation sensitivity before accepting a short-start empirical interpretation. Will and Torkel can compare native and earlier starts once the continuous weather and initial-state assumptions are specified. [First extraction design](data-sources.md#proposed-first-extraction-for-the-retrospective-panel)
+
+```sh
+julia --startup-file=no --project=. scripts/synthetic_opening_state_profile.jl
+```
+
+The ignored output records each training profile, the selected states, and matched weeks and scores under `results/synthetic-opening-state-profile/`. The replay compared parameter-dependent likelihood differences against the package likelihoods. A separate calculation checked all 34,848 weeks, 288 normalized score summaries and 216 training-profile rows.
