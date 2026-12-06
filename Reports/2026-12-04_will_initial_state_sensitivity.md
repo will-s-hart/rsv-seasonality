@@ -1,0 +1,7 @@
+# Synthetic check of the first panel's opening state
+
+4 December 2026. Started from GitHub main `a2fa6cda5219b3599025b84e487aa7910e2c407f`.
+
+The native opening day can reproduce the long-run trajectory when initialized with its susceptible count and 40 preceding days of infections. In the six-seed, four-location synthetic comparison, using the fixture's generic opening state instead gave median first-13-week relative errors of 97.8% in notifications and 97.7% in PCR positivity. Median error after a 730-day run-in over retained weeks 53–104 was 12.6% in notifications and 4.8% in PCR positivity. The effect of a run-in depended on its start date under seasonal forcing. [Methods, scenarios and results](../notes/synthetic-initial-state-sensitivity.md)
+
+The Julia script ran 1,152 comparisons and passed all 24 exact-state restarts. An independent Python renewal calculation reproduced 192 rows for one seed and all four locations. Julia setup, 18 Julia test sets and 135 Python fixtures passed. The study holds the climate and observation parameters fixed and uses synthetic weather and outcomes. Keep the native dates for the integration smoke test. Will can assess training-only initial-state sensitivity before interpreting a short-start empirical fit. Torkel and Will can then decide if an earlier weather draw and demographic backcast are needed. [Pilot panel](https://github.com/will-s-hart/rsv-seasonality/pull/60) · [Weather extraction discussion](https://github.com/will-s-hart/rsv-seasonality/issues/22)
