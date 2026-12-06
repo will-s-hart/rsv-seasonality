@@ -1,0 +1,19 @@
+# Comparison with a dated NREVSS replication copy
+
+The historical NREVSS CSV in a 5 December 2023 research replication commit contains all 10,313 keys and matches all eight field values, in the same row order, in the current SHA-pinned CDC export. The two CSVs have different headers and quoting. The study states that it obtained the historical series from this CDC dataset. The April 2024 public replication release retains exactly the same file. These checks establish agreement between the accessible December 2023 copy and the current pin for all ten HHS regions, including the 365 weeks per assay in each of Regions 1 and 5 over MMWR years 2013–2019. [First file commit](https://github.com/erg6437/RSV-Molecular-Epidemiology/blob/9cdfc24352ffd02bc88c6c29fb2f689e1774a03c/Epidemiology-Data/NREVSS-2010-2020.csv) · [Published study](https://doi.org/10.1038/s41467-024-47757-9) · [April 2024 replication release](https://github.com/erg6437/RSV-Molecular-Epidemiology/releases/tag/v1.0.0).
+
+The HealthData.gov record for the same CDC dataset lists ten archive entries from 22 October 2022 to 23 September 2026. All ten linked objects returned text lists of live CDC endpoints. The first seven point to the original export routes and the last three to the v3 routes. The row and column inventory fields are empty in all ten records. These records document when the catalogue referenced the dataset. They do not establish which row values were available in October 2022 or when any particular reporting week first became public. Keep the agreed retrospective split and the current input pin. A real-time replay still needs dated weekly releases or revision records. [HHS archive register](https://healthdata.gov/d/p87i-ihrp) · [Earliest archived object](https://us-dhhs-aa.s3.us-east-2.amazonaws.com/7zgq-bp9w_2022-10-22T00-10-15.txt) · [Latest archived object examined](https://us-dhhs-aa.s3.us-east-2.amazonaws.com/7zgq-bp9w_2026-09-23T00-00-25.txt).
+
+Download both inputs into an ignored directory. The historical copy is 379,045 bytes with SHA-256 `e3266716160a04890d09644a3b4295d76d08d68c6f87f8405aea7030b625ca0f`. The checker verifies both file pins, maps the column labels, compares all fields by method, HHS region and Saturday date, then checks the MMWR calendar and reports the pilot coverage. The checks were run on 6 December 2026. [Source pin](../scripts/surveillance_sources.sha256) · [Comparator](../scripts/check_nrevss_replication_vintage.py).
+
+```sh
+mkdir -p data/raw/surveillance-audit
+curl --fail --silent --show-error --location \
+    'https://data.cdc.gov/resource/52kb-ccu2.csv?$limit=20000&$order=:id' \
+    -o data/raw/surveillance-audit/nrevss.csv
+curl --fail --silent --show-error --location \
+    'https://raw.githubusercontent.com/erg6437/RSV-Molecular-Epidemiology/9cdfc24352ffd02bc88c6c29fb2f689e1774a03c/Epidemiology-Data/NREVSS-2010-2020.csv' \
+    -o data/raw/surveillance-audit/nrevss-study-2023.csv
+python -B scripts/check_nrevss_replication_vintage.py \
+    data/raw/surveillance-audit/nrevss.csv data/raw/surveillance-audit/nrevss-study-2023.csv
+```
