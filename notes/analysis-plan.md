@@ -86,6 +86,8 @@ The [Japanese 2010 boundary ownership replay](japan-2010-small-area-sources.md#p
 
 The [synthetic initialization replay](synthetic-initial-state-sensitivity.md) reproduced the long-run trajectory from the native opening day with the reference state. Generic opening states affected expected notifications and PCR positivity beyond the excluded opening week, and the benefit of a longer run-in depended on its start date. Will will check supported initial states using training weeks before interpreting the short-start pilot fit. Will and Torkel can then decide whether the empirical sensitivity requires additional weather and demography before the first native week.
 
+The full-source Japan demography replay rebuilt the pinned annual population and monthly birth series for Hokkaido and Okinawa. Its illustrative 2008 start exercises population extrapolation and pre-2013 birth assumptions. Use the staged native start for the pilot, and evaluate a longer opening history only with verified weather, demographic support and an agreed initial state. [Japan daily demographic replay](daily-demography-japan-pilot.md) · [Staged pilot inputs](modelling-methodology.md#first-pilot-inputs)
+
 The [December 2012 opening replay](daily-demography-committed-pilot.md#december-2012-opening-replay) verified 2012 resident anchors and December birth totals for the same four locations and added an optional adapter input for the native starts. Will can supply these demographics for a native-start fit once the panel is frozen. The opening susceptibility and infection-age history still need agreement. An earlier simulation start would require a separate assessment of demographic and weather coverage.
 
 ### Annual childcare context in Japan
