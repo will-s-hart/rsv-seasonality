@@ -64,6 +64,10 @@ The [synthetic initialization replay](synthetic-initial-state-sensitivity.md) re
 
 The [December 2012 opening replay](daily-demography-committed-pilot.md#december-2012-opening-replay) verified 2012 resident anchors and December birth totals for the same four locations and added an optional adapter input for the native starts. Will can supply these demographics for a native-start fit once the panel is frozen. The opening susceptibility and infection-age history still need agreement. An earlier simulation start would require a separate assessment of demographic and weather coverage.
 
+### Annual childcare context in Japan
+
+The [October nursery enrollment audit](japan-nursery-enrollment-2013-2019.md) reconciles Hokkaido and Okinawa age bands and whole-prefecture totals for 2013–2019. Use the published age mix within the 2013–2014 nursery, 2015–2017 expanded day-nursery, or 2018–2019 estimated periods. Record the 2015 category change and 2018 sampling and response-weighting break when reporting these snapshots. Will can use them for annual context and seek dated calendars and attendance evidence for a weekly behavioral comparison.
+
 ### Annual NREVSS reported PCR positivity
 
 The [raw NREVSS dashboard overlap audit](data-sources.md#historical-pcr-and-raw-dashboard-overlap) matched all 520 regional keys in July 2019–June 2020. The dashboard reports both counts numerically at 418 keys, and both counts match the historical PCR export at 22. In the 2019 portion, both counts match at four of 212 comparable keys. Will can use the overlap to document the source discontinuity for any later extension. Before extending, Will should pin the dashboard input, verify how the published count fields are populated in the added years, and specify the release change in the observation design.
