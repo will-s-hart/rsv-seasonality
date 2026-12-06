@@ -26,6 +26,16 @@ All staged rows have an observed count and a positive denominator. The eight una
 
 Check held-location weather against retained training support using the fixed training transformation. Record support by season and examine the weak climate-response directions before comparing the folds. Report log-score differences from the calendar and simple climate comparators at each location, along with coverage and timing diagnostics. Show every location's result before any country-balanced summary. Peaks at the scoring window edge need their own flag. The four pilot locations provide no estimate of variability across unobserved regions. [Climate identifiability check](https://github.com/will-s-hart/rsv-seasonality/issues/65) · [Opening-state check](https://github.com/will-s-hart/rsv-seasonality/pull/62)
 
+### Recorded exposure for target predictions
+
+Build the [staged panel](modelling-methodology.md#first-pilot-inputs) locally and use the exposure exporter to give a geographic prediction run the target's weekly denominators and native model-day keys. Each single-location fold takes one of `JP-01`, `JP-47`, `hhs1` and `hhs5`. Use `japan` for the US-to-Japan transfer and `us` for Japan-to-US. The export preserves every native week, including the crossing weeks with an empty `strict_period`. The allowed exposure is the recorded number of designated paediatric sites in Japan or all reported PCR tests in the US.
+
+```sh
+python -B scripts/export_pilot_target_exposure.py "$PILOT_BUNDLE" --target hhs5 > target-exposure.csv
+```
+
+The command verifies the weekly digest against the staging manifest and writes a fixed set of fields. Target counts, positivity, source flags and outcome-availability metadata stay in the scoring input. The target PCR background rule cannot use the observed difference between total tests and positive tests. Freeze the reporting link and other target inputs under the [transfer protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) before prediction or scoring. [Source replay](../Reports/2026-12-06_will_pilot_blind_exposure.md)
+
 ## Verification and decision
 
 The count replay used PR #60 head `3a87232df0af08653b78165c066cd8c8ac109bc0` and the staged `weekly.csv` with SHA-256 `bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e`. An independent date-containment check reproduced each row's primary assignment. To reproduce the support counts, group the staged rows by `location_id` and `strict_period`. Sum the training and tuning counts over the retained locations, and count target `holdout` rows. Use target `train` rows only for the separate calibration variant. [Exact panel review](https://github.com/will-s-hart/rsv-seasonality/pull/60#pullrequestreview-6186342013)
