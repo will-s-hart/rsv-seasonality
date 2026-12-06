@@ -8,7 +8,7 @@ The first two inputs are the catalogued English spreadsheets, using their `EN` w
 
 ## Reproduce
 
-The commands use Python 3.12 and the repository’s `openpyxl` workbook reader. The optional HTML overlap audit uses `lxml` 6.1.1. Retrieve each manifest URL into its specified `filename` in the corresponding ignored directory before running the replay.
+The commands use Python 3.12 and the repository’s `openpyxl` workbook reader. The optional HTML overlap audit uses `lxml` 6.1.1. Save each catalogue file under the specified `filename` and verify its source digest. For the optional overlap audit, use the retained exact HTML captures named in [overlap-sources.csv](overlap-sources.csv). Fresh versions of the weekly pages can have different whole-page hashes. The strict overlap command requires the recorded hashes, including when the current Table 1 pairs agree.
 
 ```sh
 (cd data/pilots/canada-rvdss-national && sha256sum -c SHA256SUMS)
