@@ -6,6 +6,10 @@ The first available API issue matches both original counts on 224 of 226 dates. 
 
 Will can use the API to test the effect of reporting vintage or examine laboratory-level availability where published. The national replay leaves provincial and regional API coverage, first-posted issue provenance and participation unresolved.
 
+## Contributor labels and matched weekly coverage
+
+The [contributor replay](../Reports/2026-12-06_will_canada_rvdss_lab_crosswalk.md) maps 42 original PHAC Table 1 labels to the 26 lab labels in the pinned Delphi snapshot. All 5,350 API lab pairs use the same issue timestamp for tests and detections and match both PHAC counts on the same Saturday. Thirteen labels have complete API support through 2016. The original PHAC rows support all 13 on 92 of 104 evaluation weekends, compared with 90 under the API snapshot. Keep the snapshot and original report rows tied to their own release provenance. The geographic groups describe reporting labels. Facility participation, diagnostic method and catchment require separate evidence. [Label crosswalk](../data/canada-rvdss-lab-labels.csv) · [Canadian qualification](https://github.com/will-s-hart/rsv-seasonality/issues/107)
+
 ## Reproduce the comparison
 
 The pinned PHAC extracts are the earlier `counts.csv` and later `counts.csv` from the exact links below. The command verifies their original bytes and all eight API responses. It reports the first and last available issue strictly by the API issue date and keeps empty values on their original issue rows. [Earlier extract](https://github.com/will-s-hart/rsv-seasonality/blob/a3bebb7e9e2d75c3b4f7f0dd81f4f7869c299f7c/data/pilots/canada-rvdss-early/counts.csv) · [Later extract](https://github.com/will-s-hart/rsv-seasonality/blob/9283de5e3995b9c2f7454acb9bb6c5b56c060890/data/pilots/canada-rvdss/counts.csv)
