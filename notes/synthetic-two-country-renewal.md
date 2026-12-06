@@ -42,6 +42,27 @@ The `waning_days` parameter is the exponential time constant used to convert imm
 
 Assuming shorter immunity than the truth inflates the fitted climate amplitude, and assuming longer immunity shrinks it, monotonically across the grid. Location intercepts and ascertainment absorb most of the misfit, and they shift by similar amounts in both countries. Every misspecified profile interval excludes the correctly specified estimate. In this idealized setting the likelihood penalizes immunity errors of −17% and +25% by 18.8 and 30.3 log-likelihood units, so the data would favour the right duration. With real model error, observation drift and process noise that penalty may be much smaller while the amplitude bias remains. Treat immunity duration as a sensitivity parameter with external information, and report climate-response features conditional on it.
 
+## Target observation scale calibration
+
+The four-location [transfer protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) compares a prespecified target observation scale with one fitted multiplier per target location. To test this comparison in isolation, reuse the four fixture trajectories and source calendars above. For each of 12 weather and observation seeds, start the blind score with half the generating report mean for Japan and half the generating positive-to-background odds for US PCR. Use the true synthetic trajectory, NB2 shape and PCR background. In the constant scenario the generating scale stays fixed. In the evaluation-shift scenario the generating Japan mean and US odds drop to the blind values for every complete evaluation week. Within each location and seed, the scenarios share all calibration outcomes. The US scenarios also share all conditioning test totals. These results isolate observation-scale calibration with known dynamics.
+
+The only fitted coefficient is the log of the multiplier. Fit it on the 207 Japan or 208 US complete 2013–2016 weeks, and evaluate blind and calibrated scores on the same 104 Japan or 103 US complete 2018–2019 weeks. With fitted mean \(m\), observed count \(y\) and fixed NB2 shape \(\phi\), the Japan score derivative is \((y-m)/(1+m/\phi)\). In US PCR, with fitted positivity \(p\) and reported total \(n\), multiplying the odds yields derivative \(y-np\). Both sums decrease with the log multiplier on this support. The script bisects the zero and evaluates the package's normalized log masses.
+
+| Synthetic target | Fitted multiplier range across seeds | Constant scale, mean change per week | Evaluation scale change, mean change per week |
+| --- | ---: | ---: | ---: |
+| Japan north | 1.952–2.074 | +1.848 | −1.275 |
+| Japan south | 1.930–2.123 | +2.509 | −1.650 |
+| US northeast | 1.969–2.035 | +6.377 | −5.038 |
+| US midwest | 1.974–2.030 | +6.424 | −5.170 |
+
+Values are calibrated minus blind log score. Calibration recovered the planted training multiplier near 2 in both scenarios. Its evaluation score rose in all 48 constant cases and fell in all 48 scale-change cases. The change in evaluation outcomes left every fitted multiplier identical. These directional results depend on the planted scenarios. The synthetic PCR scores depend on the paired reported-test totals, and should be interpreted within stream. Empirical catchment, PCR background drift, observation variance and trajectory error remain open.
+
+```sh
+julia --startup-file=no --project=. scripts/synthetic_target_observation_calibration.jl
+```
+
+The ignored `results/synthetic-target-observation-calibration/` directory records seed and code metadata, 96 summary rows, and 29,856 replay rows with the matched weekly counts and unscaled model values.
+
 ## Limitations and next steps
 
 - The weather, response surface, demography and observation settings are illustrative. The search is a diagnostic grid, golden-section and coordinate-ascent scheme, not the planned optimizer. Results for one weather draw do not quantify recovery of response *shape*. That needs Torkel's flexible response and repeated fits.
