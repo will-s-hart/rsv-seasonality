@@ -35,12 +35,15 @@ def verify_demography():
     for line in (DEMOGRAPHY / "SHA256SUMS").read_text().splitlines():
         checksum, name = line.split()
         pins[name] = checksum
+    verified = {}
     for country in ("jp", "us"):
         for kind in ("population", "births"):
             name = f"{country}-{kind}.csv"
-            if digest(DEMOGRAPHY / name) != pins.get(name):
+            actual = digest(DEMOGRAPHY / name)
+            if actual != pins.get(name):
                 raise ValueError(f"{name}: pilot demography SHA-256 mismatch")
-    return pins
+            verified[name] = actual
+    return verified
 
 
 def stage_weekly(surveillance, destination):
