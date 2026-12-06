@@ -1,0 +1,7 @@
+# County population controls for the first US weather footprints
+
+4 December 2026. Started from GitHub main `a2fa6cda5219b3599025b84e487aa7910e2c407f`.
+
+All 591 April 2010 county counts in the selected 12 states matched a separate Census release. All 12 state sums matched the 2010 apportionment resident totals. Region 5 contains 25,081,979 residents in 277 Central counties and 26,643,510 in 247 Eastern counties. Region 1 contains 14,444,865 in 67 Eastern counties. The Michigan and Indiana boundary text matched across the 2012–2019 editions of 49 CFR §71.5(a)–(b). An hourly IANA check matched the representative Eastern and Central zones to the ten regional histories. [County table, checksums and replay](../data/pilots/us-clock-controls/)
+
+The output replay was byte-identical. An altered source failed its checksum before producing any rows. Julia setup and 135 Python fixtures passed. The Census API returned a missing-key page. Official public Gazetteer and county downloads supplied the county controls. The Indiana SF1 and TIGER archives responded to header probes. Block population and geometry extraction still need to be performed and pinned. Torkel can reconcile allocations to the county and clock totals before requesting the continuous weather. Will can check the resulting local-day coverage and interpret the resident weights with the unresolved catchment evidence. [Weather handoff](https://github.com/will-s-hart/rsv-seasonality/issues/22)

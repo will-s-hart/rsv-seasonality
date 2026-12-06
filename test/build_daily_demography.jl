@@ -74,6 +74,32 @@ using TOML
         _, linear_rows = DailyDemographyScript.read_csv(linear_path)
         @test parse(Float64, first(linear_rows)["population"]) ≈ 3000 - 30
 
+        opening_path = joinpath(directory, "opening.csv")
+        opening_output = joinpath(directory, "opening-run.csv")
+        opening_header = "location_id,reference_date,population_total,december_births\n"
+        component_a = "US-09,2012-07-01,900,310\n"
+        component_b = "US-25,2012-07-01,1735,310\n"
+        write(opening_path, opening_header * component_a * component_b)
+        opening_start, opening_end = Date(2012, 12, 30), Date(2013, 1, 1)
+        DailyDemographyScript.main(["--population", population_path, "--births", births_path,
+            "--locations", "US-09,US-25", "--start", string(opening_start), "--end", string(opening_end),
+            "--opening-2012", opening_path, "--output", opening_output])
+        _, opening_rows = DailyDemographyScript.read_csv(opening_output)
+        @test parse.(Float64, [row["births"] for row in opening_rows[1:3]]) ≈ [20, 20, 44 / 31]
+        @test parse(Float64, opening_rows[1]["population"]) ≈
+              2635 + Dates.value(opening_start - Date(2012, 7, 1))
+        opening_metadata = TOML.parsefile(opening_output * ".toml")
+        @test opening_metadata["population_reference_dates"][1] == "2012-07-01"
+        @test opening_metadata["opening_births_month"] == "2012-12"
+        @test opening_metadata["opening_2012_sha256"] == checksum(opening_path)
+
+        for invalid_rows in (component_a, component_a * component_b * component_b,
+                             component_a * replace(component_b, "07-01" => "10-01"))
+            write(opening_path, opening_header * invalid_rows)
+            @test_throws ErrorException DailyDemographyScript.daily_demography(population_path,
+                births_path, ["US-09", "US-25"], opening_start, opening_end; opening_2012=opening_path)
+        end
+
         @test DailyDemographyScript.PRESETS["hhs2-states"] == ["US-34", "US-36"]
         # A location missing from the panel or from the births is an error.
         @test_throws ErrorException DailyDemographyScript.daily_demography(population_path,

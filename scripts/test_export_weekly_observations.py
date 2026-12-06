@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import check_surveillance_sources as audit
 import export_weekly_observations as export
+import stage_first_panel as first_panel
 
 
 FULLWIDTH_DIGITS = str.maketrans("0123456789", "０１２３４５６７８９")
@@ -168,6 +169,26 @@ class ExportTests(unittest.TestCase):
             row["strict_status"] == "assigned" and not row["crossed_cutoffs"] for row in assigned
         ))
         self.assertTrue(all(row["strict_period"] == row["label_period"] for row in assigned))
+
+    def test_first_panel_starts_each_local_calendar_at_model_day_one(self):
+        with TemporaryDirectory() as temporary:
+            destination = Path(temporary) / "weekly.csv"
+            with patch.object(audit, "workbook", nesid_fixture), patch.object(audit, "verify_inputs"):
+                first_panel.stage_weekly(self.directory, destination)
+            with destination.open(encoding="utf-8", newline="") as stream:
+                rows = list(csv.DictReader(stream))
+
+        self.assertEqual(len(rows), 1460)
+        self.assertEqual(sum(row["strict_period"] == "" for row in rows), 8)
+        for location, first, last in (
+            ("JP-01", "2012-12-31", "2019-12-29"),
+            ("JP-47", "2012-12-31", "2019-12-29"),
+            ("hhs1", "2012-12-30", "2019-12-28"),
+            ("hhs5", "2012-12-30", "2019-12-28"),
+        ):
+            weeks = [row for row in rows if row["location_id"] == location]
+            self.assertEqual((weeks[0]["week_start"], weeks[0]["first_model_day"]), (first, "1"))
+            self.assertEqual((weeks[-1]["week_end"], weeks[-1]["last_model_day"]), (last, "2555"))
 
     def test_us_retains_2014_week_53_and_inclusive_cross_source_overlap(self):
         us = self.by_key["NREVSS:52kb-ccu2", "PCR", "2", "2014", "1453"]

@@ -1,17 +1,17 @@
 # Annual reporting directions in Japan and the US, 2013–2019
 
-The two national reporting measures rose together in 2018–2019 and moved in opposite directions in 2017–2018 under both US weighting methods. The relationship in 2013–2014 is indeterminate within Japan's audited site-week bounds. The other three pairs agree under US count pooling and disagree under equal weights.
+The national reporting measures rose together in 2018–2019 and moved in opposite directions in 2013–2014 and 2017–2018 under both US weighting methods. The other three pairs agree under US count pooling and disagree under equal weights. The exact 2013–2014 Japan direction comes from the pinned weekly site totals. [Japan workbook replay](japan-annual-sentinel-volume-2013-2019.md#exact-weekly-aggregation)
 
-| Years | Japan possible signs | US equal (pp) | US pooled (pp) | Equal agreement | Pooled agreement |
+| Years | Japan sign | US equal (pp) | US pooled (pp) | Equal agreement | Pooled agreement |
 | --- | --- | ---: | ---: | --- | --- |
-| 2013–2014 | fall or rise | -0.797 | -3.066 | Indeterminate | Indeterminate |
+| 2013–2014 | rise | -0.797 | -3.066 | Disagreement | Disagreement |
 | 2014–2015 | rise | -0.022 | +0.731 | Disagreement | Agreement |
 | 2015–2016 | fall | +0.065 | -0.425 | Disagreement | Agreement |
 | 2016–2017 | rise | -0.315 | +0.569 | Disagreement | Agreement |
 | 2017–2018 | fall | +0.039 | +0.229 | Disagreement | Disagreement |
 | 2018–2019 | rise | +0.510 | +0.044 | Agreement | Agreement |
 
-Each comparison subtracts the earlier annual value from the later one on its source's scale. US changes are shown in percentage points and classified before rounding. Agreement requires two identical nonzero directions. Exact ties are a separate outcome. Neither US weighting gives a tie, and no pair of compatible integer Japan site-week totals gives a tie.
+Each comparison subtracts the earlier annual value from the later one on its source's scale. US changes are shown in percentage points and classified before rounding. Agreement requires two identical nonzero directions. Across the six comparisons, the measures agree once under equal US weights and four times under US count pooling.
 
 ## Source support and bounds
 
@@ -21,19 +21,19 @@ For each year, fixing one week at each observed extreme leaves the other weeks f
 
 The US assigns each whole Sunday–Saturday reporting week to the calendar year of its Saturday. Both US estimates use the same 520 tested region–Saturday cells per year, the first 52 Saturday ordinals in all ten HHS regions on the all-years common support. The additional Saturday in 2016 falls outside this support. Equal weighting averages the cell positivity ratios. Count pooling divides the total reported detections by the total reported tests. Both retain tested cells with zero detections and CDC flags. Matching applies only within the US series, and the country-year labels retain their distinct date conventions. [NREVSS weighting and support](nrevss-annual-weighting-2013-2019.md#support-and-contrasts).
 
-Across the six pairs, the jointly attainable agreement counts are **2 equal-weight and 5 pooled** if Japan falls in 2013–2014, or **1 equal-weight and 4 pooled** if it rises. Both outcomes can use the lower site-week bound in every Japan year except 2014. Setting 2014 to 164,668 site-weeks gives the fall and setting it to 150,868 gives the rise. Each outcome uses one annual denominator per year for both of its neighboring comparisons and for both US methods. These counts summarize overlapping contrasts descriptively.
+The earlier annual controls admit either direction for Japan in 2013–2014. Using the lower bound for 2013, 164,668 site-weeks in 2014 gives a fall and 150,868 gives a rise. The pinned table 14-1 workbooks instead give 163,415 and 163,508 site-weeks in 2013 and 2014, respectively. With the verified counts, Japan rose by 22.71 reports per 1,000 site-weeks. [Exact Japan denominators](japan-annual-sentinel-volume-2013-2019.md#exact-weekly-aggregation)
 
 ## Interpretation and provenance
 
 Japan's site-weeks measure reporting capacity. Attendance, testing eligibility and uptake, and the number of sites actually contributing RSV reports are unresolved. US positivity is conditional on reported PCR tests. Lab participation, catchments, and who was tested can change even when aggregate cells are complete. The streams have different denominators and unknown age and ascertainment composition. A shared sign means the measured reports moved in the same direction on their respective scales. The equivalence of those signs as indicators of underlying population burden is unidentifiable from these aggregates. [Surveillance audit](surveillance-audit-2013-2019.md).
 
-The next shared provenance dependency in the analysis plan is Torkel's independent climate-input inventory for both countries, including the ERA5 version, coverage, retrieval records and checksums. [Analysis input manifest status](analysis-plan.md#audited-analysis-input-manifest).
+The annual contrasts are descriptive source checks. Will can use the weekly source-specific inputs to compare reporting sensitivities when continuous resident-weighted climate inputs are available. [Analysis input manifest status](analysis-plan.md#audited-analysis-input-manifest)
 
 ## Reproduce the comparison
 
-Run from the repository root with Python 3.9 or later. Point `NREVSS_CSV` to the preserved original export if it is stored outside the default raw-data path. The comparison uses the exact annual output from the weighting CLI and verifies the source bytes before parsing. In Cloud the preserved export matched SHA-256 `157893051636c43a29b7a881e6d031dc2381ce157c553b33c3586f992e7348cc`. An independent replay reconstructed the matched calendar, checked both exact annual US rates, and checked the Japan integer tie conditions and shared-year agreement counts.
+Run from the repository root with Python 3.9 or later. The exact mode verifies the source pins before aggregating the weekly Japan totals. It uses the exact matched annual rates from the US weighting command. The preserved NREVSS export matched SHA-256 `157893051636c43a29b7a881e6d031dc2381ce157c553b33c3586f992e7348cc`. Run the command with only the CSV path to reproduce the earlier bounds comparison.
 
 ```sh
-source_csv=${NREVSS_CSV:-data/raw/surveillance-audit/nrevss.csv}
-python -B scripts/compare_annual_reporting_directions.py "$source_csv"
+python -B scripts/compare_annual_reporting_directions.py data/raw/surveillance-audit/nrevss.csv \
+    --surveillance-directory data/raw/surveillance-audit
 ```
