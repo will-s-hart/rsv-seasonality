@@ -106,6 +106,10 @@ The [training-only opening-state profiles](synthetic-two-country-renewal.md#fit-
 - In the [synthetic PCR dispersion comparison](synthetic-pcr-dispersion-slices.md), the fixed binomial and beta-binomial laws changed calibration and fitted climate amplitudes when used against the other generating law. Will can re-estimate observation dispersion around training-fitted renewal means before interpreting likelihood profiles. The synthetic slices hold other parameters fixed.
 - Use bootstrap refitting and simulation recovery to assess supported surface features. For climate/context swaps, specify epidemic history and whether the scenario changes weather immediately or re-equilibrates the system. Report climate-support/extrapolation flags. Transmission opportunities and incidence peaks need not coincide.
 
+### External US winter timing
+
+The [proposed RSV-NET comparison](rsvnet-common-winter-protocol.md) uses the 29 complete held weeks within October 2018–April 2019 for Connecticut, Michigan and Minnesota. It sets the age strata, regional PCR comparators, peak rule and handling of ties and boundary maxima before inspecting weekly values. Will can confirm the historical federal catchments, freeze the model and outcome pins, and apply the comparison as a descriptive check on timing. The regional PCR networks and the hospital catchments cover different populations. The timing check leaves the blind NREVSS observation scale unresolved.
+
 ### US holiday test volume
 
 The [holiday volume audit](weekly-reporting-qa-2013-2019.md#us-testing-volumes-around-holidays) documents calendar variation in reported US tests and negative counts. Thanksgiving PCR medians were lower against both neighbouring references, while year-end medians depended on which reference weeks were used. Will still needs contributor and testing-eligibility evidence to interpret the differences.
