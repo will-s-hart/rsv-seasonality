@@ -47,6 +47,28 @@ python -B scripts/summarize_nrevss_holiday_volume.py data/raw/surveillance-audit
 
 The command checks the pin and writes the two-flank and one-flank summaries to CSV on stdout. It reports absent windows before counting source-present zero-test windows, quartiles of the relative differences, and the median after excluding windows with any flagged week.
 
+## PCR screen support in the two US pilot regions
+
+The default support includes every tested PCR week whose whole local interval falls inside an assigned period. The audit applies the 25- and 100-test thresholds used in the paired assay QA to PCR alone. It compares each threshold with and without excluding the source’s outlier flag. The counts use the pinned historical export, native Sunday–Saturday reporting weeks, and the agreed retrospective cutoffs. Both crossing weeks in each region remain visible with no assignment. [Source pin](../scripts/surveillance_sources.sha256) · [Assay sensitivities](nrevss-assay-comparability-2013-2019.md) · [Cutoff policy](modelling-methodology.md#retrospective-surveillance-cutoffs)
+
+| Region and period | All tested | Unflagged | ≥25 tests | ≥100 tests | Unflagged and ≥25 | Unflagged and ≥100 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Region 1 training | 208 | 206 | 191 | 172 | 189 | 170 |
+| Region 5 training | 208 | 207 | 208 | 208 | 207 | 207 |
+| Both regions, common training weeks | 208 | 205 | 191 | 172 | 188 | 169 |
+| Both regions, common tuning weeks | 52 | 52 | 52 | 52 | 52 | 52 |
+| Both regions, common evaluation weeks | 103 | 102 | 103 | 103 | 102 | 102 |
+
+The 100-test screen removes 36 Region 1 training weeks and 1,591 of its 53,365 reported training tests. Thirty of the 36 are consecutive, with week endings from 2 March through 21 September 2013. The 25-test screen removes 17 consecutive weeks, ending from 11 May through 31 August 2013. Neither screen removes a Region 5 week or a tuning or evaluation week. Volume exclusions therefore change the early Region 1 seasonal calendar even though they remove only 3.0% of its reported training tests.
+
+The source flags identify three distinct training weeks and one evaluation week, with zero overlap with either volume screen. Region 1 flags weeks ending 19 January 2013 and 6 February 2016. Region 5 flags weeks ending 12 January 2013 and 5 January 2019. The evaluation week had 6,758 reported tests. CDC's retrospective flag can depend on detections and the wider surveillance season. Retain it as a separately labeled sensitivity and use identical evaluation keys within each comparison. When comparing scoring methods, first state whether the screen changes the fitted sample, the evaluation sample, or both. Participant counts and patient catchment remain unobserved. [CDC field definitions](https://data.cdc.gov/api/views/52kb-ccu2)
+
+The replay writes the exact keys, inclusive dates, reported test counts, source flags and screen membership. It reports no detections or scores.
+
+```sh
+python scripts/audit_nrevss_pcr_screen_support.py /path/to/nrevss.csv > results/pcr-screen-support.csv
+```
+
 ## Reproduce the descriptive table
 
 Generate the checksum-verified [weekly export](weekly-observations-2013-2019.md#generate-the-csv), then run from the repository root.
