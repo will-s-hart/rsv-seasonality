@@ -87,6 +87,8 @@ A [synthetic two-country check](synthetic-two-country-renewal.md) runs on the Ja
 
 The [holiday volume audit](weekly-reporting-qa-2013-2019.md#us-testing-volumes-around-holidays) documents calendar variation in reported US tests and negative counts. Thanksgiving PCR medians were lower against both neighbouring references, while year-end medians depended on which reference weeks were used. Will still needs contributor and testing-eligibility evidence to interpret the differences.
 
+The [Minnesota hospitalization catchment check](rsvnet-minnesota-catchment.md) verified resident counts for seven Twin Cities counties named by the state program. They account for 5.80–5.94% of Region 5 residents over 2016–2019. Will can define a bounded regional timing comparison and verify how the national RSV-NET release maps the Minnesota state program before reading held rates.
+
 ## Decision gates and immediate actions
 
 **Two-country data gate:** usable, interpretable streams from both Japan and a winter-seasonal comparator before substantive empirical claims; replace the comparator if needed. **Recovery gate:** if weather support cannot distinguish marginal temperature/humidity effects, report a supported joint response rather than force separate effects. **Behaviour gate:** describe evidence as consistent with a behavioural pathway unless independent data identify mediation. **Complexity gate:** justify extra neural/context parameters using recovery and held-out performance.
