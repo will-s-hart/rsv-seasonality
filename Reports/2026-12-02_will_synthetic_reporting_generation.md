@@ -1,0 +1,9 @@
+# Synthetic reporting and generation-interval sensitivity
+
+2 December 2026 · Run starting commit `1c12d8c57f96e5c9898887b272c49446321777e8` · Experiment commit `32c3ef644fd574b493bb0dcfaea3a041eafdb614`
+
+Across five synthetic weather draws, shortening the fitted generation interval from 7.5 to 6.0 discrete days lowered the shared climate amplitude by 17–18%. Lengthening it to 9.0 days raised it by 17–19%. Each fit re-estimated local intercepts and reporting levels. Omitting a 50% Japan reporting increase or a 50% US negative-testing increase moved the amplitude by at most 1.4% and shifted the fitted reporting level in the affected stream. The comparison fits with known epoch adjustments recovered the true amplitude. [Design and results](../notes/synthetic-two-country-renewal.md#reporting-epochs-and-generation-interval)
+
+Validated all 140 output rows, exact agreement between the first seed and its single-seed replay, the expected-score identities against the package likelihoods, and a denser optimization replay for the long generation interval. The previous synthetic script produced byte-identical CSVs in quick mode on the exact base and the new branch. Julia 1.11.2 setup and tests and 131 Python fixtures passed. The analysis uses expected likelihoods and illustrative weather, reporting steps and renewal assumptions. [Replay command](../notes/synthetic-two-country-renewal.md#reporting-epochs-and-generation-interval)
+
+Will can carry generation-interval sensitivity into Stage 3 and test less certain reporting epochs when the relevant data arrive. Torkel’s verified weather inputs remain a dependency for simulations on the empirical climate support. [Analysis plan](../notes/analysis-plan.md#renewal-backbone-and-synthetic-two-country-check) · [ERA5 provenance](https://github.com/will-s-hart/rsv-seasonality/issues/22)
