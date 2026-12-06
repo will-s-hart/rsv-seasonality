@@ -18,6 +18,7 @@ The following limited, redistribution-eligible subsets have source attribution a
 - [Demography pilot](pilots/demography/) includes monthly births and annual population anchors for Hokkaido, Okinawa and the states in HHS Regions 1 and 5.
 - [US clock controls](pilots/us-clock-controls/) give 2010 county resident counts and Eastern/Central strata for reconciling the Regions 1 and 5 weather weights.
 - [Japan NDB RSV antigen billing extract](pilots/ndb-rsv-antigen/) includes one billing code and its published suppression markers.
+- [Early Canadian RVDSS archive](pilots/canada-rvdss-early/) includes published weekly regional and national RSV test counts, detection counts and source receipts through August 2017.
 - [Japan statutory holidays](pilots/japan-holidays/) gives dated national holidays for the native NESID diagnosis weeks.
 
 See [annual demographic sources, 2013–2019](../notes/demographic-sources-2013-2019.md) for the source contract, staging commands, US state/DC build, and remaining official-file checks.
