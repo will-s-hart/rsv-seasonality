@@ -34,6 +34,8 @@ julia --startup-file=no --project=. scripts/synthetic_two_country.jl
 
 `scripts/build_daily_demography.jl` converts the processed annual population and monthly natality CSVs into the daily population and births the renewal model takes. See the script header for its arguments.
 
+Use `scripts/stage_first_panel.py` to build the weekly observations and daily demography for the four-location pilot from pinned surveillance files and the committed demography subset. [Pilot decisions and run command](notes/modelling-methodology.md#first-pilot-inputs)
+
 Add dependencies and substantive modelling code as the design becomes concrete. Commit the generated `Manifest.toml` when establishing the first analysis environment; retain exact versions and random seeds for reported results.
 
 ## Layout

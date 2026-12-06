@@ -37,3 +37,18 @@ done
 ```
 
 An independent Python calculation using integer source counts and exact day fractions checked all 32,372 output rows and eight sidecars, including start and terminal dates, daily birth and population values, and the input and output SHA-256 digests. It recovered all source totals for complete months and checked the prorated days in the terminal partial months. The replay verified the committed extracts. The upstream acquisition is documented in PR #57.
+
+## December 2012 opening replay
+
+The 14-row [opening supplement](../data/pilots/demography/opening-2012.csv) adds source-backed population interpolation and December birth rates at the native opening dates. With the option enabled, the choice of population extrapolation mode only affects dates before the 2012 anchor or after the last 2019 anchor. These runs start within the population interpolation interval at 31 December 2012 in Japan and 30 December 2012 in the US. [Source pins and reconstruction](../data/pilots/demography/README.md#december-2012-opening-inputs)
+
+| Location | Published December births | Opening population with 2012 anchor | Population change from earlier flat extension | Population change from earlier linear extension | Change in modeled births over the opening day or two |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hokkaido | 3,168 | 5,452,770 | +0.4008% | −0.0275% | −1.45 |
+| Okinawa | 1,438 | 1,410,496 | −0.3183% | 0.0000% | −1.16 |
+| HHS Region 1 | 12,122 | 14,692,491 | −0.2769% | +0.0133% | +0.52 |
+| HHS Region 5 | 50,767 | 52,190,388 | −0.1900% | −0.0307% | −102.52 |
+
+Modeled births use the December total divided by 31. The largest adjustment was in Region 5, where the source-backed birth rate is about 51.26 fewer births per day for two days compared with the 2013 December proxy. The population differs until the first 2013 interpolation anchor, subject to the location's year-to-year counts. Population and daily births after their respective 2013 anchors and month boundary matched the previous values exactly in replay. Japan population anchors retain the published rounding to thousands, and the US anchors describe residents of the states. Lab catchment and clinical reporting similarly remain separate observation questions. [Pilot geography and capture terms](../data/pilots/demography/)
+
+To replay, use the command above with `--opening-2012 data/pilots/demography/opening-2012.csv`, the native opening date for each location, and a separate output path. The independent rational replay verified 20,448 output rows and eight sidecars across the four locations and both extrapolation modes. With the option omitted, all eight legacy output CSVs matched byte for byte. The checks establish the demographic input changes. Will and Torkel still need to choose an epidemiological opening state and assess whether it needs a longer weather and demographic run-in. [Opening-state diagnostic](https://github.com/will-s-hart/rsv-seasonality/pull/62)
