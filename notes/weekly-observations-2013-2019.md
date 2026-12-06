@@ -21,6 +21,26 @@ python -B -m unittest discover -s scripts -p 'test_*.py'
 python -B scripts/check_surveillance_sources.py data/raw/surveillance-audit
 ```
 
+## Stage the retrospective observation panel
+
+Use the same pinned sources to stage all 47 candidate Japan prefectures and the selected historical NREVSS PCR regions. The first US comparison uses HHS Regions 1 and 5. Keep the full export available for separate antigen and wider geography analyses. [Retrospective split agreement](https://github.com/will-s-hart/rsv-seasonality/issues/34#issuecomment-7345166618) · [US geography agreement](https://github.com/will-s-hart/rsv-seasonality/issues/50#issuecomment-7373237792).
+
+```sh
+python -B scripts/export_weekly_observations.py data/raw/surveillance-audit \
+    --panel-us-pcr-regions 1 5 \
+    --output data/processed/weekly_observation_panel.csv
+```
+
+The panel retains all [source columns](#columns) and appends four assignment columns. `strict_period` uses complete local weeks within the inclusive dates 2013-01-01–2016-12-31, 2017-01-01–2017-12-31 and 2018-01-01–2019-12-31. `label_period` assigns the source week year to `train`, `tune` or `holdout` for the sensitivity analysis. `strict_status` records `assigned`, `crosses_cutoff` or `outside_window`. `crossed_cutoffs` lists the crossed boundaries and is empty for assigned rows. Unassigned observations have an empty `strict_period` and remain in the table with their original dates and values. Simulate daily states continuously through the unassigned weeks. The panel uses raw weekly counts and retrospective vintages. For derived observations, check the full contributor interval with the [cutoff diagnostic](#check-candidate-calendar-cutoffs).
+
+| Stream | Locations | Grid rows | Train | Tune | Holdout | Unassigned | Denominator range | Zero outcomes | Native flags |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| Japan NESID | 47 | 17,155 | 9,729 | 2,444 | 4,888 | 94 | 11–264 designated sites | 839 | — |
+| HHS Region 1 PCR | 1 | 365 | 208 | 52 | 103 | 2 | 1–2,032 reported tests | 71 | 2 |
+| HHS Region 5 PCR | 1 | 365 | 208 | 52 | 103 | 2 | 286–9,962 reported tests | 5 | 2 |
+
+Every staged row is source-present with a positive denominator. The export retains the four native PCR flags and all 36 Region 1 weeks with fewer than 100 reported tests, all in training. Japanese zeros are zero notifications at a positive designated-site count. US zeros are zero detections at a positive reported test count. Any additional screen is an observation-design choice. The geographic folds, joined weather and demographics, reporting eligibility and historical release-time availability still require separate evidence or decisions. [Source coverage](#coverage-in-the-pinned-inputs) · [Reporting QA](weekly-reporting-qa-2013-2019.md).
+
 ## Columns
 
 The row key is `source_id`, `region_id`, `source_week_year`, `source_week_code` and, for the US, `method`. Read IDs and week codes as strings to preserve their formatting.
