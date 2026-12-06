@@ -87,6 +87,10 @@ A [synthetic two-country check](synthetic-two-country-renewal.md) runs on the Ja
 
 The [holiday volume audit](weekly-reporting-qa-2013-2019.md#us-testing-volumes-around-holidays) documents calendar variation in reported US tests and negative counts. Thanksgiving PCR medians were lower against both neighbouring references, while year-end medians depended on which reference weeks were used. Will still needs contributor and testing-eligibility evidence to interpret the differences.
 
+### Canadian contributor reporting support
+
+The [Canadian laboratory support replay](../Reports/2026-12-06_will_canada_rvdss_lab_support.md) selected 13 labels with valid reported tests on all available training weeks. The full cohort was available on 90 of 104 holdout weeks in the checked API snapshot. Two dates missing all API contributor rows have numeric contributor data in the original PHAC PDFs. Will can verify label continuity and same-issue count pairs before using these streams in a regional comparator.
+
 ## Decision gates and immediate actions
 
 **Two-country data gate:** usable, interpretable streams from both Japan and a winter-seasonal comparator before substantive empirical claims; replace the comparator if needed. **Recovery gate:** if weather support cannot distinguish marginal temperature/humidity effects, report a supported joint response rather than force separate effects. **Behaviour gate:** describe evidence as consistent with a behavioural pathway unless independent data identify mediation. **Complexity gate:** justify extra neural/context parameters using recovery and held-out performance.
