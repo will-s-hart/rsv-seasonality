@@ -1,0 +1,15 @@
+year,series,filename,url,sha256,retrieved_at_utc
+2013,H12,nursery-2013.csv,https://www.e-stat.go.jp/stat-search/file-download?statInfId=000028210022&fileKind=1,152b6f2e43ca53c12d35454f08c9097629aeaa18bd6f88ece8779a5dc4a11867,2026-12-06T05:11:17+00:00
+2013,Yearbook,control-2013.xls,https://www.stat.go.jp/data/nenkan/65nenkan/zuhyou/y652502000.xls,f792a4a9eeff8ad71b82e4730226ec53ccf1884201f094f2531c10623d3e4a44,2026-12-06T05:12:08+00:00
+2014,H12,nursery-2014.csv,https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031335920&fileKind=1,85fad068b2f71326ea8cfba9aa7b2863265de0518a823f0c3671bb49e01076af,2026-12-06T05:11:16+00:00
+2014,Yearbook,control-2014.xls,https://www.stat.go.jp/data/nenkan/66nenkan/zuhyou/y662503000.xls,518f4469339246fd44f9ed0d5867dd18aff7706ba98eb6596d356839b3fed61c,2026-12-06T05:12:08+00:00
+2015,H12,nursery-2015.csv,https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031457194&fileKind=1,241558d894ae6ad69a1a97558a12f68ef27f281b5b8661262649699ccf8abc2b,2026-12-06T05:11:17+00:00
+2015,Yearbook,control-2015.xls,https://www.stat.go.jp/data/nenkan/67nenkan/zuhyou/y672503000.xls,5f6a535fb9d4febb334899324787235ef93b2be36fc4ad73efaa5ba7aa19c1f4,2026-12-06T05:12:07+00:00
+2016,H12,nursery-2016.csv,https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031628455&fileKind=1,c954dfb88bae49bf43d61bbb21ad6d0455e739cbc9cc3d62cf12344edf082fb5,2026-12-06T05:11:17+00:00
+2016,Yearbook,control-2016.xls,https://www.stat.go.jp/data/nenkan/68nenkan/zuhyou/y682503000.xls,410b50bdda1f030caa9fbb97bc147fa6864d26c99cf9ebbb7dd68b0125ed8962,2026-12-06T05:12:07+00:00
+2017,H12,nursery-2017.csv,https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031747692&fileKind=1,c6647dd880b25ead690be4c957222febdff7e6e507568d48c45f35ef2bb479ef,2026-12-06T05:11:17+00:00
+2017,Yearbook,control-2017.xls,https://www.stat.go.jp/data/nenkan/69nenkan/zuhyou/y692503000.xls,3a7e33d33b64b38295c98e7aede2e2e4d5dab2f41b4f2cd9223130a7d57c11ec,2026-12-06T05:12:08+00:00
+2018,H12,nursery-2018.csv,https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031927084&fileKind=1,f06a5c1e275dd0d4ec790618d8025227d0972c4d826e22881a1815565877d5a3,2026-12-06T05:11:17+00:00
+2018,Yearbook,control-2018.xlsx,https://www.stat.go.jp/data/nenkan/70nenkan/zuhyou/y702503000.xlsx,06409e77fb7dda36b658cd5344804bbcc59aff4d94ceb525c78c75cb4db376aa,2026-12-06T05:12:07+00:00
+2019,H12,nursery-2019.csv,https://www.e-stat.go.jp/stat-search/file-download?statInfId=000032035003&fileKind=1,b06a07347818ec476d7180fa2158d46ebd70fe14d23819818d04b26cc9ec1d4b,2026-12-06T05:11:17+00:00
+2019,Yearbook,control-2019.xlsx,https://www.stat.go.jp/data/nenkan/71nenkan/zuhyou/y712503000.xlsx,62954509a54e3187e6229da9911721ab84b644511d474bf79c8e3d88c4ea02fa,2026-12-06T05:12:07+00:00

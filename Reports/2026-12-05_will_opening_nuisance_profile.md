@@ -1,0 +1,7 @@
+# Synthetic opening states with local parameters refitted
+
+5 December 2026 · Started from main `a7e522d21d358e26cfe64ead5ab92707e96e477b` and ran after the ERA5 request decision merged at `2898369fc417e960492edd96ebab1b1d28b9ead0`.
+
+Refitting a local transmission intercept and reporting multiplier still put all six generic native-start fits at the shared climate-scale ceiling of 2.0. With a native state fitted on the same 2013–2016 weeks, the recovered scales were 0.9375–1.0625 around the planted 1.0. The long reference recovered 1.0 in all six. Relative to that reference, the native fitted evaluation scores ranged from −0.120 to −0.008 log units per week when averaged by location across seeds. [Synthetic setup and location scores](../notes/synthetic-two-country-renewal.md#refit-local-transmission-reporting-and-the-native-opening-state)
+
+Julia 1.11.2 ran all six seeds. The independent replay matched 22,392 sampled weeks, 144 score summaries and the maxima across 414 training-profile rows. Every feasible 0.1% perturbation of a fitted reporting multiplier lowered its training score. The comparison uses synthetic weather and outcomes, bounded search and specified reporting families. It supports checking the opening state in weak-direction analyses. Torkel can specify those directions and training support. Will can check whether the result persists under alternate observation assumptions. [Issue #65](https://github.com/will-s-hart/rsv-seasonality/issues/65)

@@ -1,0 +1,5 @@
+prefecture_code,kind,local_filename,source_url,sha256
+01,population,hokkaido-table-2.csv,https://www.e-stat.go.jp/stat-search/file-download?statInfId=000012671650&fileKind=1,c4c3c1efba3dad1a64495691b0f9a4768c514e46f4e131ba23ee45a1cb26da12
+01,boundary,hokkaido-boundaries.zip,https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212010&code=01&coordSys=1&format=shape&downloadType=5&datum=2000,041f31ad629b6374a93c9b87b6014694e11524211984a29ff0e186d2d949d0bd
+47,population,okinawa-table-2.csv,https://www.e-stat.go.jp/stat-search/file-download?statInfId=000012671639&fileKind=1,826060d00868fcdd02ab0f738abd3f87cf2f8e776134d1b574e9373fca500d1b
+47,boundary,okinawa-boundaries.zip,https://www.e-stat.go.jp/gis/statmap-search/data?dlserveyId=A002005212010&code=47&coordSys=1&format=shape&downloadType=5&datum=2000,fe8b36ada2378a213cfc44734eeee04e37eb4a6bb4db2241c01c47a026821853
