@@ -5,6 +5,7 @@ import argparse
 from collections import Counter
 import csv
 from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from io import StringIO
 import json
@@ -25,7 +26,16 @@ WEEK_FIELDS = {
     "location_id", "week_start", "week_end", "first_model_day", "last_model_day",
     "source_week_year", "strict_period",
 }
-WEATHER_FIELDS = {"location_id", "date", "temperature_c", "specific_humidity_g_kg"}
+WEATHER_VALUES = ("temperature_c", "specific_humidity_g_kg")
+WEATHER_FIELDS = {"location_id", "date", *WEATHER_VALUES}
+CLOCK_WEIGHTS = {
+    "JP-01": {"Asia/Tokyo": 1},
+    "JP-47": {"Asia/Tokyo": 1},
+    "hhs1": {"America/New_York": 14_444_865},
+    "hhs5": {"America/Chicago": 25_081_979, "America/New_York": 26_643_510},
+}
+# A regional mean and its input clock means are each printed to nine decimal places.
+CLOCK_TOLERANCE = Decimal("0.000000001")
 
 
 def read_table(path, required):
@@ -97,7 +107,54 @@ def weather_dates(rows, support):
     return unused
 
 
-def verify_weather_join(weekly_file, weather_file):
+def decimal_weather(row):
+    try:
+        values = tuple(Decimal(row[field]) for field in WEATHER_VALUES)
+    except InvalidOperation as error:
+        raise ValueError("invalid decimal weather value") from error
+    if any(not value.is_finite() or not isfinite(value) for value in values) or values[1] < 0:
+        raise ValueError("invalid temperature or specific humidity in clock reconciliation")
+    return values
+
+
+def verify_clock_aggregation(regional_rows, clock_rows, support):
+    clock_values = {}
+    for row in clock_rows:
+        loc, day, zone = row["location_id"], parse_date(row["date"]), row["time_zone"]
+        if loc not in support or day not in support[loc] or zone not in CLOCK_WEIGHTS[loc]:
+            raise ValueError(f"unexpected weather clock {loc} {zone} on {day}")
+        key = loc, day, zone
+        if key in clock_values:
+            raise ValueError(f"duplicate weather clock {loc} {zone} on {day}")
+        clock_values[key] = decimal_weather(row)
+
+    errors = dict.fromkeys(WEATHER_VALUES, Decimal(0))
+    strata = Counter()
+    for row in regional_rows:
+        loc, day = row["location_id"], parse_date(row["date"])
+        weights = CLOCK_WEIGHTS[loc]
+        columns = []
+        for zone in weights:
+            if (loc, day, zone) not in clock_values:
+                raise ValueError(f"missing weather clock {loc} {zone} on {day}")
+            columns.append(clock_values[loc, day, zone])
+            strata[f"{loc} {zone}"] += 1
+        population = sum(weights.values())
+        expected = (
+            sum(value * weight for value, weight in zip(values, weights.values(), strict=True)) / population
+            for values in zip(*columns, strict=True)
+        )
+        for field, reported, mean in zip(WEATHER_VALUES, decimal_weather(row), expected, strict=True):
+            difference = abs(mean - reported)
+            if difference > CLOCK_TOLERANCE:
+                raise ValueError(f"{loc} on {day}: {field} disagrees with the resident-weighted clocks")
+            errors[field] = max(errors[field], difference)
+    return {"dates_by_location_and_clock": dict(strata),
+            "max_abs_reconciliation_error": {field: float(value) for field, value in errors.items()},
+            "absolute_tolerance": float(CLOCK_TOLERANCE)}
+
+
+def verify_weather_join(weekly_file, weather_file, clock_file=None):
     panel, panel_digest = read_table(weekly_file, WEEK_FIELDS)
     weather, weather_digest = read_table(weather_file, WEATHER_FIELDS)
     by_location = panel_weeks(panel)
@@ -105,7 +162,7 @@ def verify_weather_join(weekly_file, weather_file):
     support = {loc: {start + i * DAY for i in range(-LAG_DAYS, model_days)}
                for loc, start in NATIVE_START.items()}
     unused = weather_dates(weather, support)
-    return {
+    receipt = {
         "weekly_sha256": panel_digest, "daily_weather_sha256": weather_digest,
         "maximum_lag_days": LAG_DAYS, "unused_weather_rows": unused,
         "locations": {
@@ -117,15 +174,23 @@ def verify_weather_join(weekly_file, weather_file):
             for loc, start in NATIVE_START.items()
         },
     }
+    if clock_file is not None:
+        if unused:
+            raise ValueError("clock reconciliation requires exact regional weather dates")
+        clocks, clock_digest = read_table(clock_file, WEATHER_FIELDS | {"time_zone"})
+        receipt["clock_daily_sha256"] = clock_digest
+        receipt["clock_reconciliation"] = verify_clock_aggregation(weather, clocks, support)
+    return receipt
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("weekly_file", type=Path, help="weekly.csv from the four-location panel")
     parser.add_argument("weather_file", type=Path, help="resident-weighted daily CSV with local dates")
+    parser.add_argument("--clock-daily", type=Path, help="verify all five location–clock series and regional means")
     args = parser.parse_args()
     try:
-        result = verify_weather_join(args.weekly_file, args.weather_file)
+        result = verify_weather_join(args.weekly_file, args.weather_file, args.clock_daily)
     except (ValueError, OSError, csv.Error) as error:
         parser.exit(1, f"{error}\n")
     print(json.dumps(result, indent=2, sort_keys=True))
