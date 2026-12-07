@@ -136,6 +136,8 @@ The [Japan comparability audit](japan-observation-comparability-2013-2019.md) fo
 
 The [Hokkaido weekly age replay](hokkaido-weekly-notification-age-mix.md) links weekly age counts to all 207 complete training exposures. The share under two was 72.3% in summer and 67.0% in autumn. In 2016 the all-age and under-two rates peaked in week 48, and the age-two-and-older rate peaked in week 41. Will can assess age-composition sensitivity within Hokkaido-retained fits and seek equivalent Okinawa and age-specific testing data before proposing a pooled rule.
 
+The [Hokkaido age-mixture check](hokkaido-weekly-notification-age-mix.md#peak-sensitivity-to-the-notification-age-mixture) verifies the all-age peak under the pooled training notification mix in all four years. For 2016, the fixed age profiles also admit weeks 41 and 42 at lower under-two weights. Will can use the exact breakpoints when interpreting timing sensitivity and needs Okinawa’s weekly age counts for the corresponding check there.
+
 The [Okinawa training age audit](okinawa-training-age-support.md) reconciles all 56 annual age bins. On the same complete weeks, the annual age margins and weekly all-age counts allow the summer-minus-autumn under-two share to range from −26.80 to +100 percentage points. The public 2021 Okinawa workbook demonstrates the available age-by-week format. Will can request the 2013–2016 prefecture-wide tables and confirm their release vintage before comparing the two prefectures or proposing a pooled age rule.
 
 ### Japan antigen billing and sentinel reports
