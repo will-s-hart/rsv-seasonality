@@ -13,8 +13,10 @@ from io import TextIOWrapper
 import json
 from math import fsum, isclose, isfinite
 from pathlib import Path
+from re import fullmatch
 from tempfile import TemporaryDirectory
 from time import sleep
+from zipfile import BadZipFile
 from zoneinfo import ZoneInfo
 
 from check_pilot_weather_join import DAY, LAG_DAYS, NATIVE_START, SOURCE_WEEKS, verify_weather_join
@@ -31,6 +33,7 @@ EXPECTED = {
     ("hhs5", "America/New_York"): (684, 26_643_510),
 }
 GROUP = "single/temporal"
+ARCHIVE = "s3://earthmover-icechunk-era5/icechunkV2/"
 DAYS = 7 * SOURCE_WEEKS + LAG_DAYS
 DAILY_COLUMNS = ("date", "temperature_c", "specific_humidity_g_kg")
 
@@ -141,7 +144,39 @@ def read_tile(group, tile_id, cells, spatial_chunks, chunks, first, stop, strata
     return tile_daily, {name: digest.hexdigest() for name, digest in hashes.items()}
 
 
-def extract(source, group, weights, calendars, fields, np, storage_error):
+def read_checkpoint(path, layout, fields, np):
+    try:
+        with np.load(path, allow_pickle=False) as archive:
+            entries = [f"daily_{i}" for i in range(len(layout))]
+            require(sorted(archive.files) == sorted(["identity", "raw_hashes", *entries]),
+                    "Unexpected weather checkpoint entries")
+            require(np.array_equal(archive["identity"], path.stem), "Weather checkpoint identity mismatch")
+            raw_hashes = archive["raw_hashes"]
+            require(raw_hashes.shape == (len(fields),) and raw_hashes.dtype.kind == "U"
+                    and all(fullmatch(r"[0-9a-f]{64}", digest) for digest in raw_hashes),
+                    "Invalid weather checkpoint hashes")
+            daily = {}
+            for (key, (points, days)), entry in zip(layout.items(), entries, strict=True):
+                values = archive[entry]
+                require(values.shape == (days, len(points), 2) and values.dtype == np.float64
+                        and np.isfinite(values).all() and np.all(values[:, :, 1] >= 0),
+                        "Invalid weather checkpoint values")
+                daily[key] = points, values
+            return daily, dict(zip(fields, map(str, raw_hashes), strict=True))
+    except (AttributeError, BadZipFile, EOFError, KeyError, OSError, TypeError, ValueError):
+        return None
+
+
+def write_checkpoint(path, daily, digests, fields, np):
+    arrays = {f"daily_{i}": values for i, (_, values) in enumerate(daily.values())}
+    with TemporaryDirectory(dir=path.parent) as directory:
+        staged = Path(directory) / path.name
+        np.savez(staged, identity=np.array(path.stem), raw_hashes=np.array([digests[name] for name in fields]),
+                 **arrays)
+        staged.replace(path)
+
+
+def extract(source, group, weights, calendars, fields, np, storage_error, *, checkpoint_dir=None, snapshot=None):
     chunks = source["t2m"].encoding["chunks"]
     for name, units in fields.items():
         array = source[name]
@@ -183,24 +218,56 @@ def extract(source, group, weights, calendars, fields, np, storage_error):
     grid_days = {key: {} for key in weights}
     tile_receipts = {}
     tile_ids = sorted(tiles)
+    restored_tiles = []
 
-    def load_one(tile):
-        return read_tile(group, tile, tiles[tile], spatial_chunks, time_ranges,
-                         start, stop, strata, fields, np, storage_error)
+    def fetch_tile(tile):
+        daily, digests = read_tile(group, tile, tiles[tile], spatial_chunks, time_ranges,
+                                   start, stop, strata, fields, np, storage_error)
+        return daily, digests, False
+
+    load_one = fetch_tile
+    if checkpoint_dir is not None:
+        require(snapshot, "A pinned snapshot is required for weather checkpoints")
+        # Keep dates and UTC edges as well as numerical offsets in the checkpoint identity.
+        identity = [ARCHIVE, GROUP, snapshot, sha_file(Path(__file__)), np.__version__, list(fields.items()),
+                    chunks, time_ranges, [(key, sorted(weights[key].items()), [day.isoformat() for day in days],
+                                          [edge.isoformat() for edge in edges])
+                                         for key, (days, edges, _) in calendars.items()],
+                    [(tile, tiles[tile]) for tile in tile_ids]]
+        namespace = sha256(json.dumps(identity, separators=(",", ":")).encode()).hexdigest()
+        directory = checkpoint_dir / namespace
+        directory.mkdir(parents=True, exist_ok=True)
+
+        def load_one(tile):
+            path = directory / f"{namespace}-{tile[0]}-{tile[1]}.npz"
+            layout = {key: ([point for _, point in tiles[tile] if point in counts], len(offsets) - 1)
+                      for key, (counts, offsets) in strata.items()}
+            cached = read_checkpoint(path, {key: entry for key, entry in layout.items() if entry[0]}, fields, np)
+            if cached is not None:
+                daily, digests = cached
+                return daily, digests, True
+            daily, digests, restored = fetch_tile(tile)
+            write_checkpoint(path, daily, digests, fields, np)
+            return daily, digests, restored
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for tile, (daily, digests) in zip(tile_ids, pool.map(load_one, tile_ids), strict=True):
+        for tile, (daily, digests, restored) in zip(tile_ids, pool.map(load_one, tile_ids), strict=True):
             for key, (points, values) in daily.items():
                 grid_days[key].update(zip(points, values.transpose(1, 0, 2), strict=True))
-            tile_receipts[",".join(map(str, tile))] = {
+            tile_name = ",".join(map(str, tile))
+            tile_receipts[tile_name] = {
                 "distinct_cells": len(tiles[tile]), "raw_float32_sha256": digests,
             }
+            if restored:
+                restored_tiles.append(tile_name)
 
     receipt = {
         "first_utc_inclusive": first_edge.isoformat(), "last_utc_exclusive": last_edge.isoformat(),
         "union_utc_hours": len(expected_utc), "distinct_grid_cells": len(cells),
         "selected_cell_hours_per_field": len(expected_utc) * len(cells), "spatial_tiles": tile_receipts,
     }
+    if checkpoint_dir is not None:
+        receipt["checkpoint_tiles_reused"] = restored_tiles
     return grid_days, receipt
 
 
@@ -259,6 +326,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("weekly", type=Path, help="weekly.csv from the pinned four-location panel")
     parser.add_argument("--output", required=True, type=Path, help="new local output directory")
+    parser.add_argument("--checkpoint-dir", type=Path, help="optional local directory for completed ERA5 tiles")
     args = parser.parse_args()
 
     from fetch_era5_pilot import FIELDS, SNAPSHOT, icechunk, np, xr
@@ -267,6 +335,9 @@ def main():
     output = args.output.parent.resolve() / args.output.name
     try:
         require(not output.exists() and not output.is_symlink(), f"{output}: choose a new output directory")
+        if args.checkpoint_dir is not None:
+            require(not args.checkpoint_dir.resolve().is_relative_to(output),
+                    "Choose a weather checkpoint directory outside the staging output directory")
         weights, weight_pins = read_weights()
         calendars = {key: dates_and_edges(*key) for key in weights}
         storage = icechunk.s3_storage(bucket="earthmover-icechunk-era5", prefix="icechunkV2",
@@ -274,10 +345,11 @@ def main():
         session = icechunk.Repository.open(storage).readonly_session(snapshot_id=SNAPSHOT)
         group = zarr.open_group(store=session.store, path=GROUP, mode="r")
         with xr.open_zarr(session.store, group=GROUP, consolidated=False, chunks=None) as source:
-            grid_days, receipt = extract(source, group, weights, calendars, FIELDS, np, icechunk.StorageError)
+            grid_days, receipt = extract(source, group, weights, calendars, FIELDS, np, icechunk.StorageError,
+                                         checkpoint_dir=args.checkpoint_dir, snapshot=SNAPSHOT)
         receipt.update({
             "snapshot": SNAPSHOT, "group": GROUP,
-            "provider": "Earthmover ERA5", "source": "s3://earthmover-icechunk-era5/icechunkV2/",
+            "provider": "Earthmover ERA5", "source": ARCHIVE,
             "license": "https://creativecommons.org/licenses/by/4.0/",
             "accessed_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "native_field_units": FIELDS, "weight_sha256": weight_pins,

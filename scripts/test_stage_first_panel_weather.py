@@ -1,7 +1,8 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import importlib.util
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -85,6 +86,85 @@ class HourlyWeather(unittest.TestCase):
             pressure[21, 0, 1] = np.nan
             read_tile(group, (0, 0), members, (2, 2), [(0, 20), (20, 50)], 0, 50,
                       strata, group, np, OSError)
+
+
+    def test_extract_resumes_verified_tiles_after_a_failed_read(self):
+        import numpy as np
+        from stage_first_panel_weather import extract, read_tile
+
+        class Axis:
+            def __init__(self, values):
+                self.values = np.asarray(values)
+                self.is_unique = len(set(self.values)) == len(self.values)
+
+            def to_index(self):
+                return self
+
+            def get_loc(self, value):
+                return int(np.flatnonzero(self.values == value)[0])
+
+            def __getitem__(self, selection):
+                return Axis(self.values[selection])
+
+            def to_numpy(self):
+                return self.values
+
+        class Source(dict):
+            pass
+
+        fields = {"t2m": "K", "d2m": "K", "sp": "Pa"}
+        source = Source({name: SimpleNamespace(dims=("valid_time", "latitude", "longitude"), dtype=np.float32,
+                                              attrs={"units": unit}, encoding={"chunks": (24, 1, 1)})
+                         for name, unit in fields.items()})
+        source.valid_time = Axis(np.arange(np.datetime64("2012-12-23T15", "h"), np.datetime64("2012-12-25T15", "h")))
+        source.latitude = Axis([41.0])
+        source.longitude = Axis([140.0, 140.25])
+        temperature = np.arange(96, dtype=np.float32).reshape(48, 1, 2) + 250
+        group = {"t2m": temperature, "d2m": np.full_like(temperature, 240), "sp": np.full_like(temperature, 100000)}
+        location = "JP-01", "Asia/Tokyo"
+        weights = {location: {(41.0, 140.0): 2.0, (41.0, 140.25): 1.0}}
+        start = datetime(2012, 12, 23, 15, tzinfo=timezone.utc)
+        calendars = {location: ([date(2012, 12, 24), date(2012, 12, 25)],
+                                [start + timedelta(days=i) for i in range(3)], [24, 24])}
+
+        def run(directory=None, snapshot="test-snapshot"):
+            return extract(source, group, weights, calendars, fields, np, OSError,
+                           checkpoint_dir=directory, snapshot=snapshot)
+
+        def fail_second_tile(group, tile, *args):
+            if tile == (0, 1):
+                raise OSError("simulation interrupted the second tile")
+            return read_tile(group, tile, *args)
+
+        expected, expected_receipt = run()
+        with TemporaryDirectory() as temporary:
+            checkpoint = Path(temporary)
+            with patch("stage_first_panel_weather.read_tile", side_effect=fail_second_tile):
+                with self.assertRaisesRegex(OSError, "interrupted the second tile"):
+                    run(checkpoint)
+            self.assertEqual(len(list(checkpoint.rglob("*.npz"))), 1)
+            with patch("stage_first_panel_weather.read_tile", wraps=read_tile) as read:
+                resumed, receipt = run(checkpoint)
+                self.assertEqual([call.args[1] for call in read.call_args_list], [(0, 1)])
+            self.assertEqual(receipt.pop("checkpoint_tiles_reused"), ["0,0"])
+            self.assertEqual(receipt, expected_receipt)
+            for point in weights[location]:
+                np.testing.assert_array_equal(resumed[location][point], expected[location][point])
+
+            corrupt = next(checkpoint.rglob("*-0-1.npz"))
+            corrupt.write_bytes(b"incomplete archive")
+            with patch("stage_first_panel_weather.read_tile", wraps=read_tile) as read:
+                receipt = run(checkpoint)[1]
+                self.assertEqual(receipt.pop("checkpoint_tiles_reused"), ["0,0"])
+                self.assertEqual(receipt, expected_receipt)
+                self.assertEqual([call.args[1] for call in read.call_args_list], [(0, 1)])
+                read.reset_mock()
+                self.assertEqual(run(checkpoint, snapshot="different-snapshot")[1]["checkpoint_tiles_reused"], [])
+                self.assertCountEqual([call.args[1] for call in read.call_args_list], [(0, 0), (0, 1)])
+                read.reset_mock()
+                weights[location][(41.0, 140.0)] = 3.0
+                self.assertEqual(run(checkpoint)[1]["checkpoint_tiles_reused"], [])
+                self.assertCountEqual([call.args[1] for call in read.call_args_list], [(0, 0), (0, 1)])
 
 
 if __name__ == "__main__":
