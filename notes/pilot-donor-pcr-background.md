@@ -1,0 +1,28 @@
+# Donor background-testing sensitivity for the US pilot
+
+Two candidate background proxies are available for the single-region US holdouts. The first uses the target’s reported total PCR tests $N$. The second uses $N(1-\hat p_D)$, where $\hat p_D$ is a seasonal PCR-positive share fitted to retained-region weeks. Both use total tests as the trial count. Under the [conditional positivity link](modelling-methodology.md#daily-renewal-implementation), error in the log background changes the log odds by the same magnitude in the opposite direction at fixed expected positives.
+
+## Training replay
+
+Fit one intercept and one annual sine/cosine pair to the retained region’s PCR counts by binomial log likelihood. The phase uses each native week’s midpoint in days since 1 January 2013, divided by 365.2425 and multiplied by $2\pi$. Use only complete 2013–2016 retained weeks passing the chosen test-count floor. Form the prediction using the retained fit and the target week’s dates and total tests. Then compare both proxies with the target’s reported negatives, $N-Y$, on matching complete 2013–2016 weeks where both streams meet the same floor. With a floor of 100 tests, the Region 5 fit still uses 208 weeks and the target comparison uses 172. The 2017 tuning weeks, 2018–2019 evaluation weeks and CDC outlier flags are outside this diagnostic.
+
+| Donor to target | PCR tests per side | Donor fit weeks | Matched weeks | Total tests median absolute log error | Donor share median absolute log error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Region 1 to 5 | ≥1 | 208 | 208 | 0.02588 | 0.00624 |
+| Region 1 to 5 | ≥100 | 172 | 172 | 0.03410 | 0.00800 |
+| Region 5 to 1 | ≥1 | 208 | 208 | 0.01772 | 0.00992 |
+| Region 5 to 1 | ≥100 | 208 | 172 | 0.02016 | 0.01041 |
+
+Across complete paired weeks, the donor-share predicted-to-observed negative volume ratios were 1.0132 for Region 5 and 0.9876 for Region 1. The total-test ratios were 1.0767 and 1.0615. To assess the weekly shape separately from a constant offset, subtract each method’s median log error on the comparison weeks. The 90th percentile of the remaining absolute errors was 0.0332 and 0.0419 for donor share, compared with 0.1284 and 0.1033 for total tests. The centered comparison is retrospective and does not enter either prediction or fit.
+
+The donor-share rule supports a within-US sensitivity before the [joint observation and scoring freeze](https://github.com/will-s-hart/rsv-seasonality/issues/108). It relies on the reported tested mix transferring between the two regions and on target test totals being available. The fit does not establish conditional independence, testing eligibility or an independently justified reporting multiplier. The Japan-to-US holdout has no retained PCR donor, so Will and Torkel still need to agree on its background and whether a blind score is supported. Keep the comparator and renewal predictions fixed when comparing background assumptions after the freeze.
+
+## Reproduction
+
+Use the verified [first panel bundle](modelling-methodology.md#first-pilot-inputs) and Python with NumPy and SciPy.
+
+```sh
+python -B scripts/audit_pilot_donor_pcr_background.py "$PILOT_BUNDLE" > results/pilot-donor-pcr-background.json
+```
+
+The command verifies the staged weekly digest and source identities, and reports the coefficients and error metrics for each direction and floor. The [replay report](../Reports/2026-12-07_will_pilot_donor_pcr_background.md) records pins and independent checks.

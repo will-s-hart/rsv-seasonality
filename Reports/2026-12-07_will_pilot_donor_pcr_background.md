@@ -1,0 +1,9 @@
+# A retained-region PCR background sensitivity
+
+7 December 2026 · 17:00 UTC run · Starting main `7e82854e37df08e62e50ab9bb52517afd610710b` · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+Multiplying a target region’s reported test totals by the retained region’s fitted seasonal negative-test share reduced the median absolute weekly log-background error in both directions across the 208 complete training pairs. Region 5 improved from 0.02588 to 0.00624, and Region 1 from 0.01772 to 0.00992. The same ordering held on the 172 pairs where both regions reported at least 100 tests. The donor coefficients used retained-region positives and tests, while each target prediction used only its native dates and test totals. The reference negative counts were read for the retrospective comparison. [Method, exact supports and replay command](../notes/pilot-donor-pcr-background.md)
+
+The source SHA-256 was `157893051636c43a29b7a881e6d031dc2381ce157c553b33c3586f992e7348cc` and the staged weekly SHA-256 was `bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e`. A separate direct CDC read matched 416 selected date and count pairs. Numerical solution of the score equations independently reproduced all four fits and the 24 error summaries. Changing the target and later week counts left the retained coefficients and background predictions fixed in the selected direction. Python 3.12.14, NumPy 2.3.5 and SciPy 1.17.0 produced receipt SHA-256 `f2323dd85ffb2e35bcf395a334a3c17dffee4e4528cdacbf58825f55238ed03e`.
+
+Will and Torkel can carry this candidate and the total-test proxy into the within-US observation sensitivity. The Japan-to-US fold has no retained PCR donor. The first-pilot reporting multiplier, variance rule, background choice and joint freeze remain open. The audit used the 2013–2016 observations and measured reported test composition.
