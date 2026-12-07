@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Replay simple negative-PCR test volume models on the pinned NREVSS panel."""
+"""Check negative-PCR forecasts and background proxies on the pinned NREVSS panel."""
 
 import argparse
 import csv
 from datetime import date, timedelta
+from math import log1p
 from pathlib import Path
+from statistics import median
 import sys
 
 import numpy as np
 
-from summarize_nrevss_assays import load_pinned_groups
+from check_surveillance_sources import nrevss_week_ends, week_dates
+from check_weekly_cutoffs import RETROSPECTIVE_CUTOFFS
+from summarize_nrevss_assays import MIN_TESTS, load_pinned_groups
 
 
 REGIONS = (1, 2, 5)
@@ -26,6 +30,11 @@ FIELDS = (
     "observed_negatives", "predicted_negatives", "observed_to_predicted", "median_absolute_log_ratio",
 )
 LEVEL_DAMPING = {"latest_level": 0.0, "damped_recent_drift": 0.5, "recent_drift": 1.0}
+PROXY_FIELDS = (
+    "support", "hhs_region", "min_tests", "training_weeks", "zero_negative_weeks",
+    "median_log_odds_decrease", "maximum_log_odds_decrease", "maximum_week_end",
+    "finite_weeks_at_least_0_1",
+)
 
 
 def select_rows(observations, codes, support):
@@ -137,20 +146,62 @@ def first_panel_level_summaries(groups, codes):
                     yield (*summary, int(model == selected))
 
 
+def proxy_summary(observations, dates):
+    decreases = {}
+    for end in sorted(dates):
+        positives, tests, _ = observations[end]
+        negatives = tests - positives
+        if negatives:
+            decreases[end] = log1p(positives / negatives)
+
+    zero_negative_weeks = len(dates) - len(decreases)
+    if not decreases:
+        return len(dates), zero_negative_weeks, "", "", "", 0
+    maximum_end = max(decreases, key=decreases.get)
+    return (
+        len(dates), zero_negative_weeks, f"{median(decreases.values()):.9f}",
+        f"{decreases[maximum_end]:.9f}", maximum_end.isoformat(),
+        sum(value >= 0.1 for value in decreases.values()),
+    )
+
+
+def total_as_background_summaries(path):
+    first, last = RETROSPECTIVE_CUTOFFS[:2]
+    training = [end for end in nrevss_week_ends() if first <= week_dates(end)[0] and end <= last]
+    groups, _ = load_pinned_groups(path, week_ends=training)
+    pcr = {region: groups["PCR", region] for region in PRIMARY_REGIONS}
+    for minimum in MIN_TESTS:
+        retained = {
+            region: {end for end in training if pcr[region][end][1] >= minimum}
+            for region in PRIMARY_REGIONS
+        }
+        common = set.intersection(*retained.values())
+        for region in PRIMARY_REGIONS:
+            yield ("individual", region, minimum, *proxy_summary(pcr[region], retained[region]))
+            yield ("matched", region, minimum, *proxy_summary(pcr[region], common))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv", type=Path, help="original nrevss.csv matching the repository SHA-256 pin")
-    parser.add_argument("--first-panel-levels", action="store_true",
-                        help="compare recent annual levels for HHS Regions 1 and 5")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--first-panel-levels", action="store_true",
+                       help="compare recent annual levels for HHS Regions 1 and 5")
+    modes.add_argument("--total-as-background", action="store_true",
+                       help="compare PCR totals and negatives as backgrounds on complete training weeks")
     args = parser.parse_args()
     try:
-        groups, codes = load_pinned_groups(args.csv)
-        if args.first_panel_levels:
-            fields = (*FIELDS, "selected_on_2017")
-            rows = list(first_panel_level_summaries(groups, codes))
+        if args.total_as_background:
+            fields = PROXY_FIELDS
+            rows = list(total_as_background_summaries(args.csv))
         else:
-            fields = FIELDS
-            rows = list(summaries(groups, codes))
+            groups, codes = load_pinned_groups(args.csv)
+            if args.first_panel_levels:
+                fields = (*FIELDS, "selected_on_2017")
+                rows = list(first_panel_level_summaries(groups, codes))
+            else:
+                fields = FIELDS
+                rows = list(summaries(groups, codes))
     except (OSError, ValueError, KeyError, csv.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     writer = csv.writer(sys.stdout, lineterminator="\n")
