@@ -241,6 +241,12 @@ python3 -B scripts/check_pilot_weather_join.py \
     --clock-daily data/processed/first-panel-weather/clock_daily.csv
 ```
 
+#### Measured regional and clock receipt
+
+On 7 December 2026, the Tokyo-only extraction from the pinned snapshot verified all 14,449,680 Japan cell-hours per field and supplied every required regional date. The combined Japan and previously verified US files passed the regional and clock checker on 10,248 regional rows and 12,810 clock rows. The weekly file and both daily files, including the two Region 5 clock strata, are identified by SHA-256 in the report. The measured join receipt is `6077d24275614ccb8f55a9b30bab9480c794a30d06b0409ae58e55cff8333374`. [File pins and independent checks](../Reports/2026-12-07_will_pilot_measured_weather_join.md)
+
+The combined archive attempt stopped during a transport failure. The verified regional inputs can support training-weather checks. The measured cell-day output for spatial aggregation sensitivity and the exact single-command replay still need verification. [Staging PR #127](https://github.com/will-s-hart/rsv-seasonality/pull/127) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 ## Adaptation, behaviour and feasibility gate
 
 Population and age structure: [Japan Statistics Bureau](https://www.stat.go.jp/english/data/jinsui/2.html) and [US Census population estimates](https://www.census.gov/programs-surveys/popest.html). Add school/childcare calendars and regional testing-policy metadata. Optional adaptation proxies include US [2015 RECS](https://www.eia.gov/consumption/residential/data/2015/) heating/cooling and appliance-use surveys, Japanese [Consumer Confidence Survey durable-goods tables](https://www.esri.cao.go.jp/jp/stat/shouhi/honbun202403.pdf) with historical air-conditioner adoption, and [time-use surveys](https://www.stat.go.jp/english/data/shakai/index.html). Canada [Households and Environment Survey](https://www.statcan.gc.ca/o1/en/plus/4034-air-conditioning-more-canadians-keep-cool-costs-heat) offers provincial AC context if added. Match reference years and geography to the analysis period. These sparse proxies are not measured weekly indoor humidity, ventilation or contact rates; use as context/effect modifiers with uncertainty. Weather-driven behaviour remains part of the climate-associated transmission relationship.
