@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from export_pilot_target_exposure import target_exposure
+from export_pilot_fit_observations import fit_observations
 
 
 class PilotTargetExposureTests(unittest.TestCase):
@@ -92,6 +93,62 @@ class PilotTargetExposureTests(unittest.TestCase):
         self.write_bundle()
         with self.assertRaisesRegex(ValueError, "expected a nonnegative integer exposure"):
             target_exposure(self.bundle, "JP-01")
+
+    def test_fit_roles_preserve_native_weeks(self):
+        self.write_bundle()
+        folds = {
+            "none": (830, 208, None), "JP-01": (623, 156, 207), "JP-47": (623, 156, 207),
+            "hhs1": (622, 156, 208), "hhs5": (622, 156, 208),
+            "japan": (416, 104, 414), "us": (414, 104, 416),
+        }
+        for target, (n_train, n_tune, n_calibration) in folds.items():
+            with self.subTest(target=target):
+                train = fit_observations(self.bundle, target, "training")
+                tune = fit_observations(self.bundle, target, "tuning")
+                self.assertEqual((len(train), len(tune)), (n_train, n_tune))
+                self.assertEqual({row["strict_period"] for row in train}, {"train"})
+                self.assertEqual({row["strict_period"] for row in tune}, {"tune"})
+                if target == "none":
+                    with self.assertRaisesRegex(ValueError, "requires a held location or country"):
+                        fit_observations(self.bundle, target, "calibration")
+                else:
+                    calibrated = fit_observations(self.bundle, target, "calibration")
+                    exposure = target_exposure(self.bundle, target)
+                    self.assertEqual(len(calibrated), n_calibration)
+                    self.assertEqual([row for row in exposure if row["strict_period"] == "train"],
+                                     [{key: value for key, value in row.items() if key != "count"}
+                                      for row in calibrated])
+                    self.assertTrue({row["location_id"] for row in calibrated}.isdisjoint(
+                        row["location_id"] for row in train + tune))
+
+    def test_omitted_counts_and_flags_do_not_enter_fit_exports(self):
+        self.write_bundle()
+        purposes = ("training", "tuning", "calibration")
+        before = [fit_observations(self.bundle, "JP-01", purpose) for purpose in purposes]
+        for row in self.rows:
+            period = row["strict_period"]
+            if period in ("", "holdout") or (period == "tune" and row["location_id"] == "JP-01"):
+                row["count"] = "quarantined"
+            row.update(positivity="", source_outlier="")
+        self.write_bundle()
+        self.assertEqual(before, [fit_observations(self.bundle, "JP-01", purpose) for purpose in purposes])
+        self.assertTrue({"positivity", "source_outlier", "coverage"}.isdisjoint(before[0][0]))
+
+    def test_invalid_selected_counts_fail_and_missing_counts_remain_blank(self):
+        row = next(row for row in self.rows if row["location_id"] == "hhs1" and row["strict_period"] == "train")
+        row["count"] = "-1"
+        self.write_bundle()
+        with self.assertRaisesRegex(ValueError, "expected a nonnegative integer count"):
+            fit_observations(self.bundle, "none", "training")
+        row["count"] = "101"
+        self.write_bundle()
+        with self.assertRaisesRegex(ValueError, "PCR detections exceed reported tests"):
+            fit_observations(self.bundle, "none", "training")
+        row["count"] = ""
+        self.write_bundle()
+        selected = [item for item in fit_observations(self.bundle, "none", "training")
+                    if item["location_id"] == "hhs1"]
+        self.assertEqual(selected[0]["count"], "")
 
 
 if __name__ == "__main__":

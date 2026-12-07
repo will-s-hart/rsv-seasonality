@@ -28,27 +28,32 @@ OUTPUT_FIELDS = (
 )
 
 
-def target_exposure(bundle, target):
+def read_staged_weeks(bundle, extra_fields=()):
     manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
     if manifest["weekly_file"] != "weekly.csv" or manifest["primary_split"] != "strict_period":
         raise ValueError("expected weekly.csv and strict_period from the staged pilot")
-    rows, digest = read_table(bundle / "weekly.csv", WEEK_FIELDS | set(OUTPUT_FIELDS + IDENTITY_FIELDS))
+    required = WEEK_FIELDS | set(OUTPUT_FIELDS + IDENTITY_FIELDS + extra_fields)
+    rows, digest = read_table(bundle / "weekly.csv", required)
     if digest != manifest["weekly_sha256"]:
         raise ValueError("weekly.csv SHA-256 does not match the staging manifest")
     panel_weeks(rows)
+    return sorted(rows, key=lambda row: (row["location_id"], row["week_start"]))
 
-    result = []
-    for row in sorted(rows, key=lambda row: (row["location_id"], row["week_start"])):
-        location = row["location_id"]
-        if location not in TARGETS[target]:
-            continue
-        identity = tuple(row[field] for field in IDENTITY_FIELDS)
-        if identity != SOURCE_EXPOSURE[location]:
-            raise ValueError(f"{location} {row['week_start']}: unexpected source or exposure")
-        if row["denominator"] and (not row["denominator"].isascii() or not row["denominator"].isdigit()):
-            raise ValueError(f"{location} {row['week_start']}: expected a nonnegative integer exposure")
-        result.append({field: row[field] for field in OUTPUT_FIELDS})
-    return result
+
+def exposure_record(row):
+    location = row["location_id"]
+    identity = tuple(row[field] for field in IDENTITY_FIELDS)
+    if identity != SOURCE_EXPOSURE[location]:
+        raise ValueError(f"{location} {row['week_start']}: unexpected source or exposure")
+    denominator = row["denominator"]
+    if denominator and not (denominator.isascii() and denominator.isdigit()):
+        raise ValueError(f"{location} {row['week_start']}: expected a nonnegative integer exposure")
+    return {field: row[field] for field in OUTPUT_FIELDS}
+
+
+def target_exposure(bundle, target):
+    return [exposure_record(row) for row in read_staged_weeks(bundle)
+            if row["location_id"] in TARGETS[target]]
 
 
 def main():
