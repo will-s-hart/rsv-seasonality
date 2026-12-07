@@ -176,6 +176,8 @@ The [holiday volume audit](weekly-reporting-qa-2013-2019.md#us-testing-volumes-a
 
 The [Minnesota hospitalization catchment check](rsvnet-minnesota-catchment.md) verified resident counts for seven Twin Cities counties named by the state program. They account for 5.80–5.94% of Region 5 residents over 2016–2019. Will can define a bounded regional timing comparison and verify how the national RSV-NET release maps the Minnesota state program before reading held rates.
 
+The [historical catchment comparison](rsvnet-historical-catchment.md) found 2018–19 local footprints covering about 7% of Region 1 for Connecticut and 2.4% and 6% of Region 5 for Michigan and Minnesota. Will can use the federal site labels for descriptive comparison under the common-winter protocol and request site–season–age county rosters and population denominators before any county-level attribution. The held hospitalization rates remain reserved for the frozen comparison.
+
 ## Decision gates and immediate actions
 
 The [PCR reporting screen audit](weekly-reporting-qa-2013-2019.md#pcr-screen-support-in-the-two-us-pilot-regions) verified exact date support for Regions 1 and 5 before scoring outcomes. A minimum of 100 tests removes 30 consecutive early Region 1 training weeks, and a source flag removes one Region 5 evaluation week. Will can carry all tested complete weeks as the comparison baseline, fit volume sensitivities on their specified training supports, and use common evaluation keys for each comparison. The CDC flag sensitivity remains descriptive pending independent evidence on weekly contributor participation.
