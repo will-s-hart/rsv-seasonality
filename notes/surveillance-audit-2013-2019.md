@@ -6,6 +6,8 @@ Sources checked on 23 November 2026. The final Japan NESID workbooks support a p
 
 **Observation and coverage.** RSV is a Category V sentinel-reporting disease. Designated paediatric clinics and hospitals report clinically suspected, laboratory-diagnosed RSV cases to public health authorities each week. The historical notification criteria use diagnosis week, with notification due the following Monday. They list antigen detection, isolation and identification, and specified serology. The patient tables do not subdivide cases by assay or supply negative tests, total tests, visits for compatible symptoms, or catchment populations. The separate public health institute virology series described by IASR has different selection and units. [NIID notification criteria, 2014](https://id-info.jihs.go.jp/niid/images/iasr/35/412/de4121.pdf), [MHLW notification criteria](https://www.mhlw.go.jp/bunya/kenkou/kekkaku-kansenshou11/01-05-15.html), [NIID IASR, December 2018](https://id-info.jihs.go.jp/idsc/niid/images/idsc/iasr/39/466e.pdf).
 
+The [archived denominator replay](japan-preliminary-sentinel-sites-2013-2019.md) combines the rounded rates and report counts for nine diseases in the same paediatric network. It identifies a single denominator for most prefecture-weeks and corroborates the compatible intervals with all 4,611 published numeric archived RSV rates. Use its derived denominators with the archived counts when comparing vintages. Actual site participation and RSV testing still require independent records.
+
 **Reporting and ascertainment.** Japan expanded insurance coverage for RSV antigen tests on 17 October 2011 from inpatient use to include infant outpatients and outpatients eligible for palivizumab. JIHS reports that the annual number of paediatric sentinels with at least one RSV case grew gradually between 2013 and 2018. IASR cited roughly 80% of paediatric sites reporting RSV in recent years when explaining the 2018 display change. That share is an annual network descriptor and cannot be used to reweight weekly denominators. The sources reviewed support a 2018 display change and changing ascertainment over the study period. A full dated review of notification amendments, reimbursement and regional testing practice remains open. JIHS records an out-of-window reduction from about 3,000 to 2,000 paediatric sentinels in 2025 week 15. [NIID IASR, June 2014](https://id-info.jihs.go.jp/niid/en/iasr/4769-tpc412.html), [NIID IASR, December 2018](https://id-info.jihs.go.jp/idsc/niid/images/idsc/iasr/39/466e.pdf), [JIHS review of 2018–2024 surveillance](https://id-info.jihs.go.jp/surveillance/idwr/article/rsv/010/index.html).
 
 ### Final annual tables checked
@@ -48,6 +50,41 @@ The archived weekly pages explicitly give public posting dates for **preliminary
 | 2017 W52 | 2017-12-25 to 2017-12-31 | 2018-01-12 | [2017 W52](https://id-info.jihs.go.jp/niid/ja/data/7755-idwr-sokuho-data-j-1752.html) |
 | 2018 W01 | 2018-01-01 to 2018-01-07 | 2018-01-17 | [2018 W01](https://id-info.jihs.go.jp/niid/ja/data/7759-idwr-sokuho-data-j-1801.html) |
 | 2019 W52 | 2019-12-23 to 2019-12-29 | 2020-01-15 | [2019 W52](https://id-info.jihs.go.jp/niid/ja/data/9289-idwr-sokuho-data-j-1952.html) |
+
+#### Archived preliminary releases across all 365 weeks
+
+On 3 December 2026 we captured all 365 official weekly posting pages and the weekly sentinel CSV linked on each page. The [capture manifest](../data/japan-idwr-preliminary-2013-2019.csv) records both URLs, SHA-256 digests, UTC retrieval times, the compilation date in each CSV and the public posting date stated on its archive page. The diagnosis weeks run from 2013 W01 through 2019 W52 on the Japan Monday–Sunday calendar. Each CSV supplies national and prefectural RSV notification counts. At all 365 weeks the national count equalled the sum of the numeric prefecture counts, so dashes contribute zero to this reconciliation. [JIHS preliminary archive](https://id-info.jihs.go.jp/surveillance/idwr/archive/sokuhou.html) · [2019 index of weekly posting pages](https://id-info.jihs.go.jp/niid/ja/idwr/rapid/2019.html) · [JIHS usage terms](https://id-info.jihs.go.jp/usage-contract.html).
+
+Compilation was 3–10 calendar days after the diagnosis week ended. The archived posting was 8–17 days after week end, with a median of 9 days. It followed compilation by 3–13 days. The dated notice for 2017 W11 gives a start date of 3 March. Its week label, linked CSV and the ISO week calendar place the start on 13 March. The audit keeps the stated posting date of 28 March and flags the discrepancy in the notice. [2017 W11 archive page](https://id-info.jihs.go.jp/niid/ja/data/7150-idwr-sokuho-data-j-1711.html) · [2017 W11 weekly sentinel CSV](https://id-info.jihs.go.jp/niid/images/idwr/sokuho/idwr-2017/201711/2017-11-teiten.csv).
+
+We compared those archived counts with the SHA-pinned final table 8-1 for the same 17,155 prefecture-weeks. Counts differ in 1,239 prefecture-weeks (7.2%) across 337 weeks. National counts rose in 334 weeks, fell in three and stayed the same in 28. The 365 preliminary weekly counts sum to 816,423 reports. The final counts sum to 822,164, an increase of 5,741 (0.70%). The largest national difference was 2019 W32, which rose from 5,033 to 5,473 reports across 25 revised prefectures. These comparisons describe each archived weekly snapshot relative to the annual compilation. A preliminary year-end cumulative file can include revisions to earlier weeks, so it answers a different question. [2019 W32 archive page](https://id-info.jihs.go.jp/niid/ja/data/9031-idwr-sokuho-data-j-1932.html) · [Final workbook pins](../scripts/surveillance_sources.sha256).
+
+The archive dates identify Japan weeks that had completed locally by a retrospective split date and whose preliminary posting was dated later. At the opening date no Japan diagnosis week in the audit window had ended.
+
+| End of local date | Already complete diagnosis week(s) | Recorded preliminary posting date(s) |
+| --- | --- | --- |
+| 2016-12-31 | 2016 W51 | 2017-01-10 |
+| 2017-12-31 | 2017 W51 and W52 | 2018-01-09 and 2018-01-12 |
+| 2019-12-31 | 2019 W51 and W52 | 2020-01-07 and 2020-01-15 |
+
+These day-level dates support a release-date sensitivity using the archived preliminary counts. The dates alone leave the exact first-posted bytes, within-day release time, intervening revisions and contemporaneous paediatric site denominators unresolved. An as-of evaluation would need historical snapshots or publisher confirmation linking each dated release to its contents and a rule for when to update observed counts. It would also need dated US inputs and predictors available at each origin. The [retrospective split](weekly-observations-2013-2019.md#check-candidate-calendar-cutoffs) continues to use the pinned final vintages.
+
+Run the read-only comparison with the archived page and CSV for each manifest key saved as `YYYY-Www.html` and `YYYY-Www.csv` under `data/raw/japan-idwr-preliminary-2013-2019/`. Stage the final workbooks under `data/raw/surveillance-audit/` using the [acquisition commands](#reproduce-the-tabulations) below. The comparison verifies the paired captures, public date, link, compile date, CSV interval and prefecture sums, and reuses the final workbook audit for weekly case and sentinel tables. Write its week-level checks to the ignored results directory.
+
+```sh
+archive_dir=data/raw/japan-idwr-preliminary-2013-2019
+mkdir -p "$archive_dir"
+tail -n +2 data/japan-idwr-preliminary-2013-2019.csv | \
+while IFS=, read -r week page_url page_sha csv_url rest; do
+    curl -fsSL "$page_url" -o "$archive_dir/$week.html" || exit 1
+    curl -fsSL "$csv_url" -o "$archive_dir/$week.csv" || exit 1
+done || exit 1
+python3 -B scripts/check_japan_preliminary_surveillance.py \
+    "$archive_dir" \
+    data/raw/surveillance-audit > results/japan-preliminary-comparison.csv
+```
+
+The acquisition loop is for an empty staging directory. If the publisher changes an archive page or CSV, the comparison reports the checksum mismatch. Keep the original capture for exact replay and review any later copy separately.
 
 ## US historical NREVSS
 
@@ -93,13 +130,66 @@ The PCR publications require at least 30 reporting weeks per season. The 2014–
 
 In Region 1 the public-use file reports 3,018 and 2,832 PCR detections for the two seasons. If the later publication's threshold of ten positive tests per week uses all 52 weeks, its 9 and 10 qualifying labs would require at least 4,680 and 5,200 detections, respectively. Those totals exceed the public-use counts despite identical test totals. The comparison leaves the threshold's implementation and the relationship between the screened and public-use series unresolved. [MMWR methods footnote and table](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm).
 
+Anderson et al. (2026) report a **national mean of 165 weekly reporting laboratories** in 2018–19 and **169** in 2019–20 among laboratories meeting their analysis criteria. The pinned public-use PCR file sums across all ten regions to 821,434 and 999,567 tests for those seasons, respectively. The publication reports 821,434 and 999,493 national tests, leaving a difference of zero and 74. Selection by season label and independently by 52 Saturday endings gave the same totals, with flagged rows retained. These are seasonal national aggregates. Weekly counts and changes in contributors within Regions 1 and 5 still require source evidence. [Anderson et al., Methods and Table 2](https://doi.org/10.1111/irv.70284) · [Pinned release](../scripts/surveillance_sources.sha256)
+
 The next source check is to establish how the 2022 release handled lab eligibility and revisions. Will can ask the CDC data contact to clarify the published volume threshold and whether weekly contributor counts by region and method, overlap across years and assays, and tests and detections for a fixed set of anonymized contributors on matched weeks are available. Testing indications, specimen handling and repeat-testing information would help interpret changes even within a fixed set. [CDC data catalogue](https://data.cdc.gov/api/views/52kb-ccu2).
+
+### Published PCR season timing
+
+On 3 December 2026, a fresh ordered download matched the [CDC export's SHA-256 pin](../scripts/surveillance_sources.sha256). We applied the 2023 MMWR timing rules to that export for all three shared July–June seasons, 2017–18 through 2019–20. For each HHS region and season, the replay selected the consecutive Saturday endings from MMWR week 27 through the following year’s week 26 and verified positive denominators. It kept source-flagged counts. We used unrounded weekly positivity and identified onset and offset as the first and last weeks belonging to any adjacent pair at or above 3%. The peak was the maximum weekly positivity. All 21 peaks were unique. Regions 4, 9 and 10 had state exclusions in MMWR and were left out of the direct comparison. The full 2019–20 surveillance season is used here only for source verification beyond the project’s 2019 observation cutoff. [MMWR methods and table](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm#T1_down) · [Archived MMWR copy](https://pmc.ncbi.nlm.nih.gov/articles/PMC10078848/) · [Replay](../scripts/check_nrevss_season_timing.py).
+
+| HHS region | Matched seasonal test totals | Matched onset, peak and offset | Timing differences, public-use vs. MMWR |
+| --- | ---: | ---: | --- |
+| 1 | 3/3 | 3/3 | |
+| 2 | 3/3 | 3/3 | |
+| 3 | 0/3 | 3/3 | |
+| 5 | 1/3 | 3/3 | |
+| 6 | 2/3 | 2/3 | 2017–18 offset at 2018 W15 vs. W17 |
+| 7 | 2/3 | 1/3 | 2017–18 offset at 2018 W18 vs. W20, 2018–19 onset at 2018 W47 vs. W46 |
+| 8 | 2/3 | 3/3 | |
+| **Total** | **13/21** | **18/21** | |
+
+In both 2017–18 offset discrepancies the seasonal test totals agree. Across all rows, 11 region-seasons match both the test total and the three timing weeks. Seven match all three timing weeks despite differing test totals. All six timing triplets for Regions 1 and 5 match. In Region 5 the difference in seasonal totals is 857, 1,781 and then zero tests across the three seasons. This supports the comparison of these timing summaries across the two products. The table leaves week-by-week equivalence, release revisions and stability of contributors unresolved. Both products draw on NREVSS, so agreement is a check across releases of the same system.
+
+The Region 1 threshold discrepancy persists in 2018–19 even if the average were taken only over the minimum 30 reporting weeks. Ten qualifying labs at ten positives per week would imply at least 3,000 detections, compared with 2,832 in the public-use file. The seasonal total of 39,951 tests and all three timing weeks agree for that region-season. This makes clarification of the threshold and source revisions necessary before equating the two contributor sets. [MMWR methods footnote and table](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm).
+
+```sh
+python3 -B scripts/check_nrevss_season_timing.py /path/to/nrevss.csv
+```
+
+### Testing eligibility and contributor summaries
+
+The 2014 CDC laboratory interviews found 33 of 108 respondents used a standard protocol for selecting diagnostic methods, 49 followed a physician order and 22 reported temporarily changing practices outside RSV season. The fall 2016 CDC survey obtained 131 replies from 367 selected participating laboratories. Reported PCR capability was 100% among responding children's hospital laboratories and 48.7% among responding general-hospital laboratories. Both surveys describe the responding labs and leave the weights and age composition of historical Region 1 and 5 PCR test counts unresolved. Testing eligibility could change even among laboratories that report consistently. [2014 interviews](https://pmc.ncbi.nlm.nih.gov/articles/PMC5712458/) · [2016 survey](https://pubmed.ncbi.nlm.nih.gov/30189412/).
+
+The NREVSS reporting guide instructs sending facilities to omit results referred to a participating reference laboratory and asks reference laboratories to flag their receipt of out-of-state specimens to the programme. Geographic coverage by reporting facility can therefore differ from the residential catchment. The public-use catalogue describes variable catchments, and the roster does not establish that a facility contributed in a given week. [Reporting guide](https://nrevss.cdc.gov/howto.aspx) · [CDC data catalogue](https://data.cdc.gov/api/views/52kb-ccu2) · [CDC participating labs](https://www.cdc.gov/nrevss/php/participating-labs/).
+
+The 2026 HHS privacy assessment documents that the system records reporting-entity identifiers and submission dates for aggregate tests and positives by virus, method and week, and supports authorized external research requests. Availability of historical records for sharing remains unverified. Will can ask the NREVSS data contact for the `52kb-ccu2` contributor and revision rules and whether CDC can provide, for Regions 1 and 5 over 2013–2019, weekly counts of distinct contributing laboratories by assay and tests and detections on matched weeks for the same laboratories across each adjacent surveillance-year pair. The comparison requires definitions of how county, state and reference-lab submissions map to distinct labs, eligibility and suppression rules, and how much of each public-use denominator the matched cohort covers. Testing indications, ages and specimen linkage require evidence outside the weekly aggregate submissions. [HHS privacy assessment, pp. 2–3 and 5](https://www.hhs.gov/sites/default/files/pia-cdc-ocio-azure-gss-national-respiratory-and-enteric-virus-surveillance-system.pdf#page=2) · [NREVSS data contact](https://www.cdc.gov/nrevss/php/participating-labs/).
+
+### Earlier published PCR detection timing
+
+The 2018 MMWR Table 1 gives retrospective onset, peak and offset for three seasons. Compare the historical public-use PCR counts in HHS Regions 1, 3, 5, 6, 7, 8 and 10. The published comparison excludes Florida from Region 4 and Hawaii from Region 9, and lists New Jersey and New York for Region 2. The public-use aggregate has no state rows to harmonize these three footprints. The observed season codes give 52, 53 and 52 consecutive week endings from 5 July 2014 through 1 July 2017. Retain the archival flags in the weekly stream. [CDC MMWR methods and Table 1](https://www.cdc.gov/mmwr/volumes/67/wr/mm6702a4.htm#T1_down) · [Pinned release](../scripts/surveillance_sources.sha256)
+
+Apply the shorter MMWR RS10 description to the aggregate. Smooth detections with a centered five-week mean and normalize the peak of each season to 1,000. Choose the second of the first two consecutive normalized increases greater than 10 before the peak. Choose the last week at which the normalized detections exceed the onset value after the peak. Use complete five-week contributor intervals inside each season, then repeat using the two adjacent weeks at each edge. Earlier method papers include a further sustained-rise condition. This comparison follows the shorter MMWR description and uses the public regional aggregate, while the published table uses selected consistent reporters. [CDC MMWR methods](https://www.cdc.gov/mmwr/volumes/67/wr/mm6702a4.htm) · [RS10 method paper](https://doi.org/10.1093/infdis/jix275)
+
+The replay matched all 21 published peaks and 20 of the 21 complete date triplets, including all six from the pilot Regions 1 and 5. Both edge-window rules returned identical triplets. The 2014–15 Region 7 onset was three weeks later and the offset one week earlier in the public-use replay. The normalized increases in the two weeks through the published onset were 3.78 and 5.67, below the stated threshold. The 2015–16 Region 7 date triplet matched, but Table 1 prints 34 weeks for an onset and offset 28 weeks apart when counted inclusively. Preserve the printed duration and the duration calculated from dates separately. Matching timing does not resolve weekly laboratory participation or test eligibility. [CDC Table 1](https://www.cdc.gov/mmwr/volumes/67/wr/mm6702a4.htm#T1_down)
+
+```sh
+python3 -B scripts/check_nrevss_rs10_timing.py data/raw/surveillance-audit
+```
+
+The replay requires the historical CDC export and its pinned bytes. An independent read of the published table verified all 21 date triplets and durations. A separate calculation matched all 1,099 selected region–week keys and the 21 replayed triplets under both edge rules. Will can use the Region 1 and 5 timing anchors in retrospective checks and pursue contributor-level context separately. The centered dates are retrospective because they rely on later contribution weeks.
 
 ### US release provenance
 
 CDC lists July 2010 through June 2020 as the public-use dataset's observation coverage. The audited MMWR subset covers the inclusive reporting interval 2012-12-30 through 2019-12-28. The catalogue's `publicationDate` (2022-10-21 13:28:24 UTC) and `rowsUpdatedAt` (2022-10-21 13:28:18 UTC) are separate dataset-level timestamps. The export's `source_vintage` records the date of the catalogue row update. A compilation cutoff, weekly public posting history, the exact revision date of the pinned CSV bytes and their original local retrieval date remain undocumented. [CDC catalogue metadata](https://data.cdc.gov/api/views/52kb-ccu2), [2013 MMWR week-ending log](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2013-14.pdf), [2019 MMWR week-ending log](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2018-19.pdf).
 
+A [dated replication copy](nrevss-replication-vintage.md) verifies the pinned values against a December 2023 study file and traces the earlier HHS catalogue entries.
+
 A fresh download from the ordered CDC endpoint on 2 December 2026 returned 10,313 rows and matched the pinned CSV byte for byte by SHA-256. The catalogue still reported the 2022 row-update timestamp, alongside `viewLastModified` of 2026-09-22 23:18:06 UTC. The download verifies availability of the pinned contents on 2 December. The later catalogue timestamp leaves the original posting and any intermediate revisions of those bytes unresolved. [Ordered CDC export](https://data.cdc.gov/resource/52kb-ccu2.csv?$limit=20000&$order=:id) · [CDC catalogue metadata](https://data.cdc.gov/api/views/52kb-ccu2).
+
+On 4 December, the ordered endpoint again reproduced the existing byte pin. Two requests without `$order=:id` returned the same alternate SHA-256 `390b440e6a8fd119c409ca3b04f8c457891c28ebb0dfc9796d5cc3b05b4efc62`. The unordered file moved 1,291 row positions and preserved every CSV line, including the header. All eight fields agreed on all 10,313 unique method, region and reporting-date keys. Supply `$order=:id` and verify the pinned bytes before rebuilding the panel. [Pinned digest list](../scripts/surveillance_sources.sha256) · [Ordered CDC export](https://data.cdc.gov/resource/52kb-ccu2.csv?$limit=20000&$order=:id)
+
+DataLumos lists an independent CDC export archived on 12 January 2026. Its file download required ICPSR sign-in during the 4 December check. The archived contents and their relationship to the pinned release remain unverified. [DataLumos archive record](https://doi.org/10.3886/E243718V1)
 
 ## Date alignment and analysis decisions
 

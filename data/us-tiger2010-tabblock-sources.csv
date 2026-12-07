@@ -1,0 +1,13 @@
+state_fips,archive_url,archive_bytes,archive_sha256
+09,https://www2.census.gov/geo/tiger/TIGER2010/TABBLOCK/2010/tl_2010_09_tabblock10.zip,41194006,c894fc22a3ef61d52822654661a051ea2fdf45ccbd4c50d18f5ec13c2f863a46
+17,https://www2.census.gov/geo/tiger/TIGER2010/TABBLOCK/2010/tl_2010_17_tabblock10.zip,173274011,62c524b6bf8e3a94c397d0186c086a74eac42c23c687e42a7b01344b5563c045
+18,https://www2.census.gov/geo/tiger/TIGER2010/TABBLOCK/2010/tl_2010_18_tabblock10.zip,118257743,f4511a0016c2d5bc7d340c7c21e1aa4fcbb9144529dd151872c930f5eb961533
+23,https://www2.census.gov/geo/tiger/TIGER2010/TABBLOCK/2010/tl_2010_23_tabblock10.zip,75469422,24238ba90eb9c986b12b13308bf0229cb61b40cd156398e667f120de9e3c2395
+25,https://www2.census.gov/geo/tiger/TIGER2010/TABBLOCK/2010/tl_2010_25_tabblock10.zip,71569355,06e10a9bf3c1958380a524c68daa9f7376cfb5d5b73001d4325a4a0302b0f548
+26,https://www2.census.gov/geo/tiger/TIGER2010/TABBLOCK/2010/tl_2010_26_tabblock10.zip,141365522,3a67ec7d7e47e766153457b0b2b5bca4471267e80e2d2ed798a8a5450742823f
+27,https://www2.census.gov/geo/tiger/TIGER2010/TABBLOCK/2010/tl_2010_27_tabblock10.zip,165893912,3802f2213cd31c637e58bac22143eed3b45fb5f627bb6c67f7a9bea8334f4553
+33,https://www2.census.gov/geo/tiger/TIGER2010/TABBLOCK/2010/tl_2010_33_tabblock10.zip,30045585,a4a6a87ff2b3903feb87289831d15f506b127db2992419f64c5ed70a16e53b54
+39,https://www2.census.gov/geo/tiger/TIGER2010/TABBLOCK/2010/tl_2010_39_tabblock10.zip,171781631,aee8fd34bc54a1eb4a53b4917c4f9334c75e8c9b99fa8b0421e75cc11c9f0788
+44,https://www2.census.gov/geo/tiger/TIGER2010/TABBLOCK/2010/tl_2010_44_tabblock10.zip,14050063,b1cf5baa8d2525e38ec35d310e6c756aef531ff9e4af812d09d3376146181926
+50,https://www2.census.gov/geo/tiger/TIGER2010/TABBLOCK/2010/tl_2010_50_tabblock10.zip,33909676,41f7ee5ce037e6a50a0d35516b285cee70469e73cd8962efce7082d57c26c79e
+55,https://www2.census.gov/geo/tiger/TIGER2010/TABBLOCK/2010/tl_2010_55_tabblock10.zip,181875835,7af64b8d760517d58300f9324dd0c54547314b91a35078396eba4efe1114aff4

@@ -83,9 +83,15 @@ end
         planted = only(filter(r -> weights(r) == [-0.125, -0.125], rows))
         left = only(filter(r -> weights(r) == [-0.25, 0], rows))
         right = only(filter(r -> weights(r) == [0, -0.25], rows))
-        # Independent coarse-grid replay on this seed, rounded to two decimals.
-        @test parse(Float64, left[5]) - parse(Float64, planted[5]) ≈ 2.47 atol=0.01
-        @test parse(Float64, left[6]) - parse(Float64, planted[6]) ≈ -4.45 atol=0.01
+        # Compare both scorers on the same draw under the running Julia version.
+        panel = synthetic_pooling_panel(20261206)
+        for row in (left, planted, right)
+            a, b = weights(row)
+            training = score_readout(panel, :us, a, b, TRAIN_START, TRAIN_END)
+            tuning = score_readout(panel, :us, a, b, Date(2017, 1, 1), Date(2017, 12, 31))
+            @test parse(Float64, row[5]) ≈ training.score atol=1e-9 rtol=0
+            @test parse(Float64, row[6]) ≈ tuning.score atol=1e-9 rtol=0
+        end
         @test parse(Float64, planted[7]) == 0
         @test parse(Float64, left[7]) ≈ parse(Float64, right[7])
 

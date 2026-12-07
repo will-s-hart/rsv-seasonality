@@ -1,0 +1,100 @@
+# Geographic support of the three US hospitalization references
+
+The 2018–19 RSV-NET export identifies Connecticut, Michigan and Minnesota by state label. CDC's retrospective pediatric analysis identifies 65 counties or county equivalents in 12 states that season and 72 in 2019–20. It used vintage 2020 NCHS bridged-race postcensal denominators for those two seasons. The federal adult study confirms October–April surveillance in all 12 states in both seasons, with Minnesota alone among the three pilot sites in 2016–17 and 2017–18. Its supplement reports participation at state resolution. The county composition, effective dates and age-eligible populations of each public state–season–age series still require a provider roster. [RSV-NET export catalogue](https://data.cdc.gov/api/views/29hc-w46k) · [CDC pediatric methods](https://www.cdc.gov/mmwr/volumes/74/wr/mm7416a1.htm) · [Federal adult study, Supplement 1 eTable 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC11561688/#note-ZOI241280-1-s)
+
+## Local footprints supported by historical records
+
+CDC created COVID-NET from existing FluSurv-NET and RSV-NET infrastructure and listed county membership for its March 2020 surveillance. The rosters for the three pilot states match the local networks below. This cross-check establishes that the footprints were used for local respiratory hospitalization surveillance around the pilot winter. It leaves their membership for the federal 2018–19 RSV-NET export unverified. [CDC March 2020 methods and roster in Figure 1](https://www.cdc.gov/mmwr/volumes/69/wr/mm6915e3.htm#F1_down)
+
+| RSV-NET label | Locally documented county footprint and 2010 GEOIDs | Basis | HHS PCR comparator |
+| --- | --- | --- | --- |
+| Connecticut | Middlesex `09007`, New Haven `09009` | The March 2019 influenza report names both counties for the Connecticut Emerging Infections Program. Yale identifies southern Connecticut for RSV-NET. | Region 1 |
+| Michigan | Clinton `26037`, Eaton `26045`, Genesee `26049`, Ingham `26065`, Washtenaw `26161` | Michigan's June 2019 report names the five influenza surveillance counties for 1 October to 30 April. Current influenza guidance includes Livingston `26093`. | Region 5 |
+| Minnesota | Anoka `27003`, Carver `27019`, Dakota `27037`, Hennepin `27053`, Ramsey `27123`, Scott `27139`, Washington `27163` | CDC identifies Minnesota's seven-county RSV hospitalization footprint for ages under 18 from October 2018 through December 2022. The named counties agree with the state program audit. | Region 5 |
+
+[Connecticut DPH, week 10 influenza update, p. 2](https://portal.ct.gov/-/media/Departments-and-Agencies/DPH/dph/infectious_diseases/flu/stats/flusummary_1819_wk10.pdf?la=en#page=2) · [Yale RSV-NET](https://ysph.yale.edu/emerging-infections-program/projects/resp-net/rsv-net/) · [Michigan DHHS, week 22 influenza report, p. 4](https://www.michigan.gov/flu/-/media/Project/Websites/mdhhs/Folder3/Folder79/Folder2/Folder179/Folder1/Folder279/MIFF_6719.pdf?hash=AE0B2501737DF6D50C96A65F4FA983A5&rev=a377a68a6dc9403eba8338102816ad17#page=4) · [Current Michigan influenza network](https://www.michigan.gov/flu/surveillance/michigan-influenza-hospitalization-surveillance-project-ihsp) · [CDC Minnesota pediatric methods](https://www.cdc.gov/mmwr/volumes/72/wr/mm7210a4.htm#F1_down) · [Minnesota audit](rsvnet-minnesota-catchment.md) · [HHS regional definitions](https://www.hhs.gov/about/agencies/iea/regional-offices/index.html)
+
+## Resident population cross-check
+
+The Census Vintage 2019 county file and independent 2010 Gazetteer agree on all 591 county keys and populations in Regions 1 and 5. All 591 values also match the committed county clock controls. The controls total 14,444,865 residents in 67 Region 1 counties and 51,725,489 in 524 Region 5 counties for 2010. July estimates straddle the winter and quantify how much smaller the candidate footprints are than the regional comparator. They measure shares of all-age residents. The RSV-NET denominator uses its age-eligible county roster and NREVSS samples patients through a voluntary laboratory network of unknown catchment. [Pinned source files and county controls](../data/pilots/us-clock-controls/) · [Historical NREVSS scope](surveillance-audit-2013-2019.md#us-historical-nrevss)
+
+| Footprint | July date | County residents | State residents | HHS region residents | Share of state | Share of region |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Connecticut two counties | 2018 | 1,019,841 | 3,571,520 | 14,829,322 | 28.55% | 6.88% |
+| | 2019 | 1,017,193 | 3,565,287 | 14,845,063 | 28.53% | 6.85% |
+| Michigan five counties | 2018 | 1,256,712 | 9,984,072 | 52,492,636 | 12.59% | 2.39% |
+| | 2019 | 1,255,683 | 9,986,857 | 52,542,063 | 12.57% | 2.39% |
+| Minnesota seven counties | 2018 | 3,094,901 | 5,606,249 | 52,492,636 | 55.20% | 5.90% |
+| | 2019 | 3,118,648 | 5,639,632 | 52,542,063 | 55.30% | 5.94% |
+
+Using the current Michigan influenza roster for the earlier winter would add Livingston's 191,995 July 2019 residents and raise the Region 5 share to 2.76%. Retain the season-specific evidence when defining a candidate geography. For the [common-winter timing comparison](rsvnet-common-winter-protocol.md), use the three federal site labels and the fixed HHS comparators. Keep county-specific attribution and weather aggregation pending confirmation of the federal RSV-NET roster.
+
+Will can ask the CDC catalogue contact for county or county-equivalent GEOIDs, effective weeks and age-eligible denominators by site and season for 2016–17 through 2019–20. Request the denominator vintage, county definition and contributing dates for the first and last reported weeks. Torkel can verify a county-weighted weather input if a subsequent comparison defines that need. [CDC catalogue contact](https://data.cdc.gov/api/views/29hc-w46k)
+
+## Source pins and replay
+
+Retrieved 6 December 2026. Study sources were read for geography, participation and denominator methods. The RSV-NET catalogue's row update was 3 December 2026 at 18:44:08 UTC. The held weekly hospitalization rates remain reserved.
+
+| Source capture | SHA-256 |
+| --- | --- |
+| [Connecticut week 10 influenza report, PDF](https://portal.ct.gov/-/media/Departments-and-Agencies/DPH/dph/infectious_diseases/flu/stats/flusummary_1819_wk10.pdf?la=en) | `5ed370f351b8da171c8d37c5d3365a30c916190d43806141fb457cc3ac4b2fd6` |
+| [Yale RSV-NET methods, HTML](https://ysph.yale.edu/emerging-infections-program/projects/resp-net/rsv-net/) | `98fc8f1d57d72d35b97fe9d203a81a624020584ac027be085fd6e9c73fc5c437` |
+| [Michigan week 22 influenza report, PDF](https://www.michigan.gov/flu/-/media/Project/Websites/mdhhs/Folder3/Folder79/Folder2/Folder179/Folder1/Folder279/MIFF_6719.pdf?hash=AE0B2501737DF6D50C96A65F4FA983A5&rev=a377a68a6dc9403eba8338102816ad17) | `223ef4bd226fa2f92c046b4a32fae93d09d891b06006d4d9a2b077e4b930f3e5` |
+| [Current Michigan influenza network, HTML](https://www.michigan.gov/flu/surveillance/michigan-influenza-hospitalization-surveillance-project-ihsp) | `fdca4d6c611991e5e1fd530d1a8e3c87dcba43839619c79c92fd7351b1634f92` |
+| [CDC March 2020 COVID-NET study, HTML](https://www.cdc.gov/mmwr/volumes/69/wr/mm6915e3.htm) | `87103b85593a03b85d4edfda07adc6da4b620227e9ca29179821a07575698438` |
+| [CDC Minnesota pediatric study, HTML](https://www.cdc.gov/mmwr/volumes/72/wr/mm7210a4.htm) | `0541c230689d01164b586612607d51dc7d3c2a0d885bcd84be9862130093d1b4` |
+| [CDC study documenting the 65- and 72-county totals, HTML](https://www.cdc.gov/mmwr/volumes/74/wr/mm7416a1.htm) | `d4367d0868bd26ef6146381bcb0a4717e279ca1489bda8323f9ef883225878b0` |
+| [Federal adult study, PDF member `jamanetwopen-e2444756-s001.pdf`](https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11561688/supplementaryFiles) | `be9d940b5b5a003f696275a818475969a78d26c7dd0458d585f598d89fc86604` |
+| [RSV-NET dataset catalogue JSON metadata](https://data.cdc.gov/api/views/29hc-w46k) | `b703c53b94359535365b6b956a360b81c3d17a812f434af9260b8fd5b65aa9c8` |
+| [HHS region definitions, HTML](https://www.hhs.gov/about/agencies/iea/regional-offices/index.html) | `df01f33f091acc7d669db8359aa6a114dace21010cacaf87016b918083a13e8f` |
+
+The two original Census downloads match the existing pins. Place them in the ignored `data/raw/rsvnet/` directory. From the repository root, run the following with Python 3. [Census Vintage 2019 county estimates](https://www2.census.gov/programs-surveys/popest/datasets/2010-2019/counties/totals/co-est2019-alldata.csv) · [2010 Gazetteer ZIP](https://www2.census.gov/geo/docs/maps-data/data/gazetteer/Gaz_counties_national.zip)
+
+```python
+import csv
+import hashlib
+from pathlib import Path
+from zipfile import ZipFile
+
+raw = Path("data/raw/rsvnet")
+populations = raw / "co-est2019-alldata.csv"
+gazetteer = raw / "Gaz_counties_national.zip"
+assert hashlib.sha256(populations.read_bytes()).hexdigest() == "654032fbb805bc9a7c124ba04ad47e170f5d9dc9d4974a73edfc20598fde77d8"
+assert hashlib.sha256(gazetteer.read_bytes()).hexdigest() == "592fd19e5027658a4af44be22396561907032ec56b6fbd7ea2dc65ea9ddf4118"
+
+regions = {"1": {"09", "23", "25", "33", "44", "50"},
+           "5": {"17", "18", "26", "27", "39", "55"}}
+region_by_state = {state: region for region, states in regions.items() for state in states}
+footprints = {
+    "CT": ("09007", "09009"),
+    "MI": ("26037", "26045", "26049", "26065", "26161"),
+    "MN": ("27003", "27019", "27037", "27053", "27123", "27139", "27163"),
+}
+
+with populations.open(encoding="latin-1", newline="") as source:
+    counties = {row["STATE"] + row["COUNTY"]: row for row in csv.DictReader(source)
+                if row["SUMLEV"] == "050" and row["STATE"] in region_by_state}
+with ZipFile(gazetteer) as archive:
+    records = archive.read("Gaz_counties_national.txt").decode("latin-1").splitlines()
+    gazetteer_2010 = {row["GEOID"]: int(row["POP10"])
+                      for row in csv.DictReader(records, delimiter="\t")}
+with Path("data/pilots/us-clock-controls/counties.csv").open(newline="") as source:
+    clock_2010 = {row["county_geoid"]: int(row["census2010_population"])
+                  for row in csv.DictReader(source)}
+county_2010 = {key: int(row["CENSUS2010POP"]) for key, row in counties.items()}
+assert len(county_2010) == 591
+assert county_2010 == clock_2010
+assert all(population == gazetteer_2010[key] for key, population in county_2010.items())
+
+for site, keys in footprints.items():
+    state = keys[0][:2]
+    region = region_by_state[state]
+    for year in (2018, 2019):
+        field = f"POPESTIMATE{year}"
+        county_total = sum(int(counties[key][field]) for key in keys)
+        state_total = sum(int(row[field]) for row in counties.values() if row["STATE"] == state)
+        region_total = sum(int(row[field]) for row in counties.values()
+                           if row["STATE"] in regions[region])
+        print(site, year, county_total, state_total, region_total,
+              f"{county_total / state_total:.2%}", f"{county_total / region_total:.2%}")
+```

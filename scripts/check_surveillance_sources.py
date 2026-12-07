@@ -327,8 +327,8 @@ def read_nrevss(directory):
         return parse_nrevss(csv.DictReader(stream))
 
 
-def parse_nrevss(rows):
-    weeks = set(nrevss_week_ends())
+def parse_nrevss(rows, *, week_ends=None):
+    weeks = set(nrevss_week_ends() if week_ends is None else week_ends)
     groups = {(method, region): {} for method in NREVSS_METHODS for region in HHS_REGIONS}
     region_codes = {str(region): region for region in HHS_REGIONS}
     codes = {}
