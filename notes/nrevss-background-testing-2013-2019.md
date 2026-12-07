@@ -51,3 +51,13 @@ python -B scripts/check_nrevss_background.py data/raw/surveillance-audit/nrevss.
 ```
 
 The command verifies the CDC source hash. It writes 90 rows with the annual volume ratios, median log errors and the selection flag for each support. A separate raw-CSV calculation reproduced the 90 rows to printed precision. Changing both positives and negatives in evaluation years left the predictions and selection flags unchanged. The original command produced identical output before and after the change.
+
+## Training-only use of total tests as a background proxy
+
+7 December 2026. The [training replay](../Reports/2026-12-07_will_pilot_pcr_background_proxy.md) measures the exact log-odds decrease `log(N / (N − Y))` from substituting reported PCR tests `N` for reported negatives `N − Y` at fixed expected positives, with `Y` the positive count. It selects complete Sunday–Saturday intervals contained in 2013–2016. The receipt shows HHS Regions 1 and 5 individually and on common dates at cutoffs of 1, 25 and 100 tests. All selected weeks have positive reported negatives. The 100-test common support retains 172 weeks. The decrease remains at least 0.1 in 34 Region 1 weeks and 47 Region 5 weeks.
+
+```sh
+python3 -B scripts/check_nrevss_background.py data/raw/surveillance-audit/nrevss.csv --total-as-background
+```
+
+Reported negatives here use training outcomes and provide a reference for the proxy comparison. A blind target background must come from retained or external evidence. The reported target total can still enter the likelihood as the number of trials. The candidate negative-test forecasts above address expected background and remain separate from [total-test support on paired donor dates](https://github.com/will-s-hart/rsv-seasonality/pull/135). [Blind observation inputs](modelling-methodology.md#observation-inputs-for-blind-transfer)
