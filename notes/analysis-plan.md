@@ -130,6 +130,8 @@ The [NDB billing comparison](japan-ndb-billing-comparison.md) found a shared Sep
 
 ### Annual Japan and US reporting directions
 
+The [historical Japanese reporting audit](japan-sentinel-reporting-history-2013-2019.md) checked seven Okinawa rosters and 730 site-count rows in the two pilot prefectures. The audit confirms the 2018 W09 start of per-site display in the contemporaneous weekly report. Will can retain weekly exposures and seek dated site participation, testing and catchment evidence before proposing a coverage adjustment.
+
 The [exact Japan site-week replay](japan-annual-sentinel-volume-2013-2019.md#exact-weekly-aggregation) resolves the formerly indeterminate 2013–2014 change as a rise of 22.71 reports per 1,000 site-weeks. The [national annual direction comparison](japan-us-annual-reporting-directions-2013-2019.md) now has one agreement and two disagreements under both US weightings, with the other three depending on US weighting. Will can carry forward the verified designated site counts and test reporting sensitivities on the weekly source-specific streams. Weekly participation, eligibility and the continuously weighted weather remain open.
 
 The [2010 Japan small-area source audit](japan-2010-small-area-sources.md) pins the Hokkaido and Okinawa population tables and matching boundary archives. Will verified prefecture totals and all explicit combined-area links. Torkel can account for destination keys with child geometry and separate withheld parent rows when building the land-area weights. Will can check the resulting population reconciliation.

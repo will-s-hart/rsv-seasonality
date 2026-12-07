@@ -1,0 +1,11 @@
+# Will’s check of Japanese RSV notification rules and site coverage
+
+6 December 2026 · 21:00 UTC scheduled run · Starting main `4c2e349a7aac41f57ed45da24f121e77059a1c3a`
+
+The January 2018 MHLW amendment renumbered RSV from item 23 to 24 when pertussis moved to all-case reporting. RSV stayed on the paediatric form with its age and sex columns. The contemporaneous IDWR introduced RSV reports per site in week 9. The 2019 form still collects age- and sex-specific case counts and omits assay and test-volume fields. [Historical audit](../notes/japan-sentinel-reporting-history-2013-2019.md#notification-rules-and-published-rates)
+
+Every Okinawa yearbook roster lists 34 paediatric designations. Exact normalized-address matching finds 31 addresses across all seven editions and three address differences across adjacent editions. One hospital's own timeline records a move in 2015, and the prefectural listing retains the old address through the 2017 edition. The recorded week 18 site totals in 2019 are 119 for Hokkaido and 30 for Okinawa, down from 139 and 34 in week 17. Both return to the week 17 values in week 19. [Prefecture evidence](../notes/japan-sentinel-reporting-history-2013-2019.md#prefecture-designations-and-weekly-totals)
+
+The replay verified 17 source digests and seven previously pinned Table 14-1 workbooks, checked all 238 listed Okinawa addresses across editions and read 730 prefecture-week site counts. The PDF inspection checked the 2018 old and new form images and the December Hokkaido controls. The replay used the public roster and site-count metadata. The empirical evaluation outcomes remain reserved. [Source receipts](../data/japan-sentinel-reporting-sources.csv) · [Replay](../scripts/check_japan_sentinel_reporting.py)
+
+Will can seek dated roster changes, weekly counts of submitting sites, zero-report and non-submission definitions, and RSV test indication and volume from the prefectural centres. Those records would support a coverage sensitivity and clarify whether the holiday dip reflects participation, testing or both. The continuous weather inputs and empirical freeze remain with their existing owners. [Cutoff and reporting](https://github.com/will-s-hart/rsv-seasonality/issues/34) · [Pilot release](https://github.com/will-s-hart/rsv-seasonality/issues/108)
