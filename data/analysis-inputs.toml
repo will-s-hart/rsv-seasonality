@@ -152,7 +152,7 @@ sources = ["pr-commonwealth", "pr-municipios", "pr-municipio-codes"]
 [unresolved.climate]
 status = "pilot_verified"
 owner = "Torkel"
-detail = "The three-week ERA5 ingestion pilot is checksum-pinned. The first continuous draw has a specified snapshot, hourly fields and seven local lag days. Japan cell allocation and verified continuous resident-weighted values remain pending. Precipitation is a separate sensitivity. See notes/data-sources.md."
+detail = "The three-week ERA5 ingestion pilot is checksum-pinned. The split continuous Japan and US regional and clock histories from Earthmover snapshot VKGPX45BPEQJMVZZXZEG passed the native-date and seven-lag-day join in PR #134. The signed Japan allocation replay on the receiving runner and the combined cell-day digest and coverage receipt remain pending. Precipitation is a separate sensitivity. See Reports/2026-12-07_3_torkel_codex.md."
 
 [unresolved.source_freeze]
 status = "pending"
