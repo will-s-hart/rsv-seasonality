@@ -21,6 +21,10 @@ Use same-issue original provincial pairs for a long-span descriptive comparison.
 
 These masks describe reporting support. Will can seek dated laboratory participation, diagnostic eligibility and patient-residence or referral data to define a defensible exposure geography. Once that evidence is available, Torkel can assess training weather support for the proposed geography. Using reporting-lab locations would answer a separate laboratory-footprint question. [Quebec lab geography](canada-rvdss-quebec-lab-location.md) · [Qualification tracker](https://github.com/will-s-hart/rsv-seasonality/issues/107)
 
+### Timing over three training winters
+
+The [three-winter timing check](../Reports/2026-12-07_will_canada_training_winter_peaks.md) extended the 2015–2016 comparison to the two earlier training winters. On matched observed weeks, Ontario and Quebec pooled peaks matched in 2013–2014 and 2015–2016. Ontario peaked seven weeks earlier than Quebec in 2014–2015. The two earliest windows have missing original reports or zero tests, so their estimates describe the common observed support. Will can retain both provinces as candidates for reporting review and require a verified footprint before Torkel evaluates winter weather.
+
 ## Replay
 
 Use the three committed original-report subsets and reproduce the weekly `--by week` output of the contributor crosswalk at its published SHA-256. The command writes a 365-row receipt with archive, role and eligibility fields. It exports no detection values or positivity and fits no model. [Crosswalk replay](../Reports/2026-12-06_will_canada_rvdss_lab_crosswalk.md#replay)
