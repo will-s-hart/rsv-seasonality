@@ -1,5 +1,5 @@
-year,filename,url,sha256,pdf_member,pdf_page
-2013,okinawa-2013-2.zip,https://www.pref.okinawa.lg.jp/_res/projects/default_project/_page_/001/006/228/h25pdf_2.zip,28573ae98d79db1b671ea66708759f848bcc41e3581d1e7d2cb0369a5ac9b1ff,H25PDF_2.pdf,25
-2014,okinawa-2014-2.zip,https://www.pref.okinawa.lg.jp/_res/projects/default_project/_page_/001/006/228/h26-2.zip,4700df7266288ffaa6a2b6a513c3c9de0d66201be518aa17b8494cdf618c7b61,H26-2PDF.pdf,8
-2015,okinawa-2015-2.zip,https://www.pref.okinawa.lg.jp/_res/projects/default_project/_page_/001/006/228/2015-2.zip,fcf45d5f0990ae401d4dc1072cd6d6b9cdadfa78eb2d4b41b1d6d5524f843d13,2015-2.pdf,26
-2016,okinawa-2016-2.zip,https://www.pref.okinawa.lg.jp/_res/projects/default_project/_page_/001/006/228/2016-02.zip,f5c2b72be52eae89cfd4093174c8e37fb1351322e4894e454cb8ee2b45bd9bf6,2016-02.pdf,33
+year,filename,url,sha256,pdf_member,pdf_page,weekly_filename,weekly_pdf_member,weekly_pdf_page
+2013,okinawa-2013-2.zip,https://www.pref.okinawa.lg.jp/_res/projects/default_project/_page_/001/006/228/h25pdf_2.zip,28573ae98d79db1b671ea66708759f848bcc41e3581d1e7d2cb0369a5ac9b1ff,H25PDF_2.pdf,25,ok-h25pdf_3.zip,H25PDF_3.pdf,15
+2014,okinawa-2014-2.zip,https://www.pref.okinawa.lg.jp/_res/projects/default_project/_page_/001/006/228/h26-2.zip,4700df7266288ffaa6a2b6a513c3c9de0d66201be518aa17b8494cdf618c7b61,H26-2PDF.pdf,8,okinawa-2014-2.zip,H26-2PDF.pdf,59
+2015,okinawa-2015-2.zip,https://www.pref.okinawa.lg.jp/_res/projects/default_project/_page_/001/006/228/2015-2.zip,fcf45d5f0990ae401d4dc1072cd6d6b9cdadfa78eb2d4b41b1d6d5524f843d13,2015-2.pdf,26,okinawa-2015-2.zip,2015-2.pdf,59
+2016,okinawa-2016-2.zip,https://www.pref.okinawa.lg.jp/_res/projects/default_project/_page_/001/006/228/2016-02.zip,f5c2b72be52eae89cfd4093174c8e37fb1351322e4894e454cb8ee2b45bd9bf6,2016-02.pdf,33,ok-2016-03.zip,2016-03.pdf,4
