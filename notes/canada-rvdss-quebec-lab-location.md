@@ -12,6 +12,14 @@ The LSPQ activity report for April 2015 through March 2016 describes weekly aggr
 
 Will can use these results to define a candidate surveillance sensitivity based on laboratory location, leaving it distinct from a population-weighted exposure. For a catchment comparison, Will needs a dated lab-to-region roster, treatment of absent and zero submissions, and aggregate patient residence or referral flows by performing laboratory. Those data would let Torkel assess winter weather support on a defined footprint. The Québec comparison remains part of the contingency or expansion qualification. [Qualification #107](https://github.com/will-s-hart/rsv-seasonality/issues/107)
 
+## RT-PCR support by reporting region
+
+Page 1 gives counts by assay for six groups, and page 2 gives counts across all assays for the 18 individual regions. The reports call the nucleic acid amplification test (NAAT) RT-PCR. For each group and week, first split both published tables into positive and negative test counts. In a given region, let `R` be its all-assay count in either result category, `G` the group all-assay count and `P` the group's RT-PCR count. The region must supply at least `max(0, P − (G − R))` and can supply at most `min(R, P)` in that category. Positive and negative allocations are independent, so adding the two minima or the two maxima gives attainable bounds on the regional denominator. The other assays can fill the remaining margins at either endpoint. Bounds for a region over the winter add across independent weeks. Regional extrema are individual bounds, and several regions may compete for the same group counts. [Original assay table](https://www.inspq.qc.ca/sites/default/files/documents/influenza/20152016/2016-06.pdf#page=1) · [Original regional table](https://www.inspq.qc.ca/sites/default/files/documents/influenza/20152016/2016-06.pdf#page=2)
+
+Of 522 region-weeks, 169 have positive RT-PCR lower bounds, 154 have zero lower and positive upper bounds, and 199 have zero upper bounds. Those 199 include 79 with positive all-assay tests. Bas-Saint-Laurent (01), Capitale-Nationale (03) and Montréal (06) have positive lower bounds on all 29 dates, compared with seven regions with an all-assay denominator on every date. Montréal accounts for 18,538–18,738 of the province's 33,859 reported RT-PCR tests (54.75–55.34%). Its all-assay share is 49.48%. Laval (13) could account for any number from zero to 200 RT-PCR tests over the winter, and its weekly lower bound is always zero. For Montérégie (16), the group contains one region, so the denominator is identified in all 29 weeks and positive in seven. [Replay report](../Reports/2026-12-07_will_quebec_regional_rtpcr_support.md)
+
+A printed dash contributes zero to the published arithmetic when the numeric assays already reconcile to the all-assay count. The receipt preserves the dash flag so it can be distinguished from a reported numeric zero. These bounds apply to the provincial publications and the locations of their sentinel laboratories. A more precise RT-PCR footprint needs dated assay counts by region or lab, and resident exposure weights need patient-residence or referral data. The same-week provincial-to-federal reconciliation still applies to any comparison involving the PHAC series. [Federal reconciliation](canada-rvdss-early-regions.md#quebec-reporting-regions-and-rsv-assay-mix) · [Qualification #107](https://github.com/will-s-hart/rsv-seasonality/issues/107)
+
 ## Reproduce the audit
 
 Use the 29 PDF filenames, URLs and SHA-256 values in the [existing INSPQ source ledger](../data/canada-rvdss-quebec-assay-sources.csv). Poppler reads the PDF text. The [transcription for the two image-only pages](../data/canada-rvdss-quebec-region-image-rows.csv) records the RSV pairs in RSS order 01–18 and the separately printed total. The checker validates the full PDF pin before reading either page and checks the page 2 province and the corresponding page 1 groups. It writes the native Saturday, RSS, count pair, source filename and extraction mode. Keep the source PDFs and the generated regional comparison in ignored directories.
@@ -19,4 +27,11 @@ Use the 29 PDF filenames, URLs and SHA-256 values in the [existing INSPQ source 
 ```sh
 python3 -B scripts/check_canada_rvdss_quebec_regions.py "$INSPQ_RVDSS" \
   > results/canada-quebec-regions.csv
+```
+
+With the same PDF directory and pins, write one bound row per native week and individual region.
+
+```sh
+python3 -B scripts/audit_canada_rvdss_quebec_region_naat.py "$INSPQ_RVDSS" \
+  > results/canada-quebec-regional-rtpcr-support.csv
 ```
