@@ -129,6 +129,25 @@ For blind transfer, specify the target transmission intercept, opening state, ob
 
 Compare the joint response with calendar-only, simple single-variable and additive weather benchmarks on the same renewal and observation backbone. Compare contemporaneous weather with a prespecified short lag. Will and Torkel should calibrate quantitative criteria for advancing a more flexible response using repeated synthetic recovery on the verified pilot weather, including null scenarios, then record them before 2018–2019 model scoring. Evaluate score differences and uncertainty from refitting across countries and folds, and check whether the supported response contrasts persist under opening-state, observation and immunity sensitivities. Keep conclusions about country differences pending where profiles or score comparisons cannot distinguish them. [Climate comparators](#climate-response-and-comparators) · [Inference and recovery](#inference-identifiability-and-interpretation) · [Weather coverage](https://github.com/will-s-hart/rsv-seasonality/issues/22)
 
+#### Proposed target transmission intercept and opening state
+
+For the native-start pilot, fit a log transmission intercept and opening state for each retained location on its eligible complete 2013–2016 weeks. Fit them jointly with the candidate climate response and retained observation parameters. Express every intercept at the same fold-specific climate reference. The seven weather lag dates supply predictors for the first model day. The infection history needed at that day is a separate model input. [Training exports](pilot-geographic-holdouts.md#observation-files-for-fitting-and-tuning) · [Renewal state convention](../src/renewal.jl)
+
+| Held target | Donors for its transmission intercept and opening state |
+| --- | --- |
+| Hokkaido | Okinawa |
+| Okinawa | Hokkaido |
+| HHS Region 1 | HHS Region 5 |
+| HHS Region 5 | HHS Region 1 |
+| Both US regions | Hokkaido and Okinawa, half weight each for each target |
+| Both Japan prefectures | HHS Regions 1 and 5, half weight each for each target |
+
+Use the two-parameter native opening from the synthetic rehearsal as the pilot candidate. Fit a susceptible fraction and one constant daily pre-opening infection rate per resident for each donor. Carry its log transmission intercept, susceptible fraction and per-resident infection history into the target calculation. Divide the donor's susceptible count and each daily history count by its day-one resident population. Average each quantity over the named donors with the table weights, matching history entries by lag before the native start. Thus the mean log intercept gives a geometric mean baseline reproduction potential. Multiply the resulting susceptible fraction and each history fraction by the target's day-one resident population. Initialise Japan on 31 December 2012 and the US on 30 December 2012, then advance each target on its own demography and weather through the crossing weeks. [Native starts and demographic inputs](#first-pilot-inputs) [Native-state profile](synthetic-two-country-renewal.md#refit-local-transmission-reporting-and-the-native-opening-state)
+
+Use a common history length covering the generation, recovery and observation delays in the comparison. Supply the history oldest first. The renewal model calculates the opening infected count from that history and the recovery survival probabilities, then assigns the population remainder to the recovered pool. With a common recovery distribution, the target's opening infected fraction is the same weighted average of donor infected fractions. This gives a direct check on lag order, population scaling and compartment balance. [Renewal implementation](../src/renewal.jl) · [Observation delay](../src/observation_link.jl)
+
+Use this donor rule within each separate, shared and mixed fit. In a country holdout, the shared fit uses its shared curve. The mixed and separate source-curve benchmarks apply the retained country's fitted curve to target weather on the retained reference. Equal donor weights express an assumption about transferability. Record each donor's fitted values so the two single-donor predictions can show how much the country-transfer result depends on that assumption. Keep the dynamics identical for the blind and one-multiplier reporting comparisons. Both country directions still need a target-specific observation rule. Will and Torkel will review the proposal alongside the measured weather join before empirical scoring. [Pilot release](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 #### Observation inputs for blind transfer
 
 | Stream | Published quantity available at a target week | Evidence needed to freeze a blind observation rule |
