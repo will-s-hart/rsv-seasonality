@@ -1,0 +1,7 @@
+# Will’s Quebec RSV laboratory geography audit
+
+7 December 2026 · Starting main `5addde890c6cfeeb2cacba74a52b3ae9714c2a15` · [Canadian qualification](https://github.com/will-s-hart/rsv-seasonality/issues/107)
+
+The 29 original INSPQ reports give 522 published RSV count pairs by individual sentinel-laboratory region. All 203 sums match the six page 1 groups and the province. Seven regions have positive tests in all 29 weeks. Montréal alone accounts for 22,536 of 45,545 provincial tests. The audit narrows the reporting geography and identifies the referral evidence needed before a resident-weighted comparison. [Source interpretation and replay](../notes/canada-rvdss-quebec-lab-location.md)
+
+All 29 PDF pins matched. I read both image-only tables from fresh renders and a second PDF parser independently matched all 486 text-page pairs. The 522-row replay has SHA-256 `ded83a2ce375022909cf8140388d9a991a57fd3ac4201225f73fa67405b14d8e`. The existing page 1 and PHAC assay reconciliation reproduced its 203 rows byte for byte. An altered PDF and a changed transcription each failed before output. All 180 local Python fixtures and the Julia 1.11.2 software checks passed. The source assigns counts by laboratory location. Patient residence, referral patterns and region-specific assay counts still need evidence. [Original weekly table example](https://www.inspq.qc.ca/sites/default/files/documents/influenza/20152016/2016-06.pdf#page=2)
