@@ -1,6 +1,6 @@
 module ClimatePoolingTests
 using Test
-include("../scripts/synthetic_climate_pooling.jl")
+include("../scripts/synthetic_us_readout_profile.jl")
 include("dual_number.jl")
 
 @testset "Centred neural response and its likelihood gradient" begin
@@ -67,6 +67,63 @@ end
         @test issorted(totals)
         @test length(readlines(joinpath(output, "training_grid.csv"))) == 1 + 2 * length(READOUT_GRID)^2
         @test isfile(joinpath(output, "run.toml"))
+    end
+end
+
+@testset "Conditional separate-US readout profile" begin
+    mktempdir() do dir
+        output = fit_us_readout_profile(20261206; results_root=dir)
+        run = TOML.parsefile(joinpath(output, "run.toml"))
+        @test run["design_days_per_location"] == 2953
+        @test sum(abs2, run["weak_unit_direction"]) ≈ 1
+        @test run["weak_unit_direction"][1] < 0
+        rows = [split(line, ',') for line in readlines(joinpath(output, "profile.csv"))[2:end]]
+        @test length(rows) == 23
+        weights(r) = parse.(Float64, r[3:4])
+        planted = only(filter(r -> weights(r) == [-0.125, -0.125], rows))
+        left = only(filter(r -> weights(r) == [-0.25, 0], rows))
+        right = only(filter(r -> weights(r) == [0, -0.25], rows))
+        # Compare both scorers on the same draw under the running Julia version.
+        panel = synthetic_pooling_panel(20261206)
+        for row in (left, planted, right)
+            a, b = weights(row)
+            training = score_readout(panel, :us, a, b, TRAIN_START, TRAIN_END)
+            tuning = score_readout(panel, :us, a, b, Date(2017, 1, 1), Date(2017, 12, 31))
+            @test parse(Float64, row[5]) ≈ training.score atol=1e-9 rtol=0
+            @test parse(Float64, row[6]) ≈ tuning.score atol=1e-9 rtol=0
+        end
+        @test parse(Float64, planted[7]) == 0
+        @test parse(Float64, left[7]) ≈ parse(Float64, right[7])
+
+        support = Dict((r[1], r[2]) => Set{Tuple{String,String,String,String}}() for r in rows)
+        totals = Dict{Tuple{String,String,String},Float64}()
+        weekly = readlines(joinpath(output, "weekly.csv"))[2:end]
+        @test length(weekly) == 23 * 520
+        for line in weekly
+            r = split(line, ',')
+            push!(support[(r[1], r[2])], (r[5], r[6], r[8], r[9]))
+            obs = USObservation(PCR, parse(Int, r[10]), ReportedTests(PCR, parse(Int, r[11])))
+            ll = observation_loglikelihood(obs, BinomialPositivity(parse(Float64, r[12])))
+            @test ll == parse(Float64, r[13])
+            key = (r[1], r[2], r[6])
+            totals[key] = get(totals, key, 0.0) + ll
+        end
+        indices = complete_weeks(:us, TRAIN_START, TRAIN_END)
+        tune = complete_weeks(:us, Date(2017, 1, 1), Date(2017, 12, 31))
+        expected = Set{Tuple{String,String,String,String}}()
+        for loc in filter(l -> l.country == :us, LOCATIONS)
+            for (split_name, weeks) in (("train", indices), ("tune", tune)), w in weeks
+                interval = WEEKS[:us][w]
+                push!(expected, (loc.id, split_name, string(DATES[first(interval)]),
+                                 string(DATES[last(interval)])))
+            end
+        end
+        @test length(expected) == 520
+        @test all(==(expected), values(support))
+        for r in rows
+            @test totals[(r[1], r[2], "train")] == parse(Float64, r[5])
+            @test totals[(r[1], r[2], "tune")] == parse(Float64, r[6])
+        end
     end
 end
 end
