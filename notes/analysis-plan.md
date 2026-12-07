@@ -84,6 +84,8 @@ The Regions 1 and 5 sensitivity checks population extrapolation against the same
 
 The [US clock controls](../data/pilots/us-clock-controls/) verify 2010 counts and legal clock assignments for 591 counties. Torkel can use the county and clock totals to reconcile the block-to-ERA5 allocation. Will can check the date coverage of the weighted local-day inputs and interpret the resident weights alongside the limits on surveillance catchment coverage.
 
+The [weather clock reconciliation](data-sources.md#check-the-first-daily-weather-join) can check every native clock key and the daily resident-weighted regional means in the same receipt as the weekly join. The two measured US regional series and three US clock series passed the arithmetic and key replay. Will can repeat it with measured Japan daily data after Torkel supplies the pinned hourly coverage and receiving allocation evidence.
+
 The [2010 SF1 population replay](data-sources.md#allocating-the-pinned-2010-resident-counts) reconciles the geographic header and segment 01 counts across all 2,327,929 blocks and independently checks the 591 county totals used in the cell allocation. The committed SF1 manifest pins each source archive and its two required members.
 
 The [2010 TIGER/Line tabulation-block replay](us-2010-tabulation-blocks.md#retained-cells-and-county-reconciliation) verifies all twelve US archive pins, one-to-one coverage of 2,327,929 SF1 block GEOIDs and all 591 county populations after cell allocation. Torkel can use the retained US cell–clock rows to specify the continuous request. The Japan land-area weights and continuous weather remain open.
@@ -203,8 +205,6 @@ The [pilot observation support replay](weekly-reporting-qa-2013-2019.md#eligibil
 Will can use the [daily weather join checker](data-sources.md#check-the-first-daily-weather-join) on the first validated extraction. The staged observation intervals and synthetic weather passed the check for all four locations, including all eight unassigned weeks and seven weather-only days per location. Torkel owns the Japan spatial reconciliation and full hourly coverage checks before publishing the continuous daily inputs.
 
 The [fitting observation export](pilot-geographic-holdouts.md#observation-files-for-fitting-and-tuning) provides the retained training and tuning weeks and the separate target calibration weeks for each agreed fold. Will can supply these files with the verified exposure and eligibility inputs after Torkel delivers the weather join. The 2018–2019 outcome comparison depends on the joint freeze.
-
-The [weather clock reconciliation](data-sources.md#check-the-first-daily-weather-join) can check every native clock key and the daily resident-weighted regional means in the same receipt as the weekly join. The two measured US regional series and three US clock series passed the arithmetic and key replay. Will can repeat it with measured Japan daily data after Torkel supplies the pinned hourly coverage and receiving allocation evidence.
 
 A first substantive result should explain what a shared or partially pooled climate response can account for across the initial two countries, how behavioural interpretations stand up to alternatives, and which features remain uncertain. Further countries strengthen this aim without being prerequisites for the first analysis.
 
