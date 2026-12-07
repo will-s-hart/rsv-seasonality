@@ -1,0 +1,9 @@
+# RSV-NET coverage for an independent US timing comparison
+
+6 December 2026 · Started from `502af720c573cd8828ca0a0000262ab7e99e005d`.
+
+The CDC RSV-NET export covers selected hospitalization catchments in Connecticut, Michigan and Minnesota. Minnesota adult admissions supply 13 complete training weeks and 31 complete tuning weeks on the NREVSS calendar. Connecticut, Michigan and the Minnesota pediatric strata supply 44 complete held weeks each. A Minnesota adult week crosses the 2017–2018 boundary and stays unassigned. The 2019–20 season continues for 18 weeks outside the model panel. [Coverage and replay](../notes/rsvnet-timing-support.md) · [Retrospective cutoff decision](https://github.com/will-s-hart/rsv-seasonality/issues/34)
+
+Two ordered CSV downloads matched SHA-256 `3f2655bcc7e2b3ef50490b5f525af57390c793ef18ca556e9aaccc8dc0f573fe`. An independent ungrouped key query and separate date calculation matched 3,751 non-null source keys and all 806 assignments across 26 eligible state–season–age strata. The NREVSS calendar came from the original historical file after checking its published digest. All 135 Python fixtures and Julia 1.11.2 setup passed. The coverage queries omit hospitalization values and the analysis uses the NREVSS week keys. [Replay script](../scripts/check_rsvnet_timing_support.py) · [CDC datasets](https://data.cdc.gov/api/views/29hc-w46k)
+
+Will can verify county and age coverage by season and define a shared-interval timing comparison before reading any held hospitalization values. The adult, child and all-age series overlap, so keep their diagnostics separate. Differences in reporting catchment, test eligibility, and admission versus test timing leave the NREVSS blind reporting scale and weekly contributor counts unresolved. [US surveillance audit](../notes/surveillance-audit-2013-2019.md#us-historical-nrevss)

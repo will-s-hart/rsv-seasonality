@@ -1,0 +1,67 @@
+# Proposed geographic holdouts for the four-location integration pilot
+
+The first panel stages Hokkaido, Okinawa and HHS Regions 1 and 5. There are two locations per country. Holding out one location leaves a single training location in its country. A four-fold rotation makes that limitation explicit and preserves both countries in each training fold. These folds can diagnose transfer within the pilot. Final region selection and geographic validation at broader scale remain joint decisions. [First panel bundle](https://github.com/will-s-hart/rsv-seasonality/pull/60) · [Retrospective split agreement](https://github.com/will-s-hart/rsv-seasonality/issues/34)
+
+## Proposed folds and exact support
+
+Use complete local weeks in 2013–2016 for training, 2017 for tuning, and 2018–2019 for evaluation. Freeze the comparison before scoring the all-location temporal baseline or any geographic fold. In each geographic fold, withhold the target location's outcomes at every date from the shared fit and tuning. Estimate feature scaling and model parameters from retained training locations only. Score the final temporal window at the target location. Run the two country holdouts through the same split and report them separately.
+
+| Held location or country | Retained training weeks | Retained tuning weeks | Held evaluation weeks | Held 2013–2016 weeks available for separate calibration |
+| --- | ---: | ---: | ---: | ---: |
+| None, all-location temporal baseline | 830 | 208 | 414 across four locations | — |
+| Hokkaido | 623 | 156 | 104 | 207 |
+| Okinawa | 623 | 156 | 104 | 207 |
+| HHS Region 1 | 622 | 156 | 103 | 208 |
+| HHS Region 5 | 622 | 156 | 103 | 208 |
+| Japan, training in the US | 416 | 104 | 208 | 414 |
+| US, training in Japan | 414 | 104 | 206 | 416 |
+
+All staged rows have an observed count and a positive denominator. The eight unassigned crossing weeks advance the model state but enter no primary likelihood, calibration or score. The source-week-label sensitivity gives 209 training, 52 tuning and 104 evaluation weeks per location. Japan's two train-labelled crossing weeks and the US's opening and first 2018 weeks explain the differences from the primary support. The Japan 2016/17 shift test keeps its separate training cutoff through 2015. [Cutoff policy](modelling-methodology.md#retrospective-surveillance-cutoffs)
+
+## Predictions and calibration
+
+- **Without target outcomes.** Specify the target's observation mapping, baseline and initialization using external assumptions or a training-location rule before looking at target outcomes. Fix these for evaluation. For conditional US positivity the reported test total can supply the conditioning denominator. Its division into positive and negative tests comes from the outcome and stays outside the blind prediction. Japan's designated sentinel count can enter as recorded exposure information. If the target stream lacks a defensible observation distribution, record the blind score as unavailable and state the missing assumption.
+- **With target calibration.** Use only the target's complete 2013–2016 weeks to fit a prespecified local observation scale. Use a log-ascertainment offset for Japan or a log-odds offset for US positivity. Keep transmission, initial-state rules, climate response and scaling fixed as estimated on the retained locations. Treat a baseline adaptation fit as a separate sensitivity with its own recorded degrees of freedom. Apply the same calibration policy to the calendar comparator. Freeze target parameters before the final score.
+- **Across countries.** A single-country fit supplies no data on the held country's deviation from the shared climate curve. Use the shared curve for this transfer exercise and report the conditioning or calibration level explicitly. Use the two directions separately because the source streams and climates differ.
+
+Check held-location weather against retained training support using the fixed training transformation. Record support by season and examine the weak climate-response directions before comparing the folds. Report log-score differences from the calendar and simple climate comparators at each location, along with coverage and timing diagnostics. Show every location's result before any country-balanced summary. Peaks at the scoring window edge need their own flag. The four pilot locations provide no estimate of variability across unobserved regions. [Climate identifiability check](https://github.com/will-s-hart/rsv-seasonality/issues/65) · [Opening-state check](https://github.com/will-s-hart/rsv-seasonality/pull/62)
+
+### Recorded exposure for target predictions
+
+Build the [staged panel](modelling-methodology.md#first-pilot-inputs) locally and use the exposure exporter to give a geographic prediction run the target's weekly denominators and native model-day keys. Each single-location fold takes one of `JP-01`, `JP-47`, `hhs1` and `hhs5`. Use `japan` for the US-to-Japan transfer and `us` for Japan-to-US. The export preserves every native week, including the crossing weeks with an empty `strict_period`. The allowed exposure is the recorded number of designated paediatric sites in Japan or all reported PCR tests in the US.
+
+```sh
+python -B scripts/export_pilot_target_exposure.py "$PILOT_BUNDLE" --target hhs5 > target-exposure.csv
+```
+
+The command verifies the weekly digest against the staging manifest and writes a fixed set of fields. Target counts, positivity, source flags and outcome-availability metadata stay in the scoring input. The target PCR background rule cannot use the observed difference between total tests and positive tests. Freeze the reporting link and other target inputs under the [transfer protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) before prediction or scoring. [Source replay](../Reports/2026-12-06_will_pilot_blind_exposure.md)
+
+### Observation files for fitting and tuning
+
+Export one fitting role from the [staged panel](modelling-methodology.md#first-pilot-inputs). The `training` and `tuning` exports use retained locations only. Specify `--target none` for the four-location temporal baseline. The `calibration` export uses complete 2013–2016 weeks from the held location or locations. Provide it only to the run that fits a target observation multiplier. Use the same native keys to join predictors and apply the prespecified [observation screens](weekly-reporting-qa-2013-2019.md#eligibility-on-the-staged-four-location-panel) at the appropriate step.
+
+```sh
+python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" --target hhs5 --purpose training > results/hhs5-retained-training.csv
+python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" --target hhs5 --purpose tuning > results/hhs5-retained-tuning.csv
+python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" --target hhs5 --purpose calibration > results/hhs5-target-calibration.csv
+```
+
+The export checks the staging digest and native weeks, preserves missing observations as blanks, and keeps the source, denominator and model-day keys. Crossing weeks and 2018–2019 outcomes stay in the staged bundle for their designated roles. Check the weather join and freeze the observation, initialization and transmission choices before scoring. [Replay](../Reports/2026-12-06_will_pilot_fit_observations.md)
+
+### Observation screen support by fold
+
+Run the fold receipt on the same staged bundle. It projects the [existing observation screens](weekly-reporting-qa-2013-2019.md#eligibility-on-the-staged-four-location-panel) onto retained training, retained tuning, target calibration and evaluation. The temporal baseline uses all four locations for training, tuning and evaluation. Each geographic fold uses held locations for evaluation and separate calibration. Japan keeps baseline eligibility under every US PCR sensitivity.
+
+```sh
+python3 -B scripts/audit_pilot_fold_screen_support.py "$PILOT_BUNDLE" > results/pilot-fold-screen-support.json
+```
+
+The receipt gives calendar and eligible week totals, baseline exclusion reasons, and screen exclusions for each role. Join the `[location_id, week_start]` keys to the fitting or scoring file from the same weekly digest. `common_evaluation_keys` intersects the baseline and each sensitivity's evaluation masks so both scores use the same native weeks. The receipt also lists the unassigned crossing weeks outside the roles.
+
+Keep this receipt with the scoring and fit-input checks. Its masks use response availability and the supplied source flag, which may depend on detections. Use the [target exposure file](#recorded-exposure-for-target-predictions) for blind prediction. [Fold replay](../Reports/2026-12-07_will_pilot_fold_screen_support.md)
+
+## Verification and decision
+
+The count replay used PR #60 head `3a87232df0af08653b78165c066cd8c8ac109bc0` and the staged `weekly.csv` with SHA-256 `bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e`. An independent date-containment check reproduced each row's primary assignment. To reproduce the support counts, group the staged rows by `location_id` and `strict_period`. Sum the training and tuning counts over the retained locations, and count target `holdout` rows. Use target `train` rows only for the separate calibration variant. [Exact panel review](https://github.com/will-s-hart/rsv-seasonality/pull/60#pullrequestreview-6186342013)
+
+The [agreed four-location protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) uses these four single-location diagnostics and the two separate directional transfers. The counts here describe calendar support before observation screening. Will owns the blind observation inputs and the separate one-multiplier calibration. Torkel owns the continuous weather, training-only transformation, support diagnostics and fold-specific climate fit. The broader geographic reserve and joint freeze remain open.

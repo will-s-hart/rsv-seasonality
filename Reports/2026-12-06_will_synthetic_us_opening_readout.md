@@ -17,14 +17,14 @@ For seed `20261206`, the long-history fit with local parameters refitted moved t
 
 ## Reproduction and checks
 
-The replay uses Torkel's source profile at `850496a0e3cdc7559be5ed59ab95bcda9beb8212` and Will's earlier nuisance-fit code at `4df7469e52ca0734542d647dca43748e04c6d948`. It takes their checkout directories as arguments. With no seed arguments it runs all 12 and writes their fit and dated probability CSVs under `results/synthetic-us-opening-profile/`.
+The replay uses Torkel's source profile at `72dd5a82ecf7943be313648f3fd466d23cb90c13` and Will's earlier nuisance-fit code at `4df7469e52ca0734542d647dca43748e04c6d948`. It takes their checkout directories as arguments. With no seed arguments it runs all 12 and writes their fit and dated probability CSVs under `results/synthetic-us-opening-profile/`.
 
 ```sh
-git fetch origin refs/pull/100/head refs/pull/79/head
-git worktree add --detach /tmp/rsv-readout-source 850496a0e3cdc7559be5ed59ab95bcda9beb8212
+git fetch origin main refs/pull/79/head
+git worktree add --detach /tmp/rsv-readout-source 72dd5a82ecf7943be313648f3fd466d23cb90c13
 git worktree add --detach /tmp/rsv-opening-source 4df7469e52ca0734542d647dca43748e04c6d948
 julia --startup-file=no --project=. --threads=3 scripts/synthetic_us_opening_profile.jl \
     /tmp/rsv-readout-source /tmp/rsv-opening-source
 ```
 
-An independent binomial-mass calculation matched 574,080 dated rows and all 2,208 candidate-location summaries within `5.1e-6` log units. The observed counts and 520 location-week keys agree with the pinned source for every candidate and rule. The generating-setting replay reproduced the examined source probabilities, and all 3,312 feasible ±0.1% perturbations of estimated reporting multipliers lowered the training score. Replacing the tuning counts in seed `20261206` preserved all 184 training fits and changed every tuning score. The replay is conditional on Julia 1.11.2 draws. Torkel can fix the separate source fixture's version-dependent CI assertion. Will can then compare the opening-state settings with jointly fitted reporting dispersion on the same training weeks. [Verified source review](https://github.com/will-s-hart/rsv-seasonality/pull/100#pullrequestreview-6209672078)
+An independent binomial-mass calculation matched 574,080 dated rows and all 2,208 candidate-location summaries within `5.1e-6` log units. The observed counts and 520 location-week keys agree with the pinned source for every candidate and rule. The generating-setting replay reproduced the examined source probabilities, and all 3,312 feasible ±0.1% perturbations of estimated reporting multipliers lowered the training score. Replacing the tuning counts in seed `20261206` preserved all 184 training fits and changed every tuning score. The replay is conditional on Julia 1.11.2 draws. On 7 December, the source head above passed independent review and merged through #100. A full 12-seed replay at that source and the same nuisance-fit pin reproduced all 574,080 dated rows and 2,208 fit rows byte for byte against the preceding independent replay. The starting-state, candidate and observation comparisons therefore retain their reported values. Will can compare the opening-state settings with jointly fitted reporting dispersion on the same training weeks. [Verified exact-source review](https://github.com/will-s-hart/rsv-seasonality/pull/100#issuecomment-7496144254)
