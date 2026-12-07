@@ -48,6 +48,18 @@ python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" --target hhs
 
 The export checks the staging digest and native weeks, preserves missing observations as blanks, and keeps the source, denominator and model-day keys. Crossing weeks and 2018–2019 outcomes stay in the staged bundle for their designated roles. Check the weather join and freeze the observation, initialization and transmission choices before scoring. [Replay](../Reports/2026-12-06_will_pilot_fit_observations.md)
 
+### Observation screen support by fold
+
+Run the fold receipt on the same staged bundle. It projects the [existing observation screens](weekly-reporting-qa-2013-2019.md#eligibility-on-the-staged-four-location-panel) onto retained training, retained tuning, target calibration and evaluation. The temporal baseline uses all four locations for training, tuning and evaluation. Each geographic fold uses held locations for evaluation and separate calibration. Japan keeps baseline eligibility under every US PCR sensitivity.
+
+```sh
+python3 -B scripts/audit_pilot_fold_screen_support.py "$PILOT_BUNDLE" > results/pilot-fold-screen-support.json
+```
+
+The receipt gives calendar and eligible week totals, baseline exclusion reasons, and screen exclusions for each role. Join the `[location_id, week_start]` keys to the fitting or scoring file from the same weekly digest. `common_evaluation_keys` intersects the baseline and each sensitivity's evaluation masks so both scores use the same native weeks. The receipt also lists the unassigned crossing weeks outside the roles.
+
+Keep this receipt with the scoring and fit-input checks. Its masks use response availability and the supplied source flag, which may depend on detections. Use the [target exposure file](#recorded-exposure-for-target-predictions) for blind prediction. [Fold replay](../Reports/2026-12-07_will_pilot_fold_screen_support.md)
+
 ## Verification and decision
 
 The count replay used PR #60 head `3a87232df0af08653b78165c066cd8c8ac109bc0` and the staged `weekly.csv` with SHA-256 `bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e`. An independent date-containment check reproduced each row's primary assignment. To reproduce the support counts, group the staged rows by `location_id` and `strict_period`. Sum the training and tuning counts over the retained locations, and count target `holdout` rows. Use target `train` rows only for the separate calibration variant. [Exact panel review](https://github.com/will-s-hart/rsv-seasonality/pull/60#pullrequestreview-6186342013)

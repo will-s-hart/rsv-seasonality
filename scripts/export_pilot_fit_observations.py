@@ -16,15 +16,20 @@ PERIODS = {"training": "train", "tuning": "tune", "calibration": "train"}
 FIELDS = (*OUTPUT_FIELDS, "count")
 
 
+def fold_locations(target):
+    held = set(FOLDS[target])
+    return SOURCE_EXPOSURE.keys() - held, held
+
+
+def fit_support(target, purpose):
+    retained, held = fold_locations(target)
+    if purpose == "calibration" and not held:
+        raise ValueError("calibration requires a held location or country")
+    return (held if purpose == "calibration" else retained), PERIODS[purpose]
+
+
 def fit_observations(bundle, target, purpose):
-    held_locations = FOLDS[target]
-    period = PERIODS[purpose]
-    if purpose == "calibration":
-        if not held_locations:
-            raise ValueError("calibration requires a held location or country")
-        locations = held_locations
-    else:
-        locations = SOURCE_EXPOSURE.keys() - set(held_locations)
+    locations, period = fit_support(target, purpose)
 
     observations = []
     for row in read_staged_weeks(bundle, ("count",)):
