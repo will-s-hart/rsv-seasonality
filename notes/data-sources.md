@@ -233,6 +233,14 @@ python3 -B scripts/check_pilot_weather_join.py \
 
 The checker requires 365 consecutive source weeks and their one-based day indices per location. It verifies strict split assignments and preserves the two unassigned weeks per location. It requires one usable weather row on each of 2,562 dates per location, including seven weather-only dates before the native start. The summary includes both file digests, date bounds, split totals and the number of weather rows outside the required support. Run this after the grid, cell–clock weights, UTC-hour values and humidity derivation checks. The checker verifies the local-date join and finite daily inputs.
 
+Supply the extraction’s clock table to independently verify both Region 5 means and their combination. It uses the same weather fields plus `time_zone`. The checker requires exactly one row per native date in each of the five location–clock series, including separate `America/Chicago` and `America/New_York` rows for Region 5. It recombines each day’s clock means with the published resident totals and uses a `10⁻⁹` absolute tolerance in each unit for the two nine-decimal rounding steps. The receipt adds the clock file SHA-256, counts per series, and maximum discrepancy in the two fields. [US weights](../data/pilots/us-era5-cells/) · [Daily clock replay](../Reports/2026-12-07_will_pilot_weather_clock_reconciliation.md)
+
+```sh
+python3 -B scripts/check_pilot_weather_join.py \
+    data/processed/first-panel/weekly.csv data/processed/first-panel-weather/weather_daily.csv \
+    --clock-daily data/processed/first-panel-weather/clock_daily.csv
+```
+
 ## Adaptation, behaviour and feasibility gate
 
 Population and age structure: [Japan Statistics Bureau](https://www.stat.go.jp/english/data/jinsui/2.html) and [US Census population estimates](https://www.census.gov/programs-surveys/popest.html). Add school/childcare calendars and regional testing-policy metadata. Optional adaptation proxies include US [2015 RECS](https://www.eia.gov/consumption/residential/data/2015/) heating/cooling and appliance-use surveys, Japanese [Consumer Confidence Survey durable-goods tables](https://www.esri.cao.go.jp/jp/stat/shouhi/honbun202403.pdf) with historical air-conditioner adoption, and [time-use surveys](https://www.stat.go.jp/english/data/shakai/index.html). Canada [Households and Environment Survey](https://www.statcan.gc.ca/o1/en/plus/4034-air-conditioning-more-canadians-keep-cool-costs-heat) offers provincial AC context if added. Match reference years and geography to the analysis period. These sparse proxies are not measured weekly indoor humidity, ventilation or contact rates; use as context/effect modifiers with uncertainty. Weather-driven behaviour remains part of the climate-associated transmission relationship.
