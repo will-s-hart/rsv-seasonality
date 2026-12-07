@@ -23,7 +23,7 @@ All 28 official workbooks and the historical CDC export matched the project SHA-
 | 2019 | 4,663 / 7,233 (64.5%) | 2,101 / 2,569 (81.8%) | 98,463 / 140,093 (70.3%) |
 | Pooled | 29,225 / 43,781 (66.8%) | 11,814 / 13,789 (85.7%) | 596,788 / 822,164 (72.6%) |
 
-The annual age shares have disjoint ranges across the two prefectures. The age tables describe the mix of notifications and have annual resolution. The weekly tables therefore cannot reveal whether age composition shifts within a season or whether age-specific peaks explain part of the geographical contrast.
+The annual age shares have disjoint ranges across the two prefectures. The national age tables describe the mix of notifications at annual resolution. The [Hokkaido training replay](hokkaido-weekly-notification-age-mix.md) adds the prefectural weekly age counts on matching diagnosis intervals. An equivalent Okinawa weekly age series is needed to compare age-specific timing across the two prefectures.
 
 ## Clinical timing references
 
