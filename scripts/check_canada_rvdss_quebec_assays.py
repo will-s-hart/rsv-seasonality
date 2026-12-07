@@ -117,7 +117,7 @@ def phac_counts(directory, record, week):
     return counts
 
 
-def reconcile(inspq_directory, phac_directory):
+def read_inspq_reports(inspq_directory):
     sources = csv_rows(SOURCE_LEDGER)
     if tuple(date.fromisoformat(record["week_end"]) for record in sources) != WEEKS:
         raise ValueError("INSPQ source ledger does not cover the 29 expected Saturdays")
@@ -126,8 +126,6 @@ def reconcile(inspq_directory, phac_directory):
     if (len(images) != len(transcriptions)
             or images.keys() != {row["week_end"] for row in sources if row["table_mode"] == "image"}):
         raise ValueError("INSPQ image transcription dates do not match the source ledger")
-    phac_sources = {row["week_end"]: row for row in csv_rows(PHAC_LEDGER)}
-    output = []
     for week, receipt in zip(WEEKS, sources):
         key = week.isoformat()
         pdf = inspq_directory / receipt["filename"]
@@ -141,7 +139,14 @@ def reconcile(inspq_directory, phac_directory):
         else:
             raise ValueError(f"{pdf.name}: unexpected INSPQ table mode {receipt['table_mode']!r}")
         methods, totals = checked_inspq_counts(method_cells, total_cells)
-        phac = phac_counts(phac_directory, phac_sources[key], week)
+        yield week, pdf, receipt["table_mode"], methods, totals
+
+
+def reconcile(inspq_directory, phac_directory):
+    phac_sources = {row["week_end"]: row for row in csv_rows(PHAC_LEDGER)}
+    output = []
+    for week, _, _, methods, totals in read_inspq_reports(inspq_directory):
+        phac = phac_counts(phac_directory, phac_sources[week.isoformat()], week)
         for (name, codes), assays, total in zip(GEOGRAPHIES, methods, totals):
             output.append((week, name, codes, *(value for pair in assays for value in pair),
                            *total, *phac[name], int(phac[name] == total)))
