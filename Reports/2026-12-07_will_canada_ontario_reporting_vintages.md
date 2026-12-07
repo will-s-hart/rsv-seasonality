@@ -1,0 +1,11 @@
+# Will’s Ontario RSV reporting-vintage replay
+
+7 December 2026 · 01:00 UTC scheduled run · Starting main `3fb781685c7d8473f0122cbd8c308f94aa5c9a88`
+
+I recovered the Ontario 2015–16 bulletin and matched its 64,594 tests and 3,610 detections to the federal season-end cumulative row. The 52 original weekly reports sum to 59,278 tests and 2,969 detections. The bulletin’s weekly charts and its cumulative table use different update rules. Both report specimens across assay methods. The 16 lab rows appeared in all 52 issues, with varying numeric reporting support. [Source, methods and comparison](../notes/canada-rvdss-ontario-reporting-vintages.md)
+
+The 16 weekly laboratory rows reconcile to Ontario in every issue. The cumulative laboratory denominator exceeds the final provincial denominator by 77 tests. The 2016 issues ending 5 and 12 March each publish three detections with zero tests for one laboratory. The replay preserves and flags both. The eight fixed Ontario labels have 232 valid pairs on the 29 original common winter weeks, covering 29,218 of 44,739 provincial tests. Keep the province and fixed cohort results paired by original report issue. [Original winter comparison](2026-12-06_will_canada_rvdss_winter_timing.md) · [Canada qualification](https://github.com/will-s-hart/rsv-seasonality/issues/107)
+
+The direct bulletin URL returned HTTP 404. Two public archive captures returned byte-identical 20-page PDFs. All 52 fresh federal pages had changed wrapper bytes. Both table hashes matched the copies already retrieved, and the 884 rows replayed byte for byte, SHA-256 `06f4d69d2e48e3b491c97f9dc3d6a482af4adef2fe7996899d4b086698be9cfd`. A separate standard-library HTML reader matched all 884 rows and the net changes. A changed cumulative table failed checksum verification before output. [Table 2 receipts](../data/canada-rvdss-ontario-cumulative-sources.csv) · [Replay script](../scripts/check_canada_rvdss_ontario_vintages.py)
+
+Will can seek issue-matched assay and eligibility denominators and patient-residence coverage for the fixed labels. Those data would support a qualification decision on any Ontario footprint. Torkel can check temperature and humidity support against that footprint once it is defined. Canada remains a proposed expansion or contingency comparison. [Steering decision](2026-12-06_steering_committee.md)

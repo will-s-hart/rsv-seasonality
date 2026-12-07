@@ -330,10 +330,10 @@ def age_code(value, top_age, label):
     return unsigned_integer(value, label)
 
 
-def population_values(row, label):
+def population_values(row, label, years=YEARS):
     return tuple(
         unsigned_integer(row[f"POPESTIMATE{year}"], f"{label}, POPESTIMATE{year}")
-        for year in YEARS
+        for year in years
     )
 
 
@@ -343,7 +343,7 @@ def check_cells(cells, expected, source_id):
         raise ValueError(f"{source_id}: missing required cells ({len(missing)}), including {min(missing)}")
 
 
-def read_states(path):
+def read_states(path, *, years=YEARS):
     cells = {}
     for line, row in read_source_csv(path, STATE_FIELDS):
         label = f"{US_STATES} line {line}"
@@ -368,7 +368,7 @@ def read_states(path):
         key = state, race, age
         if key in cells:
             raise ValueError(f"{label}: duplicate state/race/age cell {key}")
-        cells[key] = population_values(row, label)
+        cells[key] = population_values(row, label, years)
     check_cells(cells, set(product(STATE_NAMES, RACES, STATE_AGES)), US_STATES)
     return cells
 

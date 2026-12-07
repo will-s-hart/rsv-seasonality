@@ -1,0 +1,21 @@
+# Recover early Canadian regional RSV tables from the federal web archive
+
+6 December 2026 · Started from live main `2cc96f9401fea105c107abee5e86f5f91feca8f0`.
+
+Forty of the 42 missing Canadian regional reports were recovered from PHAC webpages preserved by Library and Archives Canada. The covered dates are all 38 Saturdays from 5 January to 21 September 2013, plus 14 March and 4 July 2015. Combined with the two earlier subsets, original weekly reports now cover 363 of 365 Saturdays in 2013–2019. The two remaining dates are 21 December 2013 and 27 December 2014. In the dated PHAC index captures, the links jump from week 50 to week 52 in 2013 and from week 51 to week 53 in 2014. The checked direct archive report and Table 1 URLs for both dates returned HTTP 404. The gaps remain missing weekly observations. [Earlier and later coverage](https://github.com/will-s-hart/rsv-seasonality/pull/97) · [2013 index](https://webarchiveweb.wayback.bac-lac.canada.ca/20140227162706/http://www.phac-aspc.gc.ca/bid-bmi/dsd-dsm/rvdi-divr/index-eng.php) · [2014 index](https://webarchiveweb.wayback.bac-lac.canada.ca/20150218142429/http://www.phac-aspc.gc.ca/bid-bmi/dsd-dsm/rvdi-divr/index-eng.php)
+
+The old PHAC index exposed the original weekly routes and linked Table 1 paths. Early 2013 pages place the table in `ld/`, while the later routes use `assets/longdesc/`. The ledger records the exact effective capture and Table 1 digest for every recovered date. The first multi-request pass stopped at HTTP 429. After a pause, sequential requests and index-linked table paths recovered the remaining archived tables. The effective captures have their own timestamps, which differ from the weekly report dates. [Source ledger and replay](../data/pilots/canada-rvdss-library-archive/) · [Example January 2013 table](https://webarchiveweb.wayback.bac-lac.canada.ca/web/20130117224120/http://www.phac-aspc.gc.ca/bid-bmi/dsd-dsm/rvdi-divr/2012-2013/01/ld/ld-te_t1-eng.php)
+
+## Dates and count reconciliation
+
+The archived HTML Table 1 and PHAC index for report `201414` print Saturday 5 April 2014. The bilingual PDF prints 1 April, retains the same report code, and has identical RSV tests and detections in all six published aggregate rows. Both give 3,852 tests and 404 detections nationally. The new ledger keeps the HTML as a date control and the earlier subset already carries its counts. Use 5 April as the week-ending date supported by the contemporaneous HTML, while preserving the PDF date in provenance. [HTML Table 1](https://webarchiveweb.wayback.bac-lac.canada.ca/web/20140710064303/http://www.phac-aspc.gc.ca/bid-bmi/dsd-dsm/rvdi-divr/2013-2014/14/assets/longdesc/ld-te_t1-eng.php) · [Bilingual PDF](https://www.canada.ca/content/dam/phac-aspc/migration/phac-aspc/bid-bmi/dsd-dsm/rvdi-divr/2013-2014/14/assets/pdf/rvdi2014-14.pdf)
+
+All 40 new sets of published regional counts sum to their national controls. Every new table contains five numeric regional pairs and a numeric Canada pair. Territories is absent as a separate row throughout this subset. The seasonal national tests differ from the original weekly count on all 40 dates. The seasonal detections differ on 32. The seasonal total is 3,727 tests and 950 detections higher across those dates. Preserve the weekly and seasonal vintages for separate comparisons. [National seasonal audit](https://github.com/will-s-hart/rsv-seasonality/pull/88)
+
+| Seasonal release | Added weekly dates | Seasonal minus weekly tests | Seasonal minus weekly detections |
+| --- | ---: | ---: | ---: |
+| 2012–2013 | 34 | +2,972 | +904 |
+| 2013–2014 | 4 | +416 | +7 |
+| 2014–2015 | 2 | +339 | +39 |
+
+The reproducible extraction checked the 41 archived tables and the normalized Table 1 cell digests. A separate standard-library HTML parse verified all 280 output rows and the Saturday codes. The date-control counts also matched the pinned bilingual PDF extract. The source and count CSVs have published SHA-256 checks. Will can carry the 363-date calendar into a regional comparator assessment after specifying how to handle both absent weekly releases, catchment comparability and release vintages. Delayed and cumulative values need their own observation rules. [Replay command and source licence](../data/pilots/canada-rvdss-library-archive/README.md)

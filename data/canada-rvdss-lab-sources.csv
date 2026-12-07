@@ -1,0 +1,5 @@
+filename,geo_type,signal,snapshot_date,source_url,sha256,retrieved_at_utc
+lab-rsv_tests.csv,lab,rsv_tests,2020-01-15,https://delphi.cmu.edu/epidata/v5/snapshot/?source=rvdss&signal=rsv_tests&geo_type=lab&snapshot_date=2020-01-15,98b118a2a04e3882e660d09e9c80c0a7b362c20219fad7c5d389ecc0611f8725,2026-12-06T09:21:11+00:00
+lab-rsv_positive_tests.csv,lab,rsv_positive_tests,2020-01-15,https://delphi.cmu.edu/epidata/v5/snapshot/?source=rvdss&signal=rsv_positive_tests&geo_type=lab&snapshot_date=2020-01-15,b9e4aecaf43ffa96d148845418ae2bd26f381a1c61a0f83652e52faa9baf0fab,2026-12-06T09:21:12+00:00
+province-rsv_tests.csv,province,rsv_tests,2020-01-15,https://delphi.cmu.edu/epidata/v5/snapshot/?source=rvdss&signal=rsv_tests&geo_type=province&snapshot_date=2020-01-15,12b037a46605ea3141a97d253e5c7924029f0c2e918ef43be35551818c2eb802,2026-12-06T09:21:12+00:00
+province-rsv_positive_tests.csv,province,rsv_positive_tests,2020-01-15,https://delphi.cmu.edu/epidata/v5/snapshot/?source=rvdss&signal=rsv_positive_tests&geo_type=province&snapshot_date=2020-01-15,474cab15360092729996ce0d7b9934b14adbbcd128fe0132e33a64c8d8d24c18,2026-12-06T09:21:12+00:00

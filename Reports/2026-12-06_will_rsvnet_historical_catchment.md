@@ -1,0 +1,9 @@
+# Historical catchments for the US hospitalization timing check
+
+6 December 2026 · Starting main `4c2e349a7aac41f57ed45da24f121e77059a1c3a`
+
+I matched the independently enumerated March 2020 COVID-NET county footprints to the local 2018–19 Connecticut and Michigan influenza hospitalization geographies and Minnesota's seven-county pediatric RSV hospitalization program. The two, five and seven counties account for 6.85% of Region 1, 2.39% of Region 5 and 5.94% of Region 5 residents, respectively, in July 2019. The two original Census sources and the committed controls agreed on all 591 regional county keys and 2010 populations. [Evidence, source pins and replay](../notes/rsvnet-historical-catchment.md)
+
+CDC identifies 65 counties or county equivalents in its 2018–19 RSV-NET pediatric analysis and 72 in 2019–20. The analysis used vintage 2020 NCHS bridged-race denominators. The federal adult study confirms the three states' participation in the comparison winter. The public dataset's geographic field is a state label. The county rosters and populations behind the federal rates and NREVSS patient catchments remain unresolved. [Federal pediatric analysis](https://www.cdc.gov/mmwr/volumes/74/wr/mm7416a1.htm) · [Federal adult study](https://pmc.ncbi.nlm.nih.gov/articles/PMC11561688/) · [RSV-NET catalogue](https://data.cdc.gov/api/views/29hc-w46k)
+
+Will can ask the provider for effective county and age rosters, denominator vintage and the exact contributing edge dates. The protocol retains its 29 complete weeks and the fixed site-to-region comparisons. I checked Census inputs and the published methods and metadata while keeping the held hospitalization rates reserved. [Common-winter protocol](../notes/rsvnet-common-winter-protocol.md) · [Retrospective cutoff and evaluation tracker](https://github.com/will-s-hart/rsv-seasonality/issues/34)
