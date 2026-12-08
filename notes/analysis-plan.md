@@ -164,6 +164,8 @@ The [Okinawa yearbook release replay](../Reports/2026-12-08_will_okinawa_yearboo
 
 The [legacy Okinawa workbook replay](../Reports/2026-12-08_will_okinawa_legacy_workbook.md) verifies all 14 age bins for nine complete 2016 native weeks. The archived and final all-age totals match on every week. The recovered slice has 155 reports under age two among 176 reports. Will can use the documented legacy index and workbook references in the historical request and pursue the remaining weeks and final age tables before comparing seasonal mixtures. [Reporting tracker](https://github.com/will-s-hart/rsv-seasonality/issues/34)
 
+The [conditional Okinawa age bounds](../Reports/2026-12-08_will_okinawa_conditional_age_bounds.md) raise the lower summer-minus-autumn endpoint from −26.80 to −26.09 percentage points when all 14 archived age bins are fixed on the nine recovered weeks. Those winter and spring rows consume 21 of the 2016 reports aged two or older. Both signs remain feasible. Will can request the final weekly assignments and their revisions to test whether the archived bins carry through and to assess the seasonal mix. [Reporting tracker](https://github.com/will-s-hart/rsv-seasonality/issues/34)
+
 ### Japan antigen billing and sentinel reports
 
 The [NDB billing comparison](japan-ndb-billing-comparison.md) found a shared September 2019 peak at the national scale over April–November. Fiscal-year changes in bills and notifications often differed in the two pilot prefectures. Will can use this evidence for a retrospective timing cross-check and to motivate location-specific reporting sensitivities. A weekly coverage adjustment needs testing or participation records from designated sentinel sites.

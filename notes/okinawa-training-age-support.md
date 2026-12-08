@@ -24,6 +24,10 @@ For a season with `C` all-age reports in a year with `N` all-age and `A` under-t
 
 Minimize the pooled summer-minus-autumn share by filling autumn, then other weeks, then summer with the under-two reports available in each source year. Reverse the order to maximize it. Both allocations are feasible and give exact bounds of `−791/2951` and `1`, or **−26.80 to +100 percentage points**. These bounds use only the reconciled margins. A positive seasonal contrast like Hokkaido’s and a contrast in the opposite direction are both feasible. Weekly age-specific peaks and a pooled age-adjustment rule therefore need the Okinawa joint table. Age-specific ascertainment would also need age-specific testing or coverage evidence. [Hokkaido timing and transfer limits](hokkaido-weekly-notification-age-mix.md#timing-within-observed-age-groups)
 
+### Bounds conditional on the recovered 2016 weeks
+
+If the archived age assignments also apply to the final counts, fix all 14 age bins for 2016 W01–W09. The eight winter weeks and one spring week account for 21 of 183 reports aged two or older in the final 2016 margin. The summer-minus-autumn range tightens to **−26.09 to +100 percentage points** on the same complete weeks. Both signs remain feasible. All nine all-age totals agree across releases. The age assignments still need final-vintage verification. [Conditional calculation and limits](../Reports/2026-12-08_will_okinawa_conditional_age_bounds.md)
+
 ## How to obtain the weekly age table
 
 The official 2021 year-end workbook gives the relevant format. Its `ＲＳ` tab contains 52 numbered diagnosis weeks, the total, 14 age bins and a row-sum check. The 2021 workbook has archive SHA-256 `54a1b157de7698c263bc1f41db0ddac219fd9abcc8d65480733bd77095825b91`. The current archive index covers 2021–2025. The National Diet Library catalogue lists the prefecture’s 2013–2016 captures as available on site. [2021 source archive](https://www.pref.okinawa.jp/_res/projects/default_project/_page_/001/035/433/syuuho0352.zip) · [Prefectural archive index](https://www.pref.okinawa.jp/iryokenko/shippeikansensho/1005861/1035433.html) · [National Diet Library prefecture catalogue](https://warp.ndl.go.jp/waid/4761)
@@ -50,6 +54,14 @@ Run the weekly control check with the same final sources. Add the two ZIPs liste
 ```sh
 python3 -B scripts/check_okinawa_training_age_support.py \
   data/raw/okinawa-training-age data/raw/surveillance-audit --weekly-controls
+```
+
+For the conditional calculation, add the recovered 2016 W09 ZIP and the 2016 weekly control ZIP `ok-2016-03.zip`. The command checks the original workbook and both final all-age controls before using the nine confirmed rows. [Recovered archive and pins](../Reports/2026-12-08_will_okinawa_legacy_workbook.md)
+
+```sh
+python3 -B scripts/check_okinawa_training_age_support.py \
+  data/raw/okinawa-training-age data/raw/surveillance-audit \
+  --legacy-2016-weekly-zip data/raw/okinawa-training-age/syuuho2809.zip
 ```
 
 Replay inputs are limited to the four training source years. The 2021 workbook serves only as evidence of the export’s format. Neither tuning nor temporal evaluation outcomes enter the bounds.
