@@ -40,6 +40,8 @@ Stage 0 now has a proposed causal diagram and climate contrast, with separate ob
 
 The [school calendar source check](data-sources.md#archived-japan-school-calendar-support) matched three 2018 primary-school calendars to NESID weeks. The two selected Sapporo schools had 17 Monday–Friday days between their summer term ceremonies and the Itoman school had 30. Coverage for the wider prefectures and younger ages remains open. Will can establish those denominators and obtain dated calendars before proposing a prefecture-week school or childcare sensitivity.
 
+The [Sapporo city term schedule replay](../Reports/2026-12-08_will_sapporo_training_school_schedules.md) adds FY2013–2016 municipal kindergarten and elementary records, including two school exceptions. The default intervals touch 38 complete Hokkaido training weeks. Will can verify scope and enrolment weights for the municipal records, seek corresponding dates in the rest of Hokkaido and Okinawa, and obtain separate nursery attendance evidence.
+
 Freeze climate transformations, train-only scaling, lag choices, input vintages, outcome likelihoods, and tuning budgets before final evaluation. Large US regions require a spatial-aggregation sensitivity check: average local climate response values versus responding to region-average weather, with explicit assumptions about mixing.
 
 The [Canada archive audit](canada-rvdss-archive-2017-2019.md) verified six regional testing streams from September 2017 through December 2019. Will can verify the earlier regional weeks, establish observation catchments and specify which reporting vintages to use before proposing a model location.
