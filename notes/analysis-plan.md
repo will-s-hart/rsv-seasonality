@@ -160,6 +160,8 @@ The [Okinawa training age audit](okinawa-training-age-support.md) reconciles all
 
 The [Okinawa yearbook release replay](../Reports/2026-12-08_will_okinawa_yearbook_release_dates.md) matches four printed foreword months to dated library issues. Both 2015 and 2016 yearbooks postdate the retrospective training cutoff. Will can cite the exact catalogue issues when requesting weekly age data and keep the yearbooks as retrospective controls while historical weekly release dates remain open.
 
+The [legacy Okinawa workbook replay](../Reports/2026-12-08_will_okinawa_legacy_workbook.md) verifies all 14 age bins for nine complete 2016 native weeks. The archived and final all-age totals match on every week. The recovered slice has 155 reports under age two among 176 reports. Will can use the documented legacy index and workbook references in the historical request and pursue the remaining weeks and final age tables before comparing seasonal mixtures. [Reporting tracker](https://github.com/will-s-hart/rsv-seasonality/issues/34)
+
 ### Japan antigen billing and sentinel reports
 
 The [NDB billing comparison](japan-ndb-billing-comparison.md) found a shared September 2019 peak at the national scale over April–November. Fiscal-year changes in bills and notifications often differed in the two pilot prefectures. Will can use this evidence for a retrospective timing cross-check and to motivate location-specific reporting sensitivities. A weekly coverage adjustment needs testing or participation records from designated sentinel sites.
