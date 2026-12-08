@@ -40,3 +40,7 @@ Download the 52 original federal HTML reports by date and filename using the [we
 python3 -B scripts/check_canada_rvdss_ontario_vintages.py \
   "$PHAC_EARLY" "$PHO_2015_16_BULLETIN" > results/canada-ontario-vintages.csv
 ```
+
+## Linked-cohort evidence for the earlier reporting years
+
+The Ontario linked pediatric study documents the specimen date, assay and patient postal-code fields and names five participating hospital laboratories. Two have individual federal labels during the overlap through May 2014. CHEO and Sick Kids reported positive RSV test support on 28 and 61 of 72 preserved dates, respectively. The published cohort required linked inpatient specimens before age five and a specified influenza and RSV testing set. Will can request same-week reporting and residence aggregates from the named providers and reconcile them to the federal denominators before using them to weight weather. [Roster, provider request and replay](../Reports/2026-12-08_will_ontario_linked_roster.md)
