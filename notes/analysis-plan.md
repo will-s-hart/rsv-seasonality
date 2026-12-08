@@ -180,6 +180,8 @@ The sampled reporting-step replay fits known and omitted reporting changes on id
 
 The [joint opening and local-parameter replay](synthetic-two-country-renewal.md#refit-local-transmission-reporting-and-the-native-opening-state) refits location intercepts and reporting on six synthetic training histories. A generic native state puts all six climate fits at the 2.0 search ceiling. Fitting the native state recovers 0.9375–1.0625 around the planted 1.0. Torkel can specify and profile the weak climate directions on the same training support. Will can use the fitted opening-state variant to check whether those profiles persist under different reporting assumptions.
 
+The [synthetic separate-US reporting replay](../Reports/2026-12-06_will_pcr_profile_calibration.md) fits one odds multiplier per location and one shared concentration on the same complete training weeks for every candidate. Across 12 binomial-generated seeds, free dispersion preserved all binomial training winners. Concentration 350 selected `(0, -0.25)` in all 12. The reporting rows reproduced byte for byte at the [independently reviewed source](https://github.com/will-s-hart/rsv-seasonality/pull/100#issuecomment-7496144254). Will can compare the reporting and opening-state sensitivities on the same candidates and weeks. The empirical observation rule remains a joint decision.
+
 ## Comparisons and interpretation
 
 The [Canadian API vintage check](canada-rvdss-delphi-vintages.md) matched the first API issue to original PHAC national count pairs on 224 of 226 dates. The last available issue often contains reconstructed fractional detections. Will can use the pinned original integers for count comparisons and keep the API's revised estimates for a separately labeled sensitivity.
