@@ -21,13 +21,13 @@ class Week(NamedTuple):
     log_combinations: float
 
 
-def read_candidates(path):
+def read_candidates(path, candidate_fields=CANDIDATE_FIELDS):
     """Require the same observed location-weeks for every candidate."""
     candidates = defaultdict(dict)
     counts = {}
     with path.open(newline="") as source:
         for row in csv.DictReader(source):
-            candidate = tuple(row[field] for field in CANDIDATE_FIELDS)
+            candidate = tuple(row[field] for field in candidate_fields)
             key = (row["location"], row["split"], row["week_start"], row["week_end"])
             positives, tests = int(row["positives"]), int(row["tests"])
             probability = float(row["probability"])
