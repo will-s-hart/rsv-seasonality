@@ -203,6 +203,8 @@ The [RSV-NET coverage check](rsvnet-timing-support.md) verified a candidate admi
 
 The [proposed RSV-NET comparison](rsvnet-common-winter-protocol.md) uses the 29 complete held weeks within October 2018–April 2019 for Connecticut, Michigan and Minnesota. It sets the age strata, regional PCR comparators, peak rule and handling of ties and boundary maxima before inspecting weekly values. Will can confirm the historical federal catchments, freeze the model and outcome pins, and apply the comparison as a descriptive check on timing. The regional PCR networks and the hospital catchments cover different populations. The timing check leaves the blind NREVSS observation scale unresolved.
 
+The [common-winter timing command](rsvnet-common-winter-protocol.md#run-the-prescribed-comparison-after-the-freeze) implements the prespecified peak and tie rules. A fresh key-only catalogue replay confirmed 29 weeks per site and age group, and synthetic fixtures verified the end-to-end score. Will can record the exact outcome and model refs and run the descriptive comparison after the joint freeze. [Validation report](../Reports/2026-12-08_will_rsvnet_common_winter_scorer.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 ### US holiday test volume
 
 The [holiday volume audit](weekly-reporting-qa-2013-2019.md#us-testing-volumes-around-holidays) documents calendar variation in reported US tests and negative counts. Thanksgiving PCR medians were lower against both neighbouring references, while year-end medians depended on which reference weeks were used. Will still needs contributor and testing-eligibility evidence to interpret the differences.
