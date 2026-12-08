@@ -179,6 +179,23 @@ python3 -B scripts/check_nrevss_rs10_timing.py data/raw/surveillance-audit
 
 The replay requires the historical CDC export and its pinned bytes. An independent read of the published table verified all 21 date triplets and durations. A separate calculation matched all 1,099 selected region–week keys and the 21 replayed triplets under both edge rules. Will can use the Region 1 and 5 timing anchors in retrospective checks and pursue contributor-level context separately. The centered dates are retrospective because they rely on later contribution weeks.
 
+### Historical outlier flag reconstruction
+
+CDC describes the `outlier` field as a three-standard-deviation rule for tests or detections within diagnostic method, HHS region and surveillance year. The pinned export agrees exactly with this reconstruction for all **5,220 rows** in the five complete native seasons `1213` through `1617`, ending 7 July 2012 through 1 July 2017. Within each of the 100 season groups, compute the mean and sample standard deviation separately for tests and detections. Flag a row if either absolute departure is strictly greater than three standard deviations. The seasonal inputs retain source-present zero-test rows, including two Region 7 PCR weeks in 2012 before the pilot opens. The replay uses the source season labels, including the 53 weeks in `1516`. [CDC outlier metadata](https://data.cdc.gov/api/views/52kb-ccu2) · [Historical source pin](../scripts/surveillance_sources.sha256)
+
+| Method | Replayed rows | Tests only | Detections only | Both fields | Sample, upper-tail mismatches | Population, two-sided mismatches |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PCR | 2,610 | 6 | 3 | 0 | 1 | 1 |
+| Antigen | 2,610 | 4 | 11 | 2 | 0 | 4 |
+
+The upper-tail sample rule misses the Region 7 PCR test flag for 5 July 2014, whose test count is 3.222 sample standard deviations below the mean. The two-sided population rule adds five flags. Among the three pilot PCR flags in these seasons, Region 1 on 19 January 2013 and 6 February 2016 is flagged on detections alone, and Region 5 on 12 January 2013 is flagged on tests alone.
+
+```sh
+python3 -B scripts/check_nrevss_historical_outliers.py /path/to/nrevss.csv > results/nrevss_historical_outliers.csv
+```
+
+The replay uses weekly assay counts only within the five named seasons. The output contains keys and flag indicators. An unflagged-week screen can condition on outcomes and later weeks in the same season, including across the 2016 training cutoff. Keep it as a labeled retrospective sensitivity and preserve all tested weeks as the primary comparison. As-of eligibility would require dated releases and a rule based on information available at each scoring origin. Confirming how CDC produced the flags and whether the rule carried forward would require documentation for the relevant release. [Weekly handling](weekly-reporting-qa-2013-2019.md#pcr-screen-support-in-the-two-us-pilot-regions) · [Reporting decision](https://github.com/will-s-hart/rsv-seasonality/issues/34#issuecomment-7457106003)
+
 ### US release provenance
 
 CDC lists July 2010 through June 2020 as the public-use dataset's observation coverage. The audited MMWR subset covers the inclusive reporting interval 2012-12-30 through 2019-12-28. The catalogue's `publicationDate` (2022-10-21 13:28:24 UTC) and `rowsUpdatedAt` (2022-10-21 13:28:18 UTC) are separate dataset-level timestamps. The export's `source_vintage` records the date of the catalogue row update. A compilation cutoff, weekly public posting history, the exact revision date of the pinned CSV bytes and their original local retrieval date remain undocumented. [CDC catalogue metadata](https://data.cdc.gov/api/views/52kb-ccu2), [2013 MMWR week-ending log](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2013-14.pdf), [2019 MMWR week-ending log](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2018-19.pdf).
