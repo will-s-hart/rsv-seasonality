@@ -1,4 +1,6 @@
-# Comparison with a dated NREVSS replication copy
+# Comparisons with dated NREVSS copies
+
+The Internet Archive preserved the full official CDC legacy export on 2 June 2023. All 10,313 rows match the current pin across all eight fields when keyed by diagnostic method, HHS region and week-ending date. The captured October 2022 catalogue records publication and last row-update timestamps. The verified full archived bytes establish the June 2023 reference for the retrospective data, and contemporaneous weekly releases and revision histories remain open. [Official archive audit and source receipts](../Reports/2026-12-08_will_nrevss_official_archive_vintage.md)
 
 The historical NREVSS CSV in a 5 December 2023 research replication commit contains all 10,313 keys and matches all eight field values, in the same row order, in the current SHA-pinned CDC export. The two CSVs have different headers and quoting. The study states that it obtained the historical series from this CDC dataset. The April 2024 public replication release retains exactly the same file. These checks establish agreement between the accessible December 2023 copy and the current pin for all ten HHS regions, including the 365 weeks per assay in each of Regions 1 and 5 over MMWR years 2013–2019. [First file commit](https://github.com/erg6437/RSV-Molecular-Epidemiology/blob/9cdfc24352ffd02bc88c6c29fb2f689e1774a03c/Epidemiology-Data/NREVSS-2010-2020.csv) · [Published study](https://doi.org/10.1038/s41467-024-47757-9) · [April 2024 replication release](https://github.com/erg6437/RSV-Molecular-Epidemiology/releases/tag/v1.0.0).
 
@@ -16,4 +18,15 @@ curl --fail --silent --show-error --location \
     -o data/raw/surveillance-audit/nrevss-study-2023.csv
 python -B scripts/check_nrevss_replication_vintage.py \
     data/raw/surveillance-audit/nrevss.csv data/raw/surveillance-audit/nrevss-study-2023.csv
+```
+
+Add the full official CSV capture to verify all three dated source roles. Use `--compressed` to decode the archived gzip response before the checker verifies the CSV pin.
+
+```sh
+curl --compressed --fail --silent --show-error --location \
+    'https://web.archive.org/web/20230602024219id_/https://data.cdc.gov/api/views/52kb-ccu2/rows.csv?accessType=DOWNLOAD' \
+    -o data/raw/surveillance-audit/nrevss-cdc-2023-06-02.csv
+python -B scripts/check_nrevss_replication_vintage.py \
+    data/raw/surveillance-audit/nrevss.csv data/raw/surveillance-audit/nrevss-study-2023.csv \
+    --official-archive data/raw/surveillance-audit/nrevss-cdc-2023-06-02.csv
 ```

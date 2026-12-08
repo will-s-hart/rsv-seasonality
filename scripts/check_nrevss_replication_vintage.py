@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the pinned historical NREVSS export with the 2023 study copy."""
+"""Compare the pinned historical NREVSS export with dated 2023 copies."""
 
 import argparse
 import csv
@@ -18,6 +18,7 @@ STUDY_FIELDS = (
     "HHS region ", "RSV Detections", "RSV Tests", "Outlier",
 )
 STUDY_SHA256 = "e3266716160a04890d09644a3b4295d76d08d68c6f87f8405aea7030b625ca0f"
+OFFICIAL_ARCHIVE_SHA256 = "cad7fe88b43397ac6e8a1c42be028d076789c61739898eeb88ad073dec9b1f60"
 
 
 def read_rows(path, expected_sha256, fields):
@@ -42,6 +43,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cdc_csv", type=Path, help="ordered CDC export matching the repository pin")
     parser.add_argument("study_csv", type=Path, help="replication file from the pinned study commit")
+    parser.add_argument("--official-archive", type=Path,
+                        help="decoded full CDC CSV preserved on 2 June 2023")
     args = parser.parse_args()
     try:
         cdc_rows = read_rows(args.cdc_csv, audit.load_pins()[audit.CDC_EXPORT], CDC_FIELDS)
@@ -50,6 +53,11 @@ def main():
         changed = sum(row != study_rows[key] for key, row in cdc_rows.items())
         audit.require(changed == 0, f"The two files differ at {changed} source keys")
         moved = sum(left != right for left, right in zip(cdc_rows, study_rows))
+        archive_moved = None
+        if args.official_archive is not None:
+            archive_rows = read_rows(args.official_archive, OFFICIAL_ARCHIVE_SHA256, STUDY_FIELDS)
+            audit.require(cdc_rows == archive_rows, "The dated official archive differs from the pinned export")
+            archive_moved = sum(left != right for left, right in zip(cdc_rows, archive_rows))
         groups, _, rows_by_method = audit.parse_nrevss(
             dict(zip(CDC_FIELDS, row)) for row in cdc_rows.values()
         )
@@ -57,6 +65,8 @@ def main():
         parser.exit(1, f"{parser.prog}: {error}\n")
 
     print(f"{len(cdc_rows)} complete rows matched across both files. {moved} moved positions.")
+    if archive_moved is not None:
+        print(f"All {len(cdc_rows)} rows matched the dated official CSV. {archive_moved} moved positions.")
     for method in audit.NREVSS_METHODS:
         print(f"{method} has {rows_by_method[method]} source rows.")
         for region in (1, 5):
