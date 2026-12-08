@@ -235,7 +235,7 @@ The command verifies both weight pins and five resident controls and reads `t2m`
 
 Add `--checkpoint-dir data/processed/first-panel-weather-checkpoints` to resume interrupted reads. Run the same command with the same checkpoint directory and a new staging output path if the earlier attempt published an output. A checkpoint saves a complete spatial tile’s daily values and field hashes. The receipt lists reused tiles. A malformed checkpoint triggers an archive reread for its tile. Archive metadata still needs to be accessible at startup. Keep the checkpoints outside the staging output directory.
 
-The measured Japan and US regional and clock series joined all 1,460 native weeks. Torkel can verify the signed controls in the receiving allocation runner and complete the combined measured cell-day extraction. Will can then check the cell-day output digest and its regional and clock aggregates. [Measured join](https://github.com/will-s-hart/rsv-seasonality/pull/134) · [Pilot release](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+The combined measured extraction and independent receiving replay verified the cell-day, regional and clock series and their join to all 1,460 native weeks. The input manifest pins the received files. [Independent receiving replay](https://github.com/will-s-hart/rsv-seasonality/pull/127#issuecomment-7496001996) · [Input manifest](../data/analysis-inputs.toml) · [Pilot release](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ### Check the first daily weather join
 
@@ -260,7 +260,16 @@ python3 -B scripts/check_pilot_weather_join.py \
 
 On 7 December 2026, the Tokyo-only extraction from the pinned snapshot verified all 14,449,680 Japan cell-hours per field and supplied every required regional date. The combined Japan and previously verified US files passed the regional and clock checker on 10,248 regional rows and 12,810 clock rows. The weekly file and both daily files, including the two Region 5 clock strata, are identified by SHA-256 in the report. The measured join receipt is `6077d24275614ccb8f55a9b30bab9480c794a30d06b0409ae58e55cff8333374`. [File pins and independent checks](../Reports/2026-12-07_will_pilot_measured_weather_join.md)
 
-The combined archive attempt stopped during a transport failure. The verified regional inputs can support training-weather checks. The measured cell-day output for spatial aggregation sensitivity and the exact single-command replay still need verification. [Staging PR #127](https://github.com/will-s-hart/rsv-seasonality/pull/127) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+Department subsequently completed all 41 measured tiles using PR #127 head `628cde613566e6f5c5a7e31a62578db72672edaa`. The output contains 6,038,634 cell-days and exactly reproduces the regional file above. Reordering the clock strata reproduces the earlier clock digest exactly. A complete checkpoint restart reproduced all three output files byte for byte. The receiving Japan overlay reconciled every owner, municipality/ward and prefecture within the existing tolerances while the extraction retained the frozen reference weights. The scheduled runner independently completed all 41 tiles from a partially populated checkpoint cache and matched the three data hashes and the cell reconciliation and native join receipts. [Department source and output receipts](../Reports/2026-12-07_department_weather_completion.md) · [Independent receiving replay](https://github.com/will-s-hart/rsv-seasonality/pull/127#issuecomment-7496001996)
+
+Independently reconcile the published cell-day file with both aggregate files and the native panel:
+
+```sh
+python3 -B scripts/check_pilot_cell_weather.py \
+    data/processed/first-panel/weekly.csv data/processed/first-panel-weather
+```
+
+The checker uses the two committed cell-weight pins and all five resident controls. It requires canonical location, clock, cell and date order, as written by #127, and rejects missing, extra or duplicated keys and altered resident weights. It recomputes clock and regional means from all rounded cell-days using compensated sums, with absolute tolerance `1.01e-9` in each published unit for the two rounding steps and numerical summation. Its receipt records the cell archive digest, row counts, maximum rollup errors and the complete native-date/clock join. Department's largest rollup errors were `9.036e-10 °C` and `8.732e-10 g/kg`. This checks daily output accounting; the extraction receipt and hourly ingestion checks establish the source snapshot, native field coverage and humidity transformation. The empirical input and methods freeze remains open in [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108).
 
 ## Adaptation, behaviour and feasibility gate
 
