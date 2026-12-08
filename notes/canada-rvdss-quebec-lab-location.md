@@ -30,6 +30,12 @@ The contemporaneous INSPQ hospital study explicitly describes the hospitalized f
 
 Will can ask the LSPQ surveillance program whether the source for the influenza residence table also recorded RSV testing by residence in 2015–2016. Request weekly positive and tested counts by performing laboratory, patient residence, assay and care setting, including out-of-province and unknown residence, and the roster and rules for absent and zero submissions. This would let Will reconcile the counts to the original laboratory-region totals and establish which testing population they describe. Torkel can check weather support once the RSV reporting footprint is defined. [Qualification #107](https://github.com/will-s-hart/rsv-seasonality/issues/107)
 
+## Specimen collection weeks and diagnostic test coverage
+
+The influenza detail on page 2 separates positive results reported in each issue by whether the specimen was collected before its native Sunday or during the issue week. The two counts sum to the reported total in all 29 issues. Earlier collections account for 542 of 11,316 influenza-positive results (4.79%) and occur in 20 issues. Exact earlier dates and the parallel RSV collection breakdown remain unresolved. Use the original issue date for the current comparison. A specimen-week or historical as-of sensitivity requires records of collection and reporting dates for RSV tests and positives. [Example issue, page 2](https://www.inspq.qc.ca/sites/default/files/documents/influenza/20152016/2016-06.pdf#page=2) · [Replay report](../Reports/2026-12-08_will_quebec_specimen_report_weeks.md)
+
+The RSV denominator differs from both provincial influenza denominators on every date. Across 522 lab-region weeks, all three denominators were positive on 400 and zero on 90. Thirty report positive influenza test counts with zero RSV tests. Lanaudière reports the reverse for the 16 and 23 April issues. These are counts of reported tests. They leave specimen overlap, test eligibility and the reason for a zero unresolved. Will can ask LSPQ for the historical reporting instructions and aggregate RSV tests and positives keyed by both collection and report week, performing laboratory, assay, patient residence and care setting. Include late and revised submissions, missing versus zero, and the weekly active roster. [Qualification #107](https://github.com/will-s-hart/rsv-seasonality/issues/107)
+
 ## Reproduce the audit
 
 Use the 29 PDF filenames, URLs and SHA-256 values in the [existing INSPQ source ledger](../data/canada-rvdss-quebec-assay-sources.csv). Poppler reads the PDF text. The [transcription for the two image-only pages](../data/canada-rvdss-quebec-region-image-rows.csv) records the RSV pairs in RSS order 01–18 and the separately printed total. The checker validates the full PDF pin before reading either page and checks the page 2 province and the corresponding page 1 groups. It writes the native Saturday, RSS, count pair, source filename and extraction mode. Keep the source PDFs and the generated regional comparison in ignored directories.
@@ -54,3 +60,10 @@ python3 -B scripts/audit_canada_rvdss_quebec_geography.py "$INSPQ_RVDSS" \
 ```
 
 Group the result by `week_end` and `influenza_type`. For each group, compare the sums of `lab_positives` and `resident_positives`. For groups with equal totals, sum `abs(lab_positives - resident_positives)` over the 20 geography categories and divide by two.
+
+The timing and diagnostic coverage replay uses the same PDF directory. It preserves both influenza denominators and uses the [page 2 image transcription](../data/canada-rvdss-quebec-specimen-image-rows.csv) for the two scanned issues.
+
+```sh
+python3 -B scripts/audit_canada_rvdss_quebec_specimen_weeks.py "$INSPQ_RVDSS" \
+  > results/canada-quebec-specimen-report-weeks.json
+```
