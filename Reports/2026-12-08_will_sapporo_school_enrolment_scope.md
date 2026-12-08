@@ -1,0 +1,26 @@
+# Enrolment covered by Sapporo’s municipal school schedules
+
+8 December 2026 · Starting main `13f8cf65063f1820f0a519e6193651a281911bcf` · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+Sapporo municipal primary schools account for **34.35–35.93%** of all Hokkaido primary-school enrolment in the 1 May counts for 2013–2016. Sapporo municipal kindergartens account for **1.22–1.28%** of Hokkaido kindergarten enrolment and **3.04–3.18%** of kindergarten enrolment within Sapporo. The city’s archived schedules can describe the municipal schools' planned term gaps. These shares measure the named institutions' coverage by enrolment. [Sapporo schedule replay #162](https://github.com/will-s-hart/rsv-seasonality/pull/162) · [Source ledger](../data/sapporo-school-enrolment-sources.csv)
+
+| Reference year | Institution | Sapporo municipal | Sapporo all operators | Hokkaido public | Hokkaido all operators | Sapporo municipal share of Hokkaido total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 2013 | Primary school | 89,783 | 90,276 | 259,540 | 261,370 | 34.35% |
+| 2014 | Primary school | 89,427 | 89,939 | 254,766 | 256,601 | 34.85% |
+| 2015 | Primary school | 89,279 | 89,770 | 250,667 | 252,482 | 35.36% |
+| 2016 | Primary school | 89,142 | 89,616 | 246,349 | 248,124 | 35.93% |
+| 2013 | Kindergarten | 833 | 26,309 | 3,397 | 65,150 | 1.28% |
+| 2014 | Kindergarten | 793 | 26,115 | 3,236 | 64,743 | 1.22% |
+| 2015 | Kindergarten | 721 | 22,645 | 2,709 | 58,100 | 1.24% |
+| 2016 | Kindergarten | 665 | 21,511 | 2,474 | 54,361 | 1.22% |
+
+The Hokkaido school-level public lists match seven of the eight city municipal counts. The 2014 primary-school workbook sums to 89,445 for Sapporo’s public rows, 18 above the city booklet’s 89,427. The city’s printed ward totals sum to 89,427. The prefecture’s school lists, including public, national and private operators, reproduce the School Basic Survey’s all-operator counts for Sapporo and Hokkaido in every year and category. Using the prefecture’s 2014 public roster numerator gives 34.86% instead of 34.85% of the Hokkaido total. The table uses the city booklet for the municipal schedule numerator in all four years and records the 2014 difference for reconciliation. [Sapporo 2014 education booklet](https://www.city.sapporo.jp/documents/86201/data2014-2-1.pdf) · [2014 Hokkaido school directory](https://www.dokyoi.pref.hokkaido.lg.jp/hk/ksk/chousatoukei/gakkou-ichiran/2014gakkou-i.html) · [Hokkaido School Basic Survey](https://www.pref.hokkaido.lg.jp/ss/tuk/013sbs/index.html)
+
+The 2016 public roster lists 89 primary pupils at Fuku-i and 585 at Konan. The archived exceptions give three and one weekdays of additional summer term gap in the complete diagnosis week of 22–28 August. Applying the May headcounts gives 852 scheduled pupil-weekdays across both exceptions, or 0.19% of the five-weekday total for Sapporo municipal primary pupils that week. This illustrative calculation assumes those enrolments carry through to August. It measures the scheduled gap and leaves attendance, care arrangements and contact patterns unresolved. [2016 municipal schedule](https://web.archive.org/web/20160416155427id_/http://www.city.sapporo.jp:80/kyoiku/top/information/nittei.html) · [2016 Hokkaido directory](https://www.dokyoi.pref.hokkaido.lg.jp/hk/ksk/chousatoukei/gakkou-ichiran/2016gakkou-i.html)
+
+## Reproduce the source comparisons
+
+The source ledger pins 16 original files with dates and URLs. A second download reproduced all 16 SHA-256 values. Read the city education booklet’s first table for municipal enrolment. In each Hokkaido directory, sum column J in the kindergarten workbooks, column P on the public primary sheet and column M on the national and private primary sheets. For Sapporo, sum school rows whose municipality in column B is `札幌市`. For Hokkaido, use each sheet’s published total. The public school-row sums also match all eight printed prefecture-wide public totals. In the School Basic Survey workbooks, use column D of `1-2` for kindergarten and column D of `2-3` for primary through 2015 or `3-3` for primary in 2016. Verify the rows labelled `全道計` and `札幌市`. Divide the municipal headcount by the corresponding all-operator total to obtain each coverage share. [City booklet catalogue](https://www.city.sapporo.jp/kyoiku/top/data/data.html) · [Prefectural school directory catalogue](https://www.dokyoi.pref.hokkaido.lg.jp/hk/ksk/chousatoukei/gakkou-ichiran/gakkou-i.html) · [City source terms](https://www.city.sapporo.jp/s014/4286.html) · [Education board source terms](https://www.dokyoi.pref.hokkaido.lg.jp/site-info/sitepolicy.html) · [Prefectural source terms](https://www.pref.hokkaido.lg.jp/site-info/sitepolicy.html)
+
+Will can use the verified denominators for a Sapporo municipal schedule comparison. A prefecture-wide comparison requires corresponding schedules for the rest of Hokkaido and Okinawa, revised calendar records, and separately defined nursery attendance. The kindergarten series covers the published category in each year. Integrated early-childhood centres appear in separate School Basic Survey tables from 2015. Keep those populations distinct when comparing years. [Nursery survey scope](../notes/japan-nursery-enrollment-2013-2019.md#source-scope)
