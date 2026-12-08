@@ -24,6 +24,19 @@ The 2018–19 comparison includes 87 adult site-weeks and 348 site–age–weeks
 
 This comparison describes when different surveillance streams peak within one published winter. A difference can arise from age structure, clinical severity, testing and diagnosis, or where and when cases are observed. An admission-to-PCR peak difference carries no identifiable infection-to-admission interval from these sources. Anderson and colleagues examined regional windowed correlations and lags across multiple surveillance periods. Here the fixed dates and selected site labels give a paired check for this pilot's retrospective evaluation. [CDC interpretation of RSV-NET rates](https://www.cdc.gov/rsv/php/surveillance/rsv-net.html) · [Anderson and colleagues](https://doi.org/10.1111/irv.70284)
 
+## Run the prescribed comparison after the freeze
+
+Record the locked protocol and, for a model comparison, the prediction and model refs. Use the RSV-NET rate export with the original `season,date,date_type,age_category,race,sex,state,data_type,estimate_type,rate_type,estimate` columns. Retain the source extraction time, catalogue `rowsUpdatedAt` time and SHA-256. The tool verifies the staged rate digest and the repository's historical NREVSS digest, applies the source qualifiers above, and returns the 12 site–age pairs with the exact peak dates, edge indicators, pair-specific issues and PCR flag dates. It uses decimal admission values and exact integer PCR ratios. The output reports the earliest signed difference and the range over tied peaks. [Implementation and fixture validation](../Reports/2026-12-08_will_rsvnet_common_winter_scorer.md)
+
+```sh
+python3 -B scripts/compare_rsvnet_common_winter.py "$RSVNET_RATES" "$NREVSS_ORIGINAL" \
+    --rsvnet-sha256 "$RSVNET_SHA256" --rsvnet-extracted-at "$RSVNET_EXTRACTED_AT" \
+    --rsvnet-updated-at "$RSVNET_UPDATED_AT" --protocol-ref "$PROTOCOL_REF" \
+    > results/rsvnet-common-winter.json
+```
+
+The primary adult results are marked `primary_age`. Each pair receives `available`, `boundary_limited`, `flat_series`, or `unavailable`. Keep pairs with issues in the output with their dates and review the reported source stratum. The optional partial 2019–20 trace and any locked prediction comparison use the protocol above as separate checks.
+
 ## Catchment evidence
 
 - **Connecticut.** Yale's RSV-NET team identifies southern Connecticut as the area it monitors. Connecticut's statewide hospitalization and death reporting started in October 2023. The contemporary guidance describes three planning regions for enhanced surveillance. The federal 2018–19 county and age roster remains open. [Yale RSV-NET](https://ysph.yale.edu/emerging-infections-program/projects/resp-net/rsv-net/) · [State reporting start](https://portal.ct.gov/dph/epidemiology-and-emerging-infections/ctepi/volumes/43/vol-43-no-7/october-2023-supplemental-issue-page-1) · [State enhanced surveillance](https://portal.ct.gov/dph/epidemiology-and-emerging-infections/ridrm-rvd)
