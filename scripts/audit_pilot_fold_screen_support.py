@@ -105,6 +105,10 @@ def audit_fold_screen_support(bundle, *, include_evaluation_exposure=False):
     }
 
 
+def receipt_json(receipt):
+    return json.dumps(receipt, separators=(",", ":"), sort_keys=True) + "\n"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=Path, help="directory produced by stage_first_panel.py")
@@ -115,7 +119,7 @@ def main():
         receipt = audit_fold_screen_support(args.bundle, include_evaluation_exposure=args.evaluation_exposure)
     except (ValueError, OSError, KeyError, TypeError, csv.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
-    print(json.dumps(receipt, separators=(",", ":"), sort_keys=True))
+    print(receipt_json(receipt), end="")
 
 
 if __name__ == "__main__":

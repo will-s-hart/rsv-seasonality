@@ -156,6 +156,11 @@ sources = ["pr-commonwealth", "pr-municipios", "pr-municipio-codes"]
 hhs1 = "b60e381ff41a390eed56c911de19c4ecfabc90081b4ddfaf7f44461714cbcce7"
 hhs5 = "67b0f59c16e674efa97356d6a5c9cebf2ca7397809e9ff40b26c7f617a7c24d6"
 
+# Full command output digests, including the terminating newline.
+[pilot_release_receipts.sha256]
+receiving = "60e89dbd835529d18cd3d9e52e445cd5d65ea44908e461c2a3e1344740921d46"
+evaluation_exposure = "0b89df2cd83048168ff9a35cd0b1cec9362940264aeee56fff5e2de0849e57a2"
+
 [unresolved.climate]
 status = "continuous_pilot_verified"
 owner = "Torkel"

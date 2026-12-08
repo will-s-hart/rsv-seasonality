@@ -57,3 +57,14 @@ python3 -B scripts/check_analysis_inputs.py verify-pilot \
 The command reports the committed hashes, weather and interval counts, and the replayed native join. It streams the compressed cell table, checks both HHS Region 5 clocks, and requires an exact match to the pinned join receipt. It reconciles the staged weekly and demography metadata with the source pin lists. Every daily demography file must match the native dates, its staging receipt and the corresponding committed output pin. Verification is read-only and leaves `analysis_ready` false while the joint freeze is pending. The separate `verify` command checks the 79 original sources. [Receiving replay](../Reports/2026-12-08_will_pilot_bundle_receiving.md) · [Weather inventory](../Reports/2026-12-08_will_pilot_weather_inventory.md) · [Pilot folds](../notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot)
 
 The first US pilot uses Regions 1 and 5. Puerto Rico's annual population has a separate validation. State/DC covers only part of Region 2, and the US Virgin Islands annual population and monthly territorial residence births remain outside the manifest's verified inputs. [Primary geography decision](https://github.com/will-s-hart/rsv-seasonality/issues/50#issuecomment-7373237792)
+
+### Pilot release receipt index
+
+Replay the receiving receipt and the [common evaluation exposure receipt](../notes/pilot-geographic-holdouts.md#recorded-exposure-on-common-evaluation-weeks) from one staged panel.
+
+```sh
+python3 -B scripts/check_analysis_inputs.py verify-pilot \
+  "$PILOT_BUNDLE" "$WEATHER_BUNDLE" --receipt-index
+```
+
+The index gives the weekly digest, both verified receipt digests and the analysis freeze status. The command checks both complete receipts against their committed SHA-256 pins and rejects a different weekly digest or receipt. Run it within the scoring environment, where the original weekly file is available. The index contains only digest and status fields. Keep the full exposure receipt with scoring because it uses held-out outcome availability and retrospective flags. [Verification report](../Reports/2026-12-08_will_pilot_release_receipt_index.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
