@@ -21,7 +21,16 @@ KEY_FIELDS = ("location_id", "source_id", "source_version", "source_week_code", 
 ROW_FIELDS = set(KEY_FIELDS) | {
     "region_id", "method", "count", "denominator_kind", "denominator", "coverage", "source_outlier",
 }
-PCR_THRESHOLDS = MIN_TESTS[1:]
+PCR_TEST_SCREENS = {
+    minimum: (f"min_{minimum}_tests", f"unflagged_min_{minimum}_tests") for minimum in MIN_TESTS[1:]
+}
+SCREEN_NAMES = ("baseline", "unflagged", *(name for pair in PCR_TEST_SCREENS.values() for name in pair))
+
+
+def eligible_for_screen(week, screen):
+    screens = week["screens"]
+    # Japan retains baseline eligibility under each US PCR sensitivity.
+    return screens.get(screen, screens["baseline"])
 
 
 def describe_week(row):
@@ -60,10 +69,10 @@ def describe_week(row):
     if us:
         unflagged = not reasons and flag == "0"
         screens["unflagged"] = unflagged
-        for minimum in PCR_THRESHOLDS:
+        for minimum, (volume_screen, joint_screen) in PCR_TEST_SCREENS.items():
             above_threshold = not reasons and denominator >= minimum
-            screens[f"min_{minimum}_tests"] = above_threshold
-            screens[f"unflagged_min_{minimum}_tests"] = unflagged and above_threshold
+            screens[volume_screen] = above_threshold
+            screens[joint_screen] = unflagged and above_threshold
 
     return {
         **{field: row[field] for field in KEY_FIELDS},

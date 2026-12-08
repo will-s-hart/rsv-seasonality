@@ -10,6 +10,7 @@ from audit_pilot_fold_screen_support import audit_fold_screen_support
 from audit_pilot_observation_eligibility import EXPOSURE, audit_observation_support, describe_week
 from check_pilot_weather_join import NATIVE_START, SOURCE_WEEKS
 from check_weekly_cutoffs import RETROSPECTIVE_CUTOFFS, compare_interval, define_periods
+from export_pilot_fit_observations import fit_observations
 
 
 def observation(location, start):
@@ -52,6 +53,63 @@ def write_bundle(bundle, rows):
 
 
 class ObservationEligibilityTests(unittest.TestCase):
+    def test_fit_exports_apply_exact_thresholds_and_keep_native_day_indices(self):
+        rows = staged_rows()
+        us = [row for row in rows if row["location_id"] == "hhs1" and row["strict_period"] == "train"][:7]
+        us[0].update(denominator="24")
+        us[1].update(denominator="25", source_outlier="1")
+        us[2].update(denominator="100", count="")
+        us[3].update(denominator="100")
+        us[4].update(denominator="0")
+        us[5].update(denominator="100", source_outlier="")
+        us[6].update(denominator="", count="", coverage="absent", source_outlier="")
+        japan = [row for row in rows if row["location_id"] == "JP-01" and row["strict_period"] == "train"][:2]
+        japan[0].update(denominator="1")
+        japan[1].update(count="")
+
+        cases = {
+            "baseline": (0, 1, 3, 5), "unflagged": (0, 3),
+            "min_25_tests": (1, 3, 5), "unflagged_min_25_tests": (3,),
+            "min_100_tests": (3, 5), "unflagged_min_100_tests": (3,),
+        }
+        with TemporaryDirectory() as temporary:
+            bundle = Path(temporary)
+            write_bundle(bundle, rows)
+            candidate_weeks = {row["week_start"] for row in us}
+            japan_weeks = {row["week_start"] for row in japan}
+            for screen, kept in cases.items():
+                with self.subTest(screen=screen):
+                    result = fit_observations(bundle, "none", "training", screen=screen)
+                    us_indices = [int(row["first_model_day"]) for row in result
+                                  if row["location_id"] == "hhs1" and row["week_start"] in candidate_weeks]
+                    self.assertEqual(us_indices, [us[index]["first_model_day"] for index in kept])
+                    jp_rows = [row for row in result
+                               if row["location_id"] == "JP-01" and row["week_start"] in japan_weeks]
+                    self.assertEqual([(row["week_start"], row["count"]) for row in jp_rows],
+                                     [(japan[0]["week_start"], "0")])
+            with self.assertRaisesRegex(ValueError, "unknown observation screen"):
+                fit_observations(bundle, "none", "training", screen="min_200_tests")
+
+    def test_screened_fit_roles_ignore_outcomes_and_flags_on_other_intervals(self):
+        rows = staged_rows()
+        target = "hhs5"
+        screen = "unflagged_min_25_tests"
+        roles = ("training", "tuning", "calibration")
+        with TemporaryDirectory() as temporary:
+            bundle = Path(temporary)
+            write_bundle(bundle, rows)
+            before = {role: fit_observations(bundle, target, role, screen=screen) for role in roles}
+            self.assertEqual({role: len(output) for role, output in before.items()},
+                             {"training": 622, "tuning": 156, "calibration": 208})
+            self.assertEqual({row["location_id"] for row in before["calibration"]}, {target})
+            for row in rows:
+                if row["strict_period"] in ("", "holdout") or (
+                    row["location_id"] == target and row["strict_period"] == "tune"
+                ):
+                    row.update(count="quarantined", source_outlier="quarantined")
+            write_bundle(bundle, rows)
+            self.assertEqual(before, {role: fit_observations(bundle, target, role, screen=screen) for role in roles})
+
     def test_us_thresholds_and_flag_are_separate_from_the_response(self):
         row = observation("hhs1", NATIVE_START["hhs1"])
         result = describe_week(row)
