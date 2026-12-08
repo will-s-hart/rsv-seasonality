@@ -2,7 +2,6 @@
 """Refit synthetic US opening and reporting parameters on a common trajectory grid."""
 
 import argparse
-from collections import defaultdict
 import csv
 import math
 from pathlib import Path
@@ -10,54 +9,13 @@ from pathlib import Path
 import numpy as np
 from scipy.special import betaln, expit, gammaln, logit
 
+from synthetic_us_opening_grid_inputs import (
+    GROUP_FIELDS, STATE_FIELDS, TRAIN_WEEKS, read_grid, read_intercepts, read_weeks,
+)
 
-GROUP_FIELDS = ("location", "temperature_weight", "joint_weight", "opening_rule")
-STATE_FIELDS = ("susceptible_fraction", "prehistory_daily_fraction", "intercept", "tuning_daily_rmse")
+
 FAMILIES = (("binomial", None), ("beta_binomial_350", 350))
 ODDS_GRID = np.linspace(math.log(0.1), math.log(20.0), 17)
-TRAIN_WEEKS, TUNE_WEEKS = 208, 52
-
-
-def read_weeks(path):
-    groups = defaultdict(list)
-    with path.open(newline="") as source:
-        for row in csv.DictReader(source):
-            positives, tests = int(row["positives"]), int(row["tests"])
-            if not tests > 0 or not 0 <= positives <= tests:
-                raise ValueError(f"invalid synthetic observation on {row['week_start']}")
-            groups[row["location"]].append((row["week_start"], row["split"], positives, tests))
-    if len(groups) != 2:
-        raise ValueError("expected the two synthetic US locations")
-    for location, rows in groups.items():
-        dates, splits, _, _ = zip(*rows)
-        if list(dates) != sorted(set(dates)) or splits != ("train",) * TRAIN_WEEKS + ("tune",) * TUNE_WEEKS:
-            raise ValueError(f"expected 208 training and 52 tuning weeks in order for {location}")
-    return groups
-
-
-def read_grid(path, weeks):
-    groups = defaultdict(list)
-    with path.open(newline="") as source:
-        reader = csv.reader(source)
-        labels = GROUP_FIELDS + STATE_FIELDS
-        header = tuple(next(reader, ()))
-        dates = header[len(labels):]
-        if header[:len(labels)] != labels:
-            raise ValueError("unexpected trajectory metadata columns")
-        if any(tuple(row[0] for row in rows) != dates for rows in weeks.values()):
-            raise ValueError("trajectory columns must match the training and tuning week dates")
-        metadata_count = len(GROUP_FIELDS)
-        for row in reader:
-            groups[tuple(row[:metadata_count])].append(row[metadata_count:])
-    if len(groups) != 12 or {key[0] for key in groups} != weeks.keys():
-        raise ValueError("expected 12 location, candidate and opening groups")
-    for group, rows in groups.items():
-        result = np.array(rows, dtype=float)
-        states, probabilities = np.split(result, [len(STATE_FIELDS)], axis=1)
-        if (probabilities.shape[1] != len(dates) or not np.isfinite(states).all()
-                or not ((0 < probabilities) & (probabilities < 1)).all()):
-            raise ValueError(f"invalid trajectory values for {group}")
-        yield group, states, logit(probabilities)
 
 
 def score(log_odds, counts, log_multiplier, concentration):
@@ -95,9 +53,14 @@ def count_combinations(counts):
     return (gammaln(tests + 1) - gammaln(positives + 1) - gammaln(tests - positives + 1)).sum()
 
 
-def profile_directory(directory):
+def profile_directory(directory, controls_path=None):
     weeks = read_weeks(directory / "weeks.csv")
-    for group, states, dated_odds in read_grid(directory / "grid.csv", weeks):
+    intercepts = read_intercepts(controls_path or directory.parent / "run.toml")
+    for group, rows in read_grid(directory / "grid.csv", weeks, intercepts):
+        states, probabilities = np.split(np.array(rows, dtype=float), [len(STATE_FIELDS)], axis=1)
+        if not np.isfinite(states).all() or not ((0 < probabilities) & (probabilities < 1)).all():
+            raise ValueError(f"invalid trajectory values for {group}")
+        dated_odds = logit(probabilities)
         counts = np.array([row[2:] for row in weeks[group[0]]])
         training, tuning = counts[:TRAIN_WEEKS], counts[TRAIN_WEEKS:]
         for family, concentration in FAMILIES:
@@ -112,10 +75,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, help="one synthetic seed directory from the Julia grid export")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--run-controls", type=Path, help="Julia run.toml, defaulting to the seed directory's parent")
     args = parser.parse_args()
-    if args.output.resolve() in {(args.directory / source).resolve() for source in ("grid.csv", "weeks.csv")}:
-        parser.error("the result path must differ from both inputs")
-    rows = list(profile_directory(args.directory))
+    controls = args.run_controls or args.directory.parent / "run.toml"
+    inputs = (args.directory / "grid.csv", args.directory / "weeks.csv", controls)
+    if args.output.resolve() in {source.resolve() for source in inputs}:
+        parser.error("the result path must differ from the export files and run controls")
+    try:
+        rows = list(profile_directory(args.directory, controls))
+    except (OSError, ValueError, KeyError, csv.Error) as error:
+        parser.exit(1, f"{parser.prog}: {error}\n")
     with args.output.open("w", newline="") as target:
         writer = csv.writer(target, lineterminator="\n")
         writer.writerow((*GROUP_FIELDS, "observation_family", *STATE_FIELDS, "reporting_multiplier",
