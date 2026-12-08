@@ -20,6 +20,18 @@ The weekly contributor sums match the provincial counts in all 52 issues. The cu
 
 Use original weekly province and fixed-label count pairs for the timing comparison and disclose the coverage difference. An Ontario PCR-only comparison still needs assay-qualified counts from the same issues and labels. A population-weighted weather comparison needs evidence on where the tested patients lived, the referral footprint, and the historical rules governing who was tested. Will can pursue those records and then provide the pinned dates and footprint for Torkel's climate support check. [Canada qualification](https://github.com/will-s-hart/rsv-seasonality/issues/107)
 
+## Other Ontario bulletin boundaries
+
+Public Health Ontario’s 2013–14 and 2014–15 Table 2 RSV pairs match the last federal cumulative table on the identical native interval. The 2018–19 PHO table extends one week beyond the federal season-end cumulative release. Adding the 31 August 2019 federal Table 1 contribution of 482 tests and three detections gives the exact PHO pair. That week also starts the new federal cumulative series. Keep the PHO boundary, federal boundary and original native week explicit before comparing seasonal totals. [Reconciliation report](../Reports/2026-12-08_will_ontario_seasonal_bulletin_boundaries.md)
+
+| PHO Table 2 season | Native period | Reported originals | Sum of original tests / detections | PHO cumulative tests / detections |
+| --- | --- | ---: | ---: | ---: |
+| 2013–14 | 25 Aug 2013–23 Aug 2014 | 51 of 52 | 56,322 / 3,521 | 61,818 / 4,025 |
+| 2014–15 | 24 Aug 2014–29 Aug 2015 | 52 of 53 | 59,002 / 3,227 | 70,337 / 4,410 |
+| 2018–19 | 26 Aug 2018–31 Aug 2019 | 53 of 53 | 62,080 / 3,242 | 65,446 / 3,522 |
+
+The 2013–14 and 2014–15 differences combine changes to the reported totals and one missing weekly original in each season. In 2018–19, the aligned cumulative pair contains 3,366 more tests and 280 more detections than the sum of original weekly pairs. The bulletins describe all-assay specimens and 16 Ontario laboratory contributors. These confirmations preserve the historical reporting scales. Will still needs weekly assay and care-setting eligibility and patient-residence or referral evidence for a comparable denominator and exposure geography. [PHO source pins](../data/canada-rvdss-ontario-seasonal-bulletins.csv) · [Historical testing context](../Reports/2026-12-06_will_canada_rvdss_winter_timing.md)
+
 ## Replay
 
 Download the 52 original federal HTML reports by date and filename using the [weekly ledger](../data/pilots/canada-rvdss-early/sources.csv). The original PHO URL returned HTTP 404. The [February 2017 capture](https://web.archive.org/web/20170203203540id_/http://www.publichealthontario.ca/en/DataAndAnalytics/Documents/Ontario_Respiratory_Pathogen_Bulletin-Season_Summary_-_2015-16.pdf) and [December 2018 capture](https://web.archive.org/web/20181213222125id_/https://www.publichealthontario.ca/en/DataAndAnalytics/Documents/Ontario_Respiratory_Pathogen_Bulletin-Season_Summary_-_2015-16.pdf) both returned the same 20-page PDF, SHA-256 `0851f4251dcadd3ae9d42bcdd3079db16cf4b7db573505fb0eabecf45aaf2047`. The replay uses `lxml`, `pdfplumber` and `pdftotext`. It checks both federal table digests for each issue and the exact bulletin digest before writing output. [Cumulative table receipts](../data/canada-rvdss-ontario-cumulative-sources.csv)
