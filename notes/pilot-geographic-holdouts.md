@@ -60,6 +60,17 @@ The receipt gives calendar and eligible week totals, baseline exclusion reasons,
 
 Keep this receipt with the scoring and fit-input checks. Its masks use response availability and the supplied source flag, which may depend on detections. Use the [target exposure file](#recorded-exposure-for-target-predictions) for blind prediction. [Fold replay](../Reports/2026-12-07_will_pilot_fold_screen_support.md)
 
+### Recorded exposure on common evaluation weeks
+
+Add `--evaluation-exposure` to record the screening loss in exposure units as well as weeks. For each fold and scoring location, `evaluation_exposure_by_location` gives the baseline weeks and summed denominators, followed by the shared and excluded weeks and denominators for each baseline-to-screen intersection. Japan sums weekly designated paediatric sites as site-weeks. The US sums reported PCR tests. Use the weekly SHA-256 to match the [native weather join](data-sources.md#check-the-first-daily-weather-join) and keep the receipt on the scoring side.
+
+```sh
+python3 -B scripts/audit_pilot_fold_screen_support.py "$PILOT_BUNDLE" \
+    --evaluation-exposure > results/pilot-evaluation-exposure.json
+```
+
+The measured-panel replay verifies 414 baseline weeks and 35 common-key intersections. The flag sensitivities remove one HHS Region 5 evaluation week and its 6,758 PCR tests. The volume-only screens retain every evaluation week. [Exact input pins and replay](../Reports/2026-12-08_will_pilot_evaluation_exposure.md)
+
 ## Verification and decision
 
 The count replay used PR #60 head `3a87232df0af08653b78165c066cd8c8ac109bc0` and the staged `weekly.csv` with SHA-256 `bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e`. An independent date-containment check reproduced each row's primary assignment. To reproduce the support counts, group the staged rows by `location_id` and `strict_period`. Sum the training and tuning counts over the retained locations, and count target `holdout` rows. Use target `train` rows only for the separate calibration variant. [Exact panel review](https://github.com/will-s-hart/rsv-seasonality/pull/60#pullrequestreview-6186342013)

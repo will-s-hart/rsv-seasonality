@@ -2,7 +2,7 @@
 """Record fold-wise observation support and common evaluation keys without outcome values."""
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 import csv
 import json
 from pathlib import Path
@@ -34,7 +34,40 @@ def role_support(rows, screen_names):
     return {"calendar_weeks": len(rows), "baseline_exclusion_reasons": exclusions, "screens": screens}
 
 
-def audit_fold_screen_support(bundle):
+def evaluation_exposure(rows, baseline_keys, common_keys):
+    kinds = {}
+    baseline_by_location = defaultdict(dict)
+    for row in rows:
+        location = row["location_id"]
+        kinds[location] = row["denominator_kind"]
+        key = week_key(row)
+        if key in baseline_keys:
+            baseline_by_location[location][key] = row["denominator"]
+
+    by_location = {}
+    for location, kind in kinds.items():
+        baseline = baseline_by_location[location]
+        baseline_denominator = sum(baseline.values())
+        screens = {}
+        for screen, keys in common_keys.items():
+            shared = baseline.keys() & keys
+            shared_denominator = sum(baseline[key] for key in shared)
+            screens[screen] = {
+                "shared_weeks": len(shared),
+                "shared_denominator": shared_denominator,
+                "excluded_baseline_weeks": len(baseline) - len(shared),
+                "excluded_baseline_denominator": baseline_denominator - shared_denominator,
+            }
+        by_location[location] = {
+            "denominator_kind": kind,
+            "baseline_weeks": len(baseline),
+            "baseline_denominator": baseline_denominator,
+            "screens": screens,
+        }
+    return by_location
+
+
+def audit_fold_screen_support(bundle, *, include_evaluation_exposure=False):
     audit = audit_observation_support(bundle)
     weeks = audit["weeks"]
     screen_names = sorted({name for row in weeks for name in row["screens"]})
@@ -44,21 +77,27 @@ def audit_fold_screen_support(bundle):
         roles = {purpose: fit_support(target, purpose) for purpose in PERIODS
                  if purpose != "calibration" or held}
         roles["evaluation"] = (held or retained, "holdout")
-        support = {}
-        for role, (locations, period) in roles.items():
-            role_weeks = [row for row in weeks if row["period"] == period and row["location_id"] in locations]
-            support[role] = role_support(role_weeks, screen_names)
+        role_weeks = {
+            role: [row for row in weeks if row["period"] == period and row["location_id"] in locations]
+            for role, (locations, period) in roles.items()
+        }
+        support = {role: role_support(rows, screen_names) for role, rows in role_weeks.items()}
         evaluation = support["evaluation"]["screens"]
         baseline_keys = set(evaluation["baseline"]["eligible_keys"])
+        common_keys = {
+            name: sorted(baseline_keys.intersection(screen["eligible_keys"]))
+            for name, screen in evaluation.items() if name != "baseline"
+        }
         folds[target] = {
             "retained_locations": sorted(retained),
             "held_locations": sorted(held),
             "roles": support,
-            "common_evaluation_keys": {
-                name: sorted(baseline_keys.intersection(screen["eligible_keys"]))
-                for name, screen in evaluation.items() if name != "baseline"
-            },
+            "common_evaluation_keys": common_keys,
         }
+        if include_evaluation_exposure:
+            folds[target]["evaluation_exposure_by_location"] = evaluation_exposure(
+                role_weeks["evaluation"], baseline_keys, common_keys,
+            )
     return {
         "weekly_sha256": audit["weekly_sha256"],
         "week_key_fields": WEEK_KEY_FIELDS,
@@ -70,9 +109,11 @@ def audit_fold_screen_support(bundle):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=Path, help="directory produced by stage_first_panel.py")
+    parser.add_argument("--evaluation-exposure", action="store_true",
+                        help="sum recorded denominators on the common scoring weeks by location")
     args = parser.parse_args()
     try:
-        receipt = audit_fold_screen_support(args.bundle)
+        receipt = audit_fold_screen_support(args.bundle, include_evaluation_exposure=args.evaluation_exposure)
     except (ValueError, OSError, KeyError, TypeError, csv.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     print(json.dumps(receipt, separators=(",", ":"), sort_keys=True))

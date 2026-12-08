@@ -116,6 +116,33 @@ class ObservationEligibilityTests(unittest.TestCase):
             self.assertNotEqual(modified.pop("weekly_sha256"), receipt.pop("weekly_sha256"))
             self.assertEqual(modified, receipt)
 
+    def test_evaluation_exposure_follows_exact_common_keys_and_keeps_units_separate(self):
+        rows = staged_rows()
+        japan = next(row for row in rows if row["location_id"] == "JP-01" and row["strict_period"] == "holdout")
+        japan.update(count="", denominator="70")
+        flagged = next(row for row in rows if row["location_id"] == "hhs5" and row["strict_period"] == "holdout")
+        flagged.update(source_outlier="1", denominator="125")
+        with TemporaryDirectory() as temporary:
+            bundle = Path(temporary)
+            write_bundle(bundle, rows)
+            receipt = audit_fold_screen_support(bundle, include_evaluation_exposure=True)
+            exposure = receipt["folds"]["none"]["evaluation_exposure_by_location"]
+            self.assertEqual(exposure["JP-01"]["denominator_kind"], "paediatric_sentinel_sites")
+            self.assertEqual(exposure["JP-01"]["baseline_denominator"], 103 * 50)
+            self.assertEqual(exposure["JP-01"]["screens"]["unflagged"]["shared_denominator"], 103 * 50)
+            self.assertEqual(exposure["hhs5"]["denominator_kind"], "reported_tests")
+            self.assertEqual(exposure["hhs5"]["baseline_weeks"], 103)
+            self.assertEqual(exposure["hhs5"]["screens"]["unflagged"], {
+                "shared_weeks": 102, "shared_denominator": 102 * 50,
+                "excluded_baseline_weeks": 1, "excluded_baseline_denominator": 125,
+            })
+            self.assertEqual(exposure["hhs5"]["screens"]["min_100_tests"]["shared_denominator"], 125)
+            self.assertEqual(exposure["hhs5"]["screens"]["unflagged_min_100_tests"]["shared_denominator"], 0)
+            self.assertEqual(set(receipt["folds"]["hhs5"]["evaluation_exposure_by_location"]), {"hhs5"})
+            for fold in receipt["folds"].values():
+                del fold["evaluation_exposure_by_location"]
+            self.assertEqual(receipt, audit_fold_screen_support(bundle))
+
 
 if __name__ == "__main__":
     unittest.main()
