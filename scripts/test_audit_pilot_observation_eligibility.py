@@ -11,6 +11,7 @@ from audit_pilot_observation_eligibility import EXPOSURE, audit_observation_supp
 from check_pilot_weather_join import NATIVE_START, SOURCE_WEEKS
 from check_weekly_cutoffs import RETROSPECTIVE_CUTOFFS, compare_interval, define_periods
 from export_pilot_fit_observations import fit_observations
+from verify_pilot_training_keys import CSV_FIELDS, verify_training_keys
 
 
 def observation(location, start):
@@ -53,6 +54,64 @@ def write_bundle(bundle, rows):
 
 
 class ObservationEligibilityTests(unittest.TestCase):
+    def test_training_key_receipt_rejects_out_of_role_intervals_and_duplicate_keys(self):
+        rows = staged_rows()
+        hhs1 = next(row for row in rows if row["location_id"] == "hhs1" and row["strict_period"] == "train")
+        hhs1["denominator"] = "100"
+        key_rows = [
+            ("hhs5", row["location_id"], row["week_start"], row["week_end"])
+            for row in reversed(rows)
+            if row["strict_period"] == "train" and (row["location_id"].startswith("JP-") or row is hhs1)
+        ]
+        with TemporaryDirectory() as temporary:
+            bundle = Path(temporary)
+            weekly = write_bundle(bundle, rows)
+            weekly_pin = sha256(weekly.read_bytes()).hexdigest()
+            key_file = bundle / "keys.csv"
+
+            def write_keys(keys, header=CSV_FIELDS):
+                with key_file.open("w", encoding="utf-8", newline="") as stream:
+                    writer = csv.writer(stream)
+                    writer.writerow(header)
+                    writer.writerows(keys)
+
+            def verify(screen="min_100_tests"):
+                return verify_training_keys(bundle, key_file, screen, weekly_pin, target="hhs5")
+
+            write_keys(key_rows)
+            receipt = verify()
+            self.assertEqual(receipt["training_weeks_by_target"], {"hhs5": 415})
+            self.assertEqual(receipt["training_keys_sha256"], sha256(key_file.read_bytes()).hexdigest())
+            with self.assertRaisesRegex(ValueError, "207 missing and 0 unexpected"):
+                verify("baseline")
+
+            candidates = {
+                "held target": ("hhs5", "train"),
+                "tuning": ("JP-01", "tune"),
+                "evaluation": ("JP-01", "holdout"),
+                "crossing": ("JP-01", ""),
+            }
+            for label, (location, period) in candidates.items():
+                with self.subTest(label=label):
+                    row = next(row for row in rows
+                               if row["location_id"] == location and (row["strict_period"] or "") == period)
+                    key = ("hhs5", row["location_id"], row["week_start"], row["week_end"])
+                    write_keys([*key_rows[:-1], key])
+                    with self.assertRaisesRegex(ValueError, "1 missing and 1 unexpected"):
+                        verify()
+            write_keys([*key_rows, key_rows[0]])
+            with self.assertRaisesRegex(ValueError, "duplicate training interval"):
+                verify()
+            write_keys(key_rows, (*CSV_FIELDS, "count"))
+            with self.assertRaisesRegex(ValueError, "expected columns"):
+                verify()
+
+            write_keys(key_rows)
+            hhs1["denominator"] = "101"
+            write_bundle(bundle, rows)
+            with self.assertRaisesRegex(ValueError, "does not match the pinned pilot"):
+                verify()
+
     def test_fit_exports_apply_exact_thresholds_and_keep_native_day_indices(self):
         rows = staged_rows()
         us = [row for row in rows if row["location_id"] == "hhs1" and row["strict_period"] == "train"][:7]
