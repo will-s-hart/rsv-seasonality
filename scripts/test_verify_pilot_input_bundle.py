@@ -47,6 +47,7 @@ class VerifyPilotInputBundleTests(unittest.TestCase):
             }},
         }
         write_json(self.panel / "manifest.json", self.staged)
+        self.inventory["pilot_demography"]["sha256"] = {"JP-01": file_digest(daily)}
 
         self.cells = self.weather / "cell_daily.csv.gz"
         self.cells.write_bytes(gzip.compress(b"cell,day\n1,2013-01-01\n2,2013-01-01\n"))
@@ -161,6 +162,14 @@ class VerifyPilotInputBundleTests(unittest.TestCase):
         self.staged["locations"]["JP-01"]["demography_sha256"] = file_digest(day)
         write_json(self.panel / "manifest.json", self.staged)
         with self.assertRaisesRegex(ValueError, "JP-01.csv: expected the full daily model window"):
+            self.verify()
+
+    def test_rejects_a_different_population_with_valid_dates_and_staging_digest(self):
+        day = self.panel / "demography/JP-01.csv"
+        day.write_text("date,population,births\n2013-01-01,1002,1\n2013-01-02,1001,\n", encoding="utf-8")
+        self.staged["locations"]["JP-01"]["demography_sha256"] = file_digest(day)
+        write_json(self.panel / "manifest.json", self.staged)
+        with self.assertRaisesRegex(ValueError, "JP-01.csv: SHA-256 mismatch with the pinned flat pilot demography"):
             self.verify()
 
 

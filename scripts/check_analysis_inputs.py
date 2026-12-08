@@ -258,9 +258,11 @@ def verify_sha256(path, expected):
     return digest
 
 
-def verify_panel_demography(bundle, staged, locations):
+def verify_panel_demography(bundle, staged, locations, pins):
     from check_pilot_weather_join import read_table
 
+    if set(pins) != set(locations):
+        raise ValueError("analysis manifest does not pin each pilot demography output")
     if set(staged["locations"]) != set(locations):
         raise ValueError("panel manifest.json: unexpected demography locations")
     result = {}
@@ -284,6 +286,8 @@ def verify_panel_demography(bundle, staged, locations):
         expected_dates = [(first + timedelta(days=index)).isoformat() for index in range(window["model_dates"] + 1)]
         if [row["date"] for row in rows] != expected_dates or rows[-1]["births"] != "":
             raise ValueError(f"{relative_path}: expected the full daily model window and terminal population row")
+        if digest != pins[location]:
+            raise ValueError(f"{relative_path}: SHA-256 mismatch with the pinned flat pilot demography")
         result[location] = {"sha256": digest, "rows": len(rows), "terminal_date": terminal.isoformat()}
     return result
 
@@ -349,7 +353,7 @@ def verify_pilot(inventory, panel_bundle, weather_bundle):
     ):
         raise ValueError("independent-cell-reconciliation.json: counts, cell pin or native join disagree with the replay")
 
-    demography = verify_panel_demography(panel_bundle, staged, locations)
+    demography = verify_panel_demography(panel_bundle, staged, locations, inventory["pilot_demography"]["sha256"])
     weeks = Counter()
     for location in locations.values():
         weeks.update(location["weeks_by_split"])
