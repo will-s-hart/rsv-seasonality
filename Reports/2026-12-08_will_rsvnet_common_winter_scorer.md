@@ -1,0 +1,15 @@
+# Reproducible RSV-NET timing check for the US pilot
+
+8 December 2026 · Starting main `13eaef6fe9b00c1b0c20aa8931a25ace8c4607cc` · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+The new timing command implements the prespecified 2018–19 comparison of observed RSV-NET admissions and NREVSS PCR positivity for Connecticut, Michigan and Minnesota. It uses the same 29 complete Saturday-ending weeks from 13 October 2018 through 27 April 2019 in all 12 site–age pairs. It reports all tied peak weeks and the earliest and range of signed differences in weeks. An endpoint among the maxima marks that pair as boundary-limited. Numeric zeros remain observations, constant series have no identifiable peak, and missing, duplicate or invalid rates are recorded by pair and date. NREVSS flags annotate the paired dates. [Protocol and command](../notes/rsvnet-common-winter-protocol.md#run-the-prescribed-comparison-after-the-freeze) · [Earlier protocol #95](https://github.com/will-s-hart/rsv-seasonality/pull/95)
+
+A fresh CDC catalogue request returned `29hc-w46k` with a row update of 3 December 2026 at 18:44:08 UTC and confirmed the source field names. The 2018–19 grouped coverage projection returned 372 rows, with one populated estimate field per row. Independent date containment retained exactly 348 site–age–weeks and excluded both seven-day intervals crossing the October–April boundaries. A second check of dates and reported test counts in the pinned historical PCR file confirmed one tested row on each of the 58 region-week keys. The returned live projection contained only dates, labels and presence counts. [CDC dataset metadata](https://data.cdc.gov/api/views/29hc-w46k) · [Earlier coverage check](../notes/rsvnet-common-winter-protocol.md#reproduce-the-outcome-blind-date-check)
+
+| Input checked | SHA-256 |
+| --- | --- |
+| CDC metadata | `9891904424c0093478e1b992b6904b16e6d9161bd6602590d22f901512260a0e` |
+| 2018–19 key-only RSV-NET projection | `b6bdfd5e3fe8b8ccfc7849be2d4be141a212398029a3539c52e1a5f10e7d5e11` |
+| Historical NREVSS release | `157893051636c43a29b7a881e6d031dc2381ce157c553b33c3586f992e7348cc` |
+
+The tests checked exact rational and decimal ties, a flagged maximum, an edge maximum tied with an interior date, unavailable and flat comparisons, and selection of the prespecified source fields and dates. An isolated CLI replay with fabricated rates and counts returned the expected +1 week on all 12 pairs and carried the PCR flag and input provenance into the JSON. A mismatched rate digest exited with an empty result. All 193 Python fixtures and Julia 1.11.2 setup passed. The held comparison remains reserved for the model and outcome freeze. Will can run the descriptive comparison after the freeze, using the federal site labels while historical age-specific catchment rosters and denominators are pending. [Catchment evidence](../notes/rsvnet-historical-catchment.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)

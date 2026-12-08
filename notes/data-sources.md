@@ -222,6 +222,21 @@ Retain residents by cell **and clock** where a cell spans the boundary. Derive s
 
 Use the pilot’s pinned Earthmover Icechunk snapshot `VKGPX45BPEQJMVZZXZEG`, group `single/temporal`, for the first continuous draw. If Region 5 is retrieved in one request, take the union from 05:00 UTC at the start to 06:00 UTC at the stop, then clip separately by clock. Will verified the US coordinates, hourly labels and 30 sampled field values. Check the Japan coordinates after allocation and verify every field at every retained cell and required hour during extraction. An earlier simulation start or longer weather lag moves the opening bound. [Archive check](https://github.com/will-s-hart/rsv-seasonality/blob/0bd456bdb10361d4f551dd112e1da376b5de21f5/Reports/2026-12-05_will_us_resident_cells.md)
 
+### Stage the four-location daily weather
+
+Use the pinned Earthmover archive with the [US cell and clock weights](../data/pilots/us-era5-cells/) and the [measured Japan reference](../data/pilots/japan-era5-reference-cells/). Install the versions in the [ERA5 pilot setup](../data/pilots/era5/#era5-hourly-ingestion-pilot) in a Python 3.12 environment. This replay was checked with NumPy 2.5.5. Start from `weekly.csv` produced by the [first panel build](modelling-methodology.md#first-pilot-inputs).
+
+```sh
+python -B scripts/stage_first_panel_weather.py data/processed/first-panel/weekly.csv \
+    --output data/processed/first-panel-weather
+```
+
+The command verifies both weight pins and five resident controls and reads `t2m`, `d2m` and `sp` over the required UTC window. It derives humidity for each cell and hour before averaging each clock’s exact local day. Region 5 uses separate Eastern and Central local days and combines their daily means by resident count. The command publishes one local directory only after the daily weather passes the native-date join. It saves regional and clock means, compressed cell-day values for the spatial sensitivity, and a receipt with the source snapshot, field-sample digests, date and clock coverage, output digests, and join results. Keep these generated files under the ignored processed-data directory.
+
+Add `--checkpoint-dir data/processed/first-panel-weather-checkpoints` to resume interrupted reads. Run the same command with the same checkpoint directory and a new staging output path if the earlier attempt published an output. A checkpoint saves a complete spatial tile’s daily values and field hashes. The receipt lists reused tiles. A malformed checkpoint triggers an archive reread for its tile. Archive metadata still needs to be accessible at startup. Keep the checkpoints outside the staging output directory.
+
+The measured Japan and US regional and clock series joined all 1,460 native weeks. Torkel can verify the signed controls in the receiving allocation runner and complete the combined measured cell-day extraction. Will can then check the cell-day output digest and its regional and clock aggregates. [Measured join](https://github.com/will-s-hart/rsv-seasonality/pull/134) · [Pilot release](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 ### Check the first daily weather join
 
 After producing the resident-weighted daily file, check it against `weekly.csv` from the [first panel staging procedure](https://github.com/will-s-hart/rsv-seasonality/pull/60). Use the [daily climate fields](../data/README.md) `location_id`, `date`, `temperature_c` and `specific_humidity_g_kg`. Dates are local, and `location_id` matches `JP-01`, `JP-47`, `hhs1` and `hhs5` in the panel.
