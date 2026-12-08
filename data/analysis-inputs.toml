@@ -149,6 +149,13 @@ sources = [
 coverage_note = "Puerto Rico commonwealth, separately reconciled to all 78 municipios for each July 1."
 sources = ["pr-commonwealth", "pr-municipios", "pr-municipio-codes"]
 
+# Default flat-extrapolation outputs from scripts/stage_first_panel.py.
+[pilot_demography.sha256]
+"JP-01" = "19c57099da75843c9297be709144672f0e4df04eb9918f3e64e30561540b001f"
+"JP-47" = "4e6462dbd7f4293e0455982f7610ae000e848dc02374a087bd606483978064af"
+hhs1 = "b60e381ff41a390eed56c911de19c4ecfabc90081b4ddfaf7f44461714cbcce7"
+hhs5 = "67b0f59c16e674efa97356d6a5c9cebf2ca7397809e9ff40b26c7f617a7c24d6"
+
 [unresolved.climate]
 status = "continuous_pilot_verified"
 owner = "Torkel"
