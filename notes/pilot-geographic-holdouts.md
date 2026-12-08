@@ -38,7 +38,7 @@ The command verifies the weekly digest against the staging manifest and writes a
 
 ### Observation files for fitting and tuning
 
-Export one fitting role from the [staged panel](modelling-methodology.md#first-pilot-inputs). The `training` and `tuning` exports use retained locations only. Specify `--target none` for the four-location temporal baseline. The `calibration` export uses complete 2013–2016 weeks from the held location or locations. Provide it only to the run that fits a target observation multiplier. Use the same native keys to join predictors and apply the prespecified [observation screens](weekly-reporting-qa-2013-2019.md#eligibility-on-the-staged-four-location-panel) at the appropriate step.
+Export one fitting role from the [staged panel](modelling-methodology.md#first-pilot-inputs). The `training` and `tuning` exports use retained locations only. Specify `--target none` for the four-location temporal baseline. The `calibration` export uses complete 2013–2016 weeks from the held location or locations. Provide it only to the run that fits a target observation multiplier.
 
 ```sh
 python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" --target hhs5 --purpose training > results/hhs5-retained-training.csv
@@ -46,7 +46,14 @@ python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" --target hhs
 python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" --target hhs5 --purpose calibration > results/hhs5-target-calibration.csv
 ```
 
-The export checks the staging digest and native weeks, preserves missing observations as blanks, and keeps the source, denominator and model-day keys. Crossing weeks and 2018–2019 outcomes stay in the staged bundle for their designated roles. Check the weather join and freeze the observation, initialization and transmission choices before scoring. [Replay](../Reports/2026-12-06_will_pilot_fit_observations.md)
+The export checks the staging digest and native weeks and keeps the source, denominator and model-day keys. Omit `--screen` to export every week assigned to the role, including missing observations as blanks. Crossing weeks and 2018–2019 outcomes stay in the staged bundle for their designated roles. [Default export replay](../Reports/2026-12-06_will_pilot_fit_observations.md)
+
+Supply `--screen` to use the corresponding eligible keys from the [fold receipt](#observation-screen-support-by-fold). The options are `baseline`, `unflagged`, `min_25_tests`, `min_100_tests`, `unflagged_min_25_tests` and `unflagged_min_100_tests`. Each sensitivity uses the baseline mask for Japan. Use the original `first_model_day` and `last_model_day` to link the retained intervals to the daily predictor table. Will and Torkel still need to agree the reporting and propagation rules before scoring. [Screened export verification](../Reports/2026-12-08_will_screened_fit_observations.md)
+
+```sh
+python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" \
+    --target hhs5 --purpose training --screen min_100_tests > results/hhs5-retained-training-min-100.csv
+```
 
 ### Observation screen support by fold
 
