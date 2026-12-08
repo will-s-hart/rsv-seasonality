@@ -6,6 +6,7 @@ from collections import Counter
 import csv
 from datetime import date, datetime, timedelta
 import gzip
+from hashlib import sha256
 import json
 import re
 import sys
@@ -379,6 +380,35 @@ def verify_pilot(inventory, panel_bundle, weather_bundle):
     }
 
 
+def report_json(report):
+    return json.dumps(report, ensure_ascii=False, indent=2, default=str) + "\n"
+
+
+def pilot_receipt_index(inventory, panel_bundle, weather_bundle):
+    from audit_pilot_fold_screen_support import audit_fold_screen_support, receipt_json
+
+    receiving = verify_pilot(inventory, panel_bundle, weather_bundle)
+    exposure = audit_fold_screen_support(panel_bundle, include_evaluation_exposure=True)
+    weekly_digest = receiving["weekly_sha256"]
+    if exposure["weekly_sha256"] != weekly_digest:
+        raise ValueError("evaluation exposure and receiving receipts use different weekly panels")
+
+    digests = {
+        "receiving": sha256(report_json(receiving).encode("utf-8")).hexdigest(),
+        "evaluation_exposure": sha256(receipt_json(exposure).encode("utf-8")).hexdigest(),
+    }
+    pins = inventory["pilot_release_receipts"]["sha256"]
+    for name, digest in digests.items():
+        if digest != pins[name]:
+            raise ValueError(f"{name}: receipt SHA-256 mismatch with the analysis manifest")
+    return {
+        "analysis_freeze_status": receiving["analysis_freeze_status"],
+        "analysis_ready": receiving["analysis_ready"],
+        "weekly_sha256": weekly_digest,
+        "receipt_sha256": digests,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -389,11 +419,14 @@ def main():
     pilot = commands.add_parser("verify-pilot", help="verify the assembled weekly, demography and weather bundle")
     pilot.add_argument("panel_bundle", type=Path, help="directory produced by stage_first_panel.py")
     pilot.add_argument("weather_bundle", type=Path, help="verified regional, clock and cell delivery directory")
+    pilot.add_argument("--receipt-index", action="store_true",
+                       help="also replay the evaluation exposure receipt and print the verified receipt digests")
     args = parser.parse_args()
 
     try:
         if args.command == "verify-pilot":
-            report = verify_pilot(load_manifest(), args.panel_bundle, args.weather_bundle)
+            verify_bundle = pilot_receipt_index if args.receipt_index else verify_pilot
+            report = verify_bundle(load_manifest(), args.panel_bundle, args.weather_bundle)
         else:
             inventory, contract, sources = load_inventory()
             report = inventory if args.command == "inventory" else verify_inputs(
@@ -402,7 +435,7 @@ def main():
     except (OSError, EOFError, KeyError, TypeError, ValueError, csv.Error) as error:
         print(f"analysis input audit failed: {error}", file=sys.stderr)
         return 1
-    print(json.dumps(report, ensure_ascii=False, indent=2, default=str))
+    print(report_json(report), end="")
     return 0
 
 
