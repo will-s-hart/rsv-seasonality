@@ -1,6 +1,6 @@
 # Ontario and Quebec reporting support on the pilot calendar
 
-The original weekly PHAC Table 1 reports provide eligible provincial test and detection pairs on 205 of 208 complete training weeks in both Ontario and Quebec. The matched fixed cohorts cover 70 complete training weeks starting in September 2015. Keep the two analyses separate because the provincial totals and fixed contributors represent different reporting populations and time coverage. [Archive recovery](../Reports/2026-12-06_will_canada_rvdss_library_archive.md) · [Fixed-contributor reconciliation](../Reports/2026-12-06_will_canada_rvdss_lab_crosswalk.md) · [Canada qualification](https://github.com/will-s-hart/rsv-seasonality/issues/107)
+The original weekly PHAC Table 1 reports provide eligible provincial test and detection pairs on 205 of 208 complete training weeks in both Ontario and Quebec. The September 2015–December 2016 crosswalk verifies 70 complete training weeks for both fixed cohorts. The earlier original-report replay adds 126 jointly eligible complete training weeks. Keep the two analyses separate because the provincial totals and fixed contributors represent different reporting populations and time coverage. [Archive recovery](../Reports/2026-12-06_will_canada_rvdss_library_archive.md) · [Fixed-contributor reconciliation](../Reports/2026-12-06_will_canada_rvdss_lab_crosswalk.md) · [Canada qualification](https://github.com/will-s-hart/rsv-seasonality/issues/107)
 
 ## Complete native weeks
 
@@ -13,7 +13,19 @@ Use the original Sunday–Saturday PHAC intervals and the pilot’s complete-int
 | Evaluation, 2018–2019 | 103 | 103 | 102 | 102 | 97 | 102 | 96 |
 | Unassigned | 2 | 2 | 2 | 2 | 1 | 1 | 1 |
 
-Eligibility requires a numeric detection count between zero and the positive test denominator, paired within the same original issue. The aggregate archive lacks the original reports for 21 December 2013 and 27 December 2014. Quebec’s provincial pair is printed as `0/0` on 28 December 2013 and 1 September 2018, so those dates have no provincial positivity estimate. The fixed contributor archive starts on 5 September 2015, leaving 138 earlier training weeks outside fixed-cohort coverage. Within its verified window each of the eight Ontario or four Quebec labels must supply an eligible original pair for that province’s fixed-cohort result. The data preserve the complete native calendar, with unavailable observations omitted from any score. Dates common to the compared streams define paired comparisons. [Original provincial releases](../data/pilots/canada-rvdss-early/) · [Later releases](../data/pilots/canada-rvdss/) · [Fixed cohort selection](canada-rvdss-delphi-vintages.md#contributor-labels-and-matched-weekly-coverage)
+Eligibility requires a numeric detection count between zero and the positive test denominator, paired within the same original issue. The aggregate archive lacks the original reports for 21 December 2013 and 27 December 2014. Quebec’s provincial pair is printed as `0/0` on 28 December 2013 and 1 September 2018, so those dates have no provincial positivity estimate. The API contributor crosswalk starts on 5 September 2015. Its coverage appears in the fixed cohort columns above. Each of the eight Ontario or four Quebec labels must supply an eligible original pair for that province’s fixed-cohort result. The data preserve the complete native calendar, with unavailable observations omitted from any score. Dates common to the compared streams define paired comparisons. [Original provincial releases](../data/pilots/canada-rvdss-early/) · [Later releases](../data/pilots/canada-rvdss/) · [Fixed cohort selection](canada-rvdss-delphi-vintages.md#contributor-labels-and-matched-weekly-coverage)
+
+## Earlier fixed contributor support
+
+The original 97 bilingual PHAC PDFs and 40 federal archive tables add coverage between January 2013 and August 2015. The replay uses the fixed Ontario and Quebec labels selected from the pinned September 2015–December 2016 Delphi snapshot. It evaluates the older rows without changing the selection. A second copy of report `201414` matches all 12 selected counts under the earlier Kingston, Thunder Bay and Toronto spellings and preserves the corroborated 5 April 2014 date. [Earlier contributor replay](../Reports/2026-12-08_will_canada_early_contributor_support.md) · [Selection rule](canada-rvdss-delphi-vintages.md#contributor-labels-and-matched-weekly-coverage)
+
+| Complete training support | Native weeks | Ontario fixed 8 | Quebec fixed 4 | Both cohorts |
+| --- | ---: | ---: | ---: | ---: |
+| Before September 2015 | 138 | 129 | 132 | 126 |
+| September 2015–December 2016 | 70 | 70 | 70 | 70 |
+| Full 2013–2016 training window | 208 | 199 | 202 | 196 |
+
+The 126 earlier shared dates account for 89,332 of 144,358 original provincial tests in the Ontario cohort, or 61.88%, and 86,336 of 116,368 in the Quebec cohort, or 74.19%. The three-winter comparison has 27 of 29 dates with both cohorts eligible in each of the two earlier windows. In 2014–2015 this drops 11 April 2015 from the provincial support because the issue marks the Ontario contributor counts unavailable. Use these common dates for an original-report contributor sensitivity. The checks identify published reporting labels and preserve missing issues, unavailable counts and printed zero denominators. Stable assay eligibility, laboratory membership and patient catchments still require dated records. [Three-winter provincial comparison](../Reports/2026-12-07_will_canada_training_winter_peaks.md)
 
 ## Proposed comparison
 
