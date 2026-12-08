@@ -45,6 +45,15 @@ python3 -B scripts/check_analysis_inputs.py verify \
 
 `verify` exits nonzero for missing or unmatched bytes, pins or population receipts. A successful run checks file identity against the expected digests, verifies population receipt source metadata, size and UTC capture time, applies the population format checks, and reports verified artifact counts. It has no writes and does not load outcome rows. The source audits describe the coverage reconciliations and supporting documents. For the accompanying WONDER receipt check, match each native TSV and its query notes to the original acquisition receipt. Confirm the D66 collection, recorded capture and query dates, and the documented groupings, year filter and display settings. The CLI checks the TSV digests. The receipt comparison, other historical captures, control transcriptions, and manual spot checks are outside the CLI. Exact original surveillance retrieval dates remain undocumented.
 
-The report keeps analysis readiness false. The manifest records the received continuous pilot weather snapshot, the cell, clock and regional outputs, and the native-interval receipt with seven preceding local dates per location. Verify those derived files against the recorded hashes and replay the native join using the separate weather checks. The epidemiological source verifier checks the 79 original inputs listed above. The retained-training weather support, blind observation scale, broader geographic reserve and analysis-wide freeze remain open. [Weather inventory replay](../Reports/2026-12-08_will_pilot_weather_inventory.md) · [Pilot folds](../notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot)
+## Receiving check for the four-location pilot
+
+Run the receiving check on a bundle produced by [the first panel staging command](../notes/modelling-methodology.md#first-pilot-inputs) and the measured weather delivery. The analysis manifest pins the native weekly file and all six weather artifacts.
+
+```sh
+python3 -B scripts/check_analysis_inputs.py verify-pilot \
+  "$PILOT_BUNDLE" "$WEATHER_BUNDLE"
+```
+
+The command reports the committed hashes, weather and interval counts, and the replayed native join. It streams the compressed cell table, checks both HHS Region 5 clocks, and requires an exact match to the pinned join receipt. It reconciles the staged weekly and demography metadata with the source pin lists and checks the four daily demography files against their staging receipt and native dates. Verification is read-only and leaves `analysis_ready` false while the joint freeze is pending. The separate `verify` command checks the 79 original sources. [Receiving replay](../Reports/2026-12-08_will_pilot_bundle_receiving.md) · [Weather inventory](../Reports/2026-12-08_will_pilot_weather_inventory.md) · [Pilot folds](../notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot)
 
 The first US pilot uses Regions 1 and 5. Puerto Rico's annual population has a separate validation. State/DC covers only part of Region 2, and the US Virgin Islands annual population and monthly territorial residence births remain outside the manifest's verified inputs. [Primary geography decision](https://github.com/will-s-hart/rsv-seasonality/issues/50#issuecomment-7373237792)
