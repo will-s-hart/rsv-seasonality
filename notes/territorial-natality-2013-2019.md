@@ -16,6 +16,12 @@ The counts below sum the birth months by maternal residence field `MRTERR` acros
 
 In the five uncovered years, all 26 U.S. Virgin Islands maternal-residence records are births that occurred in Puerto Rico. Retain those years as unavailable for a territory-wide monthly series. The 2015 and 2016 archive records support the final residence tables despite the guides' Table A entries. The archive describes births registered in the reporting territories. Its controls reconcile at the year level, without independent month-by-residence validation. [Source scope and guide comparison](natality-sources-2013-2019.md#territorial-natality-file-inventory).
 
+## Virgin Islands occurrence sources
+
+The Virgin Islands Title V annual reports explicitly label Form 4 counts as births by occurrence. They give 1,294 for 2014, 1,309 for 2015, 1,167 for 2016, 975 for 2017, 976 for 2018 and 1,114 for 2019. The 2018 child health narrative also reports 568 for St. Thomas–St. John and 408 for St. Croix. The 2017 narrative describes births outside the territory and relocations after hurricanes Irma and Maria. Maternal residence and out-of-territory registration still require a separate tabulation. [Source receipts and comparison](../Reports/2026-12-08_will_usvi_occurrence_controls.md)
+
+The UN Demographic Yearbook reports a provisional 1,197 for 2018, credits NCHS and gives no figure-specific maternal-residence definition. The U.S. provisional 2018 report says Virgin Islands data were unavailable. Ask the local registrar and NCHS for the 2018 source vintage and an annual and monthly maternal-residence table with occurrence geography as a companion field. Keep the provisional UN figure and the Title V occurrence counts as separately labeled references. [UN 2019 Table 9 and footnote 22](https://unstats.un.org/unsd/demographic-social/products/dyb/documents/dyb2019/table09.pdf#page=3) · [NCHS provisional report](https://www.cdc.gov/nchs/data/vsrr/vsrr-007-508.pdf)
+
 ## Reproduce the monthly tabulation
 
 Save the original ZIPs in an ignored local data directory. Decode the 2015 member with a PPMd-capable ZIP reader and preserve its bytes. The run used libarchive 3.7.4 because Python's `zipfile` and the runner's `unzip` lacked PPMd support. For example, libarchive's `bsdtar -xOf` can write that member to a local file. The script verifies both files' digests and the decoded member's byte length and CRC. It also confirms the archive members, layouts and annual controls before writing output. [Read-only replay script](../scripts/summarize_territorial_natality.py).
