@@ -28,7 +28,7 @@ OUTPUT_FIELDS = (
 )
 
 
-def read_staged_weeks(bundle, extra_fields=()):
+def read_staged_weeks(bundle, extra_fields=(), *, weekly_pin=None):
     manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
     if manifest["weekly_file"] != "weekly.csv" or manifest["primary_split"] != "strict_period":
         raise ValueError("expected weekly.csv and strict_period from the staged pilot")
@@ -36,6 +36,8 @@ def read_staged_weeks(bundle, extra_fields=()):
     rows, digest = read_table(bundle / "weekly.csv", required)
     if digest != manifest["weekly_sha256"]:
         raise ValueError("weekly.csv SHA-256 does not match the staging manifest")
+    if weekly_pin is not None and digest != weekly_pin:
+        raise ValueError("weekly.csv SHA-256 does not match the pinned pilot")
     panel_weeks(rows)
     return sorted(rows, key=lambda row: (row["location_id"], row["week_start"]))
 

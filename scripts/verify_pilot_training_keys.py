@@ -8,9 +8,10 @@ from io import StringIO
 import json
 from pathlib import Path
 
-from audit_pilot_observation_eligibility import SCREEN_NAMES, audit_observation_support, eligible_for_screen
+from audit_pilot_observation_eligibility import SCREEN_NAMES, describe_week, eligible_for_screen
 from check_analysis_inputs import load_manifest
 from export_pilot_fit_observations import FOLDS, fit_support
+from export_pilot_target_exposure import read_staged_weeks
 
 
 INTERVAL_FIELDS = ("location_id", "week_start", "week_end")
@@ -23,14 +24,15 @@ def verify_training_keys(bundle, key_file, screen, weekly_pin, *, target=None):
     if target is not None and target not in FOLDS:
         raise ValueError(f"unknown pilot target: {target}")
     targets = tuple(FOLDS) if target is None else (target,)
+    retained_by_target = {fold: fit_support(fold, "training")[0] for fold in targets}
+    retained_locations = set().union(*retained_by_target.values())
 
-    support = audit_observation_support(bundle)
-    if support["weekly_sha256"] != weekly_pin:
-        raise ValueError("weekly.csv SHA-256 does not match the pinned pilot")
+    rows = read_staged_weeks(bundle, ("count", "coverage", "source_outlier"), weekly_pin=weekly_pin)
     eligible_weeks = [
-        tuple(week[field] for field in INTERVAL_FIELDS)
-        for week in support["weeks"]
-        if week["period"] == "train" and eligible_for_screen(week, screen)
+        tuple(row[field] for field in INTERVAL_FIELDS)
+        for row in rows
+        if row["strict_period"] == "train" and row["location_id"] in retained_locations
+        and eligible_for_screen(describe_week(row), screen)
     ]
 
     supplied = {fold: set() for fold in targets}
@@ -51,8 +53,7 @@ def verify_training_keys(bundle, key_file, screen, weekly_pin, *, target=None):
 
     retained_counts = {}
     for fold, actual in supplied.items():
-        retained, _ = fit_support(fold, "training")
-        expected = {key for key in eligible_weeks if key[0] in retained}
+        expected = {key for key in eligible_weeks if key[0] in retained_by_target[fold]}
         missing = expected - actual
         extra = actual - expected
         if missing or extra:
@@ -61,7 +62,7 @@ def verify_training_keys(bundle, key_file, screen, weekly_pin, *, target=None):
             )
         retained_counts[fold] = len(actual)
     return {
-        "weekly_sha256": support["weekly_sha256"],
+        "weekly_sha256": weekly_pin,
         "training_keys_sha256": sha256(key_bytes).hexdigest(),
         "screen": screen,
         "training_weeks_by_target": retained_counts,

@@ -107,6 +107,14 @@ class ObservationEligibilityTests(unittest.TestCase):
                 verify()
 
             write_keys(key_rows)
+            for row in rows:
+                if row["strict_period"] != "train" or row["location_id"] == "hhs5":
+                    row.update(count="quarantined", coverage="quarantined", source_outlier="quarantined")
+            write_bundle(bundle, rows)
+            fixture_pin = sha256(weekly.read_bytes()).hexdigest()
+            isolated = verify_training_keys(bundle, key_file, "min_100_tests", fixture_pin, target="hhs5")
+            self.assertEqual(isolated, {**receipt, "weekly_sha256": fixture_pin})
+
             hhs1["denominator"] = "101"
             write_bundle(bundle, rows)
             with self.assertRaisesRegex(ValueError, "does not match the pinned pilot"):
