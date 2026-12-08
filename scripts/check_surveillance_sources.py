@@ -327,7 +327,7 @@ def read_nrevss(directory):
         return parse_nrevss(csv.DictReader(stream))
 
 
-def parse_nrevss(rows, *, week_ends=None):
+def parse_nrevss(rows, *, week_ends=None, require_positive_pcr_tests=True):
     weeks = set(nrevss_week_ends() if week_ends is None else week_ends)
     groups = {(method, region): {} for method in NREVSS_METHODS for region in HHS_REGIONS}
     region_codes = {str(region): region for region in HHS_REGIONS}
@@ -358,7 +358,8 @@ def parse_nrevss(rows, *, week_ends=None):
     for region in HHS_REGIONS:
         pcr = groups["PCR", region]
         require(
-            pcr.keys() == weeks and all(tested > 0 for _, tested, _ in pcr.values()),
+            pcr.keys() == weeks
+            and (not require_positive_pcr_tests or all(tested > 0 for _, tested, _ in pcr.values())),
             f"PCR region {region} incomplete coverage",
         )
     return groups, codes, export_rows
