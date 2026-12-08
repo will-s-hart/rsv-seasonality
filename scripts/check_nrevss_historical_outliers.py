@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replay historical NREVSS source flags for five complete pre-evaluation seasons."""
+"""Replay historical NREVSS source flags and pilot training reference choices."""
 
 import argparse
 from collections import defaultdict
@@ -11,6 +11,8 @@ from pathlib import Path
 import sys
 
 import check_surveillance_sources as surveillance
+from audit_nrevss_pcr_screen_support import REGIONS
+from check_weekly_cutoffs import RETROSPECTIVE_CUTOFFS
 
 
 # First week endings of the native CDC seasons, through the first excluded season.
@@ -28,6 +30,11 @@ FIELDS = (
     "sample_tests_flag", "sample_detections_flag", "sample_one_sided_flag",
     "population_two_sided_flag",
 )
+TRAINING_FIELDS = (
+    "hhs_region", "season", "source_week", "week_start", "week_end", "source_flag",
+    "cutoff_reference_weeks", "cutoff_tests_flag", "cutoff_detections_flag",
+    "training_reference_weeks", "training_tests_flag", "training_detections_flag",
+)
 
 
 def three_sigma_flags(values, *, sample=True, two_sided=True):
@@ -44,6 +51,11 @@ def three_sigma_flags(values, *, sample=True, two_sided=True):
     ]
 
 
+def native_season_weeks():
+    for (season, first), (_, next_first) in zip(SEASON_STARTS, SEASON_STARTS[1:]):
+        yield season, [first + index * WEEK for index in range((next_first - first) // WEEK)]
+
+
 def replay_rows(source):
     seasons = {code for code, _ in SEASON_STARTS[:-1]}
     by_season = defaultdict(list)
@@ -51,8 +63,7 @@ def replay_rows(source):
         if row["season"] in seasons:
             by_season[row["season"]].append(row)
 
-    for (season, first), (_, next_first) in zip(SEASON_STARTS, SEASON_STARTS[1:]):
-        week_ends = [first + index * WEEK for index in range((next_first - first) // WEEK)]
+    for season, week_ends in native_season_weeks():
         groups, codes, _ = surveillance.parse_nrevss(
             by_season[season], week_ends=week_ends, require_positive_pcr_tests=False,
         )
@@ -74,20 +85,54 @@ def replay_rows(source):
                 )
 
 
+def flags_by_date(observations, week_ends):
+    detected, tested, _ = zip(*(observations[day] for day in week_ends))
+    flags = zip(three_sigma_flags(tested), three_sigma_flags(detected), strict=True)
+    return dict(zip(week_ends, flags, strict=True))
+
+
+def pilot_training_rows(source):
+    first_day, last_day, *_ = RETROSPECTIVE_CUTOFFS
+    reference_days = {
+        season: [day for day in days if day <= last_day] for season, days in native_season_weeks()
+    }
+    all_cutoff_days = [day for days in reference_days.values() for day in days]
+    groups, codes, _ = surveillance.parse_nrevss(
+        source, week_ends=all_cutoff_days, require_positive_pcr_tests=False,
+    )
+    for region in REGIONS:
+        observations = groups["PCR", region]
+        for season, cutoff_days in reference_days.items():
+            training_days = [day for day in cutoff_days if surveillance.week_dates(day)[0] >= first_day]
+            if not training_days:
+                continue
+            cutoff_flags = flags_by_date(observations, cutoff_days)
+            training_flags = flags_by_date(observations, training_days)
+            for day in training_days:
+                start, end = surveillance.week_dates(day)
+                yield (
+                    region, season, codes[day], start, end, observations[day][2],
+                    len(cutoff_days), *cutoff_flags[day], len(training_days), *training_flags[day],
+                )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path, help="original nrevss.csv matching the repository SHA-256 pin")
+    parser.add_argument("--pilot-training-reference", action="store_true",
+                        help="compare source flags to cutoff-limited and training-only season references")
     args = parser.parse_args()
     try:
         data = args.source.read_bytes()
         expected = surveillance.load_pins()[surveillance.CDC_EXPORT]
         surveillance.require(sha256(data).hexdigest() == expected, "historical NREVSS SHA-256 mismatch")
         source = csv.DictReader(StringIO(data.decode("utf-8"), newline=""))
-        rows = list(replay_rows(source))
+        replay, fields = (pilot_training_rows, TRAINING_FIELDS) if args.pilot_training_reference else (replay_rows, FIELDS)
+        rows = list(replay(source))
     except (csv.Error, KeyError, OSError, ValueError) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     writer = csv.writer(sys.stdout, lineterminator="\n")
-    writer.writerow(FIELDS)
+    writer.writerow(fields)
     writer.writerows(rows)
 
 
