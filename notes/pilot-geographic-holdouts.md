@@ -55,6 +55,17 @@ python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" \
     --target hhs5 --purpose training --screen min_100_tests > results/hhs5-retained-training-min-100.csv
 ```
 
+#### Verify the native keys supplied to a training profile
+
+Have the profile write its native training intervals as a CSV with `target,location_id,week_start,week_end`. Use the existing target names and inclusive ISO dates. The verifier compares the exact interval set against the selected screen on the pinned panel, independent of row order. Omit `--target` to check all seven folds, or give one target for a single-fold file. The receipt contains the weekly panel and key file digests, the screen and the verified counts. Save it with the run to bind the recorded training support to the inputs. [Baseline and screened replay](../Reports/2026-12-08_will_verify_pilot_training_keys.md)
+
+```sh
+python3 -B scripts/verify_pilot_training_keys.py "$PILOT_BUNDLE" "$PROFILE_KEYS" \
+    --screen baseline > results/pilot-training-key-receipt.json
+```
+
+The baseline weather diagnostic already emits this key format. Use the key file emitted at the likelihood input once the profile is available. The key receipt covers the weekly observation terms. Daily predictor dates, propagation through screened weeks and the lag belong in the profile's separate run record. [Daily support check](../Reports/2026-12-08_will_fixed_lag_weather_support.md) · [Pilot freeze](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 ### Observation screen support by fold
 
 Run the fold receipt on the same staged bundle. It projects the [existing observation screens](weekly-reporting-qa-2013-2019.md#eligibility-on-the-staged-four-location-panel) onto retained training, retained tuning, target calibration and evaluation. The temporal baseline uses all four locations for training, tuning and evaluation. Each geographic fold uses held locations for evaluation and separate calibration. Japan keeps baseline eligibility under every US PCR sensitivity.
