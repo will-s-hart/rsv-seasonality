@@ -141,12 +141,17 @@ def weekly_controls(regional_dir, final_dir, sources):
             yield key, start, end, split, area_sum, prefecture, final[week]
 
 
-def legacy_age_rows(path):
+def legacy_workbook_bytes(path):
     with ZipFile(BytesIO(verified_bytes(path, LEGACY_ZIP_SHA256))) as archive:
         audit.require(archive.namelist() == ["syuuho2809.xlsx"], "unexpected legacy ZIP members")
         workbook = archive.read("syuuho2809.xlsx")
     audit.require(sha256(workbook).hexdigest() == LEGACY_WORKBOOK_SHA256,
                   "legacy workbook SHA-256 mismatch")
+    return workbook
+
+
+def legacy_age_rows(path):
+    workbook = legacy_workbook_bytes(path)
     with BytesIO(workbook) as stream:
         book = load_workbook(stream, read_only=True, data_only=True, keep_links=False)
         try:
