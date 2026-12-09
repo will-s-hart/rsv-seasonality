@@ -44,6 +44,8 @@ The [Itoman enrolment reconciliation](../Reports/2026-12-08_will_itoman_school_e
 
 The [Sapporo city term replay](../Reports/2026-12-09_will_sapporo_term_gaps_and_holidays.md) matches 170 nonholiday weekdays between term ceremonies to 42 complete Hokkaido training weeks. It applies the FY2012–2016 municipal May enrolment weights and named primary-school exceptions. The recovered FY2012 schedule and May roster cover all 13 early weeks and add gaps in four. Will can seek corresponding school dates and enrolment in the rest of Hokkaido and Okinawa, along with separately defined nursery attendance.
 
+The [Atago Primary School calendar check](../Reports/2026-12-09_will_asahikawa_atago_school_calendar.md) verifies the Asahikawa campus’s FY2016 summer interval and 372 May pupils. It contributes 16 nonholiday weekdays in four complete training weeks and returns three weekdays earlier than the default Sapporo schedule in 2016 W33. Will can obtain dated municipal and campus records and amendments before extending the comparison to the other Asahikawa and Hokkaido schools.
+
 Freeze climate transformations, train-only scaling, lag choices, input vintages, outcome likelihoods, and tuning budgets before final evaluation. Large US regions require a spatial-aggregation sensitivity check: average local climate response values versus responding to region-average weather, with explicit assumptions about mixing.
 
 The [Canada archive audit](canada-rvdss-archive-2017-2019.md) verified six regional testing streams from September 2017 through December 2019. Will can verify the earlier regional weeks, establish observation catchments and specify which reporting vintages to use before proposing a model location.
