@@ -26,3 +26,14 @@ python -B scripts/audit_pilot_donor_pcr_background.py "$PILOT_BUNDLE" > results/
 ```
 
 The command verifies the staged weekly digest and source identities, and reports the coefficients and error metrics for each direction and floor. The [replay report](../Reports/2026-12-07_will_pilot_donor_pcr_background.md) records pins and independent checks.
+
+## Candidate backgrounds for the first all-location training profile
+
+The [training-year replay](../Reports/2026-12-09_will_pcr_background_training_years.md) compared the shape of reported-test and seasonal-share backgrounds on the same weeks. Export the two candidates on the verified all-location PCR fitting support before beginning the paired reporting-law comparison.
+
+```sh
+python3 -B scripts/export_pilot_pcr_background.py "$PILOT_BUNDLE" --screen baseline \
+    > results/pilot-pcr-background-baseline.csv
+```
+
+Use `reported_tests` as the simple conditional background candidate. `background_seasonal_share` multiplies it by the fitted negative share from the other three training years in the same region. The output contains the native interval keys and both candidates on the same rows. Select one background column for both PCR laws and retain the file digest, screen and column in the run record. Run `--screen min_100_tests` to export the screened support and repeat the reference fits on that support. The seasonal candidate uses training reporting data and should be interpreted as a sensitivity. These are all-location training inputs. The transfer and evaluation decisions remain open. [Export verification](../Reports/2026-12-09_will_pcr_background_offsets.md)
