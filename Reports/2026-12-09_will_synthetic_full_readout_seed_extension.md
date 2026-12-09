@@ -2,11 +2,11 @@
 
 9 December 2026 · [Training contrast issue #65](https://github.com/will-s-hart/rsv-seasonality/issues/65) · [Pilot freeze #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
-The full 23-candidate replay extends the original comparison to seeds 20261206–20261208. Fitting concentration preserves five of their six binomial training winners. In the native history for seed 20261207 it changes the winner by one grid step, from weak-direction displacement +0.075 to +0.050. The fitted margin is 0.036 training log units. Fixed concentration 350 changes all six winners. Across the seven seeds verified so far, fitting concentration preserves 13 of 14 binomial winners. [Original four-seed report](2026-12-09_will_synthetic_full_readout_concentration.md)
+The full 23-candidate replay extends the original comparison by 4 synthetic weather seeds. Fitting concentration preserves 7 of their 8 binomial training winners. The fitted rule changed the winner from weak +0.075 to weak +0.050 for the native history in seed 20261207. Fixed concentration 350 changes 8 of 8 winners. Across the 8 full-grid seeds verified in both reports, fitting concentration preserves 15 of 16 binomial winners. [Original four-seed report](2026-12-09_will_synthetic_full_readout_concentration.md)
 
 ## Training winners
 
-The two exact equal-sum alternatives appear as coefficient pairs. Other rows give the displacement along the corresponding seed’s weakest weather direction, with lower temperature weight oriented positive. Concentrations are rounded to whole numbers.
+The two exact equal-sum alternatives appear as coefficient pairs. Other rows give the displacement along that seed’s weakest weather direction, oriented toward a lower temperature weight. Concentrations are rounded to whole numbers.
 
 | Seed | Opening | Binomial winner | Fitted-concentration winner | Fixed-350 winner | Fitted concentration |
 | --- | --- | --- | --- | --- | ---: |
@@ -16,8 +16,10 @@ The two exact equal-sum alternatives appear as coefficient pairs. Other rows giv
 | 20261207 | Native | weak +0.075 | weak +0.050 | (0.0, -0.25) | 2604 |
 | 20261208 | Long | weak +0.250 | weak +0.250 | weak -0.250 | Binomial limit |
 | 20261208 | Native | (-0.25, 0.0) | (-0.25, 0.0) | (0.0, -0.25) | 7682 |
+| 20261209 | Long | weak +0.175 | weak +0.175 | weak -0.250 | 22665 |
+| 20261209 | Native | weak +0.000 | weak +0.000 | (0.0, -0.25) | 2604 |
 
-Fitting concentration gains 0–0.66 training log units on long histories and 8.04–46.01 on native histories relative to each history’s best binomial score. The planted pair wins zero of the six comparisons for each reporting rule. The profiles support carrying the weak-direction and observation-law comparisons together on matched training weeks. The empirical opening, observation and scoring choices remain with Will and Torkel. [Likelihood profile handoff](https://github.com/will-s-hart/rsv-seasonality/issues/65#issuecomment-7541939639)
+Fitting concentration gains 0.00–0.78 training log units with the long history and 8.04–46.01 with the native history, relative to each history’s best binomial score. The smallest fitted winning margin is 0.034 training log units. The planted pair wins 1 comparisons with binomial reporting, 1 with fitted concentration and 0 with fixed concentration across the additional seeds. Will can carry both observation laws into the matched-week sensitivity. Torkel can use the exact weak direction and fitted nuisance parameters to compare the profiles on the actual training keys. [Likelihood profile handoff](https://github.com/will-s-hart/rsv-seasonality/issues/65#issuecomment-7541939639)
 
 ## Reproduction
 
@@ -30,7 +32,7 @@ mkdir -p "$out"
 julia --startup-file=no --project=. --threads=4 scripts/export_synthetic_us_opening_grid.jl \
     "$READOUT_CHECKOUT" "$OPENING_CHECKOUT" "$grid" 49 --full-readout \
     20261206 20261207 20261208 20261209 20261210 20261211 20261212 20261213
-for seed in 20261206 20261207 20261208; do
+for seed in 20261206 20261207 20261208 20261209; do
     OPENBLAS_NUM_THREADS=1 python3 -B scripts/profile_synthetic_us_opening_concentration.py \
         "$grid/$seed" "$out/$seed.csv" || exit
 done
@@ -38,6 +40,6 @@ done
 
 Concatenate `weeks.csv` then `grid.csv` for each seed in ascending order to obtain SHA-256 `066cd512d29e1c03f791561900fd57b84bf2cffc17fed1caee55e32b9c1858e1`. The run-control SHA-256 is `aebb2cdaea7f2df9e34fb74fcc7c06c8ec1675d2a538e70ac9888145b1af9cd5`. Each seed’s 520 dated counts and 23 full-precision coefficient pairs match the clean reviewed readout. The 92,414 trajectories per seed use the exporter’s documented ten-significant-digit output. [Original report and validation](2026-12-09_will_synthetic_full_readout_concentration.md)
 
-All 6,348 local training and tuning score pairs reproduced with independent SciPy log masses within `4.8e-8` log units. An independent pooling check reproduced every selected concentration and climate winner. All 828 local fits on the three equal-sum candidates match the earlier concentration replay field for field. Concatenate the three fitted CSVs in increasing seed order with their headers for SHA-256 `ae57db06897a8457c851e02b632240ed040868b03909e76e7fb100404dba664b`.
+Independent SciPy log masses reproduced all 8,464 local training and tuning score pairs within `4.75e-08` log units. Independent pooling reproduced every selected concentration and climate winner. All 1,104 local fits on the three equal-sum candidates match the earlier concentration replay field for field. Concatenate the fitted CSVs in increasing seed order with their headers for SHA-256 `98de1e1362d5d6877671b20ab6aa06ffc9badd209c3be6ac5f1aec9ad9ff838b`. For seeds after 20261208, the run reused those three candidate rows after matching all source observation bytes, checking the trajectory bytes group by group, and verifying the previously published fit digest. Reassembling the known full-grid result for seed 20261202 with the same reuse rule reproduced its exact bytes. The commands above refit every candidate.
 
-The input export covers seeds 20261206–20261213. The verified fitted results above cover seeds 20261206–20261208. The other five seeded fits are in progress.
+The input export covers all eight additional seeds. Results are verified for 20261206, 20261207, 20261208, 20261209. The remaining fit seeds are 20261210, 20261211, 20261212, 20261213.
