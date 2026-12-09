@@ -28,7 +28,11 @@ Public Health Ontario’s 2013–14 and 2014–15 Table 2 RSV pairs match the la
 | --- | --- | ---: | ---: | ---: |
 | 2013–14 | 25 Aug 2013–23 Aug 2014 | 51 of 52 | 56,322 / 3,521 | 61,818 / 4,025 |
 | 2014–15 | 24 Aug 2014–29 Aug 2015 | 52 of 53 | 59,002 / 3,227 | 70,337 / 4,410 |
+| 2016–17 | 28 Aug 2016–26 Aug 2017 | 52 of 52 | 69,461 / 5,710 | 73,777 / 5,947 |
+| 2017–18 | 27 Aug 2017–1 Sep 2018 | 53 of 53 | 52,601 / 2,159 | 62,182 / 2,593 |
 | 2018–19 | 26 Aug 2018–31 Aug 2019 | 53 of 53 | 62,080 / 3,242 | 65,446 / 3,522 |
+
+The 2016–17 Ontario total matches the original federal season-end pair over the same 52 native weeks. In 2017–18 the provincial cumulative total matches the federal season-end pair plus 441 tests and two detections from 1 September 2018. That native week also opens the next federal cumulative series. [2016–18 replay and pins](../Reports/2026-12-08_will_ontario_2016_18_bulletin_controls.md)
 
 The 2013–14 and 2014–15 differences combine changes to the reported totals and one missing weekly original in each season. In 2018–19, the aligned cumulative pair contains 3,366 more tests and 280 more detections than the sum of original weekly pairs. The bulletins describe all-assay specimens and 16 Ontario laboratory contributors. These confirmations preserve the historical reporting scales. Will still needs weekly assay and care-setting eligibility and patient-residence or referral evidence for a comparable denominator and exposure geography. [PHO source pins](../data/canada-rvdss-ontario-seasonal-bulletins.csv) · [Historical testing context](../Reports/2026-12-06_will_canada_rvdss_winter_timing.md)
 

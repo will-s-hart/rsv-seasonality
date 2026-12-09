@@ -19,7 +19,11 @@ from check_canada_rvdss_lab_crosswalk import csv_rows
 
 
 BULLETINS = support.PILOTS.parent / "canada-rvdss-ontario-seasonal-bulletins.csv"
+DEFAULT_SEASONS = ("2013-14", "2014-15", "2018-19")
 FEDERAL_HTML_TABLE_PINS = {
+    ("2017-08-26", 2): "9e98ab4fde7e8c205eb7250f0a98805337d07add52fd496c44f690c32d904959",
+    ("2018-08-25", 2): "dc2ed95ea6fa14a47ae927ea4258775f67bb353cfbd8894e3df517829b082fd0",
+    ("2018-09-01", 1): "7852dc2c5016bf8825fa060f20564002902972a6377e7a361a7a8da1534bb20b",
     ("2019-08-24", 2): "4a9ac91c8a7f924474859ac415a1a85009177aa159a3ff3f4e977716383b3587",
     ("2019-08-31", 1): "be58108719769d2847716162db2ca534f22be38686f73c76c7fcf6d46f577bb3",
 }
@@ -78,9 +82,12 @@ def federal_html(directory, receipt, table_number, accept_equivalent_html):
     rows = [[early.normalized(cell.text_content()) for cell in row.xpath("./th|./td")]
             for row in table.xpath(".//tr")]
     heading = dates(table.xpath("string(./summary)"))
-    columns = rows[0].index("RSV Tested"), rows[0].index("RSV Positive")
+    tested = ("RSV Test", "RSV Tested")
+    positive = ("RSV Pos.", "RSV Positive")
+    test_column, = (i for i, name in enumerate(rows[0]) if name in tested)
+    positive_column, = (i for i, name in enumerate(rows[0]) if name in positive)
     ontario, = [line for line in rows[1:] if line[0] == "Province of Ontario"]
-    return heading, tuple(int(ontario[column]) for column in columns)
+    return heading, (int(ontario[test_column]), int(ontario[positive_column]))
 
 
 def original_weekly_pairs():
@@ -94,32 +101,40 @@ def original_weekly_pairs():
     return records
 
 
-def audit(pho_directory, pdf_directory, html_directory, accept_equivalent_html=False):
+def audit(pho_directory, pdf_directory, html_directory, accept_equivalent_html=False,
+          seasons=DEFAULT_SEASONS):
     weekly = original_weekly_pairs()
-    pdf_pins = {row["week_end"]: row for row in csv_rows(early.SUBSET / "sources.csv")}
+    early_pins = csv_rows(early.SUBSET / "sources.csv")
+    pdf_pins = {row["week_end"]: row for row in early_pins if row["filename"].endswith(".pdf")}
     html_pins = {row["week_end"]: row for row in csv_rows(support.PILOTS / "canada-rvdss" / "sources.csv")}
-    for bulletin in csv_rows(BULLETINS):
+    html_pins.update((row["week_end"], row) for row in early_pins if row["filename"].endswith(".html"))
+    bulletins = {row["season"]: row for row in csv_rows(BULLETINS)}
+    for season in seasons:
+        bulletin = bulletins[season]
         start, end, province_total = bulletin_pair(pho_directory, bulletin)
+        federal_end = date.fromisoformat(bulletin["phac_cumulative_end"])
+        federal_key = federal_end.isoformat()
         extra = 0, 0
-        if bulletin["season"] == "2018-19":
-            federal_end = end - timedelta(days=7)
-            bounds, federal = federal_html(html_directory, html_pins[federal_end.isoformat()], 2,
+        if federal_key in pdf_pins:
+            bounds, federal = federal_pdf(pdf_directory, pdf_pins[federal_key])
+        else:
+            bounds, federal = federal_html(html_directory, html_pins[federal_key], 2,
                                            accept_equivalent_html)
+        if end != federal_end:
+            if end - federal_end != timedelta(days=7):
+                raise ValueError(f"{season}: expected exactly one additional Ontario week")
             extra_bounds, extra = federal_html(html_directory, html_pins[end.isoformat()], 1,
                                                accept_equivalent_html)
             if extra_bounds != (end,) or extra != weekly[end]:
                 raise ValueError(f"{end}: additional Ontario week differs from its original PHAC pair")
-        else:
-            federal_end = end
-            bounds, federal = federal_pdf(pdf_directory, pdf_pins[end.isoformat()])
         if bounds != (start, federal_end) or tuple(a + b for a, b in zip(federal, extra)) != province_total:
-            raise ValueError(f"{bulletin['season']}: incompatible periods or Ontario count totals")
+            raise ValueError(f"{season}: incompatible periods or Ontario count totals")
         weeks = [start + timedelta(days=6, weeks=n) for n in range((end - start).days // 7 + 1)]
         if weeks[-1] != end or end.weekday() != 5:
-            raise ValueError(f"{bulletin['season']}: Table 2 bounds must cover whole Sunday–Saturday weeks")
+            raise ValueError(f"{season}: Table 2 bounds must cover whole Sunday–Saturday weeks")
         observations = [weekly[week] for week in weeks if week in weekly]
         tests, detections = map(sum, zip(*observations))
-        yield (bulletin["season"], start, end, len(weeks), len(observations), tests, detections,
+        yield (season, start, end, len(weeks), len(observations), tests, detections,
                federal_end, *federal, *extra, *province_total)
 
 
@@ -130,9 +145,12 @@ def main():
     parser.add_argument("phac_html", type=Path, help="pinned federal HTML releases")
     parser.add_argument("--accept-equivalent-html", action="store_true",
                         help="accept refreshed page wrappers with the same pinned federal Table 1 or Table 2")
+    parser.add_argument("--season", nargs="+", choices=tuple(row["season"] for row in csv_rows(BULLETINS)),
+                        default=DEFAULT_SEASONS, help="season summaries to check (default: 2013-14 2014-15 2018-19)")
     args = parser.parse_args()
     try:
-        rows = list(audit(args.pho_bulletins, args.phac_pdfs, args.phac_html, args.accept_equivalent_html))
+        rows = list(audit(args.pho_bulletins, args.phac_pdfs, args.phac_html,
+                          args.accept_equivalent_html, args.season))
     except (OSError, ValueError, KeyError, IndexError, csv.Error, subprocess.SubprocessError) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     writer = csv.writer(sys.stdout, lineterminator="\n")
