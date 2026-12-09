@@ -13,6 +13,12 @@ In Okinawa the 33-site weeks end on 1, 8 and 15 December 2013. The matching prel
 
 For the proposed retrospective sensitivity, multiply each weekly expected notification count by its designated site count divided by the prefecture’s arithmetic mean site count on the retained training weeks. This gives a mean multiplier of one within each prefecture. The same expression adds `log(site_multiplier)` to the log expected count. Keep the NB2 shape, weekly likelihood keys and PCR background common when comparing the two Japan exposure rules, and refit the reporting scales and other nuisance parameters under each rule. The table describes the direct adjustment with all fitted parameters fixed. How the fitted comparisons change requires a paired fit. [Observation interface](../notes/modelling-methodology.md#aggregate-observation-interface)
 
+## Bound the score change at fixed predictions
+
+For NB2 shape `φ`, count `y`, mean `μ > 0` and site multiplier `r > 0`, the change in log mass is `y log(r) − (y + φ) log((φ + μr)/(φ + μ))`. As `μ` varies, its endpoints are `y log(r)` and `−φ log(r)`. Sum the smaller and larger endpoints separately over the retained keys. With the draft’s `φ = 15`, the resulting score-change intervals are **−50.612 to +39.818** for Hokkaido and **−1.482 to +4.051** for Okinawa, rounded outwards. Across both prefectures the bound is **−52.093 to +43.868**. A fixed pair of fitted predictions can therefore change its relative log score by at most **95.961** from introducing this offset. The bound applies to the matched training support at fixed shape. It leaves the effects of refitting, changing the score family, or changing the retained weeks open. [Profile shape and support](https://github.com/will-s-hart/rsv-seasonality/blob/07bca164a5f9bc36e8a0a685e7e514f387d9a3df/Reports/2026-12-09_department_training_likelihood_profiles.md#specification)
+
+The calculation joined the offset CSV to `scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" --target none --purpose training --screen baseline` on `location_id,week_start,week_end`. Binary and 65-digit decimal arithmetic agree on the bounds. Independent SciPy NB2 evaluations at twelve log-spaced means between 0.001 and 100,000,000 stay inside the analytic bounds for all 414 weeks.
+
 ## Export and verification
 
 The export gives the `none` fold’s 414 Japan native keys, the designated count, the two integers defining its reference mean, and the multiplier. Its CSV contains no notification counts.
