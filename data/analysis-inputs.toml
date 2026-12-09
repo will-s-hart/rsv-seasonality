@@ -164,7 +164,7 @@ evaluation_exposure = "0b89df2cd83048168ff9a35cd0b1cec9362940264aeee56fff5e2de08
 [unresolved.climate]
 status = "continuous_pilot_verified"
 owner = "Torkel"
-detail = "The four-location continuous resident-weighted delivery passed the cell, clock, regional and native-interval checks. Retained-training weather support and the analysis freeze remain open. Precipitation is a separate sensitivity."
+detail = "The four-location continuous resident-weighted delivery passed cell, clock, regional and native-interval checks. The baseline diagnostic verified measured weather on all seven retained training supports at zero and seven days. The actual weekly likelihood, selected lag and joint freeze remain open. Precipitation is a separate sensitivity."
 delivery = "https://github.com/will-s-hart/rsv-seasonality/issues/22#issuecomment-7496047159"
 staging_merge = "0fc56b46cae44f4a754cf7160852a1740bd14cff"
 snapshot = "VKGPX45BPEQJMVZZXZEG"
@@ -196,7 +196,7 @@ detail = "Use Hokkaido, Okinawa and HHS Regions 1 and 5 in the four-location pil
 [unresolved.holdout]
 status = "pilot_protocol_defined"
 owner = "Will and Torkel"
-detail = "The pilot uses complete local observation intervals, four single-location folds and two directional country transfers. The measured weather spans their native calendars. Broader geographic reserves, retained-training weather support, blind observation scale and the analysis-wide holdout freeze remain open. See notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot."
+detail = "The pilot uses complete local observation intervals, four single-location folds and two directional country transfers. The measured weather spans their native calendars, and the baseline diagnostic matched 4,150 fold-by-interval training keys. Broader geographic reserves, target-to-training distances, blind observation scale and the analysis-wide holdout freeze remain open. See notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot."
 
 [unresolved.territories]
 status = "unresolved"
