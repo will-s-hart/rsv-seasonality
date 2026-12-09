@@ -248,6 +248,8 @@ The [finite-concentration synthetic opening check](../Reports/2026-12-09_will_sy
 
 The [finite-concentration full-grid replay](../Reports/2026-12-09_will_synthetic_finite_full_readout.md) preserves all eight fitted concentrations while extending the same draws to 23 candidates. The planted pair wins one of eight fits and the smallest margin is 0.0042 training log units. Will and Torkel can use the paired-law profiles to distinguish reporting recovery from climate-contrast support on the actual retained weeks. [Training contrast #65](https://github.com/will-s-hart/rsv-seasonality/issues/65)
 
+The [synthetic margin precision check](../Reports/2026-12-09_will_synthetic_reporting_margin_precision.md) preserves all 24 training winners under high-precision rescoring and the probability export’s rounding envelope at the recorded fits. The smallest 0.004204 log-unit margin stays above 0.003344 after accounting for rounding. Will and Torkel can retain full-precision score differences on the agreed training keys when comparing reporting laws. [Training contrast #65](https://github.com/will-s-hart/rsv-seasonality/issues/65)
+
 ## Comparisons and interpretation
 
 The [Canadian API vintage check](canada-rvdss-delphi-vintages.md) matched the first API issue to original PHAC national count pairs on 224 of 226 dates. The last available issue often contains reconstructed fractional detections. Will can use the pinned original integers for count comparisons and keep the API's revised estimates for a separately labeled sensitivity.
