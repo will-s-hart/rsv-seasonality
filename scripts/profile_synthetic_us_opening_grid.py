@@ -10,7 +10,7 @@ import numpy as np
 from scipy.special import betaln, expit, gammaln, logit
 
 from synthetic_us_opening_grid_inputs import (
-    GROUP_FIELDS, STATE_FIELDS, TRAIN_WEEKS, read_grid, read_intercepts, read_weeks,
+    GROUP_FIELDS, STATE_FIELDS, TRAIN_WEEKS, read_grid, read_grid_controls, read_weeks,
 )
 
 
@@ -55,8 +55,8 @@ def count_combinations(counts):
 
 def profile_directory(directory, controls_path=None):
     weeks = read_weeks(directory / "weeks.csv")
-    intercepts = read_intercepts(controls_path or directory.parent / "run.toml")
-    for group, rows in read_grid(directory / "grid.csv", weeks, intercepts):
+    intercepts, pairs = read_grid_controls(controls_path or directory.parent / "run.toml", directory.name)
+    for group, rows in read_grid(directory / "grid.csv", weeks, intercepts, pairs):
         states, probabilities = np.split(np.array(rows, dtype=float), [len(STATE_FIELDS)], axis=1)
         if not np.isfinite(states).all() or not ((0 < probabilities) & (probabilities < 1)).all():
             raise ValueError(f"invalid trajectory values for {group}")
