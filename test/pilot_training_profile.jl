@@ -71,4 +71,11 @@ end
         expected,_=local_predictions(row,truth.weights,truth.locals[i])
         @test sqrt(mean(abs2, log.(actual ./ expected))) < 0.03
     end
+    # Every concurrent optimizer must have its own ForwardDiff scratch storage.
+    # Compare the unpolished starts themselves with isolated serial calls.
+    starts = [z .+ delta for delta in (.02, -.03, .05, -.01)]
+    _, concurrent = fit_model(panel,affine,false,starts;iterations=150)
+    sequential = [only(last(fit_model(panel,affine,false,[start];iterations=150))) for start in starts]
+    @test getproperty.(concurrent,:score) ≈ getproperty.(sequential,:score) atol=1e-8 rtol=0
+    @test getproperty.(concurrent,:gradient_maximum) ≈ getproperty.(sequential,:gradient_maximum) atol=1e-8 rtol=0
 end

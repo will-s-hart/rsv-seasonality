@@ -38,4 +38,4 @@ jobs:
       - name: Instantiate pinned profile environment
         run: julia --startup-file=no --project=environments/pilot-profile -e 'using Pkg; Pkg.instantiate()'
       - name: Test profile recovery and gradients
-        run: julia --startup-file=no --project=environments/pilot-profile test/pilot_training_profile.jl
+        run: julia --startup-file=no --threads=4 --project=environments/pilot-profile test/pilot_training_profile.jl

@@ -165,9 +165,7 @@ function encode_fit(fit, affine, beta; concentration=350.0)
     return z
 end
 
-function fit_model(panel, affine, beta, starts; iterations=500)
-    f(z) = (p = parameter_map(z, affine, beta); objective(panel, p.weights, p.locals, p.concentration))
-    function from_start(start)
+function optimize_start(f, start, affine, beta, iterations)
         config = ForwardDiff.GradientConfig(f, start, ForwardDiff.Chunk{4}())
         gradient!(storage, z) = ForwardDiff.gradient!(storage, f, z, config)
         result = Optim.optimize(f, gradient!, start, Optim.LBFGS(),
@@ -185,8 +183,13 @@ function fit_model(panel, affine, beta, starts; iterations=500)
         (; parameters..., score=-Optim.minimum(result), z=Optim.minimizer(result),
            converged=Optim.converged(result), iterations=Optim.iterations(result),
            gradient_maximum=maximum(abs, g))
-    end
-    runs = fetch.([Threads.@spawn from_start(start) for start in starts])
+end
+
+function fit_model(panel, affine, beta, starts; iterations=500)
+    f(z) = (p = parameter_map(z, affine, beta); objective(panel, p.weights, p.locals, p.concentration))
+    # This top-level worker owns its AD workspace. A nested function assigning
+    # names also used by the polish below would capture shared mutable bindings.
+    runs = fetch.([Threads.@spawn optimize_start(f, start, affine, beta, iterations) for start in starts])
     best = argmax(r -> r.score, runs)
     # A tiny relative objective change can precede gradient convergence on a
     # correlated opening/reporting ridge. Require the selected fit to pass the
