@@ -110,6 +110,22 @@ Absent rows and explicit zero-test rows both lack a defined positivity, for diff
 
 The publications apply exclusions or separate strata for some states. The 2012–2014 report defines seasons using a 10% antigen positivity threshold. The 2014–2017 report uses a retrospective slope on smoothed and normalised PCR detections, and the 2017–2023 report uses a 3% PCR positivity threshold. Treat these as analysis rules and retain the weekly source fields. The aggregate file cannot reproduce those lab cohorts or state exclusions. Geographic weighting and reporting stability remain unresolved even for regions with a complete weekly grid. [HHS regional definitions](https://www.hhs.gov/about/agencies/iea/regional-offices/index.html), [CDC 2012–2014 methods](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm6348a3.htm), [CDC 2014–2017 methods](https://www.cdc.gov/mmwr/volumes/67/wr/mm6702a4.htm), [CDC 2017–2023 methods](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm).
 
+### Historical dates of PCR dashboard files
+
+Archived headers preserve CDC `Last-Modified` and response dates for 15 numeric PCR tables from HHS Regions 1 and 5 and two December 2019 graphics. The modification dates precede the final table label’s following Saturday in every numeric capture. The precise files show compatible one-third increments on 450 interior test averages and incompatible half-integers on five of nine final points. The October 2015 ODSS guide link and October 2020 participant guide, together with three dated CDC supporting statements and historical worksheets, distinguish collection targets, lab corrections, review and public refresh. Will can request actual contributor weeks for dashboard edges and dated raw first releases and corrections before proposing an as-of rule. [Report and source links](../Reports/2026-12-09_will_nrevss_dashboard_update_timing.md) · [SHA-256 and header receipt](../data/nrevss-hhs-pcr-dashboard-timing.csv)
+
+Use Python with `lxml` installed. Save both the decoded body and the response headers, including redirects, for each archived URL. The replay checks the final archived response and reads the original CDC headers separately from the capture time. A changed header or body fails before receipt output.
+
+```sh
+archive_dir=data/raw/nrevss-hhs-pcr-timing
+mkdir -p "$archive_dir"
+tail -n +2 data/nrevss-hhs-pcr-dashboard-timing.csv | \
+while IFS=, read -r stamp region kind digest modified response latest url; do
+    curl --compressed -fsSL -D "$archive_dir/$stamp.headers" "$url" -o "$archive_dir/$stamp.body" || exit 1
+done
+python -B scripts/check_nrevss_hhs_pcr_dashboard_timing.py "$archive_dir" > results/nrevss-hhs-pcr-dashboard-timing.json
+```
+
 ### Published PCR test totals
 
 On 2 December 2026, we checked seasonal PCR test denominators in the pinned public-use release against the 2023 MMWR table of consistently reporting laboratories. Both products use NREVSS. We summed `rsvtest` for PCR by `hhs_region` and `season` (`1718` and `1819`), retaining flagged rows, and independently selected by the inclusive week-ending ranges 2017-07-08–2018-06-30 and 2018-07-07–2019-06-29. Each region had all 52 Saturdays per season, and the two selections yielded the same sums. The table omits Regions 4, 9 and 10 because the MMWR analysis excluded Florida, Hawaii and Alaska from their regions, respectively. [Pinned release](../scripts/surveillance_sources.sha256) · [MMWR table and geographic notes](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm#T1_down) · [CDC 2017–2018 calendar](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2017-18.pdf) · [CDC 2018–2019 calendar](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2018-19.pdf).
@@ -207,6 +223,26 @@ A fresh download from the ordered CDC endpoint on 2 December 2026 returned 10,31
 On 4 December, the ordered endpoint again reproduced the existing byte pin. Two requests without `$order=:id` returned the same alternate SHA-256 `390b440e6a8fd119c409ca3b04f8c457891c28ebb0dfc9796d5cc3b05b4efc62`. The unordered file moved 1,291 row positions and preserved every CSV line, including the header. All eight fields agreed on all 10,313 unique method, region and reporting-date keys. Supply `$order=:id` and verify the pinned bytes before rebuilding the panel. [Pinned digest list](../scripts/surveillance_sources.sha256) · [Ordered CDC export](https://data.cdc.gov/resource/52kb-ccu2.csv?$limit=20000&$order=:id)
 
 DataLumos lists an independent CDC export archived on 12 January 2026. Its file download required ICPSR sign-in during the 4 December check. The archived contents and their relationship to the pinned release remain unverified. [DataLumos archive record](https://doi.org/10.3886/E243718V1)
+
+#### Historical HHS PCR trend captures
+
+The archived CDC weekly trend tables establish that centered three-week PCR test averages and positivity were public for HHS Regions 1 and 5 in December 2016. Among 24 common interior dates in the December 2016 and June 2017 captures for each region, at least one displayed value changed at four dates in Region 1 and all 24 in Region 5. Of 678 interior rows across 15 captures with three matching weeks in the pinned raw export, both recomputed fields match at 28 rows in Region 1 and zero in Region 5. The archived display evidence leaves the first publication date and revision history of each unsmoothed weekly count unresolved. [Audit and CDC sources](../Reports/2026-12-09_will_nrevss_hhs_trend_vintages.md)
+
+The replay matches the published centered display by averaging the three native weekly test counts and, separately, their three weekly percentages. For captures through June 2018 it compares within half a test and 0.05 percentage points because the printed precision is whole tests and one decimal point. Later tables print seven decimals. The first and last dates of each displayed window are excluded so the comparison requires both neighbour labels in the same capture. The receipt records exact capture times in UTC, table date coverage and same-format overlaps. Archive capture times give dates by which the captured figures were public. Actual posting and contribution dates remain separate source questions.
+
+On a clean ignored staging directory, use Python with `lxml` installed. Save the ordered legacy export and each decoded archive HTML at its pinned timestamp. The checker validates both inputs before printing a receipt.
+
+```sh
+archive_dir=data/raw/nrevss-hhs-pcr-trends
+mkdir -p "$archive_dir"
+curl -fsSL 'https://data.cdc.gov/resource/52kb-ccu2.csv?$limit=20000&$order=:id' \
+    -o "$archive_dir/nrevss.csv"
+tail -n +2 data/nrevss-hhs-pcr-trend-captures.csv | \
+while IFS=, read -r region stamp display digest url; do
+    curl --compressed -fsSL "$url" -o "$archive_dir/$stamp.html" || exit 1
+done
+python -B scripts/check_nrevss_hhs_trend_vintages.py "$archive_dir" > results/nrevss-hhs-trend-vintages.json
+```
 
 ## Date alignment and analysis decisions
 

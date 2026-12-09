@@ -23,6 +23,10 @@ The Hokkaido regional series implies 143 or 144 sites for 2015 W01. Both nationa
 
 On three other Hokkaido weeks and four other Okinawa weeks, the regional denominator matches final and differs from the archived figure. For Hokkaido 2019 W01 the regional figure is 134 and the same-week archive still supports 134–135. Keep both archive endpoints with the archived RSV count under the existing vintage sensitivity. The three releases can differ, and the evidence gives no basis to substitute one release’s denominator into another release’s count. [Paired-vintage audit](../Reports/2026-12-06_will_japan_paired_reporting_vintages.md)
 
+## When Hokkaido publicly revised the 2018 rates
+
+The archived prefectural tables show the W16 RSV rate changing from 1.21 to 1.19 between the 2 and 9 May 2018 captures, and the W32 rate from 0.36 to 0.38 between the 22 and 29 August captures. In both weeks the early nine-disease and RSV rate vector agrees with the archived national CSV. The later vector matches the retained Hokkaido CSVs and the final NESID tables. The two revised weeks imply two additional sites apiece. The W16 RSV count stays at 168 and the W32 count rises from 49 to 53. These are observed public revision windows. The sources leave the dates and reasons for individual site submissions or designation changes open. [Capture comparison and replay](../Reports/2026-12-09_will_hokkaido_sentinel_revision_dates.md)
+
 ## The 2019 accession holiday
 
 All three sources give 139, 119 and 139 Hokkaido sites in weeks 17–19, and 34, 30 and 34 Okinawa sites. Okinawa’s local area counts reconstruct all six denominators in each of these weeks. Central fell from 12 to 10 and Naha City from 7 to 5, and both recovered in week 19. The other four areas kept the same denominator through the three weeks. The year-end roster counts were 12 and 7 in those two areas and 34 prefecture-wide. [Okinawa 2019 surveillance yearbook, parts 1 and 4](https://www.pref.okinawa.jp/iryokenko/shippeikansensho/1005861/1018594/1018555/1006228.html)
