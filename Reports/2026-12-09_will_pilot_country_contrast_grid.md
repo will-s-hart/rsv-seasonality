@@ -2,7 +2,7 @@
 
 9 December 2026 · Starting integration commit `cc793aa23854900812343f364c732eb87a81f95e` · [Training profile proposal](https://github.com/will-s-hart/rsv-seasonality/blob/481c6aaa43373f5cff2c2686b0340533c8a28af3/Reports/2026-12-09_torkel_codex.md) · [Climate contrast #65](https://github.com/will-s-hart/rsv-seasonality/issues/65)
 
-In the all-location mixed design at lag zero, a 0.010 daily RMS change corresponds to a direct step of **0.04067** in the US-minus-Japan joint-feature weight after adjusting the common climate weights. An equal RMS step along the weakest axis changes the difference by only **0.01139**. With Okinawa held out, the weak-axis step changes the difference by about 0.000031. The direct profile tests equality of the country weights, which the weak-axis likelihood largely leaves open in those folds.
+In the all-location mixed design at lag zero, a 0.010 daily RMS change corresponds to a direct step of **0.04067** in the US-minus-Japan joint-feature weight after adjusting the common climate weights. An equal RMS step along the weakest axis changes the difference by only **0.01139**. With Okinawa held out, the weak-axis step changes the difference by about 0.000031. The direct grid includes equality of the country weights and spans larger changes in the country difference than the equal-RMS weak-axis grid in these two folds.
 
 ## Construct the direct grid
 
