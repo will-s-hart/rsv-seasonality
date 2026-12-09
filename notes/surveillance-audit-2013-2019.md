@@ -110,6 +110,22 @@ Absent rows and explicit zero-test rows both lack a defined positivity, for diff
 
 The publications apply exclusions or separate strata for some states. The 2012–2014 report defines seasons using a 10% antigen positivity threshold. The 2014–2017 report uses a retrospective slope on smoothed and normalised PCR detections, and the 2017–2023 report uses a 3% PCR positivity threshold. Treat these as analysis rules and retain the weekly source fields. The aggregate file cannot reproduce those lab cohorts or state exclusions. Geographic weighting and reporting stability remain unresolved even for regions with a complete weekly grid. [HHS regional definitions](https://www.hhs.gov/about/agencies/iea/regional-offices/index.html), [CDC 2012–2014 methods](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm6348a3.htm), [CDC 2014–2017 methods](https://www.cdc.gov/mmwr/volumes/67/wr/mm6702a4.htm), [CDC 2017–2023 methods](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm).
 
+### Historical dates of PCR dashboard files
+
+Archived headers preserve CDC `Last-Modified` and response dates for 15 numeric PCR tables from HHS Regions 1 and 5 and two December 2019 graphics. The modification dates precede the final table label’s following Saturday in every numeric capture. The precise files show compatible one-third increments on 450 interior test averages and incompatible half-integers on five of nine final points. The October 2015 ODSS guide link and October 2020 participant guide, together with three dated CDC supporting statements and historical worksheets, distinguish collection targets, lab corrections, review and public refresh. Will can request actual contributor weeks for dashboard edges and dated raw first releases and corrections before proposing an as-of rule. [Report and source links](../Reports/2026-12-09_will_nrevss_dashboard_update_timing.md) · [SHA-256 and header receipt](../data/nrevss-hhs-pcr-dashboard-timing.csv)
+
+Use Python with `lxml` installed. Save both the decoded body and the response headers, including redirects, for each archived URL. The replay checks the final archived response and reads the original CDC headers separately from the capture time. A changed header or body fails before receipt output.
+
+```sh
+archive_dir=data/raw/nrevss-hhs-pcr-timing
+mkdir -p "$archive_dir"
+tail -n +2 data/nrevss-hhs-pcr-dashboard-timing.csv | \
+while IFS=, read -r stamp region kind digest modified response latest url; do
+    curl --compressed -fsSL -D "$archive_dir/$stamp.headers" "$url" -o "$archive_dir/$stamp.body" || exit 1
+done
+python -B scripts/check_nrevss_hhs_pcr_dashboard_timing.py "$archive_dir" > results/nrevss-hhs-pcr-dashboard-timing.json
+```
+
 ### Published PCR test totals
 
 On 2 December 2026, we checked seasonal PCR test denominators in the pinned public-use release against the 2023 MMWR table of consistently reporting laboratories. Both products use NREVSS. We summed `rsvtest` for PCR by `hhs_region` and `season` (`1718` and `1819`), retaining flagged rows, and independently selected by the inclusive week-ending ranges 2017-07-08–2018-06-30 and 2018-07-07–2019-06-29. Each region had all 52 Saturdays per season, and the two selections yielded the same sums. The table omits Regions 4, 9 and 10 because the MMWR analysis excluded Florida, Hawaii and Alaska from their regions, respectively. [Pinned release](../scripts/surveillance_sources.sha256) · [MMWR table and geographic notes](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm#T1_down) · [CDC 2017–2018 calendar](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2017-18.pdf) · [CDC 2018–2019 calendar](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2018-19.pdf).
