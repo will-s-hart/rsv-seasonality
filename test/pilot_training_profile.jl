@@ -63,6 +63,13 @@ end
         (f(plus)-f(minus))/2e-5
     end
     @test gradient ≈ finite rtol=1e-5 atol=1e-5
+    hessian = ForwardDiff.hessian(f,z)
+    finite_hessian = reduce(hcat,map(eachindex(z)) do k
+        plus,minus=copy(z),copy(z)
+        plus[k]+=1e-5; minus[k]-=1e-5
+        (ForwardDiff.gradient(f,plus)-ForwardDiff.gradient(f,minus))/2e-5
+    end)
+    @test hessian ≈ finite_hessian rtol=1e-4 atol=1e-4
     fit,runs = fit_model(panel,affine,false,[z .+ .05];iterations=400)
     @test fit.score >= -f(z) - 1e-3
     # The outcome-scale generating means are recovered despite nuisance tradeoffs.

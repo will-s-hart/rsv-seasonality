@@ -210,6 +210,25 @@ function fit_model(panel, affine, beta, starts; iterations=500)
                      gradient_maximum=g)
         end
     end
+    if best.gradient_maximum > 1e-4
+        # A very stiff nuisance direction can leave a visible gradient after a
+        # score change below floating precision. Exact curvature resolves that
+        # final step without declaring a small objective change sufficient.
+        newton_gradient!(storage, z) = ForwardDiff.gradient!(storage, f, z)
+        newton_hessian!(storage, z) = ForwardDiff.hessian!(storage, f, z)
+        result = Optim.optimize(f, newton_gradient!, newton_hessian!, best.z,
+                                Optim.NewtonTrustRegion(),
+                                Optim.Options(iterations=100, g_abstol=1e-5,
+                                              f_reltol=0.0, f_abstol=0.0))
+        if Optim.minimum(result) <= -best.score + 1e-8
+            z = Optim.minimizer(result)
+            parameters = parameter_map(z, affine, beta)
+            g = maximum(abs, newton_gradient!(similar(z), z))
+            best = (; parameters..., score=-Optim.minimum(result), z,
+                     converged=g <= 1e-4, iterations=best.iterations + Optim.iterations(result),
+                     gradient_maximum=g)
+        end
+    end
     return best, runs
 end
 
@@ -393,7 +412,7 @@ function run_profiles(bundle, weather, output; screen="baseline", lag=0, starts=
         "propagation_end" => Dict(row.id => string(last(row.days)) for row in panel),
         "source_sha256" => Dict(name => digest(joinpath(ROOT,"src",name)) for name in readdir(joinpath(ROOT,"src"))),
         "threads" => Threads.nthreads(),
-        "optimizer" => "Optim.LBFGS; BFGS selected-fit polish to gradient 1e-4 with f-change stop disabled; ForwardDiff chunk 4; logistic nuisance bounds",
+        "optimizer" => "Optim.LBFGS; BFGS and NewtonTrustRegion selected-fit polish to gradient 1e-4 with f-change stop disabled; ForwardDiff; logistic nuisance bounds",
         "output_sha256" => Dict(name => digest(joinpath(output, name)) for name in readdir(output)),
     )
     open(io -> TOML.print(io, record; sorted=true), joinpath(output, "run.toml"), "w")

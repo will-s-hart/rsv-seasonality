@@ -28,6 +28,9 @@ scale. Multiple starts run in parallel. An unconverged L-BFGS start receives a
 BFGS polish. ForwardDiff differentiates the full daily renewal likelihood.
 The selected fit also receives a BFGS gradient polish, with objective-change
 stopping disabled, if its maximum absolute gradient exceeds `1e-4`.
+If needed, a final Newton trust-region step uses the ForwardDiff Hessian to
+resolve a stiff direction whose remaining score change is below floating
+precision. The same gradient threshold determines convergence.
 
 The susceptible parameter is a share of the population remaining after the
 opening infected pool implied by the constant history. Outputs also record its
