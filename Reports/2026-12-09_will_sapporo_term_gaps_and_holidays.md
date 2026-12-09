@@ -2,19 +2,33 @@
 
 9 December 2026 · Starting main `dea8246cd4e5c04e3da0039005aade3c980a3299` · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
-The archived municipal schedules identify **152 Monday–Friday term-gap dates beyond statutory holidays across 38 complete Hokkaido training weeks**. In 29 of those weeks the statutory calendar has no Monday–Friday holiday. The published schedules cover Sapporo municipal primary schools and kindergartens. The enrolment evidence supports a weighted municipal comparison and bounds on its contribution to Hokkaido school calendars. [Archived term schedules](2026-12-08_will_sapporo_training_school_schedules.md) · [May enrolment reconciliation](2026-12-08_will_sapporo_school_enrolment_scope.md)
+The archived municipal schedules identify **170 Monday–Friday term-gap dates beyond statutory holidays across 42 complete Hokkaido training weeks**. In 32 of those weeks the statutory calendar has no Monday–Friday holiday. The published schedules cover Sapporo municipal primary schools and kindergartens. The enrolment evidence supports a weighted municipal comparison and bounds on its contribution to Hokkaido school calendars. [Archived term schedules](2026-12-08_will_sapporo_training_school_schedules.md) · [May enrolment reconciliation](2026-12-08_will_sapporo_school_enrolment_scope.md)
 
-The staged panel and the native Monday–Sunday diagnosis calendar agree on all 207 training intervals. The Cabinet Office calendar supplies 57 statutory weekdays across 48 of those weeks. The first municipal term begins on 8 April 2013. The 13 earlier training weeks have a statutory calendar and missing municipal schedule fields. The complete-interval rule retains 2015 W53 and leaves 2016 W52 outside training. [Retrospective calendar](../notes/modelling-methodology.md#retrospective-surveillance-cutoffs) · [Cabinet Office subset](../data/pilots/japan-holidays/)
+The staged panel and the native Monday–Sunday diagnosis calendar agree on all 207 training intervals. The Cabinet Office calendar supplies 57 statutory weekdays across 48 of those weeks. The newly verified FY2012 timetable and May weights cover the 13 training weeks before 8 April 2013. An additional gap appears in four of those weeks. All 207 training weeks now have municipal schedule fields. The complete-interval rule retains 2015 W53 and leaves 2016 W52 outside training. [Retrospective calendar](../notes/modelling-methodology.md#retrospective-surveillance-cutoffs) · [Cabinet Office subset](../data/pilots/japan-holidays/)
 
 | School year | Default gap weekdays | Gap weekdays including named schools | Within statutory holidays | Beyond statutory holidays | Weeks with gap weekdays beyond statutory holidays |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| 2012 | 19 | 19 | 1 | 18 | 4 |
 | 2013 | 43 | 47 | 2 | 45 | 11 |
 | 2014 | 42 | 45 | 2 | 43 | 12 |
 | 2015 | 42 | 45 | 2 | 43 | 10 |
 | 2016 | 20 | 23 | 2 | 21 | 5 |
-| Total | 147 | 160 | 8 | 152 | 38 |
+| Total | 166 | 179 | 9 | 170 | 42 |
 
-Each date is counted once when any included group has a gap between two term ceremonies, with the ceremony dates excluded. The named schedules add 13 dates and add 2016 W34 to the default week set. The 2016 W51 default gap date is 23 December, already in the statutory calendar. Fuku-i’s primary pupils follow the middle-school timetable in all four editions. Its summer gaps end later, and its first three winter gaps end earlier than the municipal primary gaps. The 2016 Fuku-i winter gap begins after the last complete training week. Konan has separate summer dates in 2014 and 2016. The scope follows the ordinary primary and kindergarten series. [Publisher's 2014 schedule and footnotes](https://web.archive.org/web/20150105023108id_/http://www.city.sapporo.jp:80/kyoiku/top/information/nittei.html) · [Publisher's 2016 schedule and footnotes](https://web.archive.org/web/20160416155427id_/http://www.city.sapporo.jp:80/kyoiku/top/information/nittei.html)
+Each date is counted once when any included group has a gap between two term ceremonies, with the ceremony dates excluded. The named schedules add 13 dates and add 2016 W34 to the default week set. The 2016 W51 default gap date is 23 December, already in the statutory calendar. Fuku-i’s primary pupils follow the middle-school timetable in all five editions. Its summer gaps end later, and its FY2012–2015 winter gaps end earlier than the municipal primary gaps. The 2016 Fuku-i winter gap begins after the last complete training week. Konan has separate summer dates in 2014 and 2016. The scope follows the ordinary primary and kindergarten series. [Publisher's 2014 schedule and footnotes](https://web.archive.org/web/20150105023108id_/http://www.city.sapporo.jp:80/kyoiku/top/information/nittei.html) · [Publisher's 2016 schedule and footnotes](https://web.archive.org/web/20160416155427id_/http://www.city.sapporo.jp:80/kyoiku/top/information/nittei.html)
+
+## The first 13 training weeks
+
+The Sapporo Board of Education page captured on 21 April 2012 labels the timetable FY2012. Its decoded HTML has SHA-256 `5d5647837cb062945d821d0fb1523ea2d5b96c59023db86687607ac39d289ee3`, and its CDX payload digest is `THVCTKIBYG7U6XOPO7SDSI5N3JI7I77D`. The kindergarten and primary winter gap contains 7–11 and 15–18 January, after removing the statutory holiday on 14 January. Fuku-i's third term begins on 15 January. All three schedules give 26–29 March and 1–5 April as nonholiday weekdays before the next term. The other nine early training weeks have zero documented additional gap days. [FY2012 municipal schedule](https://web.archive.org/web/20120421100036id_/http://www.city.sapporo.jp:80/kyoiku/top/information/nittei.html)
+
+| Complete 2013 diagnosis week | Additional dates | Municipal primary pupil-days | Municipal kindergarten pupil-days |
+| --- | ---: | ---: | ---: |
+| W02, 7–13 January | 5 | 449,110 | 4,890 |
+| W03, 14–20 January | 4 | 358,880 | 3,912 |
+| W13, 25–31 March | 4 | 359,288 | 3,912 |
+| W14, 1–7 April | 5 | 449,110 | 4,890 |
+
+The original May 2012 city tables and public rosters agree on 89,822 Sapporo municipal primary pupils and 978 municipal kindergarten pupils. The all-operator roster totals match the School Basic Survey in Sapporo and Hokkaido. Municipal enrolment accounts for 33.89% of the 265,023 Hokkaido primary pupils and 1.49% of the 65,725 Hokkaido kindergarten pupils. Fuku-i contributes 102 primary pupils. The prefecture’s 2012 rosters report enrolment in column K for kindergarten, Q for public primary, and N for national and private primary, with municipality in column C. These May 2012 counts supply the FY2012 weights directly. [City tables](https://www.city.sapporo.jp/kyoiku/top/data/data2012.html) · [Prefectural school rosters](https://www.dokyoi.pref.hokkaido.lg.jp/hk/ksk/chousatoukei/gakkou-ichiran/2012gakkou-i.html) · [School Basic Survey and file pins](../data/sapporo-school-enrolment-sources.csv)
 
 ## May enrolment weighting
 
@@ -33,7 +47,7 @@ In W34, Fuku-i contributed three gap days for 89 primary pupils and Konan one fo
 
 ## Reproduce the weekly comparison
 
-Run the following against the pinned bundle produced by the panel staging command. The weekly CSV emits calendar fields only. Missing schedule fields indicate weeks outside the archived municipal timetable. A zero indicates no additional gap evidence for the documented groups in that week. [Pilot staging command](../notes/modelling-methodology.md#first-pilot-inputs) · [Replay script](../scripts/check_sapporo_school_calendar.py)
+Run the following against the pinned bundle produced by the panel staging command. The weekly CSV emits calendar fields only. A zero indicates no additional gap evidence for the documented groups in that week. [Pilot staging command](../notes/modelling-methodology.md#first-pilot-inputs) · [Replay script](../scripts/check_sapporo_school_calendar.py)
 
 ```sh
 mkdir -p data/processed
@@ -42,6 +56,6 @@ python -B scripts/check_sapporo_school_calendar.py path/to/staged/bundle \
 sha256sum data/processed/sapporo_term_gaps.csv
 ```
 
-Output SHA-256 is `d2bb9fd2dee4d420f76e834eb0b1693557901b56a22246ba31827d8d5ef0bac0`. I checked the four raw archive captures against their SHA-256 and CDX payload digests and all 16 enrolment files against the source ledger. The Cabinet Office original reproduced the committed holiday subset byte for byte. A separate daily calculation transcribed the ceremony intervals and matched all 207 weekly dates, holiday and gap counts, enrolment-weighted days and bounds. The replay uses source keys and dates without reading the outcome fields.
+Output SHA-256 is `398129219157705898003499cf00de0a529bbddf0301a07913a9ebdef9981c04`. I checked the five raw archive captures against their SHA-256 and CDX payload digests and all 20 enrolment files against the source ledger. The Cabinet Office original reproduced the committed holiday subset byte for byte. A separate daily calculation transcribed the ceremony intervals and matched all 207 weekly dates, holiday and gap counts, enrolment-weighted days and bounds. The FY2012 extension reproduced the previous 194 documented weekly rows unchanged. The replay uses source keys and dates without reading the outcome fields.
 
 All 222 Python fixtures, Julia 1.11.2 setup and Git whitespace checks passed. The command rejected a changed weekly bundle before writing CSV output.

@@ -15,7 +15,6 @@ from japan_holiday_calendar import SUBSET_FIELDS, read_calendar
 
 
 DATA = Path(__file__).resolve().parents[1] / "data"
-FIRST_SCHEDULED_TERM = date(2013, 4, 8)
 HOLIDAYS = DATA / "pilots/japan-holidays"
 DAY = timedelta(days=1)
 INSTITUTIONS = ("primary", "kindergarten")
@@ -87,9 +86,6 @@ def compare(bundle):
         weekdays = {start + i * DAY for i in range(5)}
         eligible = weekdays - holidays.keys()
         prefix = (year, week, start, end, len(weekdays) - len(eligible))
-        if start < FIRST_SCHEDULED_TERM:
-            output.append(prefix)
-            continue
 
         # A spring gap after 1 April retains the preceding timetable's May weights.
         active_years = [year for year, days in gaps_by_year.items() if weekdays & days]
@@ -116,7 +112,7 @@ def main():
         parser.exit(1, f"{parser.prog}: {error}\n")
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(FIELDS)
-    writer.writerows(row + ("",) * (len(FIELDS) - len(row)) for row in rows)
+    writer.writerows(rows)
 
 
 if __name__ == "__main__":
