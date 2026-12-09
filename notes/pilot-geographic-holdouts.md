@@ -75,7 +75,7 @@ python3 -B scripts/verify_pilot_training_keys.py "$PILOT_BUNDLE" "$PROFILE_KEYS"
 
 #### Verify paired PCR log probabilities
 
-Save a separate CSV from each reporting law at the point where the likelihood sums the weekly PCR terms. Each file uses the header `target,location_id,week_start,week_end,reported_tests,reported_positives,probability,log_mass`. Use the fitted probability and full observation log probability with enough precision to round-trip. At a common profile coordinate, nuisance refits may give different probabilities under the two laws.
+Save a separate CSV from each reporting law at the point where the likelihood sums the weekly PCR terms. Each file uses the header `target,location_id,week_start,week_end,reported_tests,reported_positives,probability,log_mass`. Use the fitted probability and finite full observation log probability with enough precision to round-trip. Record an impossible point mass or other nonfinite log probability in the profile’s fit diagnostics. At a common profile coordinate, nuisance refits may give different probabilities under the two laws.
 
 ```sh
 python3 -B scripts/verify_pilot_pcr_profile_scores.py "$PILOT_BUNDLE" \
