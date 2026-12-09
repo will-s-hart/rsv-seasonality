@@ -265,6 +265,8 @@ The [proposed RSV-NET comparison](rsvnet-common-winter-protocol.md) uses the 29 
 
 The [common-winter timing command](rsvnet-common-winter-protocol.md#run-the-prescribed-comparison-after-the-freeze) implements the prespecified peak and tie rules. A fresh key-only catalogue replay confirmed 29 weeks per site and age group, and synthetic fixtures verified the end-to-end score. Will can record the exact outcome and model refs and run the descriptive comparison after the joint freeze. [Validation report](../Reports/2026-12-08_will_rsvnet_common_winter_scorer.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
+The [RSV-NET release comparison](../Reports/2026-12-09_will_rsvnet_release_support.md) verifies all 348 complete 2018–19 site–age–week keys in the dedicated release. The combined release covers the 87 complete all-age keys. Before scoring, Will can pin the dedicated release and ask RESP-NET for the actual admission-day support of the edge weeks, given the May reporting label and the published October–April methods. The federal site-by-age roster and denominator vintage still require confirmation. [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 ### US holiday test volume
 
 The [holiday volume audit](weekly-reporting-qa-2013-2019.md#us-testing-volumes-around-holidays) documents calendar variation in reported US tests and negative counts. Thanksgiving PCR medians were lower against both neighbouring references, while year-end medians depended on which reference weeks were used. Will still needs contributor and testing-eligibility evidence to interpret the differences.
