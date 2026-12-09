@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile
 from typing import NamedTuple
 
 from synthetic_us_opening_grid_inputs import (
-    GROUP_FIELDS, STATE_FIELDS, TRAIN_WEEKS, read_grid, read_intercepts, read_weeks,
+    GROUP_FIELDS, STATE_FIELDS, TRAIN_WEEKS, read_grid, read_grid_controls, read_weeks,
 )
 
 
@@ -50,9 +50,9 @@ def load_candidates(directory, controls_path):
     from scipy.special import logit
 
     weeks = read_weeks(directory / "weeks.csv")
-    intercepts = read_intercepts(controls_path)
+    intercepts, pairs = read_grid_controls(controls_path, directory.name)
     candidates = {}
-    for (location, temperature, joint, opening), rows in read_grid(directory / "grid.csv", weeks, intercepts):
+    for (location, temperature, joint, opening), rows in read_grid(directory / "grid.csv", weeks, intercepts, pairs):
         states, probabilities = np.split(np.asarray(rows, dtype=float), [len(STATE_FIELDS)], axis=1)
         if not np.isfinite(states).all() or not ((0 < probabilities) & (probabilities < 1)).all():
             raise ValueError(f"invalid trajectory values for {location}, {temperature}, {joint}, {opening}")
