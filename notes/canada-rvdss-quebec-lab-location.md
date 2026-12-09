@@ -44,9 +44,9 @@ The LSPQ circular dated 21 October 2022 describes moving from submissions by abo
 
 ## Earlier winter assay support
 
-The [2013–14 assay footprint replay](../Reports/2026-12-09_will_quebec_2013_14_assay_footprint.md) matches all 189 original provincial and federal count pairs across the 27 shared dates. Montréal–Laval supplies 86.59% of the province’s reported RT-PCR tests across all 29 provincial issues. The Ouest du Québec and Montérégie RT-PCR cells are dashes throughout the winter. The four fixed groups therefore have zero common weeks with reported positive RT-PCR denominators, compared with five in 2015–16. Will can keep the provincial RT-PCR timing check separate from the all-assay fixed groups and ask LSPQ which method and reporting changes produced those margins.
-
 The 2014–15 archive supplies 28 of the 29 provincial winter issues and RT-PCR accounts for 73.75% of the tests across those issues. The 27 December 2014 provincial issue supplies 271 positives in 2,400 tests on the date without an original federal issue. The 14 February 2015 provincial PDF remains unavailable. All positive counts and 25 of 27 test denominators agree on the common dates. A single reporting group accounts for each discrepancy. Preserve the scope and issue date of each source. The RSV-specific laboratory roster, eligibility and patient geography still require provider records. [Earlier winter reconciliation](../Reports/2026-12-09_will_quebec_2014_15_assay_receipt.md)
+
+The [2013–14 assay footprint replay](../Reports/2026-12-09_will_quebec_2013_14_assay_footprint.md) matches all 189 original provincial and federal count pairs across the 27 shared dates. Montréal–Laval supplies 86.59% of the province’s reported RT-PCR tests across all 29 provincial issues. The Ouest du Québec and Montérégie RT-PCR cells are dashes throughout the winter. The four fixed groups therefore have zero common weeks with reported positive RT-PCR denominators, compared with five in 2015–16. Will can keep the provincial RT-PCR timing check separate from the all-assay fixed groups and ask LSPQ which method and reporting changes produced those margins.
 
 ## Reproduce the audit
 
