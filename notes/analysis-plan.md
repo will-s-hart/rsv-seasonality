@@ -130,6 +130,8 @@ The [December 2012 opening replay](daily-demography-committed-pilot.md#december-
 
 The [October nursery enrollment audit](japan-nursery-enrollment-2013-2019.md) reconciles Hokkaido and Okinawa age bands and whole-prefecture totals for 2013–2019. Use the published age mix within the 2013–2014 nursery, 2015–2017 expanded day-nursery, or 2018–2019 estimated periods. Record the 2015 category change and 2018 sampling and response-weighting break when reporting these snapshots. Will can use them for annual context and seek dated calendars and attendance evidence for a weekly behavioral comparison.
 
+The [historical classroom cooling audit](../Reports/2026-12-09_will_japan_school_cooling_context.md) verifies Itoman’s reported 2014 classroom temperature and humidity subset and the ordinary-room installation contrast between the Japan pilot regions in April 2017. Will can seek matched room-use and operating records before a school indoor-exposure sensitivity. Torkel can use the source scope when interpreting the regional outdoor-weather comparison.
+
 ### Annual NREVSS reported PCR positivity
 
 The [raw NREVSS dashboard overlap audit](data-sources.md#historical-pcr-and-raw-dashboard-overlap) matched all 520 regional keys in July 2019–June 2020. The dashboard reports both counts numerically at 418 keys, and both counts match the historical PCR export at 22. In the 2019 portion, both counts match at four of 212 comparable keys. Will can use the overlap to document the source discontinuity for any later extension. Before extending, Will should pin the dashboard input, verify how the published count fields are populated in the added years, and specify the release change in the observation design.
