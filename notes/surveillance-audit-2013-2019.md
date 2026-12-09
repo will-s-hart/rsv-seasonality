@@ -126,6 +126,28 @@ done
 python -B scripts/check_nrevss_hhs_pcr_dashboard_timing.py "$archive_dir" > results/nrevss-hhs-pcr-dashboard-timing.json
 ```
 
+#### Literal weekly labels from archived PCR graphics
+
+Eight SVGs from June, September and December 2019 and March 2020 carry 416 date-paired text labels for smoothed tests and percent positive in Regions 1 and 5. The 15 June graphics match the 19 June tables at the graphic precision on all 104 labels. Across the six successive region-specific comparisons, the earlier last label changes when it becomes interior and values also change among labels that were interior in both releases. Region 5’s March 2020 endpoint adds a half-integer tests average incompatible with three integer inputs. Will can request the endpoint contributor dates, first publication and correction history for the unsmoothed reports, and any changes to aggregation or eligibility before proposing an as-of policy. [Graph labels and overlaps](../Reports/2026-12-09_will_nrevss_pcr_graph_labels.md) · [Reporting issue #34](https://github.com/will-s-hart/rsv-seasonality/issues/34)
+
+Replay with Python and `lxml`, using the exact region and capture timestamp for each archived response. The receipt compares literal graphic labels and verifies the June numeric tables as a precision check.
+
+```sh
+archive_dir=data/raw/nrevss-hhs-pcr-graphs
+mkdir -p "$archive_dir"
+awk -F, 'FNR > 1 && (NR == FNR || ($3 == "graphic" && $1 ~ /^20191214/)) {print $1, $2, $8}' \
+  data/nrevss-hhs-pcr-graph-captures.csv data/nrevss-hhs-pcr-dashboard-timing.csv | \
+while read -r stamp region url; do
+    stem="$archive_dir/$stamp-r$region"
+    curl --compressed -fsSL -D "$stem.headers" "$url" -o "$stem.svg" || exit 1
+done
+awk -F, '$2 ~ /^20190619/ {print $2, $5}' data/nrevss-hhs-pcr-trend-captures.csv | \
+while read -r stamp url; do
+    curl --compressed -fsSL "$url" -o "$archive_dir/$stamp.html" || exit 1
+done
+python -B scripts/check_nrevss_hhs_pcr_graph_labels.py "$archive_dir" > results/nrevss-hhs-pcr-graph-labels.json
+```
+
 ### Published PCR test totals
 
 On 2 December 2026, we checked seasonal PCR test denominators in the pinned public-use release against the 2023 MMWR table of consistently reporting laboratories. Both products use NREVSS. We summed `rsvtest` for PCR by `hhs_region` and `season` (`1718` and `1819`), retaining flagged rows, and independently selected by the inclusive week-ending ranges 2017-07-08–2018-06-30 and 2018-07-07–2019-06-29. Each region had all 52 Saturdays per season, and the two selections yielded the same sums. The table omits Regions 4, 9 and 10 because the MMWR analysis excluded Florida, Hawaii and Alaska from their regions, respectively. [Pinned release](../scripts/surveillance_sources.sha256) · [MMWR table and geographic notes](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm#T1_down) · [CDC 2017–2018 calendar](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2017-18.pdf) · [CDC 2018–2019 calendar](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2018-19.pdf).
