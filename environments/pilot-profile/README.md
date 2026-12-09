@@ -53,3 +53,13 @@ laws at every coordinate. The run TOML records input/source/environment
 digests, native propagation dates, the signed direction, reference scaling,
 parameter bounds and settings. Report convergence failures and boundary fits
 before interpreting a profile. All generated outputs remain ignored.
+
+Independently replay all saved fits using Python's scalar renewal recurrence
+and SciPy's likelihoods. This also checks the pinned observations, native keys,
+denominators, reference scaling, profile constraints, and saved output digests:
+
+```sh
+python -m pip install -r scripts/requirements-profile-validation.txt
+python -B scripts/verify_pilot_training_profile.py \
+  "$PILOT_BUNDLE" "$REGIONAL_WEATHER" results/pilot-training-profile
+```
