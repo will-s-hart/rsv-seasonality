@@ -20,6 +20,10 @@ The weekly contributor sums match the provincial counts in all 52 issues. The cu
 
 Use original weekly province and fixed-label count pairs for the timing comparison and disclose the coverage difference. An Ontario PCR-only comparison still needs assay-qualified counts from the same issues and labels. A population-weighted weather comparison needs evidence on where the tested patients lived, the referral footprint, and the historical rules governing who was tested. Will can pursue those records and then provide the pinned dates and footprint for Torkel's climate support check. [Canada qualification](https://github.com/will-s-hart/rsv-seasonality/issues/107)
 
+## December 2013 holiday reporting
+
+The combined Ontario bulletin prints 10.3% RSV positivity for 21 December, when four laboratories submitted results, and 109 positives in 1,392 tests on 28 December, when 14 labs submitted. The original federal weekly pair is missing for 21 December. Subtracting the 14 December cumulative pair and the 28 December weekly pair from the later cumulative counts leaves 127 positives in 1,410 tests, which implies 9.0%. In the next bulletin, the 38 positives and 130 tests added beyond the week ending 4 January are confined to the CHEO Ottawa label. Will can request the exact Week 51 extract and the revision records behind the CHEO change. [Holiday reporting replay](../Reports/2026-12-09_will_ontario_2013_holiday_reporting.md)
+
 ## Other Ontario bulletin boundaries
 
 Public Health Ontario’s 2013–14 and 2014–15 Table 2 RSV pairs match the last federal cumulative table on the identical native interval. The 2018–19 PHO table extends one week beyond the federal season-end cumulative release. Adding the 31 August 2019 federal Table 1 contribution of 482 tests and three detections gives the exact PHO pair. That week also starts the new federal cumulative series. Keep the PHO boundary, federal boundary and original native week explicit before comparing seasonal totals. [Reconciliation report](../Reports/2026-12-08_will_ontario_seasonal_bulletin_boundaries.md)
