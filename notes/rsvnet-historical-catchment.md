@@ -98,3 +98,97 @@ for site, keys in footprints.items():
         print(site, year, county_total, state_total, region_total,
               f"{county_total / state_total:.2%}", f"{county_total / region_total:.2%}")
 ```
+
+## Age-specific population controls for the 2018–19 winter
+
+The two federal retrospective studies cite NCHS Vintage 2020 bridged-race postcensal populations for the pre-pandemic periods. The pediatric analysis lists 65 participating counties or equivalents across 12 states in 2018–19. The adult study describes its surveillance platform as 58 counties in 12 states across the study period and supplies participation by state and season in its supplement. These published scopes support checking population totals against a dated roster for each public site and age group. [CDC pediatric methods and denominator vintage](https://www.cdc.gov/mmwr/volumes/74/wr/mm7416a1.htm) · [Adult surveillance methods and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC11561688/)
+
+The July estimates on either side of the winter give the counts and shares below for the locally documented two-, five- and seven-county footprints. Each share uses the same age group and July date in its full HHS comparator. In July 2019, Minnesota has 5.86% of Region 5 adults and 6.40% of children aged 0–4. Michigan has 2.44% of Region 5 adults and 2.19% of children aged 0–4. Connecticut covers similar shares across the four groups. The additional Michigan row shows the effect of substituting the current influenza roster, which also includes Livingston County. Historical influenza and related network rosters supply these footprints. The federal public RSV-NET rosters, effective weeks and denominator years remain to be confirmed. [Local roster evidence](#local-footprints-supported-by-historical-records) · [Prespecified timing comparison](rsvnet-common-winter-protocol.md)
+
+| Local footprint | July estimate | All ages (% of HHS) | Adults ≥18 (% of HHS) | Ages 0–17 (% of HHS) | Ages 0–4 (% of HHS) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Connecticut | 2018 | 1,019,948 (6.87%) | 818,221 (6.87%) | 201,727 (6.88%) | 51,002 (6.75%) |
+| Connecticut | 2019 | 1,016,356 (6.84%) | 817,096 (6.84%) | 199,260 (6.86%) | 50,497 (6.74%) |
+| Michigan | 2018 | 1,257,354 (2.39%) | 998,846 (2.45%) | 258,508 (2.20%) | 68,736 (2.19%) |
+| Michigan | 2019 | 1,255,104 (2.39%) | 998,947 (2.44%) | 256,157 (2.19%) | 68,010 (2.19%) |
+| Minnesota | 2018 | 3,096,310 (5.90%) | 2,371,568 (5.82%) | 724,742 (6.16%) | 201,307 (6.42%) |
+| Minnesota | 2019 | 3,118,455 (5.93%) | 2,393,853 (5.86%) | 724,602 (6.20%) | 198,730 (6.40%) |
+| Michigan with Livingston | 2019 | 1,447,162 (2.75%) | 1,150,966 (2.82%) | 296,196 (2.54%) | 77,590 (2.50%) |
+
+Will can ask the RESP-NET contact whether all four age series for the three site labels used the same county GEOIDs and denominator vintage during the 29-week 2018–19 window. Ask for the July date or population year, exact age-specific counts and first and last effective weeks for any roster changes. The checks below provide resident controls for those replies. Use the published site labels for the planned descriptive timing comparison. [CDC catalogue contact and source fields](https://data.cdc.gov/api/views/29hc-w46k) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+### Reproduce the age-specific controls
+
+The NCHS text archive contains 4,324,768 records. Summing the two checked columns across all rows reproduces the published US totals of 326,838,199 for July 2018 and 328,329,953 for July 2019. Within HHS Regions 1 and 5, all 4,728 checked cells across 591 counties, two July dates and four age groups agree with the separate Census Vintage 2020 county age-and-sex files. Census age 0–17 totals use under 5, ages 5–13 and ages 14–17. The NCHS documentation lists the fixed-width field positions and Census lists the two `YEAR` codes. [NCHS file layout and national controls, pp. 16–17](https://www.cdc.gov/nchs/data/nvss/bridged_race/Documentation-Bridged-PostcenV2020.pdf) · [Census county age-and-sex layout](https://www2.census.gov/programs-surveys/popest/technical-documentation/file-layouts/2010-2020/cc-est2020-agesex.pdf)
+
+Place the [NCHS ZIP](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/nvss/bridged_race/pcen_v2020_y1020_txt.zip) and the 12 Census files named `CC-EST2020-AGESEX-{state}.csv` in the ignored `data/raw/rsvnet/` directory. The Census state codes are listed below. The Massachusetts download used the Census file link with `?download=1` after the bare URL returned an HTML rejection. Files were retrieved 9 December 2026. [NCHS Vintage 2020 release index](https://www.cdc.gov/nchs/nvss/bridged_race/data_documentation.htm#Vintage2020) · [Census county characteristics file directory](https://www2.census.gov/programs-surveys/popest/datasets/2010-2020/counties/asrh/)
+
+```python
+import csv
+import hashlib
+from collections import Counter
+from pathlib import Path
+from zipfile import ZipFile
+
+raw = Path("data/raw/rsvnet")
+archive_path = raw / "pcen_v2020_y1020_txt.zip"
+assert hashlib.sha256(archive_path.read_bytes()).hexdigest() == "ae210ca9fb2ceb61d690381fbc4ad50119144c131fa0b25b802069e7346201e3"
+
+regions = {"1": {"09", "23", "25", "33", "44", "50"},
+           "5": {"17", "18", "26", "27", "39", "55"}}
+states = set().union(*regions.values())
+footprints = {
+    "Connecticut": ("1", ("09007", "09009")),
+    "Michigan": ("5", ("26037", "26045", "26049", "26065", "26161")),
+    "Minnesota": ("5", ("27003", "27019", "27037", "27053", "27123", "27139", "27163")),
+}
+footprints["Michigan with Livingston"] = ("5", footprints["Michigan"][1] + ("26093",))
+years = {2018: slice(85, 93), 2019: slice(93, 101)}
+by_age = Counter()
+national = Counter()
+records = 0
+with ZipFile(archive_path) as archive, archive.open("pcen_v2020_y1020.txt") as rows:
+    for line in rows:
+        records += 1
+        geoid = line[4:9].decode()
+        age = int(line[9:11])
+        for year, field in years.items():
+            residents = int(line[field])
+            national[year] += residents
+            if geoid[:2] in states:
+                by_age[year, geoid, age] += residents
+assert records == 4_324_768
+assert national == {2018: 326_838_199, 2019: 328_329_953}
+
+def aggregate(year, geoids):
+    age_totals = [sum(by_age[year, geoid, age] for geoid in geoids) for age in range(86)]
+    return sum(age_totals), sum(age_totals[18:]), sum(age_totals[:18]), sum(age_totals[:5])
+
+census = {}
+manifest = []
+census_years = {"11": 2018, "12": 2019}
+for state in sorted(states):
+    source = raw / f"CC-EST2020-AGESEX-{state}.csv"
+    manifest.append(f"{hashlib.sha256(source.read_bytes()).hexdigest()}  {source.name}\n")
+    with source.open(encoding="latin-1", newline="") as handle:
+        for row in csv.DictReader(handle):
+            if row["SUMLEV"] == "050" and row["YEAR"] in census_years:
+                key = census_years[row["YEAR"]], row["STATE"] + row["COUNTY"]
+                assert key not in census
+                children = sum(int(row[field]) for field in ("UNDER5_TOT", "AGE513_TOT", "AGE1417_TOT"))
+                assert children + int(row["AGE18PLUS_TOT"]) == int(row["POPESTIMATE"])
+                census[key] = int(row["POPESTIMATE"]), int(row["AGE18PLUS_TOT"]), children, int(row["UNDER5_TOT"])
+assert hashlib.sha256("".join(manifest).encode()).hexdigest() == "6dc5d60b3727c0f0538bd6305b43798a6ac99d05953090d94a8086e2401c29ad"
+geoids = {geoid for _, geoid, _ in by_age}
+assert len(geoids) == 591
+assert set(census) == {(year, geoid) for year in years for geoid in geoids}
+assert all(aggregate(year, (geoid,)) == populations for (year, geoid), populations in census.items())
+
+for name, (region, footprint) in footprints.items():
+    comparison = sorted(geoid for geoid in geoids if geoid[:2] in regions[region])
+    assert set(footprint) <= set(comparison)
+    for year in (2019,) if name == "Michigan with Livingston" else years:
+        local = aggregate(year, footprint)
+        regional = aggregate(year, comparison)
+        print(name, year, *(f"{count:,} ({count / total:.2%})" for count, total in zip(local, regional)))
+```
