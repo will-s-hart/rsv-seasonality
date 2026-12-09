@@ -187,7 +187,27 @@ function fit_model(panel, affine, beta, starts; iterations=500)
            gradient_maximum=maximum(abs, g))
     end
     runs = fetch.([Threads.@spawn from_start(start) for start in starts])
-    return argmax(r -> r.score, runs), runs
+    best = argmax(r -> r.score, runs)
+    # A tiny relative objective change can precede gradient convergence on a
+    # correlated opening/reporting ridge. Require the selected fit to pass the
+    # stronger gradient check, with function-change stopping disabled.
+    if best.gradient_maximum > 1e-4
+        config = ForwardDiff.GradientConfig(f, best.z, ForwardDiff.Chunk{4}())
+        gradient!(storage, z) = ForwardDiff.gradient!(storage, f, z, config)
+        polished = Optim.optimize(f, gradient!, best.z, Optim.BFGS(),
+                                  Optim.Options(iterations=2iterations, g_abstol=1e-5,
+                                                f_reltol=0.0, f_abstol=0.0,
+                                                allow_f_increases=false))
+        if Optim.minimum(polished) <= -best.score + 1e-8
+            z = Optim.minimizer(polished)
+            parameters = parameter_map(z, affine, beta)
+            g = maximum(abs, gradient!(similar(z), z))
+            best = (; parameters..., score=-Optim.minimum(polished), z,
+                     converged=g <= 1e-4, iterations=best.iterations + Optim.iterations(polished),
+                     gradient_maximum=g)
+        end
+    end
+    return best, runs
 end
 
 function starting_fits(panel, count)
@@ -370,7 +390,7 @@ function run_profiles(bundle, weather, output; screen="baseline", lag=0, starts=
         "propagation_end" => Dict(row.id => string(last(row.days)) for row in panel),
         "source_sha256" => Dict(name => digest(joinpath(ROOT,"src",name)) for name in readdir(joinpath(ROOT,"src"))),
         "threads" => Threads.nthreads(),
-        "optimizer" => "Optim.LBFGS with BFGS convergence polish; ForwardDiff chunk 4; logistic nuisance bounds",
+        "optimizer" => "Optim.LBFGS; BFGS selected-fit polish to gradient 1e-4 with f-change stop disabled; ForwardDiff chunk 4; logistic nuisance bounds",
         "output_sha256" => Dict(name => digest(joinpath(output, name)) for name in readdir(output)),
     )
     open(io -> TOML.print(io, record; sorted=true), joinpath(output, "run.toml"), "w")

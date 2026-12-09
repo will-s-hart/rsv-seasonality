@@ -26,6 +26,8 @@ remaining climate coefficients and each location's transmission intercept,
 opening susceptible fraction, constant daily prehistory fraction and reporting
 scale. Multiple starts run in parallel. An unconverged L-BFGS start receives a
 BFGS polish. ForwardDiff differentiates the full daily renewal likelihood.
+The selected fit also receives a BFGS gradient polish, with objective-change
+stopping disabled, if its maximum absolute gradient exceeds `1e-4`.
 
 The susceptible parameter is a share of the population remaining after the
 opening infected pool implied by the constant history. Outputs also record its
