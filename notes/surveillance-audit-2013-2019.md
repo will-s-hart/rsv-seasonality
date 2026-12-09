@@ -208,6 +208,26 @@ On 4 December, the ordered endpoint again reproduced the existing byte pin. Two 
 
 DataLumos lists an independent CDC export archived on 12 January 2026. Its file download required ICPSR sign-in during the 4 December check. The archived contents and their relationship to the pinned release remain unverified. [DataLumos archive record](https://doi.org/10.3886/E243718V1)
 
+#### Historical HHS PCR trend captures
+
+The archived CDC weekly trend tables establish that centered three-week PCR test averages and positivity were public for HHS Regions 1 and 5 in December 2016. Among 24 common interior dates in the December 2016 and June 2017 captures for each region, at least one displayed value changed at four dates in Region 1 and all 24 in Region 5. Of 678 interior rows across 15 captures with three matching weeks in the pinned raw export, both recomputed fields match at 28 rows in Region 1 and zero in Region 5. The archived display evidence leaves the first publication date and revision history of each unsmoothed weekly count unresolved. [Audit and CDC sources](../Reports/2026-12-09_will_nrevss_hhs_trend_vintages.md)
+
+The replay matches the published centered display by averaging the three native weekly test counts and, separately, their three weekly percentages. For captures through June 2018 it compares within half a test and 0.05 percentage points because the printed precision is whole tests and one decimal point. Later tables print seven decimals. The first and last dates of each displayed window are excluded so the comparison requires both neighbour labels in the same capture. The receipt records exact capture times in UTC, table date coverage and same-format overlaps. Archive capture times give dates by which the captured figures were public. Actual posting and contribution dates remain separate source questions.
+
+On a clean ignored staging directory, use Python with `lxml` installed. Save the ordered legacy export and each decoded archive HTML at its pinned timestamp. The checker validates both inputs before printing a receipt.
+
+```sh
+archive_dir=data/raw/nrevss-hhs-pcr-trends
+mkdir -p "$archive_dir"
+curl -fsSL 'https://data.cdc.gov/resource/52kb-ccu2.csv?$limit=20000&$order=:id' \
+    -o "$archive_dir/nrevss.csv"
+tail -n +2 data/nrevss-hhs-pcr-trend-captures.csv | \
+while IFS=, read -r region stamp display digest url; do
+    curl --compressed -fsSL "$url" -o "$archive_dir/$stamp.html" || exit 1
+done
+python -B scripts/check_nrevss_hhs_trend_vintages.py "$archive_dir" > results/nrevss-hhs-trend-vintages.json
+```
+
 ## Date alignment and analysis decisions
 
 Japan uses Monday–Sunday diagnosis weeks in local time. Its published calendars follow the ISO week rule in this audit window. Week 1 contains 4 January, and the audited window starts on 31 December 2012 and ends on 29 December 2019. In 2015 table 14-1, the Japanese `５３週` label is correct and the English subtitle repeats `week 52`. [JIHS calendars for 2009–2013](https://id-info.jihs.go.jp/surveillance/idwr/annual/2022/archive/09-13calendar.gif), [2014–2018](https://id-info.jihs.go.jp/surveillance/idwr/annual/2022/archive/14-18calendar.gif), [2019–2020](https://id-info.jihs.go.jp/surveillance/idwr/annual/2022/archive/19-20calendar.gif), [2015 final tables](https://id-info.jihs.go.jp/niid/ja/allarticles/surveillance/6982-syulist2015.html).
