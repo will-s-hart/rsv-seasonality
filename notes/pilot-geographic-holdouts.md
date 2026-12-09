@@ -66,6 +66,13 @@ python3 -B scripts/verify_pilot_training_keys.py "$PILOT_BUNDLE" "$PROFILE_KEYS"
 
 The baseline weather diagnostic already emits this key format. Use the key file emitted at the likelihood input once the profile is available. The key receipt covers the weekly observation terms. Daily predictor dates, propagation through screened weeks and the lag belong in the profile's separate run record. [Daily support check](../Reports/2026-12-08_will_fixed_lag_weather_support.md) · [Pilot freeze](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
+Add `--training-denominators` to record each retained location’s exposure under `training_denominators_by_target`. The entry gives the sum on baseline-eligible training weeks, the sum on the verified native keys, and the baseline sum minus the retained sum. Japan sums designated paediatric sentinel sites as site-weeks. The US sums reported PCR tests. Each fold's entries cover its retained locations. [Measured replay](../Reports/2026-12-09_will_pilot_training_denominators.md)
+
+```sh
+python3 -B scripts/verify_pilot_training_keys.py "$PILOT_BUNDLE" "$PROFILE_KEYS" \
+    --screen baseline --training-denominators > results/pilot-training-denominator-receipt.json
+```
+
 ### Observation screen support by fold
 
 Run the fold receipt on the same staged bundle. It projects the [existing observation screens](weekly-reporting-qa-2013-2019.md#eligibility-on-the-staged-four-location-panel) onto retained training, retained tuning, target calibration and evaluation. The temporal baseline uses all four locations for training, tuning and evaluation. Each geographic fold uses held locations for evaluation and separate calibration. Japan keeps baseline eligibility under every US PCR sensitivity.

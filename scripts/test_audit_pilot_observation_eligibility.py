@@ -75,15 +75,33 @@ class ObservationEligibilityTests(unittest.TestCase):
                     writer.writerow(header)
                     writer.writerows(keys)
 
-            def verify(screen="min_100_tests"):
-                return verify_training_keys(bundle, key_file, screen, weekly_pin, target="hhs5")
+            def verify(screen="min_100_tests", *, include_denominators=False, pin=weekly_pin):
+                return verify_training_keys(
+                    bundle, key_file, screen, pin, target="hhs5", include_denominators=include_denominators,
+                )
 
             write_keys(key_rows)
             receipt = verify()
             self.assertEqual(receipt["training_weeks_by_target"], {"hhs5": 415})
             self.assertEqual(receipt["training_keys_sha256"], sha256(key_file.read_bytes()).hexdigest())
+            self.assertNotIn("training_denominators_by_target", receipt)
+            site_weeks = {
+                "unit": "site_weeks", "baseline_denominator": 10350,
+                "retained_denominator": 10350, "excluded_baseline_denominator": 0,
+            }
+            with_denominators = {
+                **receipt, "training_denominators_by_target": {"hhs5": {
+                    "JP-01": site_weeks,
+                    "JP-47": site_weeks,
+                    "hhs1": {
+                        "unit": "pcr_tests", "baseline_denominator": 10450,
+                        "retained_denominator": 100, "excluded_baseline_denominator": 10350,
+                    },
+                }},
+            }
+            self.assertEqual(verify(include_denominators=True), with_denominators)
             with self.assertRaisesRegex(ValueError, "207 missing and 0 unexpected"):
-                verify("baseline")
+                verify("baseline", include_denominators=True)
 
             candidates = {
                 "held target": ("hhs5", "train"),
@@ -109,11 +127,12 @@ class ObservationEligibilityTests(unittest.TestCase):
             write_keys(key_rows)
             for row in rows:
                 if row["strict_period"] != "train" or row["location_id"] == "hhs5":
-                    row.update(count="quarantined", coverage="quarantined", source_outlier="quarantined")
+                    row.update(count="quarantined", coverage="quarantined", source_outlier="quarantined",
+                               denominator="quarantined")
             write_bundle(bundle, rows)
             fixture_pin = sha256(weekly.read_bytes()).hexdigest()
-            isolated = verify_training_keys(bundle, key_file, "min_100_tests", fixture_pin, target="hhs5")
-            self.assertEqual(isolated, {**receipt, "weekly_sha256": fixture_pin})
+            isolated = verify(include_denominators=True, pin=fixture_pin)
+            self.assertEqual(isolated, {**with_denominators, "weekly_sha256": fixture_pin})
 
             hhs1["denominator"] = "101"
             write_bundle(bundle, rows)
