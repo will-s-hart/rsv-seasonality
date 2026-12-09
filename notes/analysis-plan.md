@@ -236,6 +236,8 @@ The [matched opening and dispersion replay](../Reports/2026-12-08_will_synthetic
 
 The [finite-concentration synthetic opening check](../Reports/2026-12-09_will_synthetic_pcr_finite_concentration.md) draws US PCR positives at concentration 350 while keeping the weather histories, weekly keys and test totals fixed. The shared fit selects 350 or 299 in all eight opening comparisons and recovers the planted climate pair in five. Will can carry the tested observation-family comparison into the matched-week sensitivity. Torkel can verify the corresponding weak-direction profile on the actual retained keys before the joint observation and scoring freeze. [Training contrast issue #65](https://github.com/will-s-hart/rsv-seasonality/issues/65)
 
+The [finite-concentration full-grid replay](../Reports/2026-12-09_will_synthetic_finite_full_readout.md) preserves all eight fitted concentrations while extending the same draws to 23 candidates. The planted pair wins one of eight fits and the smallest margin is 0.0042 training log units. Will and Torkel can use the paired-law profiles to distinguish reporting recovery from climate-contrast support on the actual retained weeks. [Training contrast #65](https://github.com/will-s-hart/rsv-seasonality/issues/65)
+
 ## Comparisons and interpretation
 
 The [Canadian API vintage check](canada-rvdss-delphi-vintages.md) matched the first API issue to original PHAC national count pairs on 224 of 226 dates. The last available issue often contains reconstructed fractional detections. Will can use the pinned original integers for count comparisons and keep the API's revised estimates for a separately labeled sensitivity.
