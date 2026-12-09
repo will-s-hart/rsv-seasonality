@@ -44,6 +44,8 @@ The LSPQ circular dated 21 October 2022 describes moving from submissions by abo
 
 ## Earlier winter assay support
 
+The original INSPQ PDFs for all 29 weeks of the 2013–14 training winter provide two Quebec-only RSV pairs, 58 positives in 613 tests on 21 December and 127 in 967 on 28 December. The remaining 27 dates match the original federal pairs. The 2013–14 and 2014–15 LSPQ activity reports each describe 46 hospital sentinels in 16 of 18 regions. The influenza footer lists 45 throughout the first winter and first lists 46 on 13 December 2014. Keep the two December 2013 pairs for a separately labelled provincial comparison and retain the original federal exclusions in the matched cohort. Will can ask which outbound reports and roster versions account for the two source gaps and the printed lab count change. [Source and participation replay](../Reports/2026-12-09_will_quebec_early_winter_source_support.md)
+
 The 2014–15 archive supplies 28 of the 29 provincial winter issues and RT-PCR accounts for 73.75% of the tests across those issues. The 27 December 2014 provincial issue supplies 271 positives in 2,400 tests on the date without an original federal issue. The 14 February 2015 provincial PDF remains unavailable. All positive counts and 25 of 27 test denominators agree on the common dates. A single reporting group accounts for each discrepancy. Preserve the scope and issue date of each source. The RSV-specific laboratory roster, eligibility and patient geography still require provider records. [Earlier winter reconciliation](../Reports/2026-12-09_will_quebec_2014_15_assay_receipt.md)
 
 ## Reproduce the audit
