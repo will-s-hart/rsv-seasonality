@@ -1,4 +1,8 @@
 reference_date,retrieved_utc_date,role,file,source_url,sha256
+2012-05-01,2026-12-09,city_municipal_enrolment,sapporo-2012.pdf,https://www.city.sapporo.jp/documents/53989/data2012-2-1new.pdf,5d28e960c270623159eb0e8e4a30136e8535c8c22f63ab04f42d12c8f7c7c6b4
+2012-05-01,2026-12-09,school_roster,roster-2012-kindergarten.xls,https://www.dokyoi.pref.hokkaido.lg.jp/fs/2/5/3/8/6/4/9/_/24youchien.xls,85bcc02e0d2080e60071c6b0a9aa3129d6adc5e6c42f2ba3cce9c97b6f42d545
+2012-05-01,2026-12-09,school_roster,roster-2012-primary.xls,https://www.dokyoi.pref.hokkaido.lg.jp/fs/2/5/3/8/6/5/0/_/24shougakkou.xls,f6659cf4c7708efc6ec933dac16788f5aae21bbb5fcdfc19f691d67e159a4e04
+2012-05-01,2026-12-09,school_basic_survey,survey-2012.xlsx,https://www.pref.hokkaido.lg.jp/fs/1/2/8/9/5/2/9/5/_/013sbs12_t0101.xlsx,fa9d2859900d81c65a885a7aa78c8a1b301c66a03d3bedf7bad0269312cfe8a6
 2013-05-01,2026-12-08,city_municipal_enrolment,sapporo-2013.pdf,https://www.city.sapporo.jp/documents/68946/data2013-2-1.pdf,d8ec5460c1279982138c5b66374066454dd6229548d88256aa56ba452b097029
 2013-05-01,2026-12-08,school_roster,roster-2013-kindergarten.xls,https://www.dokyoi.pref.hokkaido.lg.jp/fs/2/5/5/7/2/3/6/_/25youchien.xls,641dca1b714edde93ec0ff9278ff6b71278020f615d575255d95100802daad00
 2013-05-01,2026-12-08,school_roster,roster-2013-primary.xls,https://www.dokyoi.pref.hokkaido.lg.jp/fs/2/5/5/7/2/3/7/_/25shougakkou.xls,ad97933485325cd89ebde8b602cfeda9c693cdabf5d68e6b6a5784e5ace82753
