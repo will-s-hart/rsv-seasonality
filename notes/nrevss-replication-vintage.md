@@ -30,3 +30,21 @@ python -B scripts/check_nrevss_replication_vintage.py \
     data/raw/surveillance-audit/nrevss.csv data/raw/surveillance-audit/nrevss-study-2023.csv \
     --official-archive data/raw/surveillance-audit/nrevss-cdc-2023-06-02.csv
 ```
+
+## Platform row metadata
+
+The current CDC resource endpoint returns the Socrata row ID and two timestamps alongside the same eight public fields. All 10,313 distinct IDs carry `2022-10-21T13:28:12.659Z` as both creation and update time. That timestamp belongs to the portal records. The verified complete archived values date to June 2023. A historical as-of comparison needs the upstream weekly releases and correction dates from CDC. [Socrata system fields](https://dev.socrata.com/docs/system-fields.html) · [Verification report](../Reports/2026-12-09_will_nrevss_platform_row_timestamps.md)
+
+The 9 December 2026 CSV from this exact projection has SHA-256 `0ac11d128f9258879ffcb73b8c0aa0bc8b742a5bd312195aadcb48c2ddc986d2`. Supply it to the same checker as `--row-metadata` to verify its identity, row IDs, timestamps and all public fields.
+
+```sh
+curl --fail --silent --show-error --location --get \
+    'https://data.cdc.gov/resource/52kb-ccu2.csv' \
+    --data-urlencode '$select=:id,:created_at,:updated_at,testtype,season,repweekcode,repweekdate,hhs_region,rsvpos,rsvtest,outlier' \
+    --data-urlencode '$order=:id' --data-urlencode '$limit=20000' \
+    -o data/raw/surveillance-audit/nrevss-platform-rows.csv
+python -B scripts/check_nrevss_replication_vintage.py \
+    data/raw/surveillance-audit/nrevss.csv data/raw/surveillance-audit/nrevss-study-2023.csv \
+    --official-archive data/raw/surveillance-audit/nrevss-cdc-2023-06-02.csv \
+    --row-metadata data/raw/surveillance-audit/nrevss-platform-rows.csv
+```
