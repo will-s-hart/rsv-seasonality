@@ -96,6 +96,18 @@ python3 -B scripts/audit_pilot_fold_screen_support.py "$PILOT_BUNDLE" \
 
 The measured-panel replay verifies 414 baseline weeks and 35 common-key intersections. The flag sensitivities remove one HHS Region 5 evaluation week and its 6,758 PCR tests. The volume-only screens retain every evaluation week. [Exact input pins and replay](../Reports/2026-12-08_will_pilot_evaluation_exposure.md)
 
+### Verify the keys summed in a paired evaluation
+
+Once the scoring protocol is agreed, have each scorer write `target,location_id,week_start,week_end` for the intervals it actually sums. For a baseline-to-screen comparison, both files must use the common evaluation weeks for that screen and fold. For a comparison on full baseline support, pass `--screen baseline`. The screen here selects the scoring calendar. Record each fit's training screen separately.
+
+```sh
+python3 -B scripts/verify_pilot_evaluation_keys.py results/pilot-evaluation-exposure.json \
+    results/baseline-evaluation-keys.csv results/comparison-evaluation-keys.csv \
+    --target hhs5 --screen unflagged > results/pilot-paired-evaluation-keys.json
+```
+
+The command verifies the pinned exposure receipt and weekly panel identity, then matches both files to the exact seven-day intervals. Its JSON records the two input file digests and the common week and exposure totals by location. Use it in the scoring workspace. The verification covers interval support. The producing score records must identify the run, fitted prediction and observation method. [Validation and measured panel replay](../Reports/2026-12-09_will_paired_evaluation_keys.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 ## Verification and decision
 
 The count replay used PR #60 head `3a87232df0af08653b78165c066cd8c8ac109bc0` and the staged `weekly.csv` with SHA-256 `bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e`. An independent date-containment check reproduced each row's primary assignment. To reproduce the support counts, group the staged rows by `location_id` and `strict_period`. Sum the training and tuning counts over the retained locations, and count target `holdout` rows. Use target `train` rows only for the separate calibration variant. [Exact panel review](https://github.com/will-s-hart/rsv-seasonality/pull/60#pullrequestreview-6186342013)
