@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 from synthetic_us_opening_grid_inputs import (
-    GROUP_FIELDS, LOCATIONS, STATE_FIELDS, read_grid, read_intercepts,
+    GROUP_FIELDS, LOCATIONS, STATE_FIELDS, WEIGHT_PAIRS, read_grid, read_grid_controls,
 )
 
 
@@ -36,8 +36,9 @@ class OpeningGridInputsTests(unittest.TestCase):
 
     def test_intact_export_matches_written_precision(self):
         self.write_grid(self.rows)
-        intercepts = read_intercepts(self.controls)
+        intercepts, pairs = read_grid_controls(self.controls, "20261202")
         self.assertEqual(intercepts, self.intercepts)
+        self.assertEqual(pairs, WEIGHT_PAIRS)
         groups = read_grid(self.trajectory, self.weeks, intercepts)
         self.assertEqual(len(groups), 12)
         self.assertEqual(sorted(len(rows) for _, rows in groups), [2] * 6 + [80] * 6)
@@ -61,6 +62,21 @@ class OpeningGridInputsTests(unittest.TestCase):
         self.write_grid(self.rows)
         with self.assertRaisesRegex(ValueError, "unexpected or duplicate state"):
             read_grid(self.trajectory, self.weeks, (self.intercepts[0], 0.9))
+
+    def test_full_readout_controls_require_every_candidate_for_the_seed(self):
+        full_pairs = (*WEIGHT_PAIRS, *((value / 23, -0.2) for value in range(20)))
+        with self.controls.open("a") as controls:
+            controls.write(f"[seed_weight_pairs]\n20261202 = {[list(pair) for pair in full_pairs]}\n")
+        intercepts, pairs = read_grid_controls(self.controls, "20261202")
+        anchor_rows = [row for row in self.rows if row[1:3] == WEIGHT_PAIRS[0]]
+        extra_rows = [(row[0], *pair, *row[3:]) for pair in pairs[3:] for row in anchor_rows]
+        self.write_grid([*self.rows, *extra_rows])
+        self.assertEqual(len(read_grid(self.trajectory, self.weeks, intercepts, pairs)), 92)
+        self.write_grid([*self.rows, *extra_rows[:-1]])
+        with self.assertRaisesRegex(ValueError, "missing 1 expected state"):
+            read_grid(self.trajectory, self.weeks, intercepts, pairs)
+        with self.assertRaisesRegex(ValueError, "expected 23 finite readout pairs for seed 20261203"):
+            read_grid_controls(self.controls, "20261203")
 
 
 if __name__ == "__main__":

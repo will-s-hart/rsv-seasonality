@@ -37,6 +37,8 @@ These masks describe reporting support. Will can seek dated laboratory participa
 
 The [three-winter timing check](../Reports/2026-12-07_will_canada_training_winter_peaks.md) extended the 2015–2016 comparison to the two earlier training winters. On matched observed weeks, Ontario and Quebec pooled peaks matched in 2013–2014 and 2015–2016. Ontario peaked seven weeks earlier than Quebec in 2014–2015. The two earliest windows have missing original reports or zero tests, so their estimates describe the common observed support. Will can retain both provinces as candidates for reporting review and require a verified footprint before Torkel evaluates winter weather.
 
+The [matched fixed-cohort replay](../Reports/2026-12-09_will_canada_matched_cohort_timing.md) compares both provincial totals, both contributor cohorts and US PCR on 83 common weeks. Ontario’s fixed cohort moves the pooled peak by one week in two winters. Quebec’s fixed cohort preserves all three provincial pooled peaks. Use the original provincial pairs for descriptive timing and the cohorts as a matched-date sensitivity. Will can reconcile dated eligibility and patient-geography records to the original pair totals before Torkel checks weather support.
+
 ## Replay
 
 Use the three committed original-report subsets and reproduce the weekly `--by week` output of the contributor crosswalk at its published SHA-256. The command writes a 365-row receipt with archive, role and eligibility fields. It exports no detection values or positivity and fits no model. [Crosswalk replay](../Reports/2026-12-06_will_canada_rvdss_lab_crosswalk.md#replay)

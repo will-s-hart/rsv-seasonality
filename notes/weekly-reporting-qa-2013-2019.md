@@ -78,6 +78,8 @@ The 100-test screen removes 36 Region 1 training weeks and 1,591 of its 53,365 r
 
 The source flags identify three distinct training weeks and one evaluation week, with zero overlap with either volume screen. Region 1 flags weeks ending 19 January 2013 and 6 February 2016. Region 5 flags weeks ending 12 January 2013 and 5 January 2019. The evaluation week had 6,758 reported tests. CDC's retrospective flag can depend on detections and the wider surveillance season. Retain it as a separately labeled sensitivity and use identical evaluation keys within each comparison. When comparing scoring methods, first state whether the screen changes the fitted sample, the evaluation sample, or both. Participant counts and patient catchment remain unobserved. [CDC field definitions](https://data.cdc.gov/api/views/52kb-ccu2)
 
+Restricting the same three-standard-deviation calculation to native weeks ending by the training cutoff adds one detection flag on 31 December 2016 in Region 1 relative to the supplied flags on the same training weeks. Restricting the reference further to complete native training intervals changes the eligibility of the two January 2013 flagged weeks as well, because the reference then starts midseason. The comparison establishes how reference dates change the calculation. Historical availability and the original release definitions still need CDC evidence. [Cutoff replay and source pin](../Reports/2026-12-08_will_nrevss_training_flag_reference.md)
+
 The replay writes the exact keys, inclusive dates, reported test counts, source flags and screen membership. It reports no detections or scores.
 
 ```sh

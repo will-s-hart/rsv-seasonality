@@ -28,7 +28,11 @@ Public Health Ontario’s 2013–14 and 2014–15 Table 2 RSV pairs match the la
 | --- | --- | ---: | ---: | ---: |
 | 2013–14 | 25 Aug 2013–23 Aug 2014 | 51 of 52 | 56,322 / 3,521 | 61,818 / 4,025 |
 | 2014–15 | 24 Aug 2014–29 Aug 2015 | 52 of 53 | 59,002 / 3,227 | 70,337 / 4,410 |
+| 2016–17 | 28 Aug 2016–26 Aug 2017 | 52 of 52 | 69,461 / 5,710 | 73,777 / 5,947 |
+| 2017–18 | 27 Aug 2017–1 Sep 2018 | 53 of 53 | 52,601 / 2,159 | 62,182 / 2,593 |
 | 2018–19 | 26 Aug 2018–31 Aug 2019 | 53 of 53 | 62,080 / 3,242 | 65,446 / 3,522 |
+
+The 2016–17 Ontario total matches the original federal season-end pair over the same 52 native weeks. In 2017–18 the provincial cumulative total matches the federal season-end pair plus 441 tests and two detections from 1 September 2018. That native week also opens the next federal cumulative series. [2016–18 replay and pins](../Reports/2026-12-08_will_ontario_2016_18_bulletin_controls.md)
 
 The 2013–14 and 2014–15 differences combine changes to the reported totals and one missing weekly original in each season. In 2018–19, the aligned cumulative pair contains 3,366 more tests and 280 more detections than the sum of original weekly pairs. The bulletins describe all-assay specimens and 16 Ontario laboratory contributors. These confirmations preserve the historical reporting scales. Will still needs weekly assay and care-setting eligibility and patient-residence or referral evidence for a comparable denominator and exposure geography. [PHO source pins](../data/canada-rvdss-ontario-seasonal-bulletins.csv) · [Historical testing context](../Reports/2026-12-06_will_canada_rvdss_winter_timing.md)
 
@@ -44,3 +48,7 @@ python3 -B scripts/check_canada_rvdss_ontario_vintages.py \
 ## Linked-cohort evidence for the earlier reporting years
 
 The Ontario linked pediatric study documents the specimen date, assay and patient postal-code fields and names five participating hospital laboratories. Two have individual federal labels during the overlap through May 2014. CHEO and Sick Kids reported positive RSV test support on 28 and 61 of 72 preserved dates, respectively. The published cohort required linked inpatient specimens before age five and a specified influenza and RSV testing set. Will can request same-week reporting and residence aggregates from the named providers and reconcile them to the federal denominators before using them to weight weather. [Roster, provider request and replay](../Reports/2026-12-08_will_ontario_linked_roster.md)
+
+## Historical PHO testing eligibility
+
+The archived 2015–16 PHO laboratory notices describe setting-dependent eligibility for culture, multiplex testing and rapid RSV testing. The fall/winter notice places its switch on the first Monday of November. The spring/summer notice gives recurring boundaries and allows annual changes. A subsequent notice explicitly sets 7 November 2016 for a revised molecular-testing policy and withdrawal of routine PHO testing for lower-risk ambulatory patients. The eight fixed federal labels match the PHO reporting network and maintain positive denominators near both November switches. The original federal tables remain indexed by report date and give neither the assay and care-setting mix within each label nor patient geography. Will can request those matched denominators and date fields before Torkel evaluates any weather footprint. [Dated notices and weekly replay](../Reports/2026-12-09_will_ontario_testing_eligibility.md)

@@ -6,6 +6,7 @@ import csv
 from pathlib import Path
 import sys
 
+from audit_pilot_observation_eligibility import SCREEN_NAMES, describe_week, eligible_for_screen
 from export_pilot_target_exposure import (
     OUTPUT_FIELDS, SOURCE_EXPOSURE, TARGETS, exposure_record, read_staged_weeks,
 )
@@ -28,14 +29,19 @@ def fit_support(target, purpose):
     return (held if purpose == "calibration" else retained), PERIODS[purpose]
 
 
-def fit_observations(bundle, target, purpose):
+def fit_observations(bundle, target, purpose, *, screen=None):
     locations, period = fit_support(target, purpose)
+    if screen is not None and screen not in SCREEN_NAMES:
+        raise ValueError(f"unknown observation screen: {screen}")
+    fields = ("count", "coverage", "source_outlier") if screen is not None else ("count",)
 
     observations = []
-    for row in read_staged_weeks(bundle, ("count",)):
+    for row in read_staged_weeks(bundle, fields):
         if row["strict_period"] != period or row["location_id"] not in locations:
             continue
         exposure = exposure_record(row)
+        if screen is not None and not eligible_for_screen(describe_week(row), screen):
+            continue
         count = row["count"]
         denominator = exposure["denominator"]
         week = f"{row['location_id']} {row['week_start']}"
@@ -53,9 +59,11 @@ def main():
     parser.add_argument("bundle", type=Path, help="directory produced by stage_first_panel.py")
     parser.add_argument("--target", choices=FOLDS, required=True, help="held location or country, or none")
     parser.add_argument("--purpose", choices=PERIODS, required=True)
+    parser.add_argument("--screen", choices=SCREEN_NAMES,
+                        help="export only eligible native weeks for this fold receipt screen")
     args = parser.parse_args()
     try:
-        rows = fit_observations(args.bundle, args.target, args.purpose)
+        rows = fit_observations(args.bundle, args.target, args.purpose, screen=args.screen)
     except (ValueError, OSError, KeyError, TypeError, csv.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     writer = csv.DictWriter(sys.stdout, fieldnames=FIELDS, lineterminator="\n")

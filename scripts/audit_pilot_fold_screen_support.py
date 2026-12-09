@@ -7,7 +7,7 @@ import csv
 import json
 from pathlib import Path
 
-from audit_pilot_observation_eligibility import audit_observation_support
+from audit_pilot_observation_eligibility import audit_observation_support, eligible_for_screen
 from export_pilot_fit_observations import FOLDS, PERIODS, fit_support, fold_locations
 
 
@@ -23,8 +23,7 @@ def role_support(rows, screen_names):
     exclusions = Counter(reason for row in rows for reason in row["baseline_exclusions"])
     screens = {}
     for screen in screen_names:
-        # The source audit defines PCR sensitivities only for the US rows.
-        keys = [week_key(row) for row in rows if row["screens"].get(screen, row["screens"]["baseline"])]
+        keys = [week_key(row) for row in rows if eligible_for_screen(row, screen)]
         screens[screen] = {
             "eligible_keys": keys,
             "retained_weeks": len(keys),
@@ -106,6 +105,10 @@ def audit_fold_screen_support(bundle, *, include_evaluation_exposure=False):
     }
 
 
+def receipt_json(receipt):
+    return json.dumps(receipt, separators=(",", ":"), sort_keys=True) + "\n"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=Path, help="directory produced by stage_first_panel.py")
@@ -116,7 +119,7 @@ def main():
         receipt = audit_fold_screen_support(args.bundle, include_evaluation_exposure=args.evaluation_exposure)
     except (ValueError, OSError, KeyError, TypeError, csv.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
-    print(json.dumps(receipt, separators=(",", ":"), sort_keys=True))
+    print(receipt_json(receipt), end="")
 
 
 if __name__ == "__main__":

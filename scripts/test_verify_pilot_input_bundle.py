@@ -1,5 +1,6 @@
 from contextlib import redirect_stderr, redirect_stdout
 import gzip
+from hashlib import sha256
 from io import StringIO
 import json
 from pathlib import Path
@@ -109,6 +110,45 @@ class VerifyPilotInputBundleTests(unittest.TestCase):
         self.assertEqual(report["native_join"], self.join)
         self.assertNotIn("fixture-unused", output.getvalue())
         self.assertEqual(before, {p: p.read_bytes() for p in root.rglob("*") if p.is_file()})
+
+    def test_receipt_index_fails_closed_and_prints_only_pinned_metadata(self):
+        weekly_digest = self.staged["weekly_sha256"]
+        receiving = json.dumps(self.verify(), ensure_ascii=False, indent=2) + "\n"
+        exposure = {"weekly_sha256": weekly_digest, "folds": {"fixture-scoring-key": []}}
+        exposure_json = json.dumps(exposure, separators=(",", ":"), sort_keys=True) + "\n"
+        pins = {
+            "receiving": sha256(receiving.encode("utf-8")).hexdigest(),
+            "evaluation_exposure": sha256(exposure_json.encode("utf-8")).hexdigest(),
+        }
+        self.inventory["pilot_release_receipts"]["sha256"] = pins
+        output, stderr = StringIO(), StringIO()
+        command = ["check_analysis_inputs.py", "verify-pilot", str(self.panel), str(self.weather), "--receipt-index"]
+        with (
+            patch.object(checker, "load_manifest", return_value=self.inventory),
+            patch("check_pilot_weather_join.verify_weather_join", return_value=self.join),
+            patch("audit_pilot_fold_screen_support.audit_fold_screen_support", return_value=exposure) as audit,
+            patch("sys.argv", command),
+            redirect_stdout(output), redirect_stderr(stderr),
+        ):
+            self.assertEqual(checker.main(), 0, stderr.getvalue())
+            audit.assert_called_once_with(self.panel, include_evaluation_exposure=True)
+            self.assertEqual(json.loads(output.getvalue()), {
+                "analysis_freeze_status": "pending", "analysis_ready": False,
+                "weekly_sha256": weekly_digest, "receipt_sha256": pins,
+            })
+            self.assertNotIn("fixture-scoring-key", output.getvalue())
+
+            output.seek(0)
+            output.truncate()
+            exposure["folds"]["fixture-scoring-key"].append(["JP-01", "2019-01-07"])
+            self.assertEqual(checker.main(), 1)
+            self.assertEqual(output.getvalue(), "")
+            self.assertIn("evaluation_exposure: receipt SHA-256 mismatch", stderr.getvalue())
+
+            exposure["weekly_sha256"] = "0" * 64
+            self.assertEqual(checker.main(), 1)
+            self.assertEqual(output.getvalue(), "")
+            self.assertIn("receipts use different weekly panels", stderr.getvalue())
 
     def test_rejects_a_changed_weekly_file_and_staging_manifest(self):
         weekly = self.weekly.read_bytes()

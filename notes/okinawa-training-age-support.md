@@ -24,6 +24,10 @@ For a season with `C` all-age reports in a year with `N` all-age and `A` under-t
 
 Minimize the pooled summer-minus-autumn share by filling autumn, then other weeks, then summer with the under-two reports available in each source year. Reverse the order to maximize it. Both allocations are feasible and give exact bounds of `−791/2951` and `1`, or **−26.80 to +100 percentage points**. These bounds use only the reconciled margins. A positive seasonal contrast like Hokkaido’s and a contrast in the opposite direction are both feasible. Weekly age-specific peaks and a pooled age-adjustment rule therefore need the Okinawa joint table. Age-specific ascertainment would also need age-specific testing or coverage evidence. [Hokkaido timing and transfer limits](hokkaido-weekly-notification-age-mix.md#timing-within-observed-age-groups)
 
+### Bounds conditional on the recovered 2016 weeks
+
+If the archived age assignments also apply to the final counts, fix all 14 age bins for 2016 W01–W09. The eight winter weeks and one spring week account for 21 of 183 reports aged two or older in the final 2016 margin. The summer-minus-autumn range tightens to **−26.09 to +100 percentage points** on the same complete weeks. Both signs remain feasible. All nine all-age totals agree across releases. The age assignments still need final-vintage verification. [Conditional calculation and limits](../Reports/2026-12-08_will_okinawa_conditional_age_bounds.md)
+
 ## How to obtain the weekly age table
 
 The official 2021 year-end workbook gives the relevant format. Its `ＲＳ` tab contains 52 numbered diagnosis weeks, the total, 14 age bins and a row-sum check. The 2021 workbook has archive SHA-256 `54a1b157de7698c263bc1f41db0ddac219fd9abcc8d65480733bd77095825b91`. The current archive index covers 2021–2025. The National Diet Library catalogue lists the prefecture’s 2013–2016 captures as available on site. [2021 source archive](https://www.pref.okinawa.jp/_res/projects/default_project/_page_/001/035/433/syuuho0352.zip) · [Prefectural archive index](https://www.pref.okinawa.jp/iryokenko/shippeikansensho/1005861/1035433.html) · [National Diet Library prefecture catalogue](https://warp.ndl.go.jp/waid/4761)
@@ -33,6 +37,8 @@ Archived prefectural indexes identify `syuuho2753.zip` for 2015 W53 and `syuuho2
 The prefectural yearbook forewords and the National Diet Library’s public issue records agree on all four publication months. The 2015 and 2016 yearbooks date to March 2017 and March 2018, respectively, after the pilot’s 2016 training cutoff. Use their verified tables as retrospective controls. The catalogue supplies exact issue identifiers for an archive request and records library-only access to the preserved digital editions. Ask the prefecture separately for the historical weekly attachment’s release date and contents. [Yearbook release dates and catalogue records](../Reports/2026-12-08_will_okinawa_yearbook_release_dates.md)
 
 The [legacy workbook recovery](../Reports/2026-12-08_will_okinawa_legacy_workbook.md) verifies `syuuho2809.zip` from the predecessor surveillance site. Its `RS` sheet gives all 14 age bins for the first nine native weeks of 2016. The bins sum to the printed weekly totals and all nine totals match both final controls. The workbook contains 155 reports under age two among 176 reported cases over these weeks. Later rows are placeholders in this edition. The workbook and the legacy index provide additional references for the prefectural request. [Archived weekly index](https://web.archive.org/web/20160314110427id_/http://idsc-okinawa.jp/syuhogepo.html)
+
+The [same-vintage exposure replay](../Reports/2026-12-09_will_okinawa_weekly_exposure_and_archive_migration.md) pairs the nine weeks with 34 sites apiece and matches all 54 local health-centre RSV count and rate pairs to the final yearbook. On those weeks the under-two share is 88.07% for the archived Okinawa counts and 71.59% for the reconciled Hokkaido counts. The old host’s migration notice dates its last listed weekly release to 23 March 2016 for W11. The [capture ledger](../data/okinawa-2016-weekly-archive-migration.csv) identifies seven later workbook URLs, including W31, W36, W42 and W44. Will can request those files and the final age cross-tab to assess the seasonal comparison.
 
 Will can request the **Okinawa prefecture-wide paediatric-sentinel RSV annual week-by-age export** or the four year-end `ＲＳ` workbook tabs for diagnosis years 2013–2016. Request one row for each local Monday–Sunday week and integer counts for all ages and the 14 bins (0–5 months, 6–11 months, ages 1 through 9 separately, 10–14, 15–19 and 20 or older). Ask for the week labels and interval bounds, including 2013 W01, 2015 W53 and 2016 W52, the generating release date and revision status, and definitions of zeros, missing or suppressed cells, and unknown age. If only a coarse aggregate can be released, request the all-age, under-two, and age-two-or-older counts with the same keys. Reconcile each weekly row to the matching prefectural and national all-age count and reconcile each age column to the source-year totals. The two crossing weeks stay in the reconciliation. Record differences by release before using the counts in a retained-location age sensitivity. [Prefectural contact directory](https://www.pref.okinawa.lg.jp/iryokenko/shippeikansensho/1005861/1006484.html)
 
@@ -50,6 +56,14 @@ Run the weekly control check with the same final sources. Add the two ZIPs liste
 ```sh
 python3 -B scripts/check_okinawa_training_age_support.py \
   data/raw/okinawa-training-age data/raw/surveillance-audit --weekly-controls
+```
+
+For the conditional calculation, add the recovered 2016 W09 ZIP and the 2016 weekly control ZIP `ok-2016-03.zip`. The command checks the original workbook and both final all-age controls before using the nine confirmed rows. [Recovered archive and pins](../Reports/2026-12-08_will_okinawa_legacy_workbook.md)
+
+```sh
+python3 -B scripts/check_okinawa_training_age_support.py \
+  data/raw/okinawa-training-age data/raw/surveillance-audit \
+  --legacy-2016-weekly-zip data/raw/okinawa-training-age/syuuho2809.zip
 ```
 
 Replay inputs are limited to the four training source years. The 2021 workbook serves only as evidence of the export’s format. Neither tuning nor temporal evaluation outcomes enter the bounds.
