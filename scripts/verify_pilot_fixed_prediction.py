@@ -25,8 +25,7 @@ def read_pinned(path, expected):
     return content.decode("utf-8")
 
 
-def verify_fixed_prediction(calendar_file, prediction_file, run_files, pins, inventory):
-    calendar = json.loads(read_pinned(calendar_file, pins["calendar"]))
+def verify_score_runs(calendar, calendar_pin, prediction_pin, run_files, run_pins, inventory):
     target, screen = calendar["target"], calendar["screen"]
     if target not in FOLDS or screen not in SCREEN_NAMES:
         raise ValueError("paired calendar: unknown target or scoring screen")
@@ -35,10 +34,6 @@ def verify_fixed_prediction(calendar_file, prediction_file, run_files, pins, inv
     exposure_pin = inventory["pilot_release_receipts"]["sha256"]["evaluation_exposure"]
     if calendar["weekly_sha256"] != weekly_pin or calendar["evaluation_exposure_sha256"] != exposure_pin:
         raise ValueError("paired calendar: weekly panel or exposure receipt disagrees with the analysis manifest")
-
-    prediction_pin = pins["prediction"]
-    if file_digest(prediction_file) != prediction_pin:
-        raise ValueError(f"{prediction_file.name}: SHA-256 mismatch with the fixed prediction pin")
 
     common = {
         "target": target,
@@ -50,7 +45,7 @@ def verify_fixed_prediction(calendar_file, prediction_file, run_files, pins, inv
     verified_runs = {}
     for role in ("baseline", "comparison"):
         path = run_files[role]
-        run = tomllib.loads(read_pinned(path, pins[role]))
+        run = tomllib.loads(read_pinned(path, run_pins[role]))
         key_pin = calendar["evaluation_keys_sha256"][role]
         if not SHA256.fullmatch(key_pin):
             raise ValueError(f"paired calendar: invalid {role} evaluation key SHA-256")
@@ -61,11 +56,19 @@ def verify_fixed_prediction(calendar_file, prediction_file, run_files, pins, inv
         if not re.fullmatch(r"[0-9a-f]{40}", commit):
             raise ValueError(f"{path.name}: expected a full Git commit")
         verified_runs[role] = {
-            "commit": commit, "run_sha256": pins[role], "evaluation_keys_sha256": key_pin,
+            "commit": commit, "run_sha256": run_pins[role], "evaluation_keys_sha256": key_pin,
         }
     return {
-        **common, "calendar_receipt_sha256": pins["calendar"], "score_runs": verified_runs,
+        **common, "calendar_receipt_sha256": calendar_pin, "score_runs": verified_runs,
     }
+
+
+def verify_fixed_prediction(calendar_file, prediction_file, run_files, pins, inventory):
+    calendar = json.loads(read_pinned(calendar_file, pins["calendar"]))
+    prediction_pin = pins["prediction"]
+    if file_digest(prediction_file) != prediction_pin:
+        raise ValueError(f"{prediction_file.name}: SHA-256 mismatch with the fixed prediction pin")
+    return verify_score_runs(calendar, pins["calendar"], prediction_pin, run_files, pins, inventory)
 
 
 def main():

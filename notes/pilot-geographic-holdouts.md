@@ -85,6 +85,25 @@ python3 -B scripts/verify_pilot_fixed_prediction.py \
 
 The receipt checks the recorded inputs, their bytes and their linkage. Scorer and model validation still establish that the prediction was fixed before held outcomes were read and how the scores were calculated. This contract applies when both scores intentionally use the same prediction, such as a fixed-mean comparison of score formulations. Comparisons of independently fitted predictions use their respective prediction records. [Paired calendar verifier #217](https://github.com/will-s-hart/rsv-seasonality/pull/217) · [Validation report](../Reports/2026-12-10_will_pilot_fixed_prediction_provenance.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
+### Verify the complete paired-score handoff
+
+Use one command to verify the prediction producer and both scorers for the same fold and screen. Supply the predictor's exposure CSV, the released evaluation exposure JSON, the two emitted key files, and the three independently published run-record digests. The command verifies the producing record's fold, derives the shared prediction digest from the verified prediction, and uses it for both scorer records. It writes the producer, calendar and scorer receipts together.
+
+```sh
+python3 -B scripts/verify_pilot_score_delivery.py \
+    --target hhs5 --screen unflagged \
+    --prediction results/fixed-prediction.csv \
+    --prediction-exposure results/target-exposure.csv \
+    --producer-run results/prediction-run.toml --producer-run-sha256 "$PREDICTION_RUN_SHA256" \
+    --evaluation-exposure results/evaluation-exposure.json \
+    --baseline-keys results/baseline-keys.csv --comparison-keys results/comparison-keys.csv \
+    --baseline-run results/baseline-score.toml --baseline-run-sha256 "$BASELINE_RUN_SHA256" \
+    --comparison-run results/comparison-score.toml --comparison-run-sha256 "$COMPARISON_RUN_SHA256" \
+    > results/score-delivery-receipt.json
+```
+
+This handoff applies to a pair that intentionally uses one fixed prediction. Keep the receipt with the original delivery. The scoring protocol and numerical score checks remain separate steps. [Validation replay](../Reports/2026-12-10_will_pilot_score_delivery_chain.md)
+
 ### Observation files for fitting and tuning
 
 Export one fitting role from the [staged panel](modelling-methodology.md#first-pilot-inputs). The `training` and `tuning` exports use retained locations only. Specify `--target none` for the four-location temporal baseline. The `calibration` export uses complete 2013–2016 weeks from the held location or locations. Provide it only to the run that fits a target observation multiplier.
