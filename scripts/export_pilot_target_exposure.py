@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Export the recorded weekly exposure for a geographic pilot target."""
+"""Export recorded weekly exposure for a temporal or geographic pilot fold."""
 
 import argparse
 import csv
+from hashlib import sha256
+from io import StringIO
 import json
 from pathlib import Path
 import sys
@@ -21,6 +23,7 @@ SOURCE_EXPOSURE = {
     "hhs1": ("NREVSS:52kb-ccu2", "1", "PCR", "reported_tests"),
     "hhs5": ("NREVSS:52kb-ccu2", "5", "PCR", "reported_tests"),
 }
+PREDICTION_TARGETS = {"none": tuple(SOURCE_EXPOSURE), **TARGETS}
 IDENTITY_FIELDS = ("source_id", "region_id", "method", "denominator_kind")
 OUTPUT_FIELDS = (
     "location_id", "source_id", "source_version", "source_week_code", "week_start", "week_end",
@@ -53,23 +56,45 @@ def exposure_record(row):
     return {field: row[field] for field in OUTPUT_FIELDS}
 
 
-def target_exposure(bundle, target):
-    return [exposure_record(row) for row in read_staged_weeks(bundle)
-            if row["location_id"] in TARGETS[target]]
+def target_exposure(bundle, target, *, weekly_pin=None):
+    locations = PREDICTION_TARGETS[target]
+    return [exposure_record(row) for row in read_staged_weeks(bundle, weekly_pin=weekly_pin)
+            if row["location_id"] in locations]
+
+
+def exposure_csv(bundle, target, *, inventory=None):
+    weekly_pin = None if inventory is None else inventory["unresolved"]["climate"]["weekly_panel_sha256"]
+    rows = target_exposure(bundle, target, weekly_pin=weekly_pin)
+    stream = StringIO(newline="")
+    writer = csv.DictWriter(stream, fieldnames=OUTPUT_FIELDS, lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    content = stream.getvalue().encode("utf-8")
+    if inventory is not None:
+        expected = inventory["pilot_prediction_exposure"]["sha256"][target]
+        if sha256(content).hexdigest() != expected:
+            raise ValueError(f"{target}: exposure CSV SHA-256 does not match the pilot release pin")
+    return content
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=Path, help="directory produced by stage_first_panel.py")
-    parser.add_argument("--target", choices=TARGETS, required=True, help="held location or held country")
+    parser.add_argument("--target", choices=PREDICTION_TARGETS, required=True,
+                        help="held location or country, or none for the all-location temporal fold")
+    parser.add_argument("--verify-release", action="store_true",
+                        help="require the weekly input and exposure output SHA-256 pins from the analysis manifest")
     args = parser.parse_args()
     try:
-        rows = target_exposure(args.bundle, args.target)
+        inventory = None
+        if args.verify_release:
+            from check_analysis_inputs import load_manifest
+
+            inventory = load_manifest()
+        content = exposure_csv(args.bundle, args.target, inventory=inventory)
     except (ValueError, OSError, KeyError, TypeError, csv.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
-    writer = csv.DictWriter(sys.stdout, fieldnames=OUTPUT_FIELDS, lineterminator="\n")
-    writer.writeheader()
-    writer.writerows(rows)
+    sys.stdout.buffer.write(content)
 
 
 if __name__ == "__main__":

@@ -23,8 +23,8 @@ FIELDS = ("week_start", "week_end", "strict_period", "aggregate_archive",
           "ontario_aggregate", "quebec_aggregate", "ontario_fixed_cohort", "quebec_fixed_cohort")
 
 
-def read_aggregates():
-    archives, support = {}, {}
+def read_aggregate_pairs():
+    archives, support, pairs = {}, {}, {}
     fields = {"week_start", "week_end", "geography", "tests", "detections"}
     for archive in ARCHIVES:
         directory = PILOTS / archive
@@ -49,6 +49,7 @@ def read_aggregates():
                 if not 0 <= detections <= tests:
                     raise ValueError(f"{key}: incompatible detection and test counts")
                 status = "eligible" if tests else "zero_tests"
+                pairs[key] = detections, tests
             elif status not in ("row_absent", "counts_unavailable") or row["tests"] or row["detections"]:
                 raise ValueError(f"{key}: invalid published count status")
             support[key] = status
@@ -56,6 +57,11 @@ def read_aggregates():
         raise ValueError("Original archive dates differ from the two verified missing reports")
     if support.keys() != {(day, province) for day in archives for province in COHORT_SIZE}:
         raise ValueError("An available report lacks provincial support metadata")
+    return archives, support, pairs
+
+
+def read_aggregates():
+    archives, support, _ = read_aggregate_pairs()
     return archives, support
 
 

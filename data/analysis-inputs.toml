@@ -161,10 +161,20 @@ hhs5 = "67b0f59c16e674efa97356d6a5c9cebf2ca7397809e9ff40b26c7f617a7c24d6"
 receiving = "60e89dbd835529d18cd3d9e52e445cd5d65ea44908e461c2a3e1344740921d46"
 evaluation_exposure = "0b89df2cd83048168ff9a35cd0b1cec9362940264aeee56fff5e2de0849e57a2"
 
+# Outcome-free CSV output from scripts/export_pilot_target_exposure.py, by fold target.
+[pilot_prediction_exposure.sha256]
+none = "70e1489e62afde0baf4aee7a6488c707489d3a1325fab97bde1c2dfe1663559c"
+"JP-01" = "61fac472204b243c56def48463c057bad6e150ed87542ee889db8ad7ebf25dbb"
+"JP-47" = "1a73f09437b1b2f7a410b93a56137ecfd246980ac08f8b6226195fd14a89d78a"
+hhs1 = "40b1d27d719d729bae26e745189a03b95462cb50d214dbb8a6e016659f77dabc"
+hhs5 = "08eac0afc46a7488da34230c885a66f366c22108302cd456d986c375b45c0177"
+japan = "932bc28823a55b11980f62eb29131cc368e96fcab6dbf477b842bc6043d5913a"
+us = "02014af445d3fd85e572a5821e600467f0f06c3c49758d5997cbf41039325bbb"
+
 [unresolved.climate]
 status = "continuous_pilot_verified"
 owner = "Torkel"
-detail = "The four-location continuous resident-weighted delivery passed the cell, clock, regional and native-interval checks. Retained-training weather support and the analysis freeze remain open. Precipitation is a separate sensitivity."
+detail = "The four-location continuous resident-weighted delivery passed cell, clock, regional and native-interval checks. The baseline diagnostic verified measured weather on all seven retained training supports at zero and seven days. The actual weekly likelihood, selected lag and joint freeze remain open. Precipitation is a separate sensitivity."
 delivery = "https://github.com/will-s-hart/rsv-seasonality/issues/22#issuecomment-7496047159"
 staging_merge = "0fc56b46cae44f4a754cf7160852a1740bd14cff"
 snapshot = "VKGPX45BPEQJMVZZXZEG"
@@ -196,7 +206,7 @@ detail = "Use Hokkaido, Okinawa and HHS Regions 1 and 5 in the four-location pil
 [unresolved.holdout]
 status = "pilot_protocol_defined"
 owner = "Will and Torkel"
-detail = "The pilot uses complete local observation intervals, four single-location folds and two directional country transfers. The measured weather spans their native calendars. Broader geographic reserves, retained-training weather support, blind observation scale and the analysis-wide holdout freeze remain open. See notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot."
+detail = "The pilot uses complete local observation intervals, four single-location folds and two directional country transfers. The measured weather spans their native calendars, and the baseline diagnostic matched 4,150 fold-by-interval training keys. Broader geographic reserves, target-to-training distances, blind observation scale and the analysis-wide holdout freeze remain open. See notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot."
 
 [unresolved.territories]
 status = "unresolved"

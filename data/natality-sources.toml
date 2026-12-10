@@ -78,6 +78,47 @@ sha256 = "333351206a2c8b674139225f2abcd380a3c9feea5705bcfa9b5b9ec0010196c6"
 table43_stat_infid = "000031981506"
 table43_sha256 = "2c40e197a6f43976638531e031ec4663790f232561f0b7abb5f5a341aad28445"
 
+[japan.foreign_births]
+series = "Final Vital Statistics, Volume 2 appendix, Foreigners in Japan, birth Tables 2 and 4"
+capture_date = 2026-12-10
+coverage = "Foreign parents in the marital birth tabulation and foreign mothers for nonmarital births. Table 2 provides national birth months. Table 4 provides annual prefecture and abroad-address counts."
+annual_summary_url_template = "https://www.mhlw.go.jp/toukei/saikin/hw/jinkou/kakutei{yy}/dl/12_{suffix}.pdf"
+
+[japan.foreign_births.years.2013]
+month = { stat_infid = "000027231602", sha256 = "d154e5d198fbb7c910d0a46314944f3733808fe252343928b7ec912e7d35064f" }
+prefecture = { stat_infid = "000027231731", sha256 = "6916594b9137a778f181620cc4cec25a78819c32149f07e90b6cb2758f0171fe" }
+summary = { suffix = "betsu", sha256 = "3e996f1a62189edc5775874168880cdac6ef013c6268dd21d54f60b262c440c6", births = 12997 }
+
+[japan.foreign_births.years.2014]
+month = { stat_infid = "000031288653", sha256 = "af74ebe13becffc4955703a4112fb52a9a1c0bf17bf12c08444c85b215218d85" }
+prefecture = { stat_infid = "000031288655", sha256 = "e6047984e535793e61564036d7a3579cd940d2727a5d6b18de5dc8b874e4bf3a" }
+summary = { suffix = "betsu", sha256 = "78ee839f91b18188ca1c6873e3472b90f64aef76805e68ffd3b7be2b5460f550", births = 14993 }
+
+[japan.foreign_births.years.2015]
+month = { stat_infid = "000032019619", sha256 = "1cd1fd11b6d689c05f1ffb4e6e85364fc107d8b872301043430ca7bc6a8465c7" }
+prefecture = { stat_infid = "000032019621", sha256 = "164a11e1bd46e90590033284804c122e8cf5c32efa1938f74a7c95bf7c5f7faa" }
+summary = { suffix = "betsu", sha256 = "daaa4b22f37ca6d49f82ab5820c3eb6d0b02a40d41e2da2e891069ce5bacddac", births = 14314 }
+
+[japan.foreign_births.years.2016]
+month = { stat_infid = "000032019473", sha256 = "4f9e2595ffb004da1877375ff4b6b7371b57cd9b31f1fbce8ceedd955ec5a7dc" }
+prefecture = { stat_infid = "000032019475", sha256 = "ca5c6226c362ce057b7804383c0b38b3a72077ccfe38a0819874ff9587da42bb" }
+summary = { suffix = "betsu", sha256 = "511826c15fd0f9a202b7ae495a9caca9f4351311d29b16d4bc97364b3edfa9b4", births = 17039 }
+
+[japan.foreign_births.years.2017]
+month = { stat_infid = "000032019326", sha256 = "f87b42148ccc26a660a098a11016e12f0f6a3d63b089974b88aa965e1185e96b" }
+prefecture = { stat_infid = "000032019328", sha256 = "eecc07cd99787dc253eb00be4867cc5e869fddbae9c948b83500fefcacb58ab5" }
+summary = { suffix = "betsu", sha256 = "7f2e86c0e930af2d0f6288acbf55b3d12153fac9ddc0479338f577cf7cdaf52f", births = 16666 }
+
+[japan.foreign_births.years.2018]
+month = { stat_infid = "000031881429", sha256 = "9c78de24c8ef1037622c02063e5b5834a3e4a832083ff8aedff546da9c90582c" }
+prefecture = { stat_infid = "000031881431", sha256 = "efd075cdc41bc7a504b6bcf43098f154956311b769c22d280fa6fddb9638bc70" }
+summary = { suffix = "betu", sha256 = "30484cedd4fb4a62a4a8d9fcd2de61606dc19be325067f38b5df240d1c1676ee", births = 16887 }
+
+[japan.foreign_births.years.2019]
+month = { stat_infid = "000031981629", sha256 = "b22bddd23969abd7c35557b593f6327066d4fe66f36bc2b820663041ab31b9e3" }
+prefecture = { stat_infid = "000031981631", sha256 = "1794637a959a22a1fc5fadffccdadb9b15143491117ea36939e3902f003661b0" }
+summary = { suffix = "betu", sha256 = "7e37c6d316df66930773a94bc1cf4a9143c88fe0b47b19357b107bc8aa41717c", births = 18327 }
+
 [us]
 publisher = "CDC/NCHS National Vital Statistics System"
 series = "CDC WONDER final Natality, 2007-2024 at acquisition"

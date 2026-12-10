@@ -29,14 +29,14 @@ def fit_support(target, purpose):
     return (held if purpose == "calibration" else retained), PERIODS[purpose]
 
 
-def fit_observations(bundle, target, purpose, *, screen=None):
+def fit_observations(bundle, target, purpose, *, screen=None, weekly_pin=None):
     locations, period = fit_support(target, purpose)
     if screen is not None and screen not in SCREEN_NAMES:
         raise ValueError(f"unknown observation screen: {screen}")
     fields = ("count", "coverage", "source_outlier") if screen is not None else ("count",)
 
     observations = []
-    for row in read_staged_weeks(bundle, fields):
+    for row in read_staged_weeks(bundle, fields, weekly_pin=weekly_pin):
         if row["strict_period"] != period or row["location_id"] not in locations:
             continue
         exposure = exposure_record(row)

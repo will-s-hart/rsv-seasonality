@@ -1,0 +1,54 @@
+# Summer school dates and enrolment in Naha and Ishigaki
+
+9 December 2026 · Starting main `ee2875d950921e05af75dc4ef6894bddb791ac33` · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+Tsuboya Primary in Naha resumed classes on **26 August 2016**. Kaisei Primary in Ishigaki scheduled the second-term opening on **1 September 2016**, with an all-school reporting day on **31 August**. Their return and opening dates are four nonholiday weekdays apart and fall in different Okinawa diagnosis weeks. The May records from Naha and the prefecture give 226 and 90 pupils for the two schools, or 0.23% and 0.09% of Okinawa primary enrolment. [Tsuboya contemporary account](https://ryukyushimpo.jp/news/entry-344783.html) · [Naha FY2016 yearbook, p. 224](https://www.city.naha.okinawa.jp/_res/projects/default_project/_page_/001/007/173/toukei2016.pdf#page=255) · [Kaisei FY2016 calendar](https://yaimatime.com/wp-content/uploads/2016/11/d3d401d8101bcc48e3711a4f94af75e1.pdf) · [Okinawa FY2016 final School Basic Survey tables](https://www.pref.okinawa.jp/toukeika/school/2016/table_k.html)
+
+## Dated records and enrolment
+
+| Record | Calendar event | Complete Okinawa training week | May pupils | Share of city / prefecture primary enrolment |
+| --- | --- | --- | ---: | ---: |
+| Tenpi Primary, Naha, FY2014 | Classes resumed on Tuesday 26 August | W35, 25–31 August | 451 | 2.26% / 0.46% |
+| Tsuboya Primary, Naha, FY2016 | Classes resumed on Friday 26 August | W34, 22–28 August | 226 | 1.13% / 0.23% |
+| Kaisei Primary, Ishigaki, FY2016 | First-term closing on Wednesday 20 July | W29, 18–24 July | 90 | 2.52% / 0.09% |
+| Kaisei Primary, Ishigaki, FY2016 | All-school reporting day on Wednesday 31 August and second-term opening on Thursday 1 September | W35, 29 August–4 September | 90 | 2.52% / 0.09% |
+
+Naha’s Board of Education dates the citywide two-term system to FY2006 for its municipal kindergartens, primary and middle schools. The Tenpi account was published on 26 August 2014 and updated on 16 July 2016. Its approximately 450 pupils agree in scale with the city’s May count of 436 in regular and 15 in special-support classes. The Tsuboya account gives 225 pupils in August 2016. The preceding May count is 219 in regular and seven in special-support classes. Use the May figures with the May denominators. Both press reports describe individual campuses. The Tsuboya article’s 37 primary and 18 middle schools reopening that day are prefecture-wide counts. The closing dates and school-level exceptions remain open for Naha. [Board verification report, pp. 1–2](https://naha.ed.jp/nahaken/wysiwyg/file/download/1/5163#page=3) · [Tenpi article](https://www.okinawatimes.co.jp/articles/-/43429) · [Tsuboya article](https://ryukyushimpo.jp/news/entry-344783.html) · [FY2014 yearbook, p. 224](https://www.city.naha.okinawa.jp/_res/projects/default_project/_page_/001/007/173/toukei2014.pdf#page=255) · [FY2016 yearbook, p. 224](https://www.city.naha.okinawa.jp/_res/projects/default_project/_page_/001/007/173/toukei2016.pdf#page=255)
+
+Naha’s yearbook Table 202 and the prefectural and MEXT workbooks agree on 19,947 municipal primary pupils in FY2014 and 19,935 in FY2016, with 36 schools in each year. Naha accounts for 20.25% and 20.01% of all-operator Okinawa primary enrolment in those years. The 2016 Table 201 totals for the 36 campus rows sum to 19,934. Its separately printed Wakana classroom row gives one pupil and the footnote says a classroom count of three is included under Ōna. Adding the separately printed one gives 19,935. The relationship between the footnote and the 2016 campus total remains unresolved. Preserve the published survey denominator and verify the classroom treatment before using a complete weighted Naha schedule. [FY2016 yearbook, pp. 224–226](https://www.city.naha.okinawa.jp/_res/projects/default_project/_page_/001/007/173/toukei2016.pdf#page=255) · [FY2014 prefectural Table 13](https://www.pref.okinawa.jp/toukeika/school/2014/kakuhou/hyou/gakkou/t_13.xlsx) · [FY2016 prefectural Table 19](https://www.pref.okinawa.jp/toukeika/school/2016/kakuhou/table/t_19.xlsx) · [FY2014 MEXT municipal survey](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000027601765&fileKind=0) · [FY2016 MEXT municipal survey](https://www.e-stat.go.jp/stat-search/file-download?statInfId=000031543953&fileKind=0)
+
+The Ishigaki city roster’s 20 municipal primaries sum to 3,487 pupils. The prefectural private table gives one school and 90 pupils. The MEXT municipality tables independently agree on 20 public and 21 total schools and on 3,487 public and 3,577 total pupils. Okinawa’s private-school directory locates Kaisei in Ishigaki. The privately operated campus calendar gives one dated nonmunicipal schedule. [City roster, p. 1](https://www.city.ishigaki.okinawa.jp/material/files/group/38/jidouseitosu_H28.pdf#page=1) · [Prefectural private Table 27](https://www.pref.okinawa.jp/toukeika/school/2016/kakuhou/table/t_27.xlsx) · [Okinawa Kaisei directory entry](https://www.pref.okinawa.jp/kyoiku/gakko/1008900/1018622/1008901/1008966.html)
+
+## Scheduled dates between terms and during the break
+
+The Kaisei school calendar served by Yaima Time lists 29 nonholiday weekdays between its two ceremonies. Mountain Day on 11 August is excluded. The 31 August entry `全校出校日` is explicitly a schoolwide reporting day. This leaves 28 nonholiday weekdays between ceremonies without a schoolwide reporting day marked in the calendar. Attendance, operating hours and changes after the school issued this version remain open. [Dated calendar](https://yaimatime.com/wp-content/uploads/2016/11/d3d401d8101bcc48e3711a4f94af75e1.pdf) · [Cabinet Office holiday subset](../data/pilots/japan-holidays/)
+
+| 2016 Okinawa training week | Nonholiday Monday–Friday dates between ceremonies | Schoolwide reporting days printed within this count |
+| --- | ---: | ---: |
+| W29, 18–24 July | 2 | 0 |
+| W30, 25–31 July | 5 | 0 |
+| W31, 1–7 August | 5 | 0 |
+| W32, 8–14 August | 4 | 0 |
+| W33, 15–21 August | 5 | 0 |
+| W34, 22–28 August | 5 | 0 |
+| W35, 29 August–4 September | 3 | 1 |
+
+Naha’s July 2016 bulletin separately advertises eight morning badminton sessions for city primary pupils between 27 July and 5 August, with 30 places. The eight sessions fall in W30 (three) and W31 (five). Naha’s Kanagusuku children’s centre (`金城児童館`) lists four Thursday calligraphy sessions over 21 July–18 August and excludes Mountain Day. Dated registration and attendance would establish the hours and participants. The Board’s 2018 review identifies continued autumn attendance as a possibility when nursery care remains available during kindergarten or integrated-centre recess. It recommends maintaining routines for children classified under certification categories 1 and 2. [Naha July bulletin, p. 2](https://www.city.naha.okinawa.jp/_res/projects/default_project/_page_/001/007/957/01p-08p-kouhounaha-7gatu.pdf#page=2) · [Board review, pp. 15 and 17](https://naha.ed.jp/nahaken/wysiwyg/file/download/1/5163#page=17)
+
+Will can ask the Naha Board for the FY2013–2016 municipal default recess dates, campus calendars and deviations, the Wakana counting rule, and aggregate attendance and opening schedules for care programmes. The 21 July 2016 Board minutes and August gazette identify a 2016 school-rule amendment concerning school administration. The historical recess provisions need a separate record. Will can ask the Ishigaki Board and Kaisei for their respective historical calendars, revisions and aggregate attendance before comparing attendance across operators. [Naha FY2016 Board minutes, pp. 7–9](https://www.city.naha.okinawa.jp/_res/projects/default_project/_page_/001/006/008/teirei07.pdf#page=7) · [Naha FY2016 gazette index, Education Board rule 7](https://www.city.naha.okinawa.jp/_res/projects/default_project/_page_/001/004/296/1692-1.pdf) · [Ishigaki school management rule and forms](https://www.city.ishigaki.okinawa.jp/soshiki/gakko_kyoiku/1_1/1794.html)
+
+## Source checks and replay
+
+The original municipal PDFs and school calendar were downloaded on 9 December 2026. Poppler’s page layout and PyMuPDF’s text coordinates independently verify the Kaisei headings and the three date positions, and the Tsuboya and Tenpi rows on PDF page 255 in their respective Naha yearbooks. In prefectural Tables 13 and 19, `D39` gives the municipal count and `D6` the prefecture total. In FY2016 private Table 27, `D58` and `F58` give Ishigaki’s school and pupil counts. The national `SYT20050` and `SYT20052` sheets give FY2014 Naha at row 2232, FY2016 Naha at 2233 and FY2016 Ishigaki at 2235. The matching prefectural and MEXT files agree with the previously recorded survey pins. Source copies remain with their providers. [Existing source ledger](../data/itoman-school-enrolment-sources.csv)
+
+Select `JP-47` and `strict_period=train` from the staged weekly panel, SHA-256 `bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e`. Match each event date to the inclusive `week_start`–`week_end` over the 207 complete Okinawa intervals. For the Kaisei gap, enumerate 21 July through 31 August 2016 and count Monday–Friday dates after joining `dates.csv` and excluding matches. An independent ISO-week calculation agreed for these dates. This uses the calendar fields without the observation counts. [Pilot staging](../notes/modelling-methodology.md#first-pilot-inputs) · [Holiday receipt](../data/pilots/japan-holidays/SHA256SUMS)
+
+| Source artifact | SHA-256 |
+| --- | --- |
+| [Kaisei FY2016 school calendar](https://yaimatime.com/wp-content/uploads/2016/11/d3d401d8101bcc48e3711a4f94af75e1.pdf) | `dac970936762e995c4f65ba54fb1b518fc94e7f4121001629d462c685ad8e503` |
+| [Naha two-term system verification, March 2018](https://naha.ed.jp/nahaken/wysiwyg/file/download/1/5163) | `3d6a0356b2fdfe78431d0d9362f4766512971a0215c3b920e3fb3f8470e45a15` |
+| [Naha FY2014 yearbook](https://www.city.naha.okinawa.jp/_res/projects/default_project/_page_/001/007/173/toukei2014.pdf) | `7e52c2d0ab209ed79ee4309924b42ce38e7b4506774b9b68f49927f7d21302b6` |
+| [Naha FY2016 yearbook](https://www.city.naha.okinawa.jp/_res/projects/default_project/_page_/001/007/173/toukei2016.pdf) | `2f736c401fd3975e766b366512fab4e122ae0ca123aaec7c789c414ec80d823f` |
+| [Naha July 2016 bulletin](https://www.city.naha.okinawa.jp/_res/projects/default_project/_page_/001/007/957/01p-08p-kouhounaha-7gatu.pdf) | `64d51805661383c68805d66944018f80ca74ce6653ea6ef0fbcbdab4c9e63a5b` |
+| [Ishigaki FY2016 city school roster](https://www.city.ishigaki.okinawa.jp/material/files/group/38/jidouseitosu_H28.pdf) | `2b417b237f36056ae4d08d28fa7d17f9ec0e440c06456df353383e8297505c4b` |
+| [Okinawa FY2016 private primary Table 27](https://www.pref.okinawa.jp/toukeika/school/2016/kakuhou/table/t_27.xlsx) | `5995e8cac0cc4a8913d86b083aa9b8471fcc0d6672c3904626868d58f7e91ad6` |
