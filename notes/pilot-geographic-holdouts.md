@@ -36,6 +36,32 @@ python -B scripts/export_pilot_target_exposure.py "$PILOT_BUNDLE" --target hhs5 
 
 The command verifies the weekly digest against the staging manifest and writes a fixed set of fields. Target counts, positivity, source flags and outcome-availability metadata stay in the scoring input. The target PCR background rule cannot use the observed difference between total tests and positive tests. Freeze the reporting link and other target inputs under the [transfer protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) before prediction or scoring. [Source replay](../Reports/2026-12-06_will_pilot_blind_exposure.md)
 
+### Verify a fixed prediction across paired scores
+
+Use this receipt for a comparison on one prediction file and one common calendar. Record the prediction file's SHA-256 before scoring. Each scorer can then record the digest of the prediction file it used, the digest of its actual native key file, and the comparison metadata in its TOML run record.
+
+| Run record field | Required value |
+| --- | --- |
+| `commit` | Full Git commit identifying that scorer's code |
+| `role` | `baseline` or `comparison` |
+| `target`, `screen` | Fold and common scoring screen in the paired calendar receipt, including on the baseline side |
+| `weekly_sha256`, `evaluation_exposure_sha256` | The weekly panel and common exposure pins |
+| `evaluation_keys_sha256` | SHA-256 of that scorer's emitted native keys |
+| `prediction_sha256` | SHA-256 of the fixed prediction file consumed by that scorer |
+
+Generate the paired calendar receipt using both emitted key files and keep the receipt digest from that verification. Obtain the two scorer record digests from the producing handoff. The shared prediction pin comes from the pre-scoring record.
+
+```sh
+python3 -B scripts/verify_pilot_fixed_prediction.py \
+    results/paired-calendar.json results/fixed-prediction.csv \
+    results/baseline-score.toml results/comparison-score.toml \
+    --calendar-sha256 "$CALENDAR_SHA256" --prediction-sha256 "$PREDICTION_SHA256" \
+    --baseline-run-sha256 "$BASELINE_RUN_SHA256" --comparison-run-sha256 "$COMPARISON_RUN_SHA256" \
+    > results/fixed-prediction-receipt.json
+```
+
+The receipt checks the recorded inputs, their bytes and their linkage. Scorer and model validation still establish that the prediction was fixed before held outcomes were read and how the scores were calculated. This contract applies when both scores intentionally use the same prediction, such as a fixed-mean comparison of score formulations. Comparisons of independently fitted predictions use their respective prediction records. [Paired calendar verifier #217](https://github.com/will-s-hart/rsv-seasonality/pull/217) · [Validation report](../Reports/2026-12-10_will_pilot_fixed_prediction_provenance.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 ### Observation files for fitting and tuning
 
 Export one fitting role from the [staged panel](modelling-methodology.md#first-pilot-inputs). The `training` and `tuning` exports use retained locations only. Specify `--target none` for the four-location temporal baseline. The `calibration` export uses complete 2013–2016 weeks from the held location or locations. Provide it only to the run that fits a target observation multiplier.
