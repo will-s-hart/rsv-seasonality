@@ -128,6 +128,8 @@ The [target exposure replay](../Reports/2026-12-06_will_pilot_blind_exposure.md)
 
 The [pinned prediction-exposure replay](../Reports/2026-12-10_will_pilot_pinned_prediction_exposure.md) verifies a denominator-only file for the temporal fold and pins the corresponding export for all six geographic folds. Torkel can record the consumed exposure digest with each prediction. Will can match it to the selected fold before scoring. The observation and scoring freeze remains joint. [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
+The [prediction exposure receipt](../Reports/2026-12-10_will_pilot_prediction_receipt.md) checks the producing record, requested fold and actual exposure and prediction bytes against the existing release pins. Torkel can attach the original run-record SHA-256 once a prediction is released. Will can use the resulting prediction digest to verify both scorer records after the joint freeze. [Release tracker #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 The [training-year dispersion replay](pilot-reporting-dispersion.md) found better weekly scores with NB2 for Japan and beta-binomial for US PCR across 32 matched calendar-mean comparisons. Will can reassess the dispersion around training-fitted renewal trajectories on matched weeks once Torkel has verified continuous weather. The calendar-baseline estimates include variation in epidemic timing and intensity. Independent target reporting scales are still needed for blind scores.
 
 ### Annual demographics
