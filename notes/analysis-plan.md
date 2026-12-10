@@ -12,6 +12,8 @@ The [first integration pilot](modelling-methodology.md#first-pilot-inputs) stage
 
 The [Canadian laboratory support replay](../Reports/2026-12-06_will_canada_rvdss_lab_support.md) finds full positive-test support for the 13 training-selected labels on 49 of 52 tuning dates and 90 of 104 holdout dates in the pinned API snapshot. Original PHAC releases include contributor rows at both dates absent from the API lab table. Will can reconcile original and API labels and keep provincial pairs on the same issue before any regional comparison. [Canadian comparator qualification](https://github.com/will-s-hart/rsv-seasonality/issues/107)
 
+The [Puerto Rico SEDSS scope audit](surveillance-audit-2013-2019.md#puerto-rico-sedss-recruitment-and-test-counts) reconciled seven years of RSV detections and a separate, pooled set of regional test counts. The published recruitment changed across facilities and eligibility periods. Will can ask for site-week tests and detections, collection and reporting periods, and the assignment of any SEDSS tests in the historical Region 2 export. Torkel can assess a geographic sensitivity once that footprint and compatible demographic coverage are established. [Region 2 decision](https://github.com/will-s-hart/rsv-seasonality/issues/50)
+
 ## Stages, deliverables, and ownership
 
 Indicative effort is active working weeks, with overlap and no calendar deadlines; access delays and compute costs remain uncertain.
