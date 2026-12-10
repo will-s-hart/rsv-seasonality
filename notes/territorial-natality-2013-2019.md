@@ -16,6 +16,12 @@ The counts below sum the birth months by maternal residence field `MRTERR` acros
 
 In the five uncovered years, all 26 U.S. Virgin Islands maternal-residence records are births that occurred in Puerto Rico. Retain those years as unavailable for a territory-wide monthly series. The 2015 and 2016 archive records support the final residence tables despite the guides' Table A entries. The archive describes births registered in the reporting territories. Its controls reconcile at the year level, without independent month-by-residence validation. [Source scope and guide comparison](natality-sources-2013-2019.md#territorial-natality-file-inventory).
 
+## Linked birth denominator coverage
+
+The NCHS period linked birth–infant death denominator files cover Puerto Rico and Guam occurrences in all seven baseline periods. Their 2015 and 2016 files give 11 and nine Puerto Rico occurrences to Virgin Islands mothers. Those month counts match the standalone natality archives. Standalone natality also records 1,314 and 1,178 births in the Virgin Islands to resident mothers in those years. Both sources agree on the Puerto Rico maternal-residence totals for all 84 months.
+
+The linked 2017 denominator carries 17 Puerto Rico occurrences to Virgin Islands mothers and the standalone release carries nine. The difference is spread across seven months, and accounts for the entire eight-birth difference in Puerto Rico occurrences. Ask NCHS for the natality file vintage and the inclusion or revision rules used for the linked denominator. The territorial registrar’s original annual and monthly residence counts still gate the five uncovered years. [Linked denominator receipts and replay](../Reports/2026-12-10_will_usvi_linked_birth_denominators.md)
+
 ## Virgin Islands occurrence sources
 
 The Virgin Islands Title V annual reports explicitly label Form 4 counts as births by occurrence. They give 1,294 for 2014, 1,309 for 2015, 1,167 for 2016, 975 for 2017, 976 for 2018 and 1,114 for 2019. The 2018 child health narrative also reports 568 for St. Thomas–St. John and 408 for St. Croix. The 2017 narrative describes births outside the territory and relocations after hurricanes Irma and Maria. Maternal residence and out-of-territory registration still require a separate tabulation. [Source receipts and comparison](../Reports/2026-12-08_will_usvi_occurrence_controls.md)
