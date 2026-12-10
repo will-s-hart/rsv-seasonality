@@ -1,0 +1,4 @@
+period_start,period_end,filename,url,sha256,pdf_page,reported_sentinel_labs,reported_health_regions,all_health_regions
+2013-04-01,2014-03-31,1977_rapport_activites_lspq.pdf,https://www.inspq.qc.ca/sites/default/files/publications/1977_rapport_activites_lspq.pdf,c7d104eb156e1219d9c5c2a18e799af218fb48c7a07e2517bde30ad75786bc30,24,46,16,18
+2014-04-01,2015-03-31,2090_rapport_activite_laboratoire_sante_publique.pdf,https://www.inspq.qc.ca/sites/default/files/publications/2090_rapport_activite_laboratoire_sante_publique.pdf,4ee9103a15f31be7ae5223f72633f0c3ea9f4be4315bbae4c426544db23e88d5,26,46,16,18
+2015-04-01,2016-03-31,2212_rapport_activites_laboratoire_sante_publique.pdf,https://www.inspq.qc.ca/sites/default/files/publications/2212_rapport_activites_laboratoire_sante_publique.pdf,80fa841ac68fe7aa43794f24f677d67f00d6a7045d00d043d72c49135853f9a7,25,45,16,18
