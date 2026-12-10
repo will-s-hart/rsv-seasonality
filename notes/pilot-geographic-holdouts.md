@@ -38,6 +38,27 @@ python -B scripts/export_pilot_target_exposure.py "$PILOT_BUNDLE" \
 
 The command verifies the weekly digest against the staging manifest and writes a fixed set of fields. For the retrospective release, `--verify-release` also checks the input and the selected output CSV against the [analysis manifest](../data/analysis-inputs.toml). Record the received exposure digest in the prediction run to bind its input to the fold. Target counts, positivity, source flags and outcome-availability metadata stay in the scoring input. The target PCR background rule cannot use the observed difference between total tests and positive tests. Freeze the reporting link and other target inputs under the [transfer protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) before prediction or scoring. [Source replay](../Reports/2026-12-06_will_pilot_blind_exposure.md) · [Pinned exposure replay](../Reports/2026-12-10_will_pilot_pinned_prediction_exposure.md)
 
+### Verify the prediction exposure receipt
+
+Use the prediction run's independently published record digest and specify the intended fold. The prediction run records the following fields in TOML.
+
+| Run record field | Required value |
+| --- | --- |
+| `commit` | Full Git commit identifying the producing code |
+| `target` | The fold selected for prediction |
+| `weekly_sha256` | SHA-256 of the staged weekly panel |
+| `prediction_exposure_sha256` | SHA-256 of the exposure CSV the predictor read |
+| `prediction_sha256` | SHA-256 of the resulting prediction file |
+
+```sh
+python -B scripts/verify_pilot_prediction_exposure.py \
+    results/target-exposure.csv results/fixed-prediction.csv results/prediction-run.toml \
+    --target hhs5 --run-sha256 "$PREDICTION_RUN_SHA256" \
+    > results/prediction-exposure-receipt.json
+```
+
+The receiver verifies the requested fold and release pins against the record and supplied files. Use the receipt's prediction digest as the pre-scoring pin in the paired comparison below. Producing-run validation establishes how the inputs were consumed. [Validation report](../Reports/2026-12-10_will_pilot_prediction_receipt.md)
+
 ### Verify a fixed prediction across paired scores
 
 Use this receipt for a comparison on one prediction file and one common calendar. Record the prediction file's SHA-256 before scoring. Each scorer can then record the digest of the prediction file it used, the digest of its actual native key file, and the comparison metadata in its TOML run record.
