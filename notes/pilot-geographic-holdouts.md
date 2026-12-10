@@ -73,6 +73,18 @@ python3 -B scripts/verify_pilot_training_keys.py "$PILOT_BUNDLE" "$PROFILE_KEYS"
     --screen baseline --training-denominators > results/pilot-training-denominator-receipt.json
 ```
 
+#### Verify paired PCR log probabilities
+
+Save a separate CSV from each reporting law at the point where the likelihood sums the weekly PCR terms. Each file uses the header `target,location_id,week_start,week_end,reported_tests,reported_positives,probability,log_mass`. Use the fitted probability and finite full observation log probability with enough precision to round-trip. Record an impossible point mass or other nonfinite log probability in the profile’s fit diagnostics. At a common profile coordinate, nuisance refits may give different probabilities under the two laws.
+
+```sh
+python3 -B scripts/verify_pilot_pcr_profile_scores.py "$PILOT_BUNDLE" \
+    "$BINOMIAL_SCORES" "$BETABINOMIAL_SCORES" --target none --screen baseline \
+    --concentration "$FITTED_CONCENTRATION" > results/pilot-paired-pcr-profile-scores.json
+```
+
+Supply the concentration shared by the retained US locations, or `inf` for the binomial limit. The command verifies both interval sets and reported counts against the same pinned training export. It independently recomputes the full weekly log probabilities and sums them by region. Save one receipt for the common zero coordinate and one for the two selected optima, with the corresponding coordinates and nuisance settings in the profile run record. Use the separate key verifier above for the full Japan–US likelihood and retain the joint evaluation freeze. [Verification report](../Reports/2026-12-09_will_paired_pcr_profile_scores.md)
+
 ### Observation screen support by fold
 
 Run the fold receipt on the same staged bundle. It projects the [existing observation screens](weekly-reporting-qa-2013-2019.md#eligibility-on-the-staged-four-location-panel) onto retained training, retained tuning, target calibration and evaluation. The temporal baseline uses all four locations for training, tuning and evaluation. Each geographic fold uses held locations for evaluation and separate calibration. Japan keeps baseline eligibility under every US PCR sensitivity.
