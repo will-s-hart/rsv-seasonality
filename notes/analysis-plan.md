@@ -389,6 +389,8 @@ The [Virgin Islands occurrence receipt](../Reports/2026-12-08_will_usvi_occurren
 
 The [Virgin Islands release-vintage check](../Reports/2026-12-09_will_usvi_un_birth_vintages.md) traces the provisional UN 2018 entry across four editions and verifies the explicit data gap in both federal 2018 reports. The other four comparable Yearbook totals match NCHS maternal residence. Will can use the dated source trail to request the original 2018 submission and the missing maternal-residence months before the full Region 2 sensitivity. [Geography issue #50](https://github.com/will-s-hart/rsv-seasonality/issues/50)
 
+The [UNdata month-by-month replay](../Reports/2026-12-09_will_usvi_un_monthly_source.md) verifies that all twelve provisional counts labeled 2018 duplicate the pinned NCHS 2016 occurrence counts. Will can ask for the original submission behind UNdata’s source year 2020 and keep the unverified 2018 maternal-residence months open. Torkel can carry the documented year and scope discrepancy into the conditional Region 2 proposal. [Geography issue #50](https://github.com/will-s-hart/rsv-seasonality/issues/50)
+
 The [historical NREVSS roster audit](../Reports/2026-12-09_will_nrevss_region2_historical_rosters.md) verifies named New Jersey and New York network facilities in eight archived CDC snapshots and five print counterparts. The 2018–19 edition lists nine New Jersey and seven New York facilities. Will can request the actual week-by-assay Region 2 reporting footprint and territorial specimen assignment rules before Will and Torkel revisit a geographic sensitivity. [Geography issue #50](https://github.com/will-s-hart/rsv-seasonality/issues/50)
 
 ### Audited analysis input manifest
