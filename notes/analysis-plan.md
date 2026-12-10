@@ -122,6 +122,8 @@ The [held-location synthetic calibration check](synthetic-two-country-renewal.md
 
 The [target exposure replay](../Reports/2026-12-06_will_pilot_blind_exposure.md) verifies all 1,460 weekly denominators directly against the source files. Each geographic prediction can use a [target-specific export](pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions) with native week keys, dates and recorded exposure. Will owns the observation rule and Torkel owns the weather support and target climate rule before both owners freeze the prediction inputs.
 
+The [pinned prediction-exposure replay](../Reports/2026-12-10_will_pilot_pinned_prediction_exposure.md) verifies a denominator-only file for the temporal fold and pins the corresponding export for all six geographic folds. Torkel can record the consumed exposure digest with each prediction. Will can match it to the selected fold before scoring. The observation and scoring freeze remains joint. [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 The [training-year dispersion replay](pilot-reporting-dispersion.md) found better weekly scores with NB2 for Japan and beta-binomial for US PCR across 32 matched calendar-mean comparisons. Will can reassess the dispersion around training-fitted renewal trajectories on matched weeks once Torkel has verified continuous weather. The calendar-baseline estimates include variation in epidemic timing and intensity. Independent target reporting scales are still needed for blind scores.
 
 ### Annual demographics
