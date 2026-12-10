@@ -68,11 +68,13 @@ The July 2022 territorial Bureau of Economic Research (BER) table reports annual
 
 | Previously documented reference | Year | Total | Ages 0–4 |
 | --- | ---: | ---: | ---: |
-| [University of the Virgin Islands Community Survey](https://www.uvi.edu/research/eastern-caribbean-center/files/pdfs/VICS_2015.pdf), survey estimate supplied for comparison | 2015 | 100,768 | 5,241 |
+| [University of the Virgin Islands Community Survey](../Reports/2026-12-09_will_usvi_household_population_controls.md), October 1 household estimate | 2015 | 100,768 | 5,241 |
 | [2010 Census demographic profile](https://www.uvi.edu/files/documents/Research_and_Public_Service/ECC/SRI/2010%20USVI%20Census%20Dempgraphic%20Prof%20Printable.pdf), April 1 count | 2010 | 106,405 | 7,500 |
 | [2020 Census demographic profile DP1](https://data.census.gov/cedsci/table?d=DECIA+U.S.+Virgin+Islands+Demographic+Profile&g=0400000US78&tid=DECENNIALDPVI2020.DP1), April 1 count | 2020 | 87,146 | 4,468 |
 
-The IDB 2015 total of 98,875 is 1.88% below the documented survey total, which is also the BER total for that year. The survey reference date and population universe have not been reconciled to IDB July 1. The April 1 enumeration totals bracket the analysis window. The same-year July 1 IDB totals were 108,359 in 2010 (+1.84% relative to the April count) and 87,098 in 2020 (−0.06%). The different dates and possible shared census inputs limit interpretation of these differences. [Decennial counts](https://www.census.gov/newsroom/press-releases/2021/2020-census-us-virgin-islands.html), [University of the Virgin Islands survey catalogue](https://www.uvi.edu/research/eastern-caribbean-center/documents.html).
+The IDB 2015 total of 98,875 is 1.88% below the documented survey total, which is also the BER total for that year. The survey appendix specifies an October 1 reference in 2015 and April 1 in 2012–2014. Each survey uses a two-month current-residence rule in sampled households. The surveys give 6,061, 5,459, 4,110 and 5,241 children aged 0–4 across those four years, each below the same-year July 1 IDB estimate. The 2019 BER indicators label the unchanged 2016–2019 figures as estimates. Will can seek sampling uncertainty and the age and coverage basis before using either territorial series for a Region 2 sensitivity. [Survey and BER source replay](../Reports/2026-12-09_will_usvi_household_population_controls.md)
+
+The April 1 enumeration totals bracket the analysis window. The same-year July 1 IDB totals were 108,359 in 2010 (+1.84% relative to the April count) and 87,098 in 2020 (−0.06%). The different dates and possible shared census inputs limit interpretation of these differences. [Decennial counts](https://www.census.gov/newsroom/press-releases/2021/2020-census-us-virgin-islands.html)
 
 Within IDB, ages 0–4 decline from 7,064 to 5,026 (28.85%) and their share falls from 6.85% to 5.61% (1.24 percentage points). The all-age trend alone therefore understates the decline in the IDB child count. The earlier age references lack an equivalent July 1 comparison. NREVSS reporting coverage, the audited input freeze and the joint geography decision remain open.
 
