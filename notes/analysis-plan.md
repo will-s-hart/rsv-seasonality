@@ -138,6 +138,8 @@ The full-source Japan demography replay rebuilt the pinned annual population and
 
 The [December 2012 opening replay](daily-demography-committed-pilot.md#december-2012-opening-replay) verified 2012 resident anchors and December birth totals for the same four locations and added an optional adapter input for the native starts. Will can supply these demographics for a native-start fit once the panel is frozen. The opening susceptibility and infection-age history still need agreement. An earlier simulation start would require a separate assessment of demographic and weather coverage.
 
+The [Virgin Islands Census household crosswalk](demographic-sources-2013-2019.md#decennial-household-and-group-quarters-controls) matches the island-equivalent rows to the territorial totals and reconciles all-age and ages 0–4 counts to the demographic profiles. The Census identifies 19 and seven children aged 0–4 in group quarters in 2010 and 2020, respectively. Will can request the annual survey frame, reference dates and precision by age and district to assess the 2012–2015 household-survey differences and the later coverage gap. [Region 2 issue #50](https://github.com/will-s-hart/rsv-seasonality/issues/50)
+
 ### Annual childcare context in Japan
 
 The [October nursery enrollment audit](japan-nursery-enrollment-2013-2019.md) reconciles Hokkaido and Okinawa age bands and whole-prefecture totals for 2013–2019. Use the published age mix within the 2013–2014 nursery, 2015–2017 expanded day-nursery, or 2018–2019 estimated periods. Record the 2015 category change and 2018 sampling and response-weighting break when reporting these snapshots. Will can use them for annual context and seek dated calendars and attendance evidence for a weekly behavioral comparison.

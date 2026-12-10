@@ -82,6 +82,10 @@ Run the check against the original ZIP saved outside the checkout. It verifies t
 python3 -B scripts/check_population.py check-vi-idb --archive /path/to/idbzip.zip
 ```
 
+#### Decennial household and group-quarters controls
+
+The 2010 and 2020 April 1 Census tabulations verify that 19 and seven U.S. Virgin Islands children aged 0–4 lived in group quarters. Combining St. John and St. Thomas county equivalents, including Water Island within St. Thomas, gives a geographic comparison for the survey’s combined district. The household-only Census controls quantify the scope difference at the two endpoints. Will can ask for the survey's year-specific group-quarters treatment, district frame and age-estimate uncertainty before choosing a population sensitivity. [Decennial source replay](../Reports/2026-12-10_will_usvi_decennial_household_crosswalk.md) · [Geography issue #50](https://github.com/will-s-hart/rsv-seasonality/issues/50)
+
 ## Reproduce locally
 
 Use Python 3.11 or later and install the workbook readers with `python3 -m pip install -r scripts/requirements-demography.txt`. [The source contract](../data/demographic-sources.toml) identifies the official tables, dates, vintages, units, and observed SHA-256 pins. The commands below use the default local Git-ignored paths. To keep files outside a checkout, pass `--cache-dir` before the subcommand and `--output` after either build.
