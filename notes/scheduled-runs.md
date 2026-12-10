@@ -13,3 +13,21 @@ Describe evidence by where it was checked:
 - **Supplied snapshot.** Name its ref or date and what it documents. A missing inventory entry means the snapshot has no record of it. Holdings outside that snapshot remain unknown until checked.
 - **Run environment.** Say which inputs were directly accessible and which validations were actually run. For input provenance, say whether metadata and checksums were verified against the accessible files.
 - **Remote repository.** Cite what GitHub currently shows, such as an issue comment or a pull request at a specific head commit. This confirms what is published there.
+
+## Scratch space and Julia
+
+Check available space for the checkout and generated files before cloning. `df -h . "${TMPDIR:-/tmp}"` shows whether the workspace and default temporary directory share a full filesystem. When the mounted checkout is stale, keep it intact and use an isolated clone of live `main`. If the workspace lacks space, use a writable scratch volume available to the runner and put command temporary files and the Julia depot there as well.
+
+Choose `RSV_SCRATCH_ROOT` on that volume, `RSV_REMOTE` for the verified repository URL, and `RSV_JULIA` for the Julia executable. If Julia is absent from `PATH`, check the installed project toolchain before treating Julia validation as blocked.
+
+```sh
+scratch="$(mktemp -d "$RSV_SCRATCH_ROOT/rsv-run.XXXXXX")"
+mkdir "$scratch/tmp" "$scratch/julia-depot"
+export TMPDIR="$scratch/tmp"
+export JULIA_DEPOT_PATH="$scratch/julia-depot:"
+git clone --no-tags --single-branch --branch main "$RSV_REMOTE" "$scratch/repo"
+git -C "$scratch/repo" rev-parse HEAD
+(cd "$scratch/repo" && "$RSV_JULIA" --startup-file=no --project=. scripts/check_setup.jl)
+```
+
+If a large generated replay outlives the run, record its checksums and the recipe needed to recreate it. The run report should state any filesystem or launcher failure, which checkout and tools were verified, and whether the underlying capacity issue remains.
