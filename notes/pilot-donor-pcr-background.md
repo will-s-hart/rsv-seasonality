@@ -17,6 +17,8 @@ Across complete paired weeks, the donor-share predicted-to-observed negative vol
 
 The donor-share rule supports a within-US sensitivity before the [joint observation and scoring freeze](https://github.com/will-s-hart/rsv-seasonality/issues/108). It relies on the reported tested mix transferring between the two regions and on target test totals being available. The fit does not establish conditional independence, testing eligibility or an independently justified reporting multiplier. The Japan-to-US holdout has no retained PCR donor, so Will and Torkel still need to agree on its background and whether a blind score is supported. Keep the comparator and renewal predictions fixed when comparing background assumptions after the freeze.
 
+The [fixed-prediction background check](../Reports/2026-12-10_will_pilot_pcr_background_score_sensitivity.md) compares reported-test and same-region seasonal backgrounds on the two receiving profile replays. Changing the background reduces the training score at the tested coordinates under both laws, including after a separate one-level adjustment per region. This comparison fixes the saved weekly predictions and finite concentration. Torkel can run separate full training refits on the same keys with the two columns and record the column digest. Will can reconcile the resulting reporting scores before choosing a background for evaluation.
+
 ## Reproduction
 
 Use the verified [first panel bundle](modelling-methodology.md#first-pilot-inputs) and Python with NumPy and SciPy.
