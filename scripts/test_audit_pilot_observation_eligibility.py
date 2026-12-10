@@ -6,11 +6,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from audit_pilot_fold_screen_support import audit_fold_screen_support
+from audit_pilot_fold_screen_support import audit_fold_screen_support, receipt_json
 from audit_pilot_observation_eligibility import EXPOSURE, audit_observation_support, describe_week
 from check_pilot_weather_join import NATIVE_START, SOURCE_WEEKS
 from check_weekly_cutoffs import RETROSPECTIVE_CUTOFFS, compare_interval, define_periods
 from export_pilot_fit_observations import fit_observations
+from verify_pilot_evaluation_keys import verify_evaluation_keys
 from verify_pilot_training_keys import CSV_FIELDS, verify_training_keys
 
 
@@ -286,6 +287,80 @@ class ObservationEligibilityTests(unittest.TestCase):
             for fold in receipt["folds"].values():
                 del fold["evaluation_exposure_by_location"]
             self.assertEqual(receipt, audit_fold_screen_support(bundle))
+
+    def test_evaluation_key_pair_is_checked_against_the_pinned_common_support(self):
+        rows = staged_rows()
+        region = [row for row in rows if row["location_id"] == "hhs5" and row["strict_period"] == "holdout"]
+        flagged, *kept = region
+        flagged["source_outlier"] = "1"
+
+        def keys(source):
+            return [("hhs5", row["location_id"], row["week_start"], row["week_end"]) for row in source]
+
+        def write_keys(path, intervals, header=CSV_FIELDS):
+            with path.open("w", encoding="utf-8", newline="") as stream:
+                writer = csv.writer(stream)
+                writer.writerow(header)
+                writer.writerows(intervals)
+
+        with TemporaryDirectory() as temporary:
+            bundle = Path(temporary)
+            write_bundle(bundle, rows)
+            exposure = audit_fold_screen_support(bundle, include_evaluation_exposure=True)
+            exposure_file = bundle / "exposure.json"
+            exposure_file.write_text(receipt_json(exposure), encoding="utf-8")
+            exposure_digest = sha256(exposure_file.read_bytes()).hexdigest()
+            inventory = {
+                "pilot_release_receipts": {"sha256": {"evaluation_exposure": exposure_digest}},
+                "unresolved": {"climate": {"weekly_panel_sha256": exposure["weekly_sha256"]}},
+            }
+            baseline_file = bundle / "baseline.csv"
+            comparison_file = bundle / "comparison.csv"
+
+            def verify(screen="unflagged"):
+                return verify_evaluation_keys(
+                    exposure_file, baseline_file, comparison_file, "hhs5", screen, inventory,
+                )
+
+            write_keys(baseline_file, keys(kept))
+            write_keys(comparison_file, keys(reversed(kept)))
+            receipt = verify()
+            self.assertEqual(receipt["evaluation_weeks"], 102)
+            self.assertEqual(receipt["evaluation_exposure_by_location"], {"hhs5": {
+                "denominator_kind": "reported_tests", "baseline_weeks": 103, "baseline_denominator": 5150,
+                "common_weeks": 102, "common_denominator": 5100,
+            }})
+            self.assertEqual(receipt["evaluation_keys_sha256"], {
+                label: sha256(path.read_bytes()).hexdigest()
+                for label, path in (("baseline", baseline_file), ("comparison", comparison_file))
+            })
+            write_keys(comparison_file, keys(region))
+            with self.assertRaisesRegex(ValueError, "comparison.csv: 0 missing and 1 unexpected"):
+                verify()
+            write_keys(baseline_file, keys(region))
+            self.assertEqual(verify("baseline")["evaluation_weeks"], 103)
+            with self.assertRaisesRegex(ValueError, "baseline.csv: 0 missing and 1 unexpected"):
+                verify()
+
+            write_keys(baseline_file, keys(kept))
+            other_fold = next(row for row in rows
+                              if row["location_id"] == "hhs1" and row["strict_period"] == "holdout")
+            calibration = next(row for row in rows
+                               if row["location_id"] == "hhs5" and row["strict_period"] == "train")
+            for wrong_row in (other_fold, calibration, {**kept[0], "week_end": kept[0]["week_start"]}):
+                with self.subTest(incorrect=wrong_row):
+                    write_keys(comparison_file, keys([wrong_row, *kept[1:]]))
+                    with self.assertRaisesRegex(ValueError, "comparison.csv: 1 missing and 1 unexpected"):
+                        verify()
+            write_keys(comparison_file, keys([*kept, kept[0]]))
+            with self.assertRaisesRegex(ValueError, "duplicate evaluation interval"):
+                verify()
+            write_keys(comparison_file, keys(kept), (*CSV_FIELDS, "count"))
+            with self.assertRaisesRegex(ValueError, "expected columns"):
+                verify()
+            exposure_file.write_bytes(exposure_file.read_bytes() + b"\n")
+            with self.assertRaisesRegex(ValueError, "receipt SHA-256 mismatch"):
+                verify()
 
 
 if __name__ == "__main__":
