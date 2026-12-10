@@ -263,6 +263,8 @@ The [Canadian contributor crosswalk](canada-rvdss-delphi-vintages.md#contributor
 
 The [calendar transport check](pilot-reporting-dispersion.md#calendar-baseline) now tests the paired observation-scale comparison inside the training calendar. In 2016 HHS Region 1, calibrating a Region 5 calendar on earlier target weeks reduced its score at both harmonic orders. Will can retain the blind and calibrated scores separately at every location. The joint empirical transfer rules still need the model's fixed predictions and the source and methods freeze.
 
+The [fixed-prediction receipt](pilot-geographic-holdouts.md#verify-a-fixed-prediction-across-paired-scores) checks that both score records identify the same pre-pinned prediction and bind their emitted key files to a verified common calendar. Torkel can supply the prediction file and its digest in the model run record. Will can verify both producing score records once the joint scoring protocol is agreed. [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 ### External US winter timing
 
 The [RSV-NET coverage check](rsvnet-timing-support.md) verified a candidate admission timing reference for winter weeks in Connecticut, Michigan and Minnesota. Minnesota adults supply 13 complete training and 31 complete tuning weeks. Connecticut, Michigan and the Minnesota pediatric strata overlap only the held period. Will can confirm the historical catchments and predefine a common winter comparison before reading the rates. The NREVSS catchment, lab participation and blind target observation scale remain open.
