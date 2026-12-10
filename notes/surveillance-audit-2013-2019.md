@@ -130,6 +130,8 @@ done
 python -B scripts/check_nrevss_hhs_pcr_dashboard_timing.py "$archive_dir" > results/nrevss-hhs-pcr-dashboard-timing.json
 ```
 
+The [December 2017 archived PCR graphics](../Reports/2026-12-10_will_nrevss_december_2017_pcr_graphics.md) show 52 points in each pilot region through 2 December. The original server modification dates are 5 December, before that center’s following week had ended. The Region 5 raster differs from the pinned June numeric table above display resolution on 27 May and 3 June. Will can request the exact endpoint inputs and later December dashboard and unsmoothed weekly releases.
+
 #### Literal weekly labels from archived PCR graphics
 
 Eight SVGs from June, September and December 2019 and March 2020 carry 416 date-paired text labels for smoothed tests and percent positive in Regions 1 and 5. The 15 June graphics match the 19 June tables at the graphic precision on all 104 labels. Across the six successive region-specific comparisons, the earlier last label changes when it becomes interior and values also change among labels that were interior in both releases. Region 5’s March 2020 endpoint adds a half-integer tests average incompatible with three integer inputs. Will can request the endpoint contributor dates, first publication and correction history for the unsmoothed reports, and any changes to aggregation or eligibility before proposing an as-of policy. [Graph labels and overlaps](../Reports/2026-12-09_will_nrevss_pcr_graph_labels.md) · [Reporting issue #34](https://github.com/will-s-hart/rsv-seasonality/issues/34)

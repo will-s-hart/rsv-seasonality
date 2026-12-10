@@ -1,0 +1,30 @@
+# CDC’s December 2017 PCR trend graphics for Regions 1 and 5
+
+10 December 2026 · Starting GitHub main `dbbfaec5bcad0674848e51a7b34867bc1444405f` · [Cutoff issue #34](https://github.com/will-s-hart/rsv-seasonality/issues/34)
+
+Both CDC PCR plots captured on 9 December 2017 display 52 weekly points ending at the **2 December 2017** label. The CDC server marked both images modified on 5 December. At that time the following contributor week was in progress. Under CDC’s documented centered three-week rule, the latest label whose following week had completed was **25 November**. The archived imagery establishes that these plots were served by the capture date. The later December releases, exact endpoint contributor data and original unsmoothed weekly files still need evidence. [Archived CDC index and method](https://web.archive.org/web/20171209151645id_/https://www.cdc.gov/surveillance/nrevss/rsv/hhsregion.html) · [Source and header receipt](../data/nrevss-hhs-pcr-december-2017-graphics.csv)
+
+## Date support at the tuning cutoff
+
+The December graphics start at 10 December 2016. Both print alternate Saturday dates, with 25 November 2017 under the penultimate bar. Counting the final bar gives 2 December 2017. The historical export confirms all 52 complete 2017 PCR weeks for each region, including 9, 16, 23 and 30 December. Those four keys lie beyond these captured plots. The check used the export’s assay, region and date fields, with the agreed complete local intervals. The plots’ dates and their rolling contributor windows describe the public dashboard separately from the retrospective raw panel. [Region 1 December graphic](https://web.archive.org/web/20171209151647id_/https://www.cdc.gov/surveillance/nrevss/images/rsvhhs/RSVPCRHHS1.png) · [Region 5 December graphic](https://web.archive.org/web/20171209151658id_/https://www.cdc.gov/surveillance/nrevss/images/rsvhhs/RSVPCRHHS5.png) · [Pinned raw export](../scripts/surveillance_sources.sha256) · [Retrospective split](../notes/weekly-observations-2013-2019.md#check-candidate-calendar-cutoffs)
+
+| Region | Original server modification (UTC) | Archive capture (UTC) | Last displayed center | Latest center with a completed following week at modification |
+| --- | --- | --- | --- | --- |
+| 1 | 5 December 2017, 20:39:13 | 9 December 2017, 15:16:47 | 2 December 2017 | 25 November 2017 |
+| 5 | 5 December 2017, 20:39:34 | 9 December 2017, 15:16:58 | 2 December 2017 | 25 November 2017 |
+
+The archived index links separate graph and numeric table files for each region. Its description says the labeled week is averaged with its preceding and following weeks, and warns that recent weeks can be less complete. The archive catalogue yielded neither linked numeric table for December 2017. CDC’s original endpoint policy and exact first publication require separate records. [Earlier CDC dashboard timing audit](2026-12-09_will_nrevss_dashboard_update_timing.md)
+
+## Compare the same interior labels
+
+The June and December chart editions have 25 shared interior Saturdays per region, from 17 December 2016 through 3 June 2017. The June graphics were captured on 17 June. They match the dates and rounded test counts in the two previously pinned 22 June numeric tables within 1.38 tests for Region 1 and 9.27 for Region 5, each under half a vertical pixel on the corresponding June graph. The server’s recorded modification times for the June graphics and tables differ by one second in Region 1 and two seconds in Region 5. [June numeric table pins](../data/nrevss-hhs-pcr-trend-captures.csv)
+
+Using the June numeric values and a two-pixel tolerance for the December read, Region 5 has two test-average differences beyond display resolution. The 27 May label rises from 1,982 to about 2,113 tests, and 3 June rises from 1,634 to about 1,852. The same two differences exceed the tolerance when each raster receives a two-pixel allowance. Region 1 has no difference exceeding either tolerance on those 25 interior labels. The raster gives approximate rendered heights. Dated input and processing records would be needed to explain the differences. [June and December graphic pins](../data/nrevss-hhs-pcr-december-2017-graphics.csv)
+
+Will can ask CDC for the exact week keys and input treatment behind the 2 December endpoint, the December and January dashboard editions, and first-release and revision times for the unsmoothed PCR files. The Japan as-of sensitivity still depends on matching availability across surveillance and predictor releases. The primary retrospective comparison uses the existing final-vintage export. [Japan’s cutoff notice and bulletin dates](2026-12-10_will_japan_internal_split_bulletins.md)
+
+## Reproduce the chart checks
+
+Download the four PNGs and archived HTML index using the receipt. Both downloads matched byte for byte for all five files. The four PNGs also match their Internet Archive catalogue SHA-1 digests, and the saved CDC response times are within one second of the capture times. The index omits an original server modification header. The exact June numeric tables and the retrospective export match their project SHA-256 pins.
+
+On the June charts, the plot runs from pixel row 37 to the zero line at 461. The left maxima are 1,200 in Region 1 and 8,000 in Region 5. On the December charts, the respective pixel rows are 28 and 365 with the same maxima. In each plotting rectangle count the separated runs of gold fill `RGB(255, 204, 0)` on the x-axis, mapping the first run to the printed earliest Saturday and advancing seven days per bar. Read test height at the top of each bar, allowing one pixel for its black outline. Two independently decoded pixel reads each count 208 bars and give the same capture endpoints. Optical text extraction corroborates the printed alternate December-graphic date labels. The December tolerance is two vertical pixels plus half a rounded numeric test for the tabular comparison. Source graphics were held in scratch. The project receipt contains URLs, timestamps and hashes. [Earlier numeric archive method](2026-12-09_will_nrevss_hhs_trend_vintages.md)
