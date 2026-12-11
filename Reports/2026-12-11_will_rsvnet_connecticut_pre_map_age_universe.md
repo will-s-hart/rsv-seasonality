@@ -1,4 +1,4 @@
-# Connecticut’s age-specific planning-region shares before the October 2022 map
+# Connecticut’s April 2020 planning-region age shares and the October 2022 map
 
 11 December 2026 · Starting main `d3e4b3acbc32b9a65b07ad42539b56b4eed84559` · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
@@ -10,7 +10,7 @@ South Central and Southeastern Connecticut together account for 23.5976% of Apri
 | Ages 0–17 | 736,717 | 164,007 | 22.2619% | 202,103 | 27.4329% |
 | Ages 18 and older | 2,869,227 | 686,910 | 23.9406% | 826,977 | 28.8223% |
 
-The Census Bureau released Connecticut’s 2020 redistricting counts in August 2021 and published the nine planning regions and their town crosswalk by June 2022. Table P3 counts all residents aged 18 and older. Subtracting P3 from the all-age P1 count yields ages 0–17 on the same reference date and geography. The closest planning-region pair among children is Greater Bridgeport and South Central Connecticut (`09120` and `09170`), at 24.9791%. It rounds to 25%. [Census release](https://www.census.gov/newsroom/press-releases/2021/population-changes-nations-diversity.html) · [June 2022 planning-region notice](https://www.federalregister.gov/documents/2022/06/06/2022-12063/change-to-county-equivalents-in-the-state-of-connecticut)
+The Census Bureau released Connecticut’s 2020 redistricting counts in August 2021 and published the nine planning regions and their all-age resident totals in June 2022. The town crosswalk used here is the currently posted copy with an 11 September 2023 server modification date. Table P3 counts all residents aged 18 and older. Subtracting P3 from the all-age P1 count yields ages 0–17 on the same reference date and geography. The closest planning-region pair among children is Greater Bridgeport and South Central Connecticut (`09120` and `09170`), at 24.9791%. It rounds to 25%. [Census release](https://www.census.gov/newsroom/press-releases/2021/population-changes-nations-diversity.html) · [June 2022 planning-region notice](https://www.federalregister.gov/documents/2022/06/06/2022-12063/change-to-county-equivalents-in-the-state-of-connecticut)
 
 Will can ask CDC whether the October 2022 map used GEOIDs `09170` and `09180`, April 2020 counts and either of the two compatible universes. This arithmetic cannot identify the map’s actual source or population universe. CDC and Connecticut EIP can separately specify the 2018–19 hospital and residence roster, effective weeks and population vintage and counts in each age series. The comparison uses census counts and map metadata and leaves the 29 held hospitalization weeks reserved. [Denominator chronology](2026-12-10_will_rsvnet_connecticut_denominator_chronology.md) · [Historical catchment](../notes/rsvnet-historical-catchment.md) · [Prespecified comparison](../notes/rsvnet-common-winter-protocol.md)
 
