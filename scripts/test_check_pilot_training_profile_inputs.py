@@ -36,15 +36,18 @@ class ProfileInputTests(unittest.TestCase):
             }},
             "pilot_demography": {"sha256": self.daily},
         }
-        self.observation_rows = fit_observations(self.bundle, "none", "training", screen="baseline")
         self.observation_path = self.directory / "training-observations.csv"
-        self.write_observation_rows(self.observation_rows)
         self.keys_path = self.directory / "training-keys.csv"
+        self.observation_rows = self.write_fold("none")
+
+    def write_fold(self, target):
+        observations = fit_observations(self.bundle, target, "training", screen="baseline")
+        self.write_observation_rows(observations)
         with self.keys_path.open("w", newline="", encoding="utf-8") as stream:
             writer = csv.writer(stream, lineterminator="\n")
             writer.writerow(CSV_FIELDS)
-            writer.writerows(("none", *(row[field] for field in INTERVAL_FIELDS))
-                             for row in self.observation_rows)
+            writer.writerows((target, *(row[field] for field in INTERVAL_FIELDS)) for row in observations)
+        return observations
 
     @staticmethod
     def digest(path):
@@ -54,10 +57,10 @@ class ProfileInputTests(unittest.TestCase):
         with self.observation_path.open("w", newline="", encoding="utf-8") as stream:
             write_observations(stream, rows)
 
-    def write_run(self, demography=None):
+    def write_run(self, demography=None, *, target="none"):
         climate = self.inventory["unresolved"]["climate"]
         settings = {
-            "commit": "fixture", "target": "none", "screen": "baseline",
+            "commit": "fixture", "target": target, "screen": "baseline",
             "training_only": True, "synthetic": False,
             "weekly_sha256": climate["weekly_panel_sha256"],
             "weather_sha256": climate["sha256"]["weather_daily.csv"],
@@ -74,8 +77,8 @@ class ProfileInputTests(unittest.TestCase):
         run.write_text("".join(content), encoding="utf-8")
         return self.digest(run)
 
-    def check(self, run_sha):
-        return check_profile_inputs(self.bundle, self.weather, self.directory, run_sha, self.inventory)
+    def check(self, run_sha, *, target="none"):
+        return check_profile_inputs(self.bundle, self.weather, self.directory, run_sha, self.inventory, target=target)
 
     def test_reconciles_the_screened_training_observations_and_input_hashes(self):
         run_sha = self.write_run()
@@ -88,6 +91,24 @@ class ProfileInputTests(unittest.TestCase):
             "JP-01": 207, "JP-47": 207, "hhs1": 208, "hhs5": 208,
         })
         self.assertEqual(result["training_key_receipt"]["training_weeks_by_target"], {"none": 830})
+
+    def test_verifies_only_the_explicitly_requested_retained_fold(self):
+        observations = self.write_fold("JP-01")
+        retained = {location: pin for location, pin in self.daily.items() if location != "JP-01"}
+        run_sha = self.write_run(retained, target="JP-01")
+        (self.bundle / "demography" / "JP-01.csv").unlink()
+        receipt = self.check(run_sha, target="JP-01")
+        self.assertEqual(receipt["training_key_receipt"]["training_weeks_by_target"], {"JP-01": 623})
+        self.assertEqual(receipt["demography_sha256"], retained)
+        with self.assertRaisesRegex(ValueError, "expected a measured training profile for target none"):
+            self.check(run_sha)
+        with self.assertRaisesRegex(ValueError, "flat release pins"):
+            self.check(self.write_run(target="JP-01"), target="JP-01")
+
+        held = next(row for row in self.observation_rows if row["location_id"] == "JP-01")
+        self.write_observation_rows([held, *observations])
+        with self.assertRaisesRegex(ValueError, "rows do not match the pinned training export"):
+            self.check(self.write_run(retained, target="JP-01"), target="JP-01")
 
     def test_rejects_rebound_observation_changes_with_identical_training_keys(self):
         for field in ("count", "denominator", "denominator_kind", "first_model_day", "last_model_day"):
