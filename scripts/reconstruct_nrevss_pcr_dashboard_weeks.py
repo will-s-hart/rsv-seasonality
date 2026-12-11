@@ -3,7 +3,7 @@
 
 import argparse
 import csv
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from itertools import product
@@ -11,9 +11,6 @@ import json
 from math import gcd
 from pathlib import Path
 
-from lxml import etree
-
-import check_nrevss_hhs_trend_vintages as dashboard
 from check_surveillance_sources import CDC_EXPORT, load_pins, parse_nrevss, require
 
 
@@ -21,6 +18,7 @@ from check_surveillance_sources import CDC_EXPORT, load_pins, parse_nrevss, requ
 # place is 1 / PROBABILITY_SCALE. The sum of three probabilities permits three units.
 PROBABILITY_SCALE = 2 * 10**9
 SUM_TOLERANCE = 3
+HALF_DISPLAY_UNIT = Decimal("0.00000005")
 
 
 def ceil_div(numerator, denominator):
@@ -79,11 +77,10 @@ def fits_rate_sum(tests, detections, center):
 def reconstruct(rows):
     """Find all solutions using positive test counts and unweighted native-week positivity."""
     require(len(rows) >= 5, "At least five displayed weeks are required")
-    test_tolerance, rate_tolerance = dashboard.HALF_DISPLAY_UNIT["decimal"]
     interior = rows[1:-1]
     test_sums = [round(3 * tests) for tests, _ in interior]
     scaled_rates = [3 * positivity * PROBABILITY_SCALE / 100 for _, positivity in interior]
-    require(all(tested >= 3 and abs(tested - 3 * tests) <= 3 * test_tolerance
+    require(all(tested >= 3 and abs(tested - 3 * tests) <= 3 * HALF_DISPLAY_UNIT
                 for (tests, _), tested in zip(interior, test_sums)),
             "An interior test label is incompatible with three positive integer counts")
     require(all(rate == int(rate) for rate in scaled_rates),
@@ -118,20 +115,19 @@ def reconstruct(rows):
 
     # This alternative would print 100 * total detections / total tests.
     pooled_matches = sum(abs(100 * round(positivity * tested / 100) - positivity * tested)
-                         <= rate_tolerance * tested
+                         <= HALF_DISPLAY_UNIT * tested
                          for (_, positivity), tested in zip(interior, test_sums))
     return solutions, pooled_matches
 
 
 def two_week_end_matches(rows, solution):
     """Check the last printed row against a two-week mean without using it in the inversion."""
-    test_tolerance, rate_tolerance = dashboard.HALF_DISPLAY_UNIT["decimal"]
     tested, positivity = rows[-1]
     (n0, y0), (n1, y1) = solution[-2:]
     model_rates = (Decimal(y0) / n0 + Decimal(y1) / n1) * 50
     return {
-        "tests_match": abs(Decimal(n0 + n1) / 2 - tested) <= test_tolerance,
-        "percent_positive_matches": abs(model_rates - positivity) <= rate_tolerance,
+        "tests_match": abs(Decimal(n0 + n1) / 2 - tested) <= HALF_DISPLAY_UNIT,
+        "percent_positive_matches": abs(model_rates - positivity) <= HALF_DISPLAY_UNIT,
     }
 
 
@@ -140,13 +136,16 @@ def read_legacy(path):
     require(sha256(data).hexdigest() == load_pins()[CDC_EXPORT],
             "Historical NREVSS SHA-256 mismatch")
     first, last = date(2010, 7, 10), date(2020, 6, 27)
-    weeks = tuple(first + offset * dashboard.WEEK for offset in range((last - first) // dashboard.WEEK + 1))
+    week = timedelta(days=7)
+    weeks = tuple(first + offset * week for offset in range((last - first) // week + 1))
     legacy, _, _ = parse_nrevss(csv.DictReader(data.decode().splitlines()), week_ends=weeks,
                                require_positive_pcr_tests=False)
     return legacy
 
 
 def replay(directory, legacy_path):
+    import check_nrevss_hhs_trend_vintages as dashboard
+
     legacy = read_legacy(legacy_path)
     with dashboard.MANIFEST.open(newline="", encoding="utf-8") as manifest:
         sources = [source for source in csv.DictReader(manifest) if source["display"] == "decimal"]
@@ -182,6 +181,10 @@ def main():
     parser.add_argument("directory", type=Path, help="directory containing the dated HTML tables")
     parser.add_argument("legacy_csv", type=Path, help="pinned historical NREVSS data export")
     args = parser.parse_args()
+    try:
+        from lxml import etree
+    except ImportError as error:
+        parser.exit(1, f"{parser.prog}: {error}\n")
     try:
         result = replay(args.directory, args.legacy_csv)
     except (OSError, ValueError, KeyError, InvalidOperation, etree.LxmlError) as error:
