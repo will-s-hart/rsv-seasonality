@@ -123,6 +123,8 @@ python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" \
     --target hhs5 --purpose training --screen min_100_tests > results/hhs5-retained-training-min-100.csv
 ```
 
+For a one-multiplier calibration, the [calibration delivery receipt](../Reports/2026-12-11_will_pilot_calibration_delivery_receipt.md) verifies the prediction, its independently pinned producer record and the exact screened calibration observation CSV. It records the held training weeks and denominators separately from the common evaluation receipt. Keep that receipt with the calibrated scoring record.
+
 #### Verify the native keys supplied to a training profile
 
 Have the profile write its native training intervals as a CSV with `target,location_id,week_start,week_end`. Use the existing target names and inclusive ISO dates. The verifier compares the exact interval set against the selected screen on the pinned panel, independent of row order. Omit `--target` to check all seven folds, or give one target for a single-fold file. The receipt contains the weekly panel and key file digests, the screen and the verified counts. Save it with the run to bind the recorded training support to the inputs. [Baseline and screened replay](../Reports/2026-12-08_will_verify_pilot_training_keys.md)
