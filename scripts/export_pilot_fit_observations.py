@@ -54,6 +54,12 @@ def fit_observations(bundle, target, purpose, *, screen=None, weekly_pin=None):
     return observations
 
 
+def write_observations(stream, rows):
+    writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=Path, help="directory produced by stage_first_panel.py")
@@ -66,9 +72,7 @@ def main():
         rows = fit_observations(args.bundle, args.target, args.purpose, screen=args.screen)
     except (ValueError, OSError, KeyError, TypeError, csv.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
-    writer = csv.DictWriter(sys.stdout, fieldnames=FIELDS, lineterminator="\n")
-    writer.writeheader()
-    writer.writerows(rows)
+    write_observations(sys.stdout, rows)
 
 
 if __name__ == "__main__":

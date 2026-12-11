@@ -59,7 +59,7 @@ def observations(pilot, dates):
     return counts
 
 
-def cohort_observations(early_cohorts, crosswalk, dates):
+def cohort_contributor_observations(early_cohorts, crosswalk, dates):
     membership = defaultdict(set)
     by_week = defaultdict(dict)
     fields = {"week_end", "strict_period", "province", "contributor", "count_status", "tests", "detections"}
@@ -86,11 +86,18 @@ def cohort_observations(early_cohorts, crosswalk, dates):
         if lab_eligible(tests, detections):
             store_pair(by_week[place, day], label, detections, tests, True)
 
+    return {
+        (place, day): contributors
+        for (place, day), contributors in by_week.items()
+        if contributors.keys() == membership[place]
+    }
+
+
+def cohort_observations(early_cohorts, crosswalk, dates):
     counts = {stream: {} for stream in COHORTS.values()}
-    for (place, day), contributors in by_week.items():
-        if contributors.keys() == membership[place]:
-            count, denominator = map(sum, zip(*contributors.values()))
-            store_pair(counts[COHORTS[place]], day, count, denominator, True)
+    for (place, day), contributors in cohort_contributor_observations(early_cohorts, crosswalk, dates).items():
+        count, denominator = map(sum, zip(*contributors.values()))
+        store_pair(counts[COHORTS[place]], day, count, denominator, True)
     return counts
 
 

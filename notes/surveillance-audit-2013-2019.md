@@ -59,6 +59,8 @@ Compilation was 3–10 calendar days after the diagnosis week ended. The archive
 
 We compared those archived counts with the SHA-pinned final table 8-1 for the same 17,155 prefecture-weeks. Counts differ in 1,239 prefecture-weeks (7.2%) across 337 weeks. National counts rose in 334 weeks, fell in three and stayed the same in 28. The 365 preliminary weekly counts sum to 816,423 reports. The final counts sum to 822,164, an increase of 5,741 (0.70%). The largest national difference was 2019 W32, which rose from 5,033 to 5,473 reports across 25 revised prefectures. These comparisons describe each archived weekly snapshot relative to the annual compilation. A preliminary year-end cumulative file can include revisions to earlier weeks, so it answers a different question. [2019 W32 archive page](https://id-info.jihs.go.jp/niid/ja/data/9031-idwr-sokuho-data-j-1932.html) · [Final workbook pins](../scripts/surveillance_sources.sha256).
 
+The [paired cumulative and weekly file audit](../Reports/2026-12-10_will_japan_cutoff_cumulative_vintages.md) verifies both streams in weeks 47–52 of 2016 and 2017. The cumulative increment and latest weekly count differ at all ten national transitions. The cumulative RSV rate also implies a different national site count from the same issue’s weekly controls on all 12 weeks. In Hokkaido the 2017 comparison gives 140 cumulative versus 139 weekly sites in all six editions. Recover the weekly exposure from the weekly edition for comparisons.
+
 The archive dates identify Japan weeks that had completed locally by a retrospective split date and whose preliminary posting was dated later. At the opening date no Japan diagnosis week in the audit window had ended.
 
 | End of local date | Already complete diagnosis week(s) | Recorded preliminary posting date(s) |
@@ -68,6 +70,8 @@ The archive dates identify Japan weeks that had completed locally by a retrospec
 | 2019-12-31 | 2019 W51 and W52 | 2020-01-07 and 2020-01-15 |
 
 These day-level dates support a release-date sensitivity using the archived preliminary counts. The dates alone leave the exact first-posted bytes, within-day release time, intervening revisions and contemporaneous paediatric site denominators unresolved. An as-of evaluation would need historical snapshots or publisher confirmation linking each dated release to its contents and a rule for when to update observed counts. It would also need dated US inputs and predictors available at each origin. The [retrospective split](weekly-observations-2013-2019.md#check-candidate-calendar-cutoffs) continues to use the pinned final vintages.
+
+The [boundary bulletin replay](../Reports/2026-12-10_will_japan_boundary_bulletins.md) links eight rapid CSVs to dated printed bulletins from 2012 W49 through 2013 W02 and at the 2019 close. It verifies the two last pre-opening rapid posting notices on 8 and 11 January 2013 and both 2019 closing notices on 7 and 15 January 2020. The bulletin tables independently corroborate the preserved rapid counts and paediatric rate pairs for those weeks. The separate 2012 final workbooks add 52 verified pre-pilot observation weeks for a possible retrospective run-in.
 
 Run the read-only comparison with the archived page and CSV for each manifest key saved as `YYYY-Www.html` and `YYYY-Www.csv` under `data/raw/japan-idwr-preliminary-2013-2019/`. Stage the final workbooks under `data/raw/surveillance-audit/` using the [acquisition commands](#reproduce-the-tabulations) below. The comparison verifies the paired captures, public date, link, compile date, CSV interval and prefecture sums, and reuses the final workbook audit for weekly case and sentinel tables. Write its week-level checks to the ignored results directory.
 
@@ -110,6 +114,8 @@ Absent rows and explicit zero-test rows both lack a defined positivity, for diff
 
 The publications apply exclusions or separate strata for some states. The 2012–2014 report defines seasons using a 10% antigen positivity threshold. The 2014–2017 report uses a retrospective slope on smoothed and normalised PCR detections, and the 2017–2023 report uses a 3% PCR positivity threshold. Treat these as analysis rules and retain the weekly source fields. The aggregate file cannot reproduce those lab cohorts or state exclusions. Geographic weighting and reporting stability remain unresolved even for regions with a complete weekly grid. [HHS regional definitions](https://www.hhs.gov/about/agencies/iea/regional-offices/index.html), [CDC 2012–2014 methods](https://www.cdc.gov/mmwr/preview/mmwrhtml/mm6348a3.htm), [CDC 2014–2017 methods](https://www.cdc.gov/mmwr/volumes/67/wr/mm6702a4.htm), [CDC 2017–2023 methods](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm).
 
+The first Puerto Rico entries in the checked public NREVSS rosters appear in the 22 November 2024 edition. It lists the CDC-Dengue Laboratory and the Puerto Rico Department of Health in San Juan. The January 2026 edition retains the CDC laboratory. Separate febrile-illness surveillance documents RSV testing at CDC’s San Juan laboratory in 2012–2015. The historical Region 2 PCR contribution still requires an assay-by-week reporting and referral crosswalk. [Territorial roster and SEDSS evidence](../Reports/2026-12-09_will_nrevss_territorial_roster_transition.md) · [Geography issue #50](https://github.com/will-s-hart/rsv-seasonality/issues/50)
+
 ### Historical dates of PCR dashboard files
 
 Archived headers preserve CDC `Last-Modified` and response dates for 15 numeric PCR tables from HHS Regions 1 and 5 and two December 2019 graphics. The modification dates precede the final table label’s following Saturday in every numeric capture. The precise files show compatible one-third increments on 450 interior test averages and incompatible half-integers on five of nine final points. The October 2015 ODSS guide link and October 2020 participant guide, together with three dated CDC supporting statements and historical worksheets, distinguish collection targets, lab corrections, review and public refresh. Will can request actual contributor weeks for dashboard edges and dated raw first releases and corrections before proposing an as-of rule. [Report and source links](../Reports/2026-12-09_will_nrevss_dashboard_update_timing.md) · [SHA-256 and header receipt](../data/nrevss-hhs-pcr-dashboard-timing.csv)
@@ -125,6 +131,8 @@ while IFS=, read -r stamp region kind digest modified response latest url; do
 done
 python -B scripts/check_nrevss_hhs_pcr_dashboard_timing.py "$archive_dir" > results/nrevss-hhs-pcr-dashboard-timing.json
 ```
+
+The [December 2017 archived PCR graphics](../Reports/2026-12-10_will_nrevss_december_2017_pcr_graphics.md) show 52 points in each pilot region through 2 December. The original server modification dates are 5 December, before that center’s following week had ended. The Region 5 raster differs from the pinned June numeric table above display resolution on 27 May and 3 June. Will can request the exact endpoint inputs and later December dashboard and unsmoothed weekly releases.
 
 #### Literal weekly labels from archived PCR graphics
 
@@ -201,7 +209,13 @@ The 2014 CDC laboratory interviews found 33 of 108 respondents used a standard p
 
 The NREVSS reporting guide instructs sending facilities to omit results referred to a participating reference laboratory and asks reference laboratories to flag their receipt of out-of-state specimens to the programme. Geographic coverage by reporting facility can therefore differ from the residential catchment. The public-use catalogue describes variable catchments, and the roster does not establish that a facility contributed in a given week. [Reporting guide](https://nrevss.cdc.gov/howto.aspx) · [CDC data catalogue](https://data.cdc.gov/api/views/52kb-ccu2) · [CDC participating labs](https://www.cdc.gov/nrevss/php/participating-labs/).
 
+Eight archived CDC roster pages document the named NREVSS facilities in New Jersey and New York, with zero entries for Puerto Rico and the U.S. Virgin Islands in those captures. Five matching print editions verify the counts and names. The roster dated December 2018 lists nine New Jersey and seven New York facilities for 2018–19. The two editions labeled 2015–16 list 19 and 25 facilities, respectively. Will can use the dated rosters to request the actual RSV PCR contributor keys behind the historical HHS Region 2 export and any territorial specimens assigned through reporting-laboratory referrals. [Historical roster audit](../Reports/2026-12-09_will_nrevss_region2_historical_rosters.md) · [Scope issue #50](https://github.com/will-s-hart/rsv-seasonality/issues/50)
+
 The 2026 HHS privacy assessment documents that the system records reporting-entity identifiers and submission dates for aggregate tests and positives by virus, method and week, and supports authorized external research requests. Availability of historical records for sharing remains unverified. Will can ask the NREVSS data contact for the `52kb-ccu2` contributor and revision rules and whether CDC can provide, for Regions 1 and 5 over 2013–2019, weekly counts of distinct contributing laboratories by assay and tests and detections on matched weeks for the same laboratories across each adjacent surveillance-year pair. The comparison requires definitions of how county, state and reference-lab submissions map to distinct labs, eligibility and suppression rules, and how much of each public-use denominator the matched cohort covers. Testing indications, ages and specimen linkage require evidence outside the weekly aggregate submissions. [HHS privacy assessment, pp. 2–3 and 5](https://www.hhs.gov/sites/default/files/pia-cdc-ocio-azure-gss-national-respiratory-and-enteric-virus-surveillance-system.pdf#page=2) · [NREVSS data contact](https://www.cdc.gov/nrevss/php/participating-labs/).
+
+### Dated rosters for the US pilot regions
+
+The [dated Region 1 and 5 rosters](../Reports/2026-12-09_will_nrevss_pilot_region_rosters.md) match 368 pilot-region entries across five print editions and their web counterparts. The October 2019 edition lists 45 Region 5 entries, while the later CDC RSV analysis reports 51 qualifying laboratories for 2019–20. The roster labels a Wisconsin network as one entry that includes reports from more than 100 clinical sites. Will can ask CDC how the public PCR export and the later analysis counted network constituents, identified referrals and assigned reporting geography by week.
 
 ### Earlier published PCR detection timing
 
@@ -216,6 +230,10 @@ python3 -B scripts/check_nrevss_rs10_timing.py data/raw/surveillance-audit
 ```
 
 The replay requires the historical CDC export and its pinned bytes. An independent read of the published table verified all 21 date triplets and durations. A separate calculation matched all 1,099 selected region–week keys and the 21 replayed triplets under both edge rules. Will can use the Region 1 and 5 timing anchors in retrospective checks and pursue contributor-level context separately. The centered dates are retrospective because they rely on later contribution weeks.
+
+### Puerto Rico SEDSS recruitment and test counts
+
+The CDC SEDSS supplement documents 1,112 RSV-positive visits in 2013–2019 and 40,252 tests across eight Puerto Rico Department of Health regions over May 2012–December 2022. The Ponce region accounts for 85.11% of the published test labels. The supplemental tables give recruitment by site and year, with Auxilio Mutuo Hospital’s eligible-patient counts unavailable in 2018–2020, and give RSV-positive visits by year. They leave the same-site weekly tested denominators and the linkage to the NREVSS reporting laboratory unresolved. Will can request the aggregate site-week pairs and the reporting crosswalk before any Region 2 sensitivity. [Source audit and denominator checks](../Reports/2026-12-10_will_puerto_rico_sedss_reporting_scope.md) · [Geography issue #50](https://github.com/will-s-hart/rsv-seasonality/issues/50)
 
 ### Historical outlier flag reconstruction
 

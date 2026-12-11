@@ -28,13 +28,36 @@ Check held-location weather against retained training support using the fixed tr
 
 ### Recorded exposure for target predictions
 
-Build the [staged panel](modelling-methodology.md#first-pilot-inputs) locally and use the exposure exporter to give a geographic prediction run the target's weekly denominators and native model-day keys. Each single-location fold takes one of `JP-01`, `JP-47`, `hhs1` and `hhs5`. Use `japan` for the US-to-Japan transfer and `us` for Japan-to-US. The export preserves every native week, including the crossing weeks with an empty `strict_period`. The allowed exposure is the recorded number of designated paediatric sites in Japan or all reported PCR tests in the US.
+Build the [staged panel](modelling-methodology.md#first-pilot-inputs) locally and use the exposure exporter to give a prediction run its weekly denominators and native model-day keys. Use `none` for the all-location temporal fold. Each single-location fold takes one of `JP-01`, `JP-47`, `hhs1` and `hhs5`. Use `japan` for the US-to-Japan transfer and `us` for Japan-to-US. The export preserves every native week, including the crossing weeks with an empty `strict_period`. The allowed exposure is the recorded number of designated paediatric sites in Japan or all reported PCR tests in the US.
 
 ```sh
 python -B scripts/export_pilot_target_exposure.py "$PILOT_BUNDLE" --target hhs5 > target-exposure.csv
+python -B scripts/export_pilot_target_exposure.py "$PILOT_BUNDLE" \
+    --target none --verify-release > temporal-exposure.csv
 ```
 
-The command verifies the weekly digest against the staging manifest and writes a fixed set of fields. Target counts, positivity, source flags and outcome-availability metadata stay in the scoring input. The target PCR background rule cannot use the observed difference between total tests and positive tests. Freeze the reporting link and other target inputs under the [transfer protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) before prediction or scoring. [Source replay](../Reports/2026-12-06_will_pilot_blind_exposure.md)
+The command verifies the weekly digest against the staging manifest and writes a fixed set of fields. For the retrospective release, `--verify-release` also checks the input and the selected output CSV against the [analysis manifest](../data/analysis-inputs.toml). Record the received exposure digest in the prediction run to bind its input to the fold. Target counts, positivity, source flags and outcome-availability metadata stay in the scoring input. The target PCR background rule cannot use the observed difference between total tests and positive tests. Freeze the reporting link and other target inputs under the [transfer protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) before prediction or scoring. [Source replay](../Reports/2026-12-06_will_pilot_blind_exposure.md) · [Pinned exposure replay](../Reports/2026-12-10_will_pilot_pinned_prediction_exposure.md)
+
+### Verify the prediction exposure receipt
+
+Use the prediction run's independently published record digest and specify the intended fold. The prediction run records the following fields in TOML.
+
+| Run record field | Required value |
+| --- | --- |
+| `commit` | Full Git commit identifying the producing code |
+| `target` | The fold selected for prediction |
+| `weekly_sha256` | SHA-256 of the staged weekly panel |
+| `prediction_exposure_sha256` | SHA-256 of the exposure CSV the predictor read |
+| `prediction_sha256` | SHA-256 of the resulting prediction file |
+
+```sh
+python -B scripts/verify_pilot_prediction_exposure.py \
+    results/target-exposure.csv results/fixed-prediction.csv results/prediction-run.toml \
+    --target hhs5 --run-sha256 "$PREDICTION_RUN_SHA256" \
+    > results/prediction-exposure-receipt.json
+```
+
+The receiver verifies the requested fold and release pins against the record and supplied files. Use the receipt's prediction digest as the pre-scoring pin in the paired comparison below. Producing-run validation establishes how the inputs were consumed. [Validation report](../Reports/2026-12-10_will_pilot_prediction_receipt.md)
 
 ### Verify a fixed prediction across paired scores
 
@@ -61,6 +84,25 @@ python3 -B scripts/verify_pilot_fixed_prediction.py \
 ```
 
 The receipt checks the recorded inputs, their bytes and their linkage. Scorer and model validation still establish that the prediction was fixed before held outcomes were read and how the scores were calculated. This contract applies when both scores intentionally use the same prediction, such as a fixed-mean comparison of score formulations. Comparisons of independently fitted predictions use their respective prediction records. [Paired calendar verifier #217](https://github.com/will-s-hart/rsv-seasonality/pull/217) · [Validation report](../Reports/2026-12-10_will_pilot_fixed_prediction_provenance.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+### Verify the complete paired-score handoff
+
+Use one command to verify the prediction producer and both scorers for the same fold and screen. Supply the predictor's exposure CSV, the released evaluation exposure JSON, the two emitted key files, and the three independently published run-record digests. The command verifies the producing record's fold, derives the shared prediction digest from the verified prediction, and uses it for both scorer records. It writes the producer, calendar and scorer receipts together.
+
+```sh
+python3 -B scripts/verify_pilot_score_delivery.py \
+    --target hhs5 --screen unflagged \
+    --prediction results/fixed-prediction.csv \
+    --prediction-exposure results/target-exposure.csv \
+    --producer-run results/prediction-run.toml --producer-run-sha256 "$PREDICTION_RUN_SHA256" \
+    --evaluation-exposure results/evaluation-exposure.json \
+    --baseline-keys results/baseline-keys.csv --comparison-keys results/comparison-keys.csv \
+    --baseline-run results/baseline-score.toml --baseline-run-sha256 "$BASELINE_RUN_SHA256" \
+    --comparison-run results/comparison-score.toml --comparison-run-sha256 "$COMPARISON_RUN_SHA256" \
+    > results/score-delivery-receipt.json
+```
+
+This handoff applies to a pair that intentionally uses one fixed prediction. Keep the receipt with the original delivery. The scoring protocol and numerical score checks remain separate steps. [Validation replay](../Reports/2026-12-10_will_pilot_score_delivery_chain.md)
 
 ### Observation files for fitting and tuning
 

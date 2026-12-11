@@ -1,0 +1,14 @@
+kind,filename,diagnosis_scope,printed_issue_date_local,source_url,archive_capture_utc,retrieved_on_utc,sha256
+bulletin_index,2016-index.html,2016,,https://id-info.jihs.go.jp/surveillance/idwr/idwr/2016/index.html,,2026-12-10,dfd16ea5ef3c41c1375d00d7a863d3f93a5ebd8b7aa2751a6a2af9f36bfa536d
+bulletin_pdf,2016-49.pdf,2016-W49,2016-12-26,https://id-info.jihs.go.jp/surveillance/idwr/idwr/2016/idwr2016-49.pdf,,2026-12-10,2bbc1064318a5d2634672bb88971934868a2b806e7227b514d99946fa9b2d798
+bulletin_pdf,2016-50.pdf,2016-W50,2017-01-06,https://id-info.jihs.go.jp/surveillance/idwr/idwr/2016/idwr2016-50.pdf,,2026-12-10,48725a02861a0c0e691b22fe51b03075947e80a5b634d40152c592d2be3e5e93
+bulletin_pdf,2016-51-52.pdf,2016-W51+2016-W52,2017-01-16,https://id-info.jihs.go.jp/surveillance/idwr/idwr/2016/idwr2016-51-52.pdf,,2026-12-10,aaa90ce4568446c8c08dbada222f41a0cbe282272259c16eefde52b26fecff36
+bulletin_index,2017-index.html,2017,,https://id-info.jihs.go.jp/surveillance/idwr/idwr/2017/index.html,,2026-12-10,281e04837455c1c3e19d37d231954accd2229448c6d84492702dfb30a2943704
+bulletin_pdf,2017-01.pdf,2017-W01,2017-01-20,https://id-info.jihs.go.jp/surveillance/idwr/idwr/2017/idwr2017-01.pdf,,2026-12-10,7f083c562202fc1fdca3d6fdc20b79dc1c4165eade42f92eea39af4539a2ac5f
+bulletin_pdf,2017-49.pdf,2017-W49,2017-12-22,https://id-info.jihs.go.jp/surveillance/idwr/idwr/2017/idwr2017-49.pdf,,2026-12-10,efa9cb7b59143886862e7e6c9021d7c4384979a590c322344aad5d3c2e81115e
+bulletin_pdf,2017-50.pdf,2017-W50,2017-12-28,https://id-info.jihs.go.jp/surveillance/idwr/idwr/2017/idwr2017-50.pdf,,2026-12-10,4dbb6ba8aa31331ce9ec750de2346f831aa50b9f86b6ced9a091d8909d2d15d4
+bulletin_pdf,2017-51-52.pdf,2017-W51+2017-W52,2018-01-15,https://id-info.jihs.go.jp/surveillance/idwr/idwr/2017/idwr2017-51-52.pdf,,2026-12-10,296406286670efb1d03a88a0252b1391d571754a6f761da39b552b875601ccda
+bulletin_index,2018-index.html,2018,,https://id-info.jihs.go.jp/surveillance/idwr/idwr/2018/index.html,,2026-12-10,57d646b9b3d308f179b8c241c6b28579480f57fb3a58cd3e5291998486a4f995
+bulletin_pdf,2018-01.pdf,2018-W01,2018-01-19,https://id-info.jihs.go.jp/surveillance/idwr/idwr/2018/idwr2018-01.pdf,,2026-12-10,d433cc951fb3bfa0ad3fdd060fbc2c600c5b451d674da8489e50aa05aaf928a0
+archived_bulletin_index,2016-legacy-index.html,2016,,https://web.archive.org/web/20170425145248id_/http://www.niid.go.jp:80/niid/ja/idwr-dl/2016.html,2017-04-25T14:52:48Z,2026-12-10,c9e8932d7f855a49dfbdb172f9643a3b512a5d91e787555c62e8a874f34b18fc
+archived_bulletin_pdf,2016-51-52-legacy.pdf,2016-W51+2016-W52,2017-01-16,https://web.archive.org/web/20170517015153id_/http://www0.nih.go.jp:80/niid/idsc/idwr/IDWR2016/idwr2016-51-52.pdf,2017-05-17T01:51:53Z,2026-12-10,aaa90ce4568446c8c08dbada222f41a0cbe282272259c16eefde52b26fecff36
