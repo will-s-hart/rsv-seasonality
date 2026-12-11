@@ -51,7 +51,7 @@ def count_pairs(table, week):
     }
 
 
-def federal_issue(path, receipt, week):
+def federal_issue(path, receipt, week, *, season_start=SEASON_START):
     verified_bytes(path, receipt["sha256"])
     ending, code, weekly = pdf_table(path)
     if ending != week or code != "20" + mmwr_week_code(week):
@@ -60,7 +60,7 @@ def federal_issue(path, receipt, week):
         page = document.pages[1]
         title, heading, *_ = page.extract_text().splitlines()
         cumulative, = page.extract_tables()
-    if title != "Table 2/Tableau 2" or dates(heading) != (SEASON_START, week):
+    if title != "Table 2/Tableau 2" or dates(heading) != (season_start, week):
         raise ValueError(f"{path.name}: unexpected federal cumulative heading")
     return count_pairs(weekly, week), count_pairs(cumulative, week)
 
