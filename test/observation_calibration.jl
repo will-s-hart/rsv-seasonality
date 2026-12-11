@@ -1,0 +1,46 @@
+@testset "One-multiplier observation calibration on fixed predictions" begin
+    sites = SentinelSites(35, ReportingUnknown)
+    japan = [JapanObservation(cases, sites) for cases in (10, 30, 20, 1000)]
+    japan_models = fill(NB2(10, 15), 4)
+    us = [USObservation(PCR, positives, ReportedTests(PCR, 100))
+          for positives in (20, 30, 50, 100)]
+    us_models = fill(BinomialPositivity(0.2), 4)
+    for (observations, models) in ((japan, japan_models), (us, us_models))
+        calibration = view(observations, 1:3)
+        fixed = view(models, 1:3)
+        scale = fit_observation_scale(calibration, fixed; log_bounds=(-4.0, 4.0))
+        @test scale ≈ 2.0 atol=1e-9
+        @test total_loglikelihood(calibration, scale_observation.(fixed, scale)) >
+              total_loglikelihood(calibration, fixed)
+        @test_throws ArgumentError fit_observation_scale(calibration, fixed; log_bounds=(0.0, 0.5))
+        @test_throws ArgumentError fit_observation_scale(calibration, fixed; log_bounds=(4.0, -4.0))
+        @test_throws DimensionMismatch fit_observation_scale(calibration, models; log_bounds=(-4.0, 4.0))
+    end
+
+    @test scale_observation(NB2(10, 15), 2).mu == 20
+    @test scale_observation(NB2(10, 15), 2).phi == 15
+    @test scale_observation(BinomialPositivity(0.2), 2).p ≈ 1 / 3
+    @test scale_observation(BinomialPositivity(0), 2).p == 0
+    @test scale_observation(BinomialPositivity(1), 2).p == 1
+    @test_throws ArgumentError scale_observation(BinomialPositivity(1), 0)
+    @test_throws ArgumentError fit_observation_scale(JapanObservation[], NB2[]; log_bounds=(-4.0, 4.0))
+    @test_throws ArgumentError fit_observation_scale(
+        [JapanObservation(missing, sites)], [NB2(10, 15)]; log_bounds=(-4.0, 4.0))
+    @test_throws ArgumentError fit_observation_scale(
+        [japan[1]], [NB2(0, 15)]; log_bounds=(-4.0, 4.0))
+    @test_throws ArgumentError fit_observation_scale(
+        [USObservation(PCR, 0, ReportedTests(PCR, 0))], [us_models[1]]; log_bounds=(-4.0, 4.0))
+    @test_throws ArgumentError fit_observation_scale(
+        [us[1]], [BetaBinomialPositivity(0.2, 15)]; log_bounds=(-4.0, 4.0))
+    compact_scale = fit_observation_scale(view(japan, 1:3), view(japan_models, 1:3);
+                                          log_bounds=(Float16(-4), Float16(4)))
+    @test compact_scale ≈ 2.0 atol=0.005
+
+    function calibrated_score(log_scale)
+        single_scale = exp(log_scale[1])
+        return observation_loglikelihood(japan[3], scale_observation(japan_models[3], single_scale)) +
+               observation_loglikelihood(us[3], scale_observation(us_models[3], single_scale))
+    end
+    point = [0.4]
+    @test dual_gradient(calibrated_score, point) ≈ central_difference_gradient(calibrated_score, point) atol=1e-7
+end

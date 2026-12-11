@@ -86,6 +86,88 @@ function conditional_test_positivity(rsv_mean::Real, other_mean::Real)
     return inv(1 + other_mean / rsv_mean)
 end
 
+function _check_observation_scale(scale::Real)
+    (scale isa Bool || !isfinite(scale) || scale <= 0) &&
+        throw(ArgumentError("the observation scale must be finite and positive"))
+end
+
+"""
+    scale_observation(model, scale)
+
+Multiply an NB2 mean or binomial odds by a positive scale. Preserve the
+NB2 shape and keep binomial probabilities at zero or one unchanged.
+"""
+function scale_observation(model::NB2, scale::Real)
+    _check_observation_scale(scale)
+    return NB2(scale * model.mu, model.phi)
+end
+
+function scale_observation(model::BinomialPositivity, scale::Real)
+    _check_observation_scale(scale)
+    p = model.p
+    p == 1 && return model
+    return BinomialPositivity(conditional_test_positivity(scale * p, 1 - p))
+end
+
+function _check_calibration_pair(obs::JapanObservation, model::NB2)
+    (!ismissing(obs.cases) && model.mu > 0) ||
+        throw(ArgumentError("NB2 calibration needs an observed count and a positive mean per week"))
+end
+
+function _check_calibration_pair(obs::USObservation, model::BinomialPositivity)
+    (lab_coverage(obs) == TestedWeek && 0 < model.p < 1) ||
+        throw(ArgumentError("binomial calibration needs tested weeks and probabilities inside (0, 1)"))
+end
+
+_check_calibration_pair(obs, model) =
+    throw(ArgumentError("calibration supports Japan NB2 and US binomial observation pairs"))
+
+function _observation_scale_score(obs::JapanObservation, model::NB2, scale)
+    mean = scale * model.mu
+    return (obs.cases - mean) / (1 + mean / model.phi)
+end
+
+function _observation_scale_score(obs::USObservation, model::BinomialPositivity, scale)
+    return obs.positives - obs.denominator.tests * scale_observation(model, scale).p
+end
+
+"""
+    fit_observation_scale(observations, models; log_bounds)
+
+Fit one multiplier to an observed calibration slice and its corresponding
+fixed NB2 or binomial predictions. Pass the calibration weeks only. Each
+paired count and prediction must inform the scale. The returned multiplier
+has a score root strictly inside the prespecified log-scale bounds.
+"""
+function fit_observation_scale(observations::AbstractVector, models::AbstractVector;
+                               log_bounds::Tuple{Real,Real})
+    indices = eachindex(observations, models)
+    isempty(indices) && throw(ArgumentError("calibration needs at least one observed week"))
+    for i in indices
+        _check_calibration_pair(observations[i], models[i])
+    end
+    lower, upper = log_bounds
+    lower < upper || throw(ArgumentError("calibration log bounds must be increasing"))
+    _check_observation_scale(exp(lower))
+    _check_observation_scale(exp(upper))
+    function score(log_scale)
+        scale = exp(log_scale)
+        return sum(i -> _observation_scale_score(observations[i], models[i], scale), indices)
+    end
+    score(lower) > 0 > score(upper) ||
+        throw(ArgumentError("the calibration score root lies outside the open log-scale bounds"))
+    while upper - lower > 1e-10
+        middle = (lower + upper) / 2
+        lower < middle < upper || break
+        if score(middle) > 0
+            lower = middle
+        else
+            upper = middle
+        end
+    end
+    return exp((lower + upper) / 2)
+end
+
 """
     total_loglikelihood(observations, models; kwargs...)
 
