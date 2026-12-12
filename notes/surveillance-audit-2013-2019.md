@@ -231,6 +231,10 @@ python3 -B scripts/check_nrevss_rs10_timing.py data/raw/surveillance-audit
 
 The replay requires the historical CDC export and its pinned bytes. An independent read of the published table verified all 21 date triplets and durations. A separate calculation matched all 1,099 selected region–week keys and the 21 replayed triplets under both edge rules. Will can use the Region 1 and 5 timing anchors in retrospective checks and pursue contributor-level context separately. The centered dates are retrospective because they rely on later contribution weeks.
 
+### Territorial outpatient and influenza laboratory reporting
+
+The [Region 2 FluView coverage audit](../Reports/2026-12-11_will_region2_fluview_reporting_coverage.md) verifies U.S. Virgin Islands outpatient visits in 364 of 365 historical MMWR weeks. The territory’s influenza laboratory data have 144 numeric-zero combined weeks before the 2015–16 split, 221 clinical weeks with `X`, and five public-health seasons with `X`. Puerto Rico has 126 positive combined weeks and five positive public-health season totals. Will can use these distinct reporting patterns when requesting the historical RSV laboratory and referral crosswalk.
+
 ### Puerto Rico SEDSS recruitment and test counts
 
 The CDC SEDSS supplement documents 1,112 RSV-positive visits in 2013–2019 and 40,252 tests across eight Puerto Rico Department of Health regions over May 2012–December 2022. The Ponce region accounts for 85.11% of the published test labels. The supplemental tables give recruitment by site and year, with Auxilio Mutuo Hospital’s eligible-patient counts unavailable in 2018–2020, and give RSV-positive visits by year. They leave the same-site weekly tested denominators and the linkage to the NREVSS reporting laboratory unresolved. Will can request the aggregate site-week pairs and the reporting crosswalk before any Region 2 sensitivity. [Source audit and denominator checks](../Reports/2026-12-10_will_puerto_rico_sedss_reporting_scope.md) · [Geography issue #50](https://github.com/will-s-hart/rsv-seasonality/issues/50)
