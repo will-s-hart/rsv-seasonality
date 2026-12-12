@@ -38,6 +38,25 @@ python -B scripts/export_pilot_target_exposure.py "$PILOT_BUNDLE" \
 
 The command verifies the weekly digest against the staging manifest and writes a fixed set of fields. For the retrospective release, `--verify-release` also checks the input and the selected output CSV against the [analysis manifest](../data/analysis-inputs.toml). Record the received exposure digest in the prediction run to bind its input to the fold. Target counts, positivity, source flags and outcome-availability metadata stay in the scoring input. The target PCR background rule cannot use the observed difference between total tests and positive tests. Freeze the reporting link and other target inputs under the [transfer protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) before prediction or scoring. [Source replay](../Reports/2026-12-06_will_pilot_blind_exposure.md) · [Pinned exposure replay](../Reports/2026-12-10_will_pilot_pinned_prediction_exposure.md)
 
+### Verify the weekly predictor inputs against the release
+
+From the workspace holding the pinned weekly panel, check the retained training and tuning CSVs and the target exposure CSV before handing them to the prediction run. Specify the screen used for each fitting role. This example uses the Region 5 holdout and illustrates two screen settings. [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+```sh
+python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" \
+    --target hhs5 --purpose training --screen min_100_tests > results/hhs5-retained-training-min-100.csv
+python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" \
+    --target hhs5 --purpose tuning --screen baseline > results/hhs5-retained-tuning-baseline.csv
+python3 -B scripts/export_pilot_target_exposure.py "$PILOT_BUNDLE" \
+    --target hhs5 --verify-release > results/hhs5-target-exposure.csv
+python3 -B scripts/verify_pilot_predictor_inputs.py "$PILOT_BUNDLE" --target hhs5 \
+    --training results/hhs5-retained-training-min-100.csv --training-screen min_100_tests \
+    --tuning results/hhs5-retained-tuning-baseline.csv --tuning-screen baseline \
+    --target-exposure results/hhs5-target-exposure.csv > results/hhs5-predictor-input-receipt.json
+```
+
+The verifier rebuilds both fitting exports from the weekly release pin and checks the exposure file against its committed fold pin. All three files must match the exporter bytes. Pass the verified files and the digest receipt to the prediction run. Keep the staged panel, target calibration outcomes and evaluation receipt in their designated workspaces. The prediction and scorer records document which inputs their respective runs consumed. [Validation replay](../Reports/2026-12-11_will_pilot_predictor_input_release.md)
+
 ### Verify the prediction exposure receipt
 
 Use the prediction run's independently published record digest and specify the intended fold. The prediction run records the following fields in TOML.
@@ -123,6 +142,8 @@ python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" \
     --target hhs5 --purpose training --screen min_100_tests > results/hhs5-retained-training-min-100.csv
 ```
 
+For a one-multiplier calibration, the [calibration delivery receipt](../Reports/2026-12-11_will_pilot_calibration_delivery_receipt.md) verifies the prediction, its independently pinned producer record and the exact screened calibration observation CSV. It records the held training weeks and denominators separately from the common evaluation receipt. Keep that receipt with the calibrated scoring record.
+
 #### Verify the native keys supplied to a training profile
 
 Have the profile write its native training intervals as a CSV with `target,location_id,week_start,week_end`. Use the existing target names and inclusive ISO dates. The verifier compares the exact interval set against the selected screen on the pinned panel, independent of row order. Omit `--target` to check all seven folds, or give one target for a single-fold file. The receipt contains the weekly panel and key file digests, the screen and the verified counts. Save it with the run to bind the recorded training support to the inputs. [Baseline and screened replay](../Reports/2026-12-08_will_verify_pilot_training_keys.md)
@@ -152,6 +173,11 @@ python3 -B scripts/verify_pilot_pcr_profile_scores.py "$PILOT_BUNDLE" \
 ```
 
 Supply the concentration shared by the retained US locations, or `inf` for the binomial limit. The command verifies both interval sets and reported counts against the same pinned training export. It independently recomputes the full weekly log probabilities and sums them by region. Save one receipt for the common zero coordinate and one for the two selected optima, with the corresponding coordinates and nuisance settings in the profile run record. Use the separate key verifier above for the full Japan–US likelihood and retain the joint evaluation freeze. [Verification report](../Reports/2026-12-09_will_paired_pcr_profile_scores.md)
+
+
+#### Verify the direct country profile with Hokkaido held out
+
+For a direct profile fitted on Okinawa and HHS Regions 1 and 5, pass `--target JP-01` to both receiving checks. The input check requires the three retained daily demographic files and compares the observation export with the pinned weekly panel. The score check takes `--profile-path country` and sums the selected paired log probabilities over those same three locations. Both commands take an independently published run-record digest. The optimizer's retained weather scaling and daily propagation need their own producing evidence. [Verified 623-week receipt and commands](../Reports/2026-12-11_will_hokkaido_retained_profile_receipt.md) · [Proposed fit and rationale](https://github.com/will-s-hart/rsv-seasonality/blob/a9d3a08014f7cb43e283d2dd7aaa9e0fbc1610f3/Reports/2026-12-11_2_torkel_codex.md)
 
 ### Observation screen support by fold
 

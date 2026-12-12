@@ -63,8 +63,9 @@ def pair_profiles(content):
     return groups
 
 
-def selected_pairs(groups):
-    for path, reference in REFERENCES.items():
+def selected_pairs(groups, *, paths=REFERENCES):
+    for path in paths:
+        reference = REFERENCES[path]
         path_pairs = {index: pair for (name, index), pair in groups.items() if name == path}
         zeros = [index for index, pair in path_pairs.items() if pair["binomial"][reference] == 0]
         if len(zeros) != 1:
@@ -79,7 +80,7 @@ def selected_pairs(groups):
             yield path, index, path_pairs[index], why
 
 
-def check_score_provenance(directory, run_sha):
+def check_score_provenance(directory, run_sha, *, paths=REFERENCES):
     run = tomllib.loads(read_verified(directory, "run.toml", run_sha).decode("utf-8"))
     if run["training_only"] is not True:
         raise ValueError("run.toml: expected a training-only profile")
@@ -88,7 +89,7 @@ def check_score_provenance(directory, run_sha):
     read_verified(directory, "training-keys.csv", hashes["training-keys.csv"])
 
     selected = []
-    for path, index, pair, reasons in selected_pairs(pair_profiles(profiles)):
+    for path, index, pair, reasons in selected_pairs(pair_profiles(profiles), paths=paths):
         files = {}
         for law, fit in pair.items():
             name = f"{path}-{index}-{law}-weekly.csv"
