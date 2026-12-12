@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reconcile selected four-location training scores with the profile table."""
+"""Reconcile selected pilot training scores with the profile table."""
 
 import argparse
 import csv
@@ -9,7 +9,8 @@ import math
 from pathlib import Path
 
 from check_analysis_inputs import load_manifest
-from check_pilot_profile_score_provenance import LAWS, check_score_provenance, read_verified
+from check_pilot_profile_score_provenance import LAWS, REFERENCES, check_score_provenance, read_verified
+from export_pilot_target_exposure import SOURCE_EXPOSURE
 from verify_pilot_japan_profile_scores import verify_japan_profile_scores
 from verify_pilot_pcr_profile_scores import (
     ABSOLUTE_TOLERANCE,
@@ -35,7 +36,7 @@ def check_pcr_projection(weekly, reports, locations, name):
         if (report["denominator"], report["count"], report["log_mass"]) != (
             row["reported_tests"], row["reported_positives"], row["log_mass"],
         ):
-            raise ValueError(f"{name}: all-location report and PCR projection disagree at {key}")
+            raise ValueError(f"{name}: training report and PCR projection disagree at {key}")
         mean = float(report["expected_reports"])
         if not math.isfinite(mean) or mean < 0:
             raise ValueError(f"{name}: invalid expected positive tests at {key}")
@@ -44,11 +45,13 @@ def check_pcr_projection(weekly, reports, locations, name):
             raise ValueError(f"{name}: reported-test probability disagrees with the saved mean at {key}")
 
 
-def verify_joint_profile_scores(bundle, directory, run_sha, weekly_pin):
-    provenance = check_score_provenance(directory, run_sha)
+def verify_joint_profile_scores(bundle, directory, run_sha, weekly_pin, *, target="none", paths=REFERENCES):
+    provenance = check_score_provenance(directory, run_sha, paths=paths)
+    if provenance["target"] != target:
+        raise ValueError(f"run.toml: expected target {target}")
     if provenance["pcr_background"] != "reported_tests":
         raise ValueError("run.toml: expected the reported-test background")
-    japan = verify_japan_profile_scores(bundle, directory, run_sha, weekly_pin)
+    japan = verify_japan_profile_scores(bundle, directory, run_sha, weekly_pin, target=target, paths=paths)
     japan_pairs = {(pair["path"], pair["index"]): pair["fits"] for pair in japan["selected_pairs"]}
 
     for pair in provenance["selected_pairs"]:
@@ -75,7 +78,7 @@ def verify_joint_profile_scores(bundle, directory, run_sha, weekly_pin):
             total = math.fsum(location_scores.values())
             expected = fit["exact_loglikelihood"]
             if not math.isclose(total, expected, abs_tol=ABSOLUTE_TOLERANCE, rel_tol=RELATIVE_TOLERANCE):
-                raise ValueError(f"profiles.csv {path}/{index}/{law}: four-location log score disagrees")
+                raise ValueError(f"profiles.csv {path}/{index}/{law}: joint log score disagrees")
             fit.update(
                 reports_sha256=japan_fit["reports_sha256"],
                 scores_by_location=location_scores,
@@ -94,10 +97,16 @@ def main():
     parser.add_argument("bundle", type=Path, help="directory produced by stage_first_panel.py")
     parser.add_argument("directory", type=Path, help="pinned run record and selected training score files")
     parser.add_argument("--run-sha256", required=True, help="independently supplied run.toml SHA-256")
+    parser.add_argument("--target", choices=("none", *SOURCE_EXPOSURE), default="none",
+                        help="expected held location in a joint profile")
+    parser.add_argument("--profile-path", choices=REFERENCES, help="verify one path instead of both")
     args = parser.parse_args()
+    paths = (args.profile_path,) if args.profile_path else REFERENCES
     try:
         weekly_pin = load_manifest()["unresolved"]["climate"]["weekly_panel_sha256"]
-        receipt = verify_joint_profile_scores(args.bundle, args.directory, args.run_sha256, weekly_pin)
+        receipt = verify_joint_profile_scores(
+            args.bundle, args.directory, args.run_sha256, weekly_pin, target=args.target, paths=paths,
+        )
     except (ArithmeticError, OSError, ValueError, KeyError, TypeError, csv.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     print(json.dumps(receipt, indent=2, sort_keys=True, allow_nan=False))
