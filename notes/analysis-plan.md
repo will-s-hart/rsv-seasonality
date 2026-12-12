@@ -383,6 +383,8 @@ The [RSV-NET release comparison](../Reports/2026-12-09_will_rsvnet_release_suppo
 
 The [RSV-NET denominator vintage check](../Reports/2026-12-11_will_rsvnet_bridged_denominator_vintages.md) verifies the pre-2020–21 bridged-race source family and reconciles the official July 2018 ZIP with the multi-year estimates. A catalogue link labeled July 2018 serves July 2017. For each candidate footprint’s ages 0–4, changing the July estimate year within Vintage 2020 has a larger effect on the resident count than the tested same-year vintage differences. Will can request the exact year, release vintage, resident count and effective geography for each federal state–age series. [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
+The [winter county population release check](../Reports/2026-12-12_will_rsvnet_winter_population_release_calendar.md) verifies that July 2017 NCHS age estimates were public for all 29 comparison Saturdays. The first July 2018 Census county totals were public by the last two Saturdays, and the corresponding Census and NCHS age releases followed in June. Will can ask RESP-NET for the population files and effective rosters used in the original winter and any later restatement. [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 ### US holiday test volume
 
 The [holiday volume audit](weekly-reporting-qa-2013-2019.md#us-testing-volumes-around-holidays) documents calendar variation in reported US tests and negative counts. Thanksgiving PCR medians were lower against both neighbouring references, while year-end medians depended on which reference weeks were used. Will still needs contributor and testing-eligibility evidence to interpret the differences.
