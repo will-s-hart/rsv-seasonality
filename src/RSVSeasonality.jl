@@ -16,6 +16,7 @@ export JapanObservation, SentinelSites, SentinelReporting,
        USObservation, ReportedTests, LabMethod, PCR, Antigen,
        LabCoverage, AbsentWeek, ZeroTestWeek, TestedWeek, lab_coverage, observed_positivity,
        NB2, BinomialPositivity, BetaBinomialPositivity, observation_loglikelihood,
+       fit_beta_binomial_scale, scale_beta_binomial_odds,
        DiscreteDelay, max_lag, delay_mass, mean_delay, discretize_delay,
        IncidenceLink, HazardIncidence, LinearIncidence, RenewalModel,
        Demography, constant_demography, model_days, InitialState,
@@ -27,6 +28,7 @@ export JapanObservation, SentinelSites, SentinelReporting,
        sample_poisson, sample_reports, sample_positives, climate_response
 
 include("observations.jl")
+include("beta_binomial_calibration.jl")
 include("renewal.jl")
 include("climate_response.jl")
 include("demography_inputs.jl")
