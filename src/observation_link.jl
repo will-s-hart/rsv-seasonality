@@ -134,8 +134,10 @@ end
 """
     fit_observation_scale(observations, models; log_bounds)
 
-Fit one multiplier to an observed calibration slice and its corresponding
-fixed NB2 or binomial predictions. Pass the calibration weeks only. Each
+Fit one multiplier to one location's observed calibration slice and its
+corresponding fixed predictions. Pass the calibration weeks only. Use one
+likelihood family (Japan NB2 or US binomial) and, for US observations, one
+diagnostic method. The caller supplies a single location for all rows. Each
 paired count and prediction must inform the scale. The returned multiplier
 has a score root strictly inside the prespecified log-scale bounds.
 """
@@ -143,8 +145,16 @@ function fit_observation_scale(observations::AbstractVector, models::AbstractVec
                                log_bounds::Tuple{Real,Real})
     indices = eachindex(observations, models)
     isempty(indices) && throw(ArgumentError("calibration needs at least one observed week"))
+    first_observation = observations[first(indices)]
     for i in indices
-        _check_calibration_pair(observations[i], models[i])
+        observation = observations[i]
+        _check_calibration_pair(observation, models[i])
+        typeof(observation) === typeof(first_observation) ||
+            throw(ArgumentError("calibration needs one likelihood family"))
+        if observation isa USObservation
+            observation.method == first_observation.method ||
+                throw(ArgumentError("calibration needs one diagnostic method"))
+        end
     end
     lower, upper = log_bounds
     lower < upper || throw(ArgumentError("calibration log bounds must be increasing"))

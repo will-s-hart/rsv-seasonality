@@ -32,6 +32,13 @@
         [USObservation(PCR, 0, ReportedTests(PCR, 0))], [us_models[1]]; log_bounds=(-4.0, 4.0))
     @test_throws ArgumentError fit_observation_scale(
         [us[1]], [BetaBinomialPositivity(0.2, 15)]; log_bounds=(-4.0, 4.0))
+    @test_throws ArgumentError fit_observation_scale(
+        [japan[2], us[2]], [japan_models[2], us_models[2]]; log_bounds=(-4.0, 4.0))
+    antigen = [USObservation(Antigen, row.positives, ReportedTests(Antigen, row.denominator.tests))
+               for row in us[1:3]]
+    @test_throws ArgumentError fit_observation_scale(
+        [us[2], antigen[2]], us_models[1:2]; log_bounds=(-4.0, 4.0))
+    @test fit_observation_scale(antigen, us_models[1:3]; log_bounds=(-4.0, 4.0)) ≈ 2.0 atol=1e-9
     compact_scale = fit_observation_scale(view(japan, 1:3), view(japan_models, 1:3);
                                           log_bounds=(Float16(-4), Float16(4)))
     @test compact_scale ≈ 2.0 atol=0.005

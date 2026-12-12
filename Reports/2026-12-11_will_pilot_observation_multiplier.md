@@ -4,6 +4,8 @@
 
 The held-location calibration rehearsal now uses the package’s `fit_observation_scale` and `scale_observation` functions. The fit receives only the selected calibration observations and their fixed predictions for one location. For Japan NB2 it scales the expected weekly count at fixed shape. For US binomial positivity it scales the odds at fixed reported tests. Both log-scale scores decrease with the multiplier, so bisection finds the single interior root when the caller’s prespecified bounds bracket one. Bounds without an interior root produce an explicit error. [Protocol for the separate calibration](../notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot) · [Package implementation](../src/observation_link.jl)
 
+The fitter rejects a slice containing both Japan NB2 and US binomial observations or both US PCR and antigen observations. The calling export identifies the calibration location for all rows. Regression fixtures cover both mixed cases and recover the expected multiplier from an antigen-only slice. [Independent review](https://github.com/will-s-hart/rsv-seasonality/pull/281#issuecomment-7646959248)
+
 Build the calibration slice from the [held target's training export](../notes/pilot-geographic-holdouts.md#observation-files-for-fitting-and-tuning). When the producer has selected an observation law, apply the same multiplier to the target’s fixed predictions on the verified common-week score calendar. Record the law, fitted multiplier, bounds, calibration keys, and fixed prediction digest. Keep the calibration and blind reporting rules separately named. [Paired scoring receipt](../scripts/verify_pilot_score_delivery.py)
 
 ```julia
@@ -17,6 +19,8 @@ The bounds in the example match the synthetic rehearsal. Will and Torkel still n
 ## Verification
 
 On Julia 1.11.2, the main baseline and the new implementation produced byte-identical synthetic tables across 12 seeds, four locations and the stable and changed reporting scenarios. The synthetic loop verified that replacing the evaluation outcomes leaves the calibration multiplier unchanged. It produced 96 summary rows and 29,856 weekly replay rows. Analytical fixtures recover a multiplier of two for both laws, validate error cases, and match dual-number derivatives of the scaled score to central differences. Julia 1.11.2 and 1.12.6 both passed setup and all 24 package test sets. [Synthetic scenario and intervals](../notes/synthetic-two-country-renewal.md#target-observation-scale-calibration)
+
+The 12 December refresh reproduced both synthetic table digests and passed package setup and all 25 root test sets on Julia 1.11.2 and 1.12.6, including 26 fixed-prediction calibration assertions.
 
 | Synthetic artifact | SHA-256 |
 | --- | --- |
