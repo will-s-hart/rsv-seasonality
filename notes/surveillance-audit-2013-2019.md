@@ -156,6 +156,8 @@ done
 python -B scripts/check_nrevss_hhs_pcr_graph_labels.py "$archive_dir" > results/nrevss-hhs-pcr-graph-labels.json
 ```
 
+The [conditional weekly count replay](../Reports/2026-12-11_will_nrevss_pcr_weekly_count_bounds.md) uses the interior labels from eight graphs and a single integer count sequence per graph. Differences of adjacent centered sums identify changes three weeks apart, and nonnegativity gives attainable limits for individual weeks. The December 2019 Region 5 chart caps 7 December at 6,132 compatible tests under that rule, while the final export counts 6,138. The original unsmoothed weekly releases and dated contributor rosters remain open. [Reporting issue #34](https://github.com/will-s-hart/rsv-seasonality/issues/34)
+
 ### Published PCR test totals
 
 On 2 December 2026, we checked seasonal PCR test denominators in the pinned public-use release against the 2023 MMWR table of consistently reporting laboratories. Both products use NREVSS. We summed `rsvtest` for PCR by `hhs_region` and `season` (`1718` and `1819`), retaining flagged rows, and independently selected by the inclusive week-ending ranges 2017-07-08–2018-06-30 and 2018-07-07–2019-06-29. Each region had all 52 Saturdays per season, and the two selections yielded the same sums. The table omits Regions 4, 9 and 10 because the MMWR analysis excluded Florida, Hawaii and Alaska from their regions, respectively. [Pinned release](../scripts/surveillance_sources.sha256) · [MMWR table and geographic notes](https://www.cdc.gov/mmwr/volumes/72/wr/mm7214a1.htm#T1_down) · [CDC 2017–2018 calendar](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2017-18.pdf) · [CDC 2018–2019 calendar](https://ndc.services.cdc.gov/wp-content/uploads/2021/02/W2018-19.pdf).
