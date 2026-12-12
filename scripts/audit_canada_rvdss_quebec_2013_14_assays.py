@@ -8,9 +8,6 @@ from pathlib import Path
 import subprocess
 import sys
 
-from audit_canada_rvdss_early_cohorts import CONTROL_WEEK, contributor_pairs
-import check_canada_rvdss_early_regions as early
-import check_canada_rvdss_library_archive as library
 from check_canada_rvdss_quebec_assays import DATA, FIELDS, GEOGRAPHIES, checked_inspq_counts, csv_rows
 from check_japan_preliminary_sentinel_sites import verified_bytes
 from check_surveillance_sources import mmwr_week_code
@@ -29,6 +26,10 @@ OUTPUT_FIELDS = (*FIELDS, "phac_pair_status")
 
 
 def federal_reports(pdf_directory, library_directory):
+    from audit_canada_rvdss_early_cohorts import CONTROL_WEEK, contributor_pairs
+    import check_canada_rvdss_early_regions as early
+    import check_canada_rvdss_library_archive as library
+
     reports = {}
     for receipt in csv_rows(early.SUBSET / "sources.csv"):
         week = date.fromisoformat(receipt["week_end"])
@@ -65,7 +66,7 @@ def federal_reports(pdf_directory, library_directory):
     return reports
 
 
-def reconcile(inspq_directory, source_ledger, federal_pdf_directory, federal_library_directory):
+def provincial_reports(inspq_directory, source_ledger):
     fields = {"week_end", "filename", "sha256", "rsv_detections", "rsv_tests"}
     sources = pinned_rows(source_ledger, fields, SOURCE_LEDGER_SHA)
     images = csv_rows(IMAGE_ROWS)
@@ -73,12 +74,17 @@ def reconcile(inspq_directory, source_ledger, federal_pdf_directory, federal_lib
            for rows in (sources, images)):
         raise ValueError("INSPQ PDF and image receipts differ from the native winter calendar")
 
-    federal = federal_reports(federal_pdf_directory, federal_library_directory)
     for week, receipt, image in zip(WEEKS, sources, images, strict=True):
         verified_bytes(inspq_directory / receipt["filename"], receipt["sha256"])
         assays, totals = checked_inspq_counts(image["assay_counts"].split(), image["printed_totals"].split())
         if totals[-1] != (int(receipt["rsv_detections"]), int(receipt["rsv_tests"])):
             raise ValueError(f"{week}: page 1 and page 2 provincial pairs differ")
+        yield week, assays, totals
+
+
+def reconcile(inspq_directory, source_ledger, federal_pdf_directory, federal_library_directory):
+    federal = federal_reports(federal_pdf_directory, federal_library_directory)
+    for week, assays, totals in provincial_reports(inspq_directory, source_ledger):
         for (name, codes), methods, total in zip(GEOGRAPHIES, assays, totals, strict=True):
             tests, detections = federal.get(week, {}).get(name, (None, None))
             pair = detections, tests
