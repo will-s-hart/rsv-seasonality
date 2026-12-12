@@ -25,3 +25,17 @@ jobs:
         run: julia --startup-file=no --project=. scripts/check_setup.jl
       - name: Test synthetic package fixtures
         run: julia --startup-file=no --project=. test/runtests.jl
+
+  pilot-profile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3
+        with:
+          version: '1.12'
+      - name: Instantiate pinned profile environment
+        run: julia --startup-file=no --project=environments/pilot-profile -e 'using Pkg; Pkg.instantiate()'
+      - name: Test profile recovery and gradients
+        run: julia --startup-file=no --threads=4 --project=environments/pilot-profile test/pilot_training_profile.jl

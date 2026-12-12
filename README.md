@@ -15,7 +15,7 @@ The initial analysis will jointly model Japan and winter-dominant regions of the
 - [UDE types considered for integrating several datasets](notes/ude-types-considered.md)
 - [Introduction to UDEs and fitting unknown functions](notes/introduction-to-udes.pdf) (source: `notes/introduction-to-udes.tex`)
 
-These are provisional research notes. The [reusable pilot subsets](data/README.md#reusable-pilot-subsets) support ingestion and source checks. Model fitting has so far used synthetic inputs.
+These are provisional research notes. The [reusable pilot subsets](data/README.md#reusable-pilot-subsets) support ingestion and source checks. Recovery experiments use synthetic inputs. The [first measured-weather training profiles](Reports/2026-12-09_department_training_likelihood_profiles.md) fit the four-location pilot on 2013–2016 only; held-out scoring and the analysis-wide freeze remain pending.
 
 ## Julia setup
 
@@ -37,6 +37,8 @@ julia --startup-file=no --project=. scripts/synthetic_two_country.jl
 Use `scripts/stage_first_panel.py` to build the weekly observations and daily demography for the four-location pilot from pinned surveillance files and the committed demography subset. [Pilot decisions and run command](notes/modelling-methodology.md#first-pilot-inputs)
 
 Add dependencies and substantive modelling code as the design becomes concrete. Commit the generated `Manifest.toml` when establishing the first analysis environment; retain exact versions and random seeds for reported results.
+
+The optional [pilot profile environment](environments/pilot-profile/README.md) pins Julia optimization and automatic differentiation dependencies separately from the dependency-free package. It provides a reproducible training-only likelihood profile and an independent Python replay of the daily renewal predictions and normalized weekly scores.
 
 ## Layout
 
