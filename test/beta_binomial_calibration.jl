@@ -21,6 +21,19 @@
     @test tied.log_likelihood ≈ score_tied atol=1e-11
     @test abs(tied.log_multiplier) > 1
 
+    # The intervals can cross p=1/2 at different multipliers in each week.
+    # These unequal count partitions give two local maxima; the higher
+    # positive-log-odds peak is from an independent 60-digit beta integral.
+    unequal_counts = [USObservation(PCR, y, ReportedTests(PCR, n))
+                      for (n, y) in ((57, 47), (166, 125), (175, 38))]
+    unequal_models = [BetaBinomialPositivity(p, 60) for p in (0.69, 0.11, 0.72)]
+    asymmetric = fit(unequal_counts, unequal_models; log_bounds=(-4.0, 5.0), score_atol=1e-8)
+    @test asymmetric.log_multiplier ≈ 1.980908950367409 atol=2e-4
+    @test asymmetric.log_likelihood ≈ -74.55067142075535 atol=1e-8
+    @test asymmetric.log_likelihood <= -74.55067142075535 + 1e-12
+    @test asymmetric.log_likelihood_upper_bound >= -74.55067142075535 - 1e-12
+    @test 0 <= asymmetric.log_likelihood_upper_bound - asymmetric.log_likelihood <= 1e-8
+
     for (y, endpoint) in ((0, first(bounds)), (100, last(bounds)))
         single = [USObservation(PCR, y, ReportedTests(PCR, 100))]
         result = fit(single, predictions[1:1]; log_bounds=bounds)
