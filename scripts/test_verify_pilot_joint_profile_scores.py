@@ -23,7 +23,6 @@ class JointProfileScoreTests(unittest.TestCase):
         self.bundle = self.directory / "panel"
         self.bundle.mkdir()
         self.weekly_pin = self.digest(write_bundle(self.bundle, staged_rows()))
-        self.observations = fit_observations(self.bundle, "none", "training", screen="baseline")
 
     @staticmethod
     def digest(path):
@@ -35,10 +34,10 @@ class JointProfileScoreTests(unittest.TestCase):
             writer.writerow(header)
             writer.writerows(rows)
 
-    def write_fit(self, prefix, law, bad_report_field=None):
+    def write_fit(self, prefix, law, target, observations, bad_report_field=None):
         reports, weekly = [], []
-        for row in self.observations:
-            key = ("none", *(row[field] for field in INTERVAL_FIELDS))
+        for row in observations:
+            key = (target, *(row[field] for field in INTERVAL_FIELDS))
             denominator, count = int(row["denominator"]), int(row["count"])
             if row["denominator_kind"] == "paediatric_sentinel_sites":
                 mean = 6
@@ -61,19 +60,23 @@ class JointProfileScoreTests(unittest.TestCase):
         self.write_csv(f"{prefix}-reports.csv", REPORT_FIELDS, reports)
         return exact
 
-    def write_run(self, *, bad_report_field=None, total_shift=0, background="reported_tests"):
-        keys = [("none", *(row[field] for field in INTERVAL_FIELDS)) for row in self.observations]
+    def write_run(self, *, bad_report_field=None, total_shift=0, background="reported_tests",
+                  target="none", paths=("weak", "country")):
+        observations = fit_observations(self.bundle, target, "training", screen="baseline")
+        keys = [(target, *(row[field] for field in INTERVAL_FIELDS)) for row in observations]
         self.write_csv("training-keys.csv", CSV_FIELDS, keys)
         profiles = []
-        for path in ("weak", "country"):
+        for path in paths:
             for law in LAWS:
                 reference = path == "weak" and law == "binomial"
-                total = self.write_fit(f"{path}-1-{law}", law, bad_report_field if reference else None)
+                total = self.write_fit(
+                    f"{path}-1-{law}", law, target, observations, bad_report_field if reference else None,
+                )
                 profiles.append((path, 1, law, 0, 0, total + (total_shift if reference else 0),
                                  "Inf" if law == "binomial" else 2, "false" if reference else "true", 0.001))
         self.write_csv("profiles.csv", PROFILE_FIELDS, profiles)
         settings = {
-            "commit": "fixture", "screen": "baseline", "target": "none", "lag_days": 0,
+            "commit": "fixture", "screen": "baseline", "target": target, "lag_days": 0,
             "pcr_background": background, "history_max": 0.02, "synthetic": False,
             "tracked_changes": False, "weekly_sha256": self.weekly_pin, "weather_sha256": "0" * 64,
             "training_only": True, "japan_nb2_shape": 3,
@@ -87,8 +90,8 @@ class JointProfileScoreTests(unittest.TestCase):
                 stream.write(f'{json.dumps(path.name)} = "{self.digest(path)}"\n')
         return self.digest(run)
 
-    def verify(self, run_sha):
-        return verify_joint_profile_scores(self.bundle, self.directory, run_sha, self.weekly_pin)
+    def verify(self, run_sha, **settings):
+        return verify_joint_profile_scores(self.bundle, self.directory, run_sha, self.weekly_pin, **settings)
 
     def test_reconciles_both_laws_and_preserves_the_flag(self):
         receipt = self.verify(self.write_run())
@@ -98,8 +101,22 @@ class JointProfileScoreTests(unittest.TestCase):
         self.assertFalse(fit["converged"])
         self.assertEqual(fit["gradient_maximum"], 0.001)
 
+    def test_reconciles_the_direct_profile_when_hokkaido_is_excluded(self):
+        paths = ("country",)
+        run_sha = self.write_run(target="JP-01", paths=paths)
+        receipt = self.verify(run_sha, target="JP-01", paths=paths)
+        self.assertEqual(receipt["target"], "JP-01")
+        self.assertEqual([pair["path"] for pair in receipt["selected_pairs"]], ["country"])
+        fit = receipt["selected_pairs"][0]["fits"]["binomial"]
+        self.assertEqual(set(fit["scores_by_location"]), {"JP-47", "hhs1", "hhs5"})
+        self.assertLess(fit["absolute_total_error"], 1e-10)
+        with self.assertRaisesRegex(ValueError, "expected target none"):
+            self.verify(run_sha, paths=paths)
+        with self.assertRaisesRegex(ValueError, "expected one weak reference"):
+            self.verify(run_sha, target="JP-01")
+
     def test_rejects_a_rebound_profile_total(self):
-        with self.assertRaisesRegex(ValueError, "four-location log score disagrees"):
+        with self.assertRaisesRegex(ValueError, "joint log score disagrees"):
             self.verify(self.write_run(total_shift=0.5))
 
     def test_rejects_rebound_pcr_report_fields(self):
