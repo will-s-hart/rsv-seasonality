@@ -11,7 +11,7 @@ from pathlib import Path
 import tomllib
 
 from check_analysis_inputs import load_manifest
-from check_pilot_profile_score_provenance import pair_profiles, read_verified, selected_pairs
+from check_pilot_profile_score_provenance import REFERENCES, pair_profiles, read_verified, selected_pairs
 from export_pilot_fit_observations import fit_observations
 from verify_pilot_pcr_profile_scores import ABSOLUTE_TOLERANCE, RELATIVE_TOLERANCE
 from verify_pilot_training_keys import CSV_FIELDS, INTERVAL_FIELDS, verify_training_keys
@@ -32,10 +32,10 @@ def nb2_log_mass(count, mean, shape):
     )
 
 
-def verify_report(content, name, expected, shape):
+def verify_report(content, name, expected, shape, *, target):
     reader = csv.reader(StringIO(content.decode("utf-8"), newline=""), strict=True)
     if tuple(next(reader, ())) != REPORT_FIELDS:
-        raise ValueError(f"{name}: expected the all-location training report columns")
+        raise ValueError(f"{name}: expected the training report columns")
 
     seen = set()
     masses = defaultdict(list)
@@ -44,9 +44,9 @@ def verify_report(content, name, expected, shape):
         where = f"{name}:{reader.line_num}"
         if len(row) != len(REPORT_FIELDS) or any(not value for value in row):
             raise ValueError(f"{where}: expected one complete weekly report")
-        target, location, start, end, denominator, count, mean_value, mass_value = row
+        fold, location, start, end, denominator, count, mean_value, mass_value = row
         key = (location, start, end)
-        if target != "none" or key not in expected:
+        if fold != target or key not in expected:
             raise ValueError(f"{where}: unexpected training interval")
         if key in seen:
             raise ValueError(f"{where}: duplicate training interval")
@@ -71,10 +71,10 @@ def verify_report(content, name, expected, shape):
     return {location: math.fsum(values) for location, values in masses.items()}, max(errors)
 
 
-def verify_japan_profile_scores(bundle, directory, run_sha, weekly_pin):
+def verify_japan_profile_scores(bundle, directory, run_sha, weekly_pin, *, target="none", paths=REFERENCES):
     run = tomllib.loads(read_verified(directory, "run.toml", run_sha).decode("utf-8"))
-    if run["target"] != "none" or run["training_only"] is not True or run["synthetic"] is not False:
-        raise ValueError("run.toml: expected the measured all-location training profile")
+    if run["target"] != target or run["training_only"] is not True or run["synthetic"] is not False:
+        raise ValueError(f"run.toml: expected a measured training profile for target {target}")
     if run["weekly_sha256"] != weekly_pin:
         raise ValueError("run.toml: weekly SHA-256 does not match the release pin")
     shape = run["japan_nb2_shape"]
@@ -85,14 +85,14 @@ def verify_japan_profile_scores(bundle, directory, run_sha, weekly_pin):
     hashes = run["output_sha256"]
     profile_bytes = read_verified(directory, "profiles.csv", hashes["profiles.csv"])
     key_receipt = verify_training_keys(
-        bundle, directory / "training-keys.csv", screen, weekly_pin, target="none",
+        bundle, directory / "training-keys.csv", screen, weekly_pin, target=target,
     )
     if key_receipt["training_keys_sha256"] != hashes["training-keys.csv"]:
         raise ValueError("training-keys.csv: SHA-256 mismatch")
 
     expected = {}
     japan_exposure = defaultdict(list)
-    for row in fit_observations(bundle, "none", "training", screen=screen, weekly_pin=weekly_pin):
+    for row in fit_observations(bundle, target, "training", screen=screen, weekly_pin=weekly_pin):
         expected[tuple(row[field] for field in INTERVAL_FIELDS)] = row
         if row["denominator_kind"] == SITE_DENOMINATOR:
             japan_exposure[row["location_id"]].append(int(row["denominator"]))
@@ -100,12 +100,12 @@ def verify_japan_profile_scores(bundle, directory, run_sha, weekly_pin):
         raise ValueError("the screen has no eligible Japan training weeks")
 
     selected = []
-    for path, index, pair, reasons in selected_pairs(pair_profiles(profile_bytes)):
+    for path, index, pair, reasons in selected_pairs(pair_profiles(profile_bytes), paths=paths):
         fits = {}
         for law in pair:
             name = f"{path}-{index}-{law}-reports.csv"
             content = read_verified(directory, name, hashes[name])
-            scores, max_error = verify_report(content, name, expected, shape)
+            scores, max_error = verify_report(content, name, expected, shape, target=target)
             fits[law] = {
                 "reports_sha256": hashes[name],
                 "maximum_absolute_log_mass_error": max_error,
