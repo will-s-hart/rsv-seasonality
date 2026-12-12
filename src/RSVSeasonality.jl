@@ -23,7 +23,7 @@ export JapanObservation, SentinelSites, SentinelReporting,
        population_balance_error, euler_lotka_growth_rate,
        interpolate_population, spread_period_births, combine_demography,
        delayed_infections, weekly_totals, expected_weekly_reports,
-       conditional_test_positivity, total_loglikelihood,
+       conditional_test_positivity, scale_observation, fit_observation_scale, total_loglikelihood,
        sample_poisson, sample_reports, sample_positives, climate_response
 
 include("observations.jl")
