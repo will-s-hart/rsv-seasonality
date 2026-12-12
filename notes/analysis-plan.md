@@ -343,6 +343,8 @@ The [calendar transport check](pilot-reporting-dispersion.md#calendar-baseline) 
 
 The [fixed-prediction receipt](pilot-geographic-holdouts.md#verify-a-fixed-prediction-across-paired-scores) checks that both score records identify the same pre-pinned prediction and bind their emitted key files to a verified common calendar. Torkel can supply the prediction file and its digest in the model run record. Will can verify both producing score records once the joint scoring protocol is agreed. [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
+The [weekly predictor input receipt](pilot-geographic-holdouts.md#verify-the-weekly-predictor-inputs-against-the-release) checks the retained training and tuning exports and the outcome-free target exposure against one pinned release. Will can include these file digests in the handoff. Torkel can record which files the producing run consumed after both owners select the remaining prediction and scoring settings. [Validation replay](../Reports/2026-12-11_will_pilot_predictor_input_release.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 ### External US winter timing
 
 The [RSV-NET coverage check](rsvnet-timing-support.md) verified a candidate admission timing reference for winter weeks in Connecticut, Michigan and Minnesota. Minnesota adults supply 13 complete training and 31 complete tuning weeks. Connecticut, Michigan and the Minnesota pediatric strata overlap only the held period. Will can confirm the historical catchments and predefine a common winter comparison before reading the rates. The NREVSS catchment, lab participation and blind target observation scale remain open.

@@ -38,6 +38,25 @@ python -B scripts/export_pilot_target_exposure.py "$PILOT_BUNDLE" \
 
 The command verifies the weekly digest against the staging manifest and writes a fixed set of fields. For the retrospective release, `--verify-release` also checks the input and the selected output CSV against the [analysis manifest](../data/analysis-inputs.toml). Record the received exposure digest in the prediction run to bind its input to the fold. Target counts, positivity, source flags and outcome-availability metadata stay in the scoring input. The target PCR background rule cannot use the observed difference between total tests and positive tests. Freeze the reporting link and other target inputs under the [transfer protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) before prediction or scoring. [Source replay](../Reports/2026-12-06_will_pilot_blind_exposure.md) · [Pinned exposure replay](../Reports/2026-12-10_will_pilot_pinned_prediction_exposure.md)
 
+### Verify the weekly predictor inputs against the release
+
+From the workspace holding the pinned weekly panel, check the retained training and tuning CSVs and the target exposure CSV before handing them to the prediction run. Specify the screen used for each fitting role. This example uses the Region 5 holdout and illustrates two screen settings. [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+```sh
+python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" \
+    --target hhs5 --purpose training --screen min_100_tests > results/hhs5-retained-training-min-100.csv
+python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" \
+    --target hhs5 --purpose tuning --screen baseline > results/hhs5-retained-tuning-baseline.csv
+python3 -B scripts/export_pilot_target_exposure.py "$PILOT_BUNDLE" \
+    --target hhs5 --verify-release > results/hhs5-target-exposure.csv
+python3 -B scripts/verify_pilot_predictor_inputs.py "$PILOT_BUNDLE" --target hhs5 \
+    --training results/hhs5-retained-training-min-100.csv --training-screen min_100_tests \
+    --tuning results/hhs5-retained-tuning-baseline.csv --tuning-screen baseline \
+    --target-exposure results/hhs5-target-exposure.csv > results/hhs5-predictor-input-receipt.json
+```
+
+The verifier rebuilds both fitting exports from the weekly release pin and checks the exposure file against its committed fold pin. All three files must match the exporter bytes. Pass the verified files and the digest receipt to the prediction run. Keep the staged panel, target calibration outcomes and evaluation receipt in their designated workspaces. The prediction and scorer records document which inputs their respective runs consumed. [Validation replay](../Reports/2026-12-11_will_pilot_predictor_input_release.md)
+
 ### Verify the prediction exposure receipt
 
 Use the prediction run's independently published record digest and specify the intended fold. The prediction run records the following fields in TOML.
