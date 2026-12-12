@@ -29,6 +29,8 @@ The archived prefectural tables show the W16 RSV rate changing from 1.21 to 1.19
 
 The expanded Hokkaido audit verifies a further eleven visible RSV rate revisions. Early 2018 W40 and W41 pages differ from the same-week national preliminary vectors, so their RSV counts and exposures remain unknown. Five original 2015–2016 prefectural weekly CSVs provide actual count and rate pairs. Keep those pairs with their capture dates and use the site estimates inferred from the nine non-RSV rate controls. [Expanded capture replay](../Reports/2026-12-10_will_hokkaido_weekly_publication_vintages.md)
 
+The exact 9 January 2019 capture shows 2.14 for 2018 W51, compared with 2.04 on 2 January. The paired national rapid and final series give 286 and 300 reports respectively, both on 140 sites. The revised Hokkaido page’s captured server modification date is 8 January. Use the capture dates to bound what was visible and keep the native diagnosis intervals in the retrospective comparison. [Year-end capture replay](../Reports/2026-12-12_will_hokkaido_2018_yearend_revision.md)
+
 ## The 2019 accession holiday
 
 All three sources give 139, 119 and 139 Hokkaido sites in weeks 17–19, and 34, 30 and 34 Okinawa sites. Okinawa’s local area counts reconstruct all six denominators in each of these weeks. Central fell from 12 to 10 and Naha City from 7 to 5, and both recovered in week 19. The other four areas kept the same denominator through the three weeks. The year-end roster counts were 12 and 7 in those two areas and 34 prefecture-wide. [Okinawa 2019 surveillance yearbook, parts 1 and 4](https://www.pref.okinawa.jp/iryokenko/shippeikansensho/1005861/1018594/1018555/1006228.html)
