@@ -257,6 +257,12 @@ The first row shows why the estimand matters. There the two countries observe th
 
 For the first empirical fit, form the three matrices on the same training histories after fixing scaling and spatial aggregation. Inspect their singular values and the weight combinations associated with small values. Profile weak directions on common weekly training support, refitting location intercepts and agreed observation parameters on those weeks. Repeat under prespecified opening-state, observation and immunity settings. Compare function-scale contrasts and their uncertainty on weather observed in both countries. This shows whether the observations can resolve a country contrast allowed by the model. [Issue #65](https://github.com/will-s-hart/rsv-seasonality/issues/65)
 
+### Comparing the nested fixed-feature readouts
+
+At the all-location lag-zero baseline, the mixed readout reduces to the shared readout when the US and Japanese joint-feature weights coincide. The separate readout reduces to the mixed readout when the two temperature-feature weights coincide, with a free joint-feature weight in each country. For the second comparison, profile the US-minus-Japan temperature weight through zero and refit the common temperature component, both joint-feature weights and the same local and reporting parameters at each coordinate. Start the equality fit from the corresponding mixed fit. With identical bounds, features, opening rule and observation terms, this parameter mapping must reproduce its weekly predictions and log likelihood before optimisation. [Training profile](https://github.com/will-s-hart/rsv-seasonality/pull/212)
+
+For each contrast vector `c`, use the within-location centred daily design `X = U S V′` on the propagated training dates. In a full-rank design with `N` rows, a signed daily RMS step `r` corresponds to a coefficient difference `r √N ‖S⁻¹ V′c‖₂` when the other climate weights can adjust. This scales the grid around equality. The weekly likelihood determines its shape after refitting. [Julia grid command](../scripts/pilot_pooling_contrast_grid.jl) · [Training evidence and replay instructions](../Reports/2026-12-10_2_torkel_codex.md)
+
 ## Julia implementation and joint inference
 
 Use a single differentiable daily renewal implementation with interchangeable climate-response functions. Will leads renewal dynamics and the observation model; Torkel leads the neural component, automatic differentiation, and optimization. Both share responsibility for the behavioural assumptions and multi-country interpretation.
