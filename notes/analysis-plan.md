@@ -142,6 +142,8 @@ The [prediction exposure receipt](../Reports/2026-12-10_will_pilot_prediction_re
 
 The [training-year dispersion replay](pilot-reporting-dispersion.md) found better weekly scores with NB2 for Japan and beta-binomial for US PCR across 32 matched calendar-mean comparisons. Will can reassess the dispersion around training-fitted renewal trajectories on matched weeks once Torkel has verified continuous weather. The calendar-baseline estimates include variation in epidemic timing and intensity. Independent target reporting scales are still needed for blind scores.
 
+The [fixed-concentration calibration fixture](../Reports/2026-12-11_will_pilot_beta_binomial_calibration_modes.md) shows two beta-binomial likelihood peaks after applying one odds multiplier to fixed predictions. A whole-bracket bisection loses 1.847 log units on the asymmetric fixture. Will can compare peaks and endpoints on the pinned calibration slice if both owners select this law. The fixed target predictions and joint concentration, bounds and scoring choices remain open. [Release issue #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 The [paired-score handoff replay](../Reports/2026-12-10_will_pilot_score_delivery_chain.md) verifies the producer's exposure and prediction, the common native calendar and both scorer records for the same fold. It accepted all 42 released fold and screen combinations with synthetic predictions and rejected all 252 cross-fold substitutions. Once the protocol is agreed, Torkel can supply the producer and scorer records with their independently published hashes. Will can verify the handoff and then reconcile the numerical scores. [Release tracker #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ### Annual demographics
