@@ -419,6 +419,8 @@ The [paired Japan release-vintage replay](../Reports/2026-12-06_will_japan_paire
 
 The [first profile start receipt](../Reports/2026-12-10_will_pilot_profile_start_receipt.md) reconciles the initial optimizer stops and the selected-fit gradients in the two receiving replays. Of 188 initial starts marked converged, four meet the strict gradient criterion before refinement. Two selected profile fits remain above it. Torkel can supply the original `origin.toml` with each profile and start table. Will can verify the original member hashes and compare the flagged points before the joint freeze. [Training handoff #65](https://github.com/will-s-hart/rsv-seasonality/issues/65#issuecomment-7566380304)
 
+The [training-year score decomposition](../Reports/2026-12-11_will_pilot_equality_penalty_training_years.md) reconciles Hokkaido’s positive contribution in all four training years and opposing 2015 and 2016 contributions in Region 5 under both opening bounds. Will can repeat this saved-score check on the original producing files once Torkel supplies them. The proposed three-location profile remains a separate fit.
+
 ### Natality source audit
 
 The [2013–2019 natality source audit](natality-sources-2013-2019.md) reconciled 3,948 Japan prefecture-months and checked all 329 prefecture-year totals against the corresponding official annual releases. It reconciled 4,284 WONDER state/DC-months and matched 357 independent state/DC annual controls and 84 national monthly controls from NCHS. The original WONDER TSVs and query notes have local receipts and checksum pins.
