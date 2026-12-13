@@ -1,7 +1,8 @@
 import math
 import unittest
 
-from audit_pilot_japan_site_offset_scores import fit_reporting_level, score
+from audit_pilot_japan_site_offset_scores import compare_fit, fit_reporting_level, score
+from verify_pilot_japan_profile_scores import REPORT_FIELDS
 
 
 class PilotJapanReportingLevelTest(unittest.TestCase):
@@ -23,6 +24,29 @@ class PilotJapanReportingLevelTest(unittest.TestCase):
     def test_optimum_keeps_the_recorded_reporting_bounds(self):
         self.assertEqual(fit_reporting_level([(0, 10.0)], 15.0, -2.0, 2.0), -2.0)
         self.assertEqual(fit_reporting_level([(100, 10.0)], 15.0, -2.0, 2.0), 2.0)
+
+    def test_saved_reports_keep_the_all_location_target_and_replay_the_archived_counts(self):
+        keys = [(location, "2013-01-07", "2013-01-13") for location in ("JP-01", "JP-47")]
+        expected = {key: {"denominator_kind": "paediatric_sentinel_sites", "denominator": "5", "count": "10"}
+                    for key in keys}
+        stored_mass = score([(10, 10.0)], 15.0, 0.0)
+        content = ("\n".join([",".join(REPORT_FIELDS),
+                              *(f"none,{','.join(key)},5,10,10,{stored_mass}" for key in keys)]) + "\n").encode()
+        offsets = dict.fromkeys(keys, 1.0)
+        levels = dict.fromkeys(("JP-01", "JP-47"), -2.0)
+        stored_total = stored_mass * len(keys)
+        original, error = compare_fit(content, "reports.csv", expected, offsets, 15.0,
+                                      levels, -4.0, 0.0, stored_total)
+        self.assertLess(error, 1e-12)
+        self.assertAlmostEqual(original["JP-01"]["refit_offset_minus_saved_baseline"], 0, places=12)
+        archived = {keys[0]: (20, 1.0), keys[1]: (10, 1.0)}
+        comparison, _ = compare_fit(content, "reports.csv", expected, offsets, 15.0,
+                                    levels, -4.0, 0.0, stored_total, archived=archived)
+        self.assertAlmostEqual(comparison["JP-01"]["archived_pair_log_level_change"], math.log(2), places=12)
+        self.assertAlmostEqual(comparison["JP-47"]["archived_pair_log_level_change"], 0, places=12)
+        with self.assertRaisesRegex(ValueError, "unexpected training interval"):
+            compare_fit(content.replace(b"none,", b"JP-47,"), "reports.csv", expected, offsets, 15.0,
+                        levels, -4.0, 0.0, stored_total)
 
 
 if __name__ == "__main__":
