@@ -39,6 +39,25 @@
     @test 0 < lower_scaled.p < near_zero.p
     @test isfinite(observation_loglikelihood(USObservation(PCR, 1, ReportedTests(PCR, 100)),
                                               lower_scaled))
+    # The score balances the tiny negative and positive tails across two weeks.
+    one_test = ReportedTests(PCR, 1)
+    opposite_counts = [USObservation(PCR, 1, one_test), USObservation(PCR, 0, one_test)]
+    opposite_models = [near_one, BinomialPositivity(eps() / 4)]
+    opposite_scale = fit_observation_scale(opposite_counts, opposite_models; log_bounds=(-1.0, 1.0))
+    @test opposite_scale ≈ sqrt(2.0) atol=1e-10 rtol=0
+    setprecision(BigFloat, 256) do
+        precise_models = [BinomialPositivity(BigFloat(model.p)) for model in opposite_models]
+        precise_scale = fit_observation_scale(opposite_counts, precise_models; log_bounds=(big"-1.0", big"1.0"))
+        @test opposite_scale ≈ precise_scale atol=1e-10 rtol=0
+    end
+    @test all(model -> 0 < scale_observation(model, opposite_scale).p < 1, opposite_models)
+    function opposite_score(log_scale)
+        return sum(RSVSeasonality._observation_scale_score(obs, model, exp(log_scale[1]))
+                   for (obs, model) in zip(opposite_counts, opposite_models))
+    end
+    root_log_scale = [log(opposite_scale)]
+    @test dual_gradient(opposite_score, root_log_scale) ≈
+          central_difference_gradient(opposite_score, root_log_scale) atol=1e-24 rtol=0
     @test fit_observation_scale(japan[3:3], japan_models[3:3]; log_bounds=(-4.0, 709.0)) ≈ 2.0 atol=1e-9
     @test fit_observation_scale(japan[3:3], [NB2(10, 1e-300)]; log_bounds=(-4.0, 75.0)) ≈ 2.0 atol=1e-9
     @test fit_observation_scale(us[1:3], us_models[1:3]; log_bounds=(-744.0, 709.0)) ≈ 2.0 atol=1e-9

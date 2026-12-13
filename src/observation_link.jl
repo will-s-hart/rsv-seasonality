@@ -158,13 +158,16 @@ function _observation_scale_score(obs::JapanObservation, model::NB2, scale)
 end
 
 function _observation_scale_score(obs::USObservation, model::BinomialPositivity, scale)
-    p = _scaled_binomial_probability(model.p, scale)
+    positives = scale * model.p
+    negatives = 1 - model.p
     tests = obs.denominator.tests
-    if isone(p)
-        # An endpoint of the numerical bracket can saturate at this precision.
-        q = conditional_test_positivity(1 - model.p, scale * model.p)
-        return obs.positives * q - (tests - obs.positives)
+    if positives > negatives
+        # Use the smaller tail directly so rounding the positive probability
+        # does not dominate scores from weeks close to all positive.
+        q = conditional_test_positivity(negatives, positives)
+        return tests * q - (tests - obs.positives)
     end
+    p = _scaled_binomial_probability(model.p, scale)
     return obs.positives - tests * p
 end
 
