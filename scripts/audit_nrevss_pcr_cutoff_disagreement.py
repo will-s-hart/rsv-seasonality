@@ -7,7 +7,6 @@ from datetime import date
 import json
 from pathlib import Path
 
-from check_nrevss_hhs_pcr_graph_labels import graph_sources, read_graph
 from check_nrevss_hhs_pcr_weekly_bounds import count_bounds, interior_test_sums
 from reconstruct_nrevss_pcr_dashboard_weeks import read_legacy, replay as reconstruct_tables
 
@@ -74,6 +73,8 @@ def compare_weekly_tests(days, bounds, comparison):
 
 
 def audit(graphs, tables, cdc_csv):
+    from check_nrevss_hhs_pcr_graph_labels import graph_sources, read_graph
+
     legacy = read_legacy(cdc_csv)
     reconstructed = reconstruct_tables(tables, cdc_csv)
     august = {c["hhs_region"]: c for c in reconstructed["captures"]
