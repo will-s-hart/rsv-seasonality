@@ -71,7 +71,8 @@ def verify_report(content, name, expected, shape, *, target):
     return {location: math.fsum(values) for location, values in masses.items()}, max(errors)
 
 
-def verify_japan_profile_scores(bundle, directory, run_sha, weekly_pin, *, target="none", paths=REFERENCES):
+def verify_japan_profile_scores(bundle, directory, run_sha, weekly_pin, *, target="none",
+                                paths=REFERENCES, all_points=False):
     run = tomllib.loads(read_verified(directory, "run.toml", run_sha).decode("utf-8"))
     if run["target"] != target or run["training_only"] is not True or run["synthetic"] is not False:
         raise ValueError(f"run.toml: expected a measured training profile for target {target}")
@@ -100,7 +101,8 @@ def verify_japan_profile_scores(bundle, directory, run_sha, weekly_pin, *, targe
         raise ValueError("the screen has no eligible Japan training weeks")
 
     selected = []
-    for path, index, pair, reasons in selected_pairs(pair_profiles(profile_bytes), paths=paths):
+    groups = pair_profiles(profile_bytes)
+    for path, index, pair, reasons in selected_pairs(groups, paths=paths, all_points=all_points):
         fits = {}
         for law in pair:
             name = f"{path}-{index}-{law}-reports.csv"

@@ -63,7 +63,7 @@ def pair_profiles(content):
     return groups
 
 
-def selected_pairs(groups, *, paths=REFERENCES):
+def selected_pairs(groups, *, paths=REFERENCES, all_points=False):
     for path in paths:
         reference = REFERENCES[path]
         path_pairs = {index: pair for (name, index), pair in groups.items() if name == path}
@@ -76,11 +76,11 @@ def selected_pairs(groups, *, paths=REFERENCES):
             for index, pair in path_pairs.items():
                 if pair[law]["exact_loglikelihood"] == best:
                     reasons[index].append(f"maximum_saved_{law}_score")
-        for index, why in sorted(reasons.items()):
-            yield path, index, path_pairs[index], why
+        for index in sorted(path_pairs if all_points else reasons):
+            yield path, index, path_pairs[index], reasons.get(index, [])
 
 
-def check_score_provenance(directory, run_sha, *, paths=REFERENCES):
+def check_score_provenance(directory, run_sha, *, paths=REFERENCES, all_points=False):
     run = tomllib.loads(read_verified(directory, "run.toml", run_sha).decode("utf-8"))
     if run["training_only"] is not True:
         raise ValueError("run.toml: expected a training-only profile")
@@ -89,7 +89,8 @@ def check_score_provenance(directory, run_sha, *, paths=REFERENCES):
     read_verified(directory, "training-keys.csv", hashes["training-keys.csv"])
 
     selected = []
-    for path, index, pair, reasons in selected_pairs(pair_profiles(profiles), paths=paths):
+    groups = pair_profiles(profiles)
+    for path, index, pair, reasons in selected_pairs(groups, paths=paths, all_points=all_points):
         files = {}
         for law, fit in pair.items():
             name = f"{path}-{index}-{law}-weekly.csv"

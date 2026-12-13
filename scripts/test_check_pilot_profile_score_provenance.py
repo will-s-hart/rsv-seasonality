@@ -61,6 +61,15 @@ class ScoreProvenanceTest(unittest.TestCase):
         self.assertEqual(selected["country", 3]["fits"]["beta_binomial"]["concentration"], 85.0)
         self.assertEqual(selected["country", 3]["fits"]["binomial"]["concentration"], "inf")
 
+    def test_all_points_verify_members_outside_selected_pairs(self):
+        receipt = check_score_provenance(self.directory, self.run_sha, all_points=True)
+        pairs = {(pair["path"], pair["index"]): pair for pair in receipt["selected_pairs"]}
+        self.assertEqual(set(pairs), {(path, i) for path in ("weak", "country") for i in (1, 2, 3)})
+        self.assertEqual(pairs["country", 2]["selection_reasons"], [])
+        (self.directory / "country-2-beta_binomial-weekly.csv").write_text("changed")
+        with self.assertRaisesRegex(ValueError, "country-2-beta_binomial-weekly.csv: SHA-256 mismatch"):
+            check_score_provenance(self.directory, self.run_sha, all_points=True)
+
     def test_reject_cross_index_member_at_the_expected_filename(self):
         wanted = self.directory / "weak-2-beta_binomial-weekly.csv"
         another = self.directory / "weak-3-beta_binomial-weekly.csv"
