@@ -13,7 +13,8 @@ from export_pilot_target_exposure import PREDICTION_TARGETS
 from verify_pilot_fixed_prediction import read_pinned
 
 
-def verify_prediction_exposure(target, exposure_file, prediction_file, run_file, run_pin, inventory):
+def verify_prediction_exposure(target, exposure_file, prediction_file, run_file, run_pin, inventory,
+                               *, fitting_inputs=None):
     if target not in PREDICTION_TARGETS:
         raise ValueError(f"unknown prediction target {target}")
     run = tomllib.loads(read_pinned(run_file, run_pin))
@@ -27,6 +28,10 @@ def verify_prediction_exposure(target, exposure_file, prediction_file, run_file,
         "weekly_sha256": inventory["unresolved"]["climate"]["weekly_panel_sha256"],
         "prediction_exposure_sha256": exposure_pin,
     }
+    if fitting_inputs is not None:
+        for role in ("training", "tuning"):
+            recorded_inputs[f"{role}_screen"] = fitting_inputs[role]["screen"]
+            recorded_inputs[f"{role}_observations_sha256"] = fitting_inputs[role]["sha256"]
     for field, expected in recorded_inputs.items():
         if run.get(field) != expected:
             raise ValueError(f"{run_file.name}: {field} disagrees with the requested fold or release")
