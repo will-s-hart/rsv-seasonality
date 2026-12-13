@@ -140,6 +140,18 @@ python3 -B scripts/verify_pilot_score_delivery.py \
 
 This handoff applies to a pair that intentionally uses one fixed prediction. Keep the receipt with the original delivery. The scoring protocol and numerical score checks remain separate steps. [Validation replay](../Reports/2026-12-10_will_pilot_score_delivery_chain.md)
 
+#### Bind both scorer records to the released observations
+
+After the scoring settings are frozen, export the common observation table in the scoring workspace. Use the same fold and screen as the paired calendar. The file contains the released counts, denominators, source versions and native model-day indices on that calendar. Give both scorers the same file and keep it with the scoring inputs.
+
+```sh
+python3 -B scripts/export_pilot_evaluation_observations.py \
+    "$PILOT_BUNDLE" results/evaluation-exposure.json --target hhs5 --screen unflagged \
+    > results/evaluation-observations.csv
+```
+
+Each scorer records the digest of the file it consumed as `evaluation_observations_sha256` in its TOML. Add `--evaluation-bundle "$PILOT_BUNDLE" --evaluation-observations results/evaluation-observations.csv` to the paired delivery command. The verifier reconstructs the exact table from the two release pins, requires the delivered bytes to match and checks the digest in both independently pinned scorer records. Its receipt carries the shared digest. [Validation replay](../Reports/2026-12-13_will_pilot_evaluation_observations.md)
+
 ### Observation files for fitting and tuning
 
 Export one fitting role from the [staged panel](modelling-methodology.md#first-pilot-inputs). The `training` and `tuning` exports use retained locations only. Specify `--target none` for the four-location temporal baseline. The `calibration` export uses complete 2013–2016 weeks from the held location or locations. Provide it only to the run that fits a target observation multiplier.
@@ -236,3 +248,19 @@ The command verifies the pinned exposure receipt and weekly panel identity, then
 The count replay used PR #60 head `3a87232df0af08653b78165c066cd8c8ac109bc0` and the staged `weekly.csv` with SHA-256 `bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e`. An independent date-containment check reproduced each row's primary assignment. To reproduce the support counts, group the staged rows by `location_id` and `strict_period`. Sum the training and tuning counts over the retained locations, and count target `holdout` rows. Use target `train` rows only for the separate calibration variant. [Exact panel review](https://github.com/will-s-hart/rsv-seasonality/pull/60#pullrequestreview-6186342013)
 
 The [agreed four-location protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) uses these four single-location diagnostics and the two separate directional transfers. The counts here describe calendar support before observation screening. Will owns the blind observation inputs and the separate one-multiplier calibration. Torkel owns the continuous weather, training-only transformation, support diagnostics and fold-specific climate fit. The broader geographic reserve and joint freeze remain open.
+
+### Reconcile paired weekly score outputs
+
+After verifying the paired delivery, record the verifier's receipt digest for the receiver. Each scorer can emit a CSV with `target,location_id,week_start,week_end,log_mass` and put its SHA-256 in `evaluation_scores_sha256` in the scorer record. The weekly value is the log predictive probability mass of the observed count. Use `-Inf` when the scorer assigns zero probability to an observed count. Emit one row per evaluated native interval in each scorer's verified key file.
+
+```sh
+python3 -B scripts/verify_pilot_evaluation_score_totals.py \
+    results/score-delivery-receipt.json results/evaluation-exposure.json \
+    --delivery-sha256 "$SCORE_DELIVERY_SHA256" \
+    --baseline-keys results/baseline-keys.csv --baseline-run results/baseline-score.toml \
+    --baseline-scores results/baseline-weekly-scores.csv \
+    --comparison-keys results/comparison-keys.csv --comparison-run results/comparison-score.toml \
+    --comparison-scores results/comparison-weekly-scores.csv > results/paired-score-totals.json
+```
+
+The verification rechecks the released evaluation calendar, the two exact scorer records and the weekly score files named in them. It pairs rows by native interval and reports each location's two totals, comparison minus baseline, and common weeks and exposure on the same support. The JSON uses `"-Inf"` for an impossible observation's location total, `"+Inf"` or `"-Inf"` for a one-sided infinite gap, and `null` when both totals are `"-Inf"`. Keep numerical results in the scoring workspace through the joint freeze. This step verifies delivered values and aggregation. The producing runs must establish the common scoring rule, actual evaluation sequence and calculation of each mass. [Synthetic verification](../Reports/2026-12-13_will_pilot_evaluation_score_totals.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)

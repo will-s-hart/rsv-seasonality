@@ -61,7 +61,7 @@ def comparison_exposure(fold, screen):
     return by_location
 
 
-def verify_evaluation_keys(exposure_file, baseline_keys, comparison_keys, target, screen, inventory):
+def read_evaluation_support(exposure_file, target, screen, inventory):
     if target not in FOLDS:
         raise ValueError(f"unknown pilot target: {target}")
     if screen not in SCREEN_NAMES:
@@ -88,7 +88,13 @@ def verify_evaluation_keys(exposure_file, baseline_keys, comparison_keys, target
     }
     if not expected:
         raise ValueError(f"{target} {screen}: no common evaluation intervals")
+    return expected, fold, weekly_digest, exposure_digest
 
+
+def verify_evaluation_keys(exposure_file, baseline_keys, comparison_keys, target, screen, inventory):
+    expected, fold, weekly_digest, exposure_digest = read_evaluation_support(
+        exposure_file, target, screen, inventory,
+    )
     baseline_hash = verify_key_file(baseline_keys, target, expected)
     comparison_hash = verify_key_file(comparison_keys, target, expected)
     return {
