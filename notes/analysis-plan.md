@@ -192,6 +192,8 @@ The [US opening weekday check](../Reports/2026-12-12_will_us_december_2012_weekd
 
 The [US clock controls](../data/pilots/us-clock-controls/) verify 2010 counts and legal clock assignments for 591 counties. Torkel can use the county and clock totals to reconcile the block-to-ERA5 allocation. Will can check the date coverage of the weighted local-day inputs and interpret the resident weights alongside the limits on surveillance catchment coverage.
 
+The [Great Lakes ERA5 provenance check](../Reports/2026-12-12_will_era5_great_lakes_provenance.md) verifies ECMWF’s pre-2014 temperature warning and the C3S specific-humidity caveat. The EPA shoreline intersects nominal cells carrying 19.27% of Region 5’s resident weight. Torkel can seek the native affected-cell mask and an hourly control for the overlapping December 2012 and 2013 inputs before assessing a weather sensitivity. [Weather provenance #22](https://github.com/will-s-hart/rsv-seasonality/issues/22)
+
 The [measured clock and native-date replay](../Reports/2026-12-07_will_pilot_measured_weather_join.md) verified the four regional histories and all five clock strata, including both Region 5 clocks. All 1,460 weekly intervals and seven lag dates per location match the pinned weekly panel. The split measured files provide regional and clock inputs for training-weather support checks.
 
 The [2010 SF1 population replay](data-sources.md#allocating-the-pinned-2010-resident-counts) reconciles the geographic header and segment 01 counts across all 2,327,929 blocks and independently checks the 591 county totals used in the cell allocation. The committed SF1 manifest pins each source archive and its two required members.
