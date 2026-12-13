@@ -49,7 +49,7 @@ def rounding_bounds(tests, percent):
     return max(0, ceil(tests * (value - half_unit))), min(tests, floor(tests * (value + half_unit)))
 
 
-def read_figure(path, language, week, digest):
+def read_figure(path, language, week, digest, *, first_week=None, omitted_french_weeks=None):
     document = html.fromstring(path.read_bytes(), parser=html.HTMLParser(encoding="utf-8"))
     table_id, heading, columns = FIGURE[language]
     details, = document.xpath(f'//details[table[@id="{table_id}"]]')
@@ -63,11 +63,13 @@ def read_figure(path, language, week, digest):
     require(tuple(headers[:2] + headers[test_col:test_col + 2]) == columns,
             f"{where}: unexpected date or Ontario columns")
 
-    first = WEEKS[week] + timedelta(days=6)
+    first = first_week or WEEKS[week] + timedelta(days=6)
     calendar = [first + timedelta(weeks=index) for index in range((week - first).days // 7 + 1)]
     by_code = {int(mmwr_week_code(day)[2:]): day for day in calendar}
     if language == "fr":
-        calendar = [day for day in calendar if day not in FRENCH_OMISSIONS.get(week, set())]
+        if omitted_french_weeks is None:
+            omitted_french_weeks = FRENCH_OMISSIONS.get(week, set())
+        calendar = [day for day in calendar if day not in omitted_french_weeks]
     rows = {}
     for row in details.xpath("./table/tbody/tr"):
         values = [text(cell) for cell in row.xpath("./th|./td")]

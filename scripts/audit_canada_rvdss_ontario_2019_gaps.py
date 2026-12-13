@@ -46,7 +46,7 @@ def numeric_pair(tests, detections, where):
     return tests, detections
 
 
-def published_ontario(document, language, table, receipt, week, aliases):
+def published_ontario(document, language, table, receipt, week, aliases, *, first_week=None):
     prefix, quebec, ontario, flu, tested, positive, notice = LANGUAGES[language]
     details, = document.xpath(f'//details[starts-with(normalize-space(summary), "{prefix} {table}")]')
     digest = sha256(html.tostring(details, encoding="utf-8", with_tail=False)).hexdigest()
@@ -58,7 +58,7 @@ def published_ontario(document, language, table, receipt, week, aliases):
     if table == 1 and language == "en":
         reporting_week(heading, week)
     elif table == 2:
-        first_code = "20" + mmwr_week_code(WEEKS[week] + timedelta(days=6))
+        first_code = "20" + mmwr_week_code(first_week or WEEKS[week] + timedelta(days=6))
         require(heading.endswith(f" {first_code}-{code})"), f"{where}: cumulative season code differs")
     else:
         require(heading.endswith(f" {code})"), f"{where}: native week code differs")
