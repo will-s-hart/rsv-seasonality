@@ -264,3 +264,25 @@ python3 -B scripts/verify_pilot_evaluation_score_totals.py \
 ```
 
 The verification rechecks the released evaluation calendar, the two exact scorer records and the weekly score files named in them. It pairs rows by native interval and reports each location's two totals, comparison minus baseline, and common weeks and exposure on the same support. The JSON uses `"-Inf"` for an impossible observation's location total, `"+Inf"` or `"-Inf"` for a one-sided infinite gap, and `null` when both totals are `"-Inf"`. Keep numerical results in the scoring workspace through the joint freeze. This step verifies delivered values and aggregation. The producing runs must establish the common scoring rule, actual evaluation sequence and calculation of each mass. [Synthetic verification](../Reports/2026-12-13_will_pilot_evaluation_score_totals.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+### Recompute individual weekly log masses
+
+Ask each scorer to emit the distribution inputs it used, alongside its existing weekly score CSV. Use `target,location_id,week_start,week_end,family,expected_reports,nb2_shape,probability,concentration` as the input header. Record the input file digest as `evaluation_score_inputs_sha256` in the same independently pinned scorer record as `evaluation_observations_sha256` and `evaluation_scores_sha256`.
+
+| Family | Required parameters |
+| --- | --- |
+| `nb2` | Japan's final weekly expected report count after any exposure or reporting adjustment, plus finite positive `nb2_shape` |
+| `binomial` | US PCR test-positive `probability` after any reporting or calibration adjustment |
+| `beta_binomial` | The same US PCR `probability`, plus finite positive `concentration` |
+
+Leave the unused parameter fields empty. Use round-trippable numeric precision. The released panel supplies the count and PCR test denominator. Japan's recorded expectation is already a total for the week. Use `binomial` when the scorer selects the binomial limit. Exact boundary probabilities and zero expected reports are supported. A score on an impossible observation must be `-Inf`.
+
+```sh
+python3 -B scripts/verify_pilot_evaluation_log_masses.py \
+    "$PILOT_BUNDLE" results/evaluation-exposure.json results/baseline-score.toml \
+    results/baseline-score-inputs.csv results/baseline-weekly-scores.csv \
+    --target hhs5 --screen unflagged --run-sha256 "$BASELINE_RUN_SHA256" \
+    > results/baseline-log-mass-receipt.json
+```
+
+Run the same check for the comparison scorer. The audit rebuilds the released observation table and checks the coverage of both emitted files by native interval. It reports each location's family counts, impossible observations and maximum absolute discrepancy. It checks the reported masses conditional on the declared distribution inputs. The paired receipts still establish prediction and scorer linkage. Producing-run review must establish how the means and probabilities were obtained and when the held outcomes were read. [Synthetic verification](../Reports/2026-12-13_will_pilot_evaluation_log_mass_replay.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
