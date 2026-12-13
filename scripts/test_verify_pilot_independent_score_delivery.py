@@ -7,6 +7,8 @@ import unittest
 
 from check_analysis_inputs import load_manifest
 from demographic_sources import file_digest
+from export_pilot_evaluation_observations import evaluation_observations_csv
+from test_audit_pilot_observation_eligibility import staged_rows, write_bundle
 from verify_pilot_independent_score_delivery import PredictionScoreInputs, verify_independent_score_delivery
 
 
@@ -18,7 +20,14 @@ class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
         self.inventory = load_manifest()
         self.target = "hhs5"
         self.screen = "baseline"
-        self.weekly = self.inventory["unresolved"]["climate"]["weekly_panel_sha256"]
+        self.bundle = root / "bundle"
+        self.bundle.mkdir()
+        rows = staged_rows()
+        for row in rows:
+            if row["location_id"] == self.target and row["week_start"] == "2019-01-13":
+                row.update(count="3", denominator="55")
+        self.weekly = file_digest(write_bundle(self.bundle, rows))
+        self.inventory["unresolved"]["climate"]["weekly_panel_sha256"] = self.weekly
         self.exposure = root / "prediction-exposure.csv"
         self.exposure.write_text("illustrative outcome-free exposure\n", encoding="utf-8")
         exposure_pin = file_digest(self.exposure)
@@ -31,12 +40,16 @@ class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
                     "eligible_keys": [[self.target, "2019-01-06"], [self.target, "2019-01-13"]],
                 }}}},
                 "evaluation_exposure_by_location": {self.target: {
-                    "denominator_kind": "reported_tests", "baseline_weeks": 2, "baseline_denominator": 42,
+                    "denominator_kind": "reported_tests", "baseline_weeks": 2, "baseline_denominator": 105,
                 }},
             }},
         }), encoding="utf-8")
         evaluation_pin = file_digest(self.evaluation)
         self.inventory["pilot_release_receipts"]["sha256"]["evaluation_exposure"] = evaluation_pin
+        self.observations = root / "evaluation-observations.csv"
+        self.observations.write_bytes(evaluation_observations_csv(
+            self.bundle, self.evaluation, self.target, self.screen, self.inventory,
+        ))
 
         self.deliveries = {}
         dates = ("2019-01-06,2019-01-12", "2019-01-13,2019-01-19")
@@ -62,6 +75,7 @@ class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
                 "weekly_sha256": self.weekly, "evaluation_exposure_sha256": evaluation_pin,
                 "evaluation_keys_sha256": file_digest(keys), "prediction_sha256": file_digest(prediction),
                 "prediction_run_sha256": producer_pin,
+                "evaluation_observations_sha256": file_digest(self.observations),
             })
             self.deliveries[role] = PredictionScoreInputs(prediction, producer, producer_pin, keys, scorer, scorer_pin)
 
@@ -80,11 +94,13 @@ class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
     def verify(self):
         return verify_independent_score_delivery(
             self.target, self.screen, self.exposure, self.evaluation, self.deliveries, self.inventory,
+            evaluation_bundle=self.bundle, evaluation_observations=self.observations,
         )
 
     def test_verifies_two_predictions_against_one_calendar(self):
         receipt = self.verify()
         self.assertEqual(receipt["calendar"]["evaluation_weeks"], 2)
+        self.assertEqual(receipt["evaluation_observations_sha256"], file_digest(self.observations))
         for role, delivery in self.deliveries.items():
             self.assertEqual(receipt["predictions"][role]["prediction_sha256"], file_digest(delivery.prediction))
             self.assertEqual(receipt["predictions"][role]["prediction_run_sha256"], delivery.producer_run_sha256)
@@ -110,6 +126,34 @@ class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
         self.update_record("comparison", "score_run", prediction_run_sha256=baseline.producer_run_sha256)
         with self.assertRaisesRegex(ValueError, "comparison-score.toml: prediction_run_sha256 disagrees"):
             self.verify()
+
+    def test_rejects_the_same_producer_record_even_under_a_second_filename(self):
+        baseline = self.deliveries["baseline"]
+        comparison = self.deliveries["comparison"]
+        comparison.prediction.write_bytes(baseline.prediction.read_bytes())
+        comparison.producer_run.write_bytes(baseline.producer_run.read_bytes())
+        self.deliveries["comparison"] = replace(comparison, producer_run_sha256=baseline.producer_run_sha256)
+        self.update_record("comparison", "score_run", prediction_sha256=file_digest(baseline.prediction),
+                           prediction_run_sha256=baseline.producer_run_sha256)
+        with self.assertRaisesRegex(ValueError, "distinct producer run SHA-256 digests"):
+            self.verify()
+
+    def test_rejects_two_scorers_that_name_different_observations(self):
+        self.update_record("comparison", "score_run", evaluation_observations_sha256="0" * 64)
+        with self.assertRaisesRegex(ValueError, "comparison-score.toml: evaluation_observations_sha256 disagrees"):
+            self.verify()
+
+    def test_rejects_changed_observations_even_when_both_scorers_are_repinned(self):
+        original = self.observations.read_bytes()
+        for changed in (b",55,4\n", b",56,3\n"):
+            with self.subTest(changed=changed):
+                altered = original.replace(b",55,3\n", changed)
+                self.assertNotEqual(altered, original)
+                self.observations.write_bytes(altered)
+                for role in self.deliveries:
+                    self.update_record(role, "score_run", evaluation_observations_sha256=file_digest(self.observations))
+                with self.assertRaisesRegex(ValueError, "rows disagree with the released evaluation observations"):
+                    self.verify()
 
     def test_rejects_a_producer_from_a_different_fold(self):
         self.update_record("comparison", "producer_run", target="hhs1")

@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+from hashlib import sha256
 from io import StringIO
 from pathlib import Path
 import sys
@@ -39,6 +40,13 @@ def evaluation_observations_csv(bundle, evaluation_exposure, target, screen, inv
     output = StringIO(newline="")
     write_observations(output, observations)
     return output.getvalue().encode("utf-8")
+
+
+def verify_evaluation_observations(bundle, evaluation_exposure, observations, target, screen, inventory):
+    expected = evaluation_observations_csv(bundle, evaluation_exposure, target, screen, inventory)
+    if observations.read_bytes() != expected:
+        raise ValueError(f"{observations.name}: rows disagree with the released evaluation observations")
+    return sha256(expected).hexdigest()
 
 
 def main():
