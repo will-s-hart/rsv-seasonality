@@ -56,6 +56,8 @@ The [Asahikawa primary-school calendar check](../Reports/2026-12-09_will_asahika
 
 The [Tonoshiro diary replay](../Reports/2026-12-11_will_ishigaki_tonoshiro_term_and_study_dates.md) confirms the Ishigaki municipal campus’s 20 July and 1 September 2016 ceremonies and a morning study window spanning five weekdays in W29–W30. Its 538 May pupils account for 15.43% of the municipal total. Will can seek the FY2016 board rule and campus attendance for that window before using a weighted school-calendar sensitivity.
 
+Three more Ishigaki municipal primary diaries record the same 20 July and 1 September 2016 ceremonies. With Tonoshiro they cover 939 of 3,487 municipal pupils and all 29 nonholiday weekdays between the ceremonies. Other schools’ notices and diaries place study or reporting days within the gap, including in Okinawa W35. Will can request the FY2016 municipal rule, campus revisions and grade-level attendance aggregates before extending the weekly schedule comparison. [Campus evidence and date replay](../Reports/2026-12-13_will_ishigaki_municipal_summer_schedules.md)
+
 Freeze climate transformations, train-only scaling, lag choices, input vintages, outcome likelihoods, and tuning budgets before final evaluation. Large US regions require a spatial-aggregation sensitivity check: average local climate response values versus responding to region-average weather, with explicit assumptions about mixing.
 
 The [Canada archive audit](canada-rvdss-archive-2017-2019.md) verified six regional testing streams from September 2017 through December 2019. Will can verify the earlier regional weeks, establish observation catchments and specify which reporting vintages to use before proposing a model location.
