@@ -23,6 +23,25 @@
     @test scale_observation(BinomialPositivity(0), 2).p == 0
     @test scale_observation(BinomialPositivity(1), 2).p == 1
     @test_throws ArgumentError scale_observation(BinomialPositivity(1), 0)
+    near_zero = BinomialPositivity(nextfloat(0.0))
+    near_one = BinomialPositivity(prevfloat(1.0))
+    for model in (near_zero, BinomialPositivity(0.2), near_one)
+        @test scale_observation(model, 1.0).p === model.p
+    end
+    upper_scaled = scale_observation(near_one, 2.0)
+    @test upper_scaled.p == near_one.p
+    @test isfinite(observation_loglikelihood(USObservation(PCR, 99, ReportedTests(PCR, 100)),
+                                              upper_scaled))
+    @test_throws ArgumentError scale_observation(near_one, 3.0)
+    @test_throws ArgumentError scale_observation(near_zero, 0.5)
+    @test scale_observation(BinomialPositivity(0.49), near_zero.p).p == near_zero.p
+    lower_scaled = scale_observation(BinomialPositivity(BigFloat(near_zero.p)), 0.5)
+    @test 0 < lower_scaled.p < near_zero.p
+    @test isfinite(observation_loglikelihood(USObservation(PCR, 1, ReportedTests(PCR, 100)),
+                                              lower_scaled))
+    @test fit_observation_scale(japan[3:3], japan_models[3:3]; log_bounds=(-4.0, 709.0)) ≈ 2.0 atol=1e-9
+    @test fit_observation_scale(japan[3:3], [NB2(10, 1e-300)]; log_bounds=(-4.0, 75.0)) ≈ 2.0 atol=1e-9
+    @test fit_observation_scale(us[1:3], us_models[1:3]; log_bounds=(-744.0, 709.0)) ≈ 2.0 atol=1e-9
     @test_throws ArgumentError fit_observation_scale(JapanObservation[], NB2[]; log_bounds=(-4.0, 4.0))
     @test_throws ArgumentError fit_observation_scale(
         [JapanObservation(missing, sites)], [NB2(10, 15)]; log_bounds=(-4.0, 4.0))
@@ -48,6 +67,7 @@
         return observation_loglikelihood(japan[3], scale_observation(japan_models[3], single_scale)) +
                observation_loglikelihood(us[3], scale_observation(us_models[3], single_scale))
     end
-    point = [0.4]
-    @test dual_gradient(calibrated_score, point) ≈ central_difference_gradient(calibrated_score, point) atol=1e-7
+    for point in ([0.0], [0.4])
+        @test dual_gradient(calibrated_score, point) ≈ central_difference_gradient(calibrated_score, point) atol=1e-7
+    end
 end

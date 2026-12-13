@@ -96,6 +96,7 @@ end
 
 Multiply an NB2 mean or binomial odds by a positive scale. Preserve the
 NB2 shape and keep binomial probabilities at zero or one unchanged.
+Use higher precision if scaling an interior probability rounds it to a boundary.
 """
 function scale_observation(model::NB2, scale::Real)
     _check_observation_scale(scale)
@@ -106,7 +107,27 @@ function scale_observation(model::BinomialPositivity, scale::Real)
     _check_observation_scale(scale)
     p = model.p
     p == 1 && return model
-    return BinomialPositivity(conditional_test_positivity(scale * p, 1 - p))
+    scaled = _scaled_binomial_probability(p, scale)
+    return BinomialPositivity(_require_probability_support(p, scaled))
+end
+
+function _scaled_binomial_probability(p, scale)
+    if isone(scale)
+        # Preserve the input at unit scale and retain the scale derivative.
+        return (scale * p) / (1 + (scale - 1) * p)
+    end
+    positives = scale * p
+    negatives = 1 - p
+    scaled = conditional_test_positivity(positives, negatives)
+    if isone(scaled)
+        # Form the small complement before subtracting from one.
+        return 1 - conditional_test_positivity(negatives, positives)
+    elseif iszero(scaled) && p > 0
+        # Form the odds first if multiplying the positive signal underflowed.
+        odds = scale * (p / negatives)
+        return odds / (1 + odds)
+    end
+    return scaled
 end
 
 function _check_calibration_pair(obs::JapanObservation, model::NB2)
@@ -124,11 +145,27 @@ _check_calibration_pair(obs, model) =
 
 function _observation_scale_score(obs::JapanObservation, model::NB2, scale)
     mean = scale * model.mu
-    return (obs.cases - mean) / (1 + mean / model.phi)
+    ratio = mean / model.phi
+    isfinite(ratio) && return (obs.cases - mean) / (1 + ratio)
+
+    # Factor the mean out of both terms when the mean-to-shape ratio overflows.
+    if isfinite(mean)
+        return model.phi * ((obs.cases - mean) / mean) / (1 + model.phi / mean)
+    end
+    relative_count = (obs.cases / scale) / model.mu
+    reciprocal_ratio = (model.phi / scale) / model.mu
+    return model.phi * (relative_count - 1) / (1 + reciprocal_ratio)
 end
 
 function _observation_scale_score(obs::USObservation, model::BinomialPositivity, scale)
-    return obs.positives - obs.denominator.tests * scale_observation(model, scale).p
+    p = _scaled_binomial_probability(model.p, scale)
+    tests = obs.denominator.tests
+    if isone(p)
+        # An endpoint of the numerical bracket can saturate at this precision.
+        q = conditional_test_positivity(1 - model.p, scale * model.p)
+        return obs.positives * q - (tests - obs.positives)
+    end
+    return obs.positives - tests * p
 end
 
 """
@@ -139,7 +176,8 @@ corresponding fixed predictions. Pass the calibration weeks only. Use one
 likelihood family (Japan NB2 or US binomial) and, for US observations, one
 diagnostic method. The caller supplies a single location for all rows. Each
 paired count and prediction must inform the scale. The returned multiplier
-has a score root strictly inside the prespecified log-scale bounds.
+has a score root strictly inside the prespecified log-scale bounds and keeps
+the calibrated binomial probabilities inside (0, 1).
 """
 function fit_observation_scale(observations::AbstractVector, models::AbstractVector;
                                log_bounds::Tuple{Real,Real})
@@ -175,7 +213,11 @@ function fit_observation_scale(observations::AbstractVector, models::AbstractVec
             upper = middle
         end
     end
-    return exp((lower + upper) / 2)
+    multiplier = exp((lower + upper) / 2)
+    if first_observation isa USObservation
+        foreach(model -> scale_observation(model, multiplier), models)
+    end
+    return multiplier
 end
 
 """

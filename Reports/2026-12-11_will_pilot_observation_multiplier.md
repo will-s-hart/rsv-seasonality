@@ -6,6 +6,8 @@ The held-location calibration rehearsal now uses the package’s `fit_observatio
 
 The fitter rejects a slice containing both Japan NB2 and US binomial observations or both US PCR and antigen observations. The calling export identifies the calibration location for all rows. Regression fixtures cover both mixed cases and recover the expected multiplier from an antigen-only slice. [Independent review](https://github.com/will-s-hart/rsv-seasonality/pull/281#issuecomment-7646959248)
 
+Unit scaling preserves each binomial probability exactly. Near the limits of the working precision, the odds transform forms the smaller tail directly and rejects a result that rounds to a boundary. Supply higher-precision probabilities and scales in that case. The binomial score can still bracket a root using extreme trial scales, and the fit verifies that the returned scale keeps each calibration probability interior. For NB2, the score uses the reciprocal mean-to-shape ratio if the direct ratio overflows. [Numerical review](https://github.com/will-s-hart/rsv-seasonality/pull/281#issuecomment-7663410054)
+
 Build the calibration slice from the [held target's training export](../notes/pilot-geographic-holdouts.md#observation-files-for-fitting-and-tuning). When the producer has selected an observation law, apply the same multiplier to the target’s fixed predictions on the verified common-week score calendar. Record the law, fitted multiplier, bounds, calibration keys, and fixed prediction digest. Keep the calibration and blind reporting rules separately named. [Paired scoring receipt](../scripts/verify_pilot_score_delivery.py)
 
 ```julia
@@ -21,6 +23,8 @@ The bounds in the example match the synthetic rehearsal. Will and Torkel still n
 On Julia 1.11.2, the main baseline and the new implementation produced byte-identical synthetic tables across 12 seeds, four locations and the stable and changed reporting scenarios. The synthetic loop verified that replacing the evaluation outcomes leaves the calibration multiplier unchanged. It produced 96 summary rows and 29,856 weekly replay rows. Analytical fixtures recover a multiplier of two for both laws, validate error cases, and match dual-number derivatives of the scaled score to central differences. Julia 1.11.2 and 1.12.6 both passed setup and all 24 package test sets. [Synthetic scenario and intervals](../notes/synthetic-two-country-renewal.md#target-observation-scale-calibration)
 
 The 12 December refresh reproduced both synthetic table digests and passed package setup and all 25 root test sets on Julia 1.11.2 and 1.12.6, including 26 fixed-prediction calibration assertions.
+
+The 13 December refresh reproduced both table digests across the same 12 seeds. The binomial fixtures check both floating-point endpoints, exact unit scaling and its derivative, a finite score for 99 positive tests out of 100 after doubling the odds at the nearest interior Float64 to one, and a finite 1-out-of-100 log likelihood after halving the smallest positive Float64 odds in BigFloat. With the original review bracket `(-4, 709)`, the NB2 fit for 20 reports against a fixed mean of 10 and shape of 15 returns a multiplier of 2 to within `1e-9`. A small-shape fixture also exercises overflow of the ratio alone.
 
 | Synthetic artifact | SHA-256 |
 | --- | --- |
