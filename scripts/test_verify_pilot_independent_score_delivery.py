@@ -1,15 +1,27 @@
+from contextlib import redirect_stderr, redirect_stdout
+import csv
 from dataclasses import replace
+from fractions import Fraction
+from io import StringIO
 import json
+import math
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 import tomllib
 import unittest
+from unittest.mock import patch
 
 from check_analysis_inputs import load_manifest
 from demographic_sources import file_digest
 from export_pilot_evaluation_observations import evaluation_observations_csv
 from test_audit_pilot_observation_eligibility import staged_rows, write_bundle
+from test_verify_pilot_evaluation_log_masses import write_rows
+from verify_pilot_evaluation_log_masses import INPUT_FIELDS
+from verify_pilot_evaluation_score_totals import SCORE_FIELDS
 from verify_pilot_independent_score_delivery import PredictionScoreInputs, verify_independent_score_delivery
+import verify_pilot_paired_numerical_scores as paired_scores
+from verify_pilot_training_keys import INTERVAL_FIELDS
 
 
 class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
@@ -173,6 +185,74 @@ class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
         self.deliveries["comparison"] = replace(delivery, producer_run_sha256="0" * 64)
         with self.assertRaisesRegex(ValueError, "comparison-producer.toml: SHA-256 mismatch"):
             self.verify()
+
+    def test_combined_receipt_requires_valid_weekly_masses_from_both_scorers(self):
+        with self.observations.open(encoding="utf-8", newline="") as stream:
+            observations = list(csv.DictReader(stream))
+        arguments = [
+            "verify_pilot_paired_numerical_scores.py",
+            "--target", self.target, "--screen", self.screen,
+            "--prediction-exposure", str(self.exposure), "--evaluation-exposure", str(self.evaluation),
+            "--evaluation-bundle", str(self.bundle), "--evaluation-observations", str(self.observations),
+        ]
+        score_files, score_rows = {}, {}
+        for role, probability in (("baseline", Fraction(1, 8)), ("comparison", Fraction(1, 4))):
+            delivery = self.deliveries[role]
+            parameters = self.bundle.parent / f"{role}-inputs.csv"
+            scores = self.bundle.parent / f"{role}-scores.csv"
+            parameter_rows, supplied_scores = [], []
+            for row in observations:
+                key = (self.target, *(row[field] for field in INTERVAL_FIELDS))
+                count, trials = int(row["count"]), int(row["denominator"])
+                mass = math.comb(trials, count) * probability**count * (1 - probability)**(trials - count)
+                parameter_rows.append((*key, "binomial", "", "", float(probability), ""))
+                supplied_scores.append((*key, math.log(mass)))
+            write_rows(parameters, INPUT_FIELDS, parameter_rows)
+            write_rows(scores, SCORE_FIELDS, reversed(supplied_scores))
+            score_files[role], score_rows[role] = scores, supplied_scores
+            self.update_record(role, "score_run", evaluation_score_inputs_sha256=file_digest(parameters),
+                               evaluation_scores_sha256=file_digest(scores))
+            arguments.extend([
+                f"--{role}-prediction", str(delivery.prediction),
+                f"--{role}-producer-run", str(delivery.producer_run),
+                f"--{role}-producer-run-sha256", delivery.producer_run_sha256,
+                f"--{role}-keys", str(delivery.keys), f"--{role}-score-run", str(delivery.score_run),
+                f"--{role}-score-inputs", str(parameters), f"--{role}-scores", str(scores),
+            ])
+
+        def invoke():
+            argv = list(arguments)
+            for role, delivery in self.deliveries.items():
+                argv.extend([f"--{role}-score-run-sha256", delivery.score_run_sha256])
+            stdout, stderr = StringIO(), StringIO()
+            with (patch.object(sys, "argv", argv), patch.object(paired_scores, "load_manifest", return_value=self.inventory),
+                  redirect_stdout(stdout), redirect_stderr(stderr)):
+                try:
+                    paired_scores.main()
+                except SystemExit as error:
+                    return error.code, stdout.getvalue(), stderr.getvalue()
+            return 0, stdout.getvalue(), stderr.getvalue()
+
+        status, stdout, stderr = invoke()
+        self.assertEqual((status, stderr), (0, ""))
+        receipt = json.loads(stdout)
+        self.assertEqual(receipt["delivery"], self.verify())
+        location = receipt["totals"]["by_location"][self.target]
+        self.assertEqual((location["weeks"], location["common_denominator"]), (2, 105))
+        for role, rows in score_rows.items():
+            self.assertEqual(receipt["log_masses"][role]["run_sha256"], self.deliveries[role].score_run_sha256)
+            self.assertAlmostEqual(location[f"{role}_log_mass"], math.fsum(row[-1] for row in rows))
+            with self.subTest(role=role):
+                first, *other = rows
+                scores = score_files[role]
+                write_rows(scores, SCORE_FIELDS, [(*first[:-1], first[-1] - 1), *other])
+                self.update_record(role, "score_run", evaluation_scores_sha256=file_digest(scores))
+                status, stdout, stderr = invoke()
+                self.assertEqual((status, stdout), (1, ""))
+                self.assertIn(f"{role} log masses:", stderr)
+                self.assertIn("emitted log mass disagrees", stderr)
+                write_rows(scores, SCORE_FIELDS, rows)
+                self.update_record(role, "score_run", evaluation_scores_sha256=file_digest(scores))
 
 
 if __name__ == "__main__":

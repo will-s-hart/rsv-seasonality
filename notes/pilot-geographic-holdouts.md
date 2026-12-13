@@ -310,3 +310,28 @@ python3 -B scripts/verify_pilot_evaluation_log_masses.py \
 ```
 
 Run the same check for the comparison scorer. The audit rebuilds the released observation table and checks the coverage of both emitted files by native interval. It reports each location's family counts, impossible observations and maximum absolute discrepancy. It checks the reported masses conditional on the declared distribution inputs. The paired receipts still establish prediction and scorer linkage. Producing-run review must establish how the means and probabilities were obtained and when the held outcomes were read. [Synthetic verification](../Reports/2026-12-13_will_pilot_evaluation_log_mass_replay.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+### Verify both numerical scores in one receipt
+
+For a comparison with two independent prediction producers, supply the same prediction and scorer records as in the [paired delivery check](#verify-scores-from-two-prediction-producers), plus each scorer's weekly distribution inputs and log masses. Run this in the scoring workspace after the joint freeze.
+
+```sh
+python3 -B scripts/verify_pilot_paired_numerical_scores.py \
+    --target hhs5 --screen unflagged \
+    --prediction-exposure results/hhs5-prediction-exposure.csv \
+    --evaluation-exposure results/evaluation-exposure.json \
+    --evaluation-bundle "$PILOT_BUNDLE" --evaluation-observations results/evaluation-observations.csv \
+    --baseline-prediction results/baseline-prediction.csv \
+    --baseline-producer-run results/baseline-producer.toml --baseline-producer-run-sha256 "$BASELINE_PRODUCER_SHA256" \
+    --baseline-keys results/baseline-keys.csv \
+    --baseline-score-run results/baseline-score.toml --baseline-score-run-sha256 "$BASELINE_SCORE_SHA256" \
+    --baseline-score-inputs results/baseline-distributions.csv --baseline-scores results/baseline-weekly-scores.csv \
+    --comparison-prediction results/comparison-prediction.csv \
+    --comparison-producer-run results/comparison-producer.toml --comparison-producer-run-sha256 "$COMPARISON_PRODUCER_SHA256" \
+    --comparison-keys results/comparison-keys.csv \
+    --comparison-score-run results/comparison-score.toml --comparison-score-run-sha256 "$COMPARISON_SCORE_SHA256" \
+    --comparison-score-inputs results/comparison-distributions.csv --comparison-scores results/comparison-weekly-scores.csv \
+    > results/paired-numerical-scores.json
+```
+
+The receipt contains the verified delivery, both numerical checks and the location totals of the checked weekly values on common exposure. The command emits a receipt only after both sets of log masses agree with the declared distributions. A failed numerical check identifies the baseline or comparison role. The producing-run review separately establishes how each prediction was converted to these distributions, which rules were frozen and when held outcomes were accessed. [Verification report](../Reports/2026-12-13_will_pilot_paired_numerical_scores.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)

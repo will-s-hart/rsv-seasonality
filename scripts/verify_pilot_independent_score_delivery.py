@@ -68,8 +68,11 @@ def verify_independent_score_delivery(target, screen, exposure, evaluation_expos
     }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def delivery_receipt_bytes(receipt):
+    return (json.dumps(receipt, indent=2) + "\n").encode("utf-8")
+
+
+def add_delivery_arguments(parser):
     parser.add_argument("--target", choices=PREDICTION_TARGETS, required=True)
     parser.add_argument("--screen", choices=SCREEN_NAMES, required=True)
     parser.add_argument("--prediction-exposure", type=Path, required=True, help="released outcome-free target exposure")
@@ -83,18 +86,24 @@ def main():
         parser.add_argument(f"--{role}-keys", type=Path, required=True)
         parser.add_argument(f"--{role}-score-run", type=Path, required=True)
         parser.add_argument(f"--{role}-score-run-sha256", required=True, help=f"published {role} scorer SHA-256")
+
+
+def prediction_score_inputs(args, role):
+    return PredictionScoreInputs(
+        prediction=getattr(args, f"{role}_prediction"),
+        producer_run=getattr(args, f"{role}_producer_run"),
+        producer_run_sha256=getattr(args, f"{role}_producer_run_sha256"),
+        keys=getattr(args, f"{role}_keys"),
+        score_run=getattr(args, f"{role}_score_run"),
+        score_run_sha256=getattr(args, f"{role}_score_run_sha256"),
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_delivery_arguments(parser)
     args = parser.parse_args()
-    deliveries = {
-        role: PredictionScoreInputs(
-            prediction=getattr(args, f"{role}_prediction"),
-            producer_run=getattr(args, f"{role}_producer_run"),
-            producer_run_sha256=getattr(args, f"{role}_producer_run_sha256"),
-            keys=getattr(args, f"{role}_keys"),
-            score_run=getattr(args, f"{role}_score_run"),
-            score_run_sha256=getattr(args, f"{role}_score_run_sha256"),
-        )
-        for role in ROLES
-    }
+    deliveries = {role: prediction_score_inputs(args, role) for role in ROLES}
     try:
         receipt = verify_independent_score_delivery(
             args.target, args.screen, args.prediction_exposure, args.evaluation_exposure, deliveries, load_manifest(),
@@ -102,7 +111,7 @@ def main():
         )
     except (OSError, ValueError, KeyError, TypeError, csv.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
-    print(json.dumps(receipt, indent=2))
+    print(delivery_receipt_bytes(receipt).decode("utf-8"), end="")
 
 
 if __name__ == "__main__":
