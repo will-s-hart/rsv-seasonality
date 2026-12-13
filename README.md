@@ -15,7 +15,9 @@ The initial analysis will jointly model Japan and winter-dominant regions of the
 - [UDE types considered for integrating several datasets](notes/ude-types-considered.md)
 - [Introduction to UDEs and fitting unknown functions](notes/introduction-to-udes.pdf) (source: `notes/introduction-to-udes.tex`)
 
-These are provisional research notes. The [reusable pilot subsets](data/README.md#reusable-pilot-subsets) support ingestion and source checks. Model fitting has so far used synthetic inputs.
+These are provisional research notes. The reusable pilot subsets support ingestion and source checks. The pilot receipts verify the staged four-location panel and measured weather join and reconcile the exposure on common evaluation weeks. [Reusable pilot subsets](data/README.md#reusable-pilot-subsets) · [Pilot release receipt index](data/README.md#pilot-release-receipt-index)
+
+Synthetic fits have tested the implementation. An independent receiving check recomputed selected weekly scores from archived exploratory fits to the measured training panel. Verification against the original producing runs, the joint input and methods freeze, and independent final held-out scoring are pending. [Archived training profile check](Reports/2026-12-13_will_pilot_opening_score_comparison.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ## Julia setup
 
