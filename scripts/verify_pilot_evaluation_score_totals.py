@@ -68,6 +68,27 @@ def location_scores(keys, baseline, comparison):
     }
 
 
+def summarize_score_totals(cal, delivery_pin, masses, member_pins):
+    """Aggregate score members already verified against the same calendar."""
+    by_location = {}
+    for key in sorted(masses["baseline"]):
+        by_location.setdefault(key[1], []).append(key)
+    return {
+        "target": cal["target"],
+        "screen": cal["screen"],
+        "score_delivery_receipt_sha256": delivery_pin,
+        "evaluation_weeks": cal["evaluation_weeks"],
+        "evaluation_scores_sha256": member_pins,
+        "by_location": {
+            location: {
+                **cal["evaluation_exposure_by_location"][location],
+                **location_scores(keys, masses["baseline"], masses["comparison"]),
+            }
+            for location, keys in by_location.items()
+        },
+    }
+
+
 def verify_score_totals(delivery, delivery_pin, exposure, key_files, run_files, score_files, inventory):
     receipt = json.loads(read_pinned(delivery, delivery_pin))
     recorded_calendar = receipt["calendar"]
@@ -90,24 +111,7 @@ def verify_score_totals(delivery, delivery_pin, exposure, key_files, run_files, 
         expected_keys = {tuple(row) for row in keys}
         member_pins[role] = run["evaluation_scores_sha256"]
         masses[role] = read_score_member(score_files[role], member_pins[role], expected_keys)
-
-    by_location = {}
-    for key in sorted(masses["baseline"]):
-        by_location.setdefault(key[1], []).append(key)
-    return {
-        "target": cal["target"],
-        "screen": cal["screen"],
-        "score_delivery_receipt_sha256": delivery_pin,
-        "evaluation_weeks": cal["evaluation_weeks"],
-        "evaluation_scores_sha256": member_pins,
-        "by_location": {
-            location: {
-                **cal["evaluation_exposure_by_location"][location],
-                **location_scores(keys, masses["baseline"], masses["comparison"]),
-            }
-            for location, keys in by_location.items()
-        },
-    }
+    return summarize_score_totals(cal, delivery_pin, masses, member_pins)
 
 
 def main():

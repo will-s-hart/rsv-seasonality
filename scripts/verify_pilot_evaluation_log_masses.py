@@ -93,18 +93,18 @@ def observation_score(observation, parameters, where):
     raise ValueError(f"{where}: family or parameter columns incompatible with {kind}")
 
 
-def verify_log_masses(bundle, exposure, run_file, parameter_file, score_file, run_pin, target, screen, inventory):
+def read_verified_log_masses(released, run_file, parameter_file, score_file, run_pin, target, screen, inventory):
+    """Verify score members against a released observation CSV already checked by the caller."""
     run = tomllib.loads(read_pinned(run_file, run_pin))
     if run.get("role") not in ROLES or not re.fullmatch(r"[0-9a-f]{40}", run.get("commit", "")):
         raise ValueError(f"{run_file.name}: expected a scorer role and a full Git commit")
 
-    released = evaluation_observations_csv(bundle, exposure, target, screen, inventory)
     expected = {
         "target": target,
         "screen": screen,
         "weekly_sha256": inventory["unresolved"]["climate"]["weekly_panel_sha256"],
         "evaluation_exposure_sha256": inventory["pilot_release_receipts"]["sha256"]["evaluation_exposure"],
-        "evaluation_observations_sha256": sha256(released).hexdigest(),
+        "evaluation_observations_sha256": sha256(released.encode("utf-8")).hexdigest(),
     }
     for field, value in expected.items():
         if run.get(field) != value:
@@ -112,7 +112,7 @@ def verify_log_masses(bundle, exposure, run_file, parameter_file, score_file, ru
 
     observations = {
         (target, *(row[field] for field in INTERVAL_FIELDS)): row
-        for row in csv.DictReader(StringIO(released.decode("utf-8"), newline=""), strict=True)
+        for row in csv.DictReader(StringIO(released, newline=""), strict=True)
     }
     scores = read_score_member(score_file, run["evaluation_scores_sha256"], observations.keys())
     parameters = csv.reader(
@@ -149,7 +149,7 @@ def verify_log_masses(bundle, exposure, run_file, parameter_file, score_file, ru
 
     if missing := observations.keys() - seen:
         raise ValueError(f"{parameter_file.name}: {len(missing)} missing evaluation intervals")
-    return {
+    receipt = {
         **expected,
         "role": run["role"],
         "commit": run["commit"],
@@ -159,6 +159,15 @@ def verify_log_masses(bundle, exposure, run_file, parameter_file, score_file, ru
         "evaluation_weeks": len(observations),
         "by_location": by_location,
     }
+    return receipt, scores
+
+
+def verify_log_masses(bundle, exposure, run_file, parameter_file, score_file, run_pin, target, screen, inventory):
+    released = evaluation_observations_csv(bundle, exposure, target, screen, inventory).decode("utf-8")
+    receipt, _ = read_verified_log_masses(
+        released, run_file, parameter_file, score_file, run_pin, target, screen, inventory,
+    )
+    return receipt
 
 
 def main():
