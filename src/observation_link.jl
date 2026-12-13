@@ -95,12 +95,16 @@ end
     scale_observation(model, scale)
 
 Multiply an NB2 mean or binomial odds by a positive scale. Preserve the
-NB2 shape and keep binomial probabilities at zero or one unchanged.
-Use higher precision if scaling an interior probability rounds it to a boundary.
+NB2 shape and keep zero means and binomial boundary probabilities unchanged.
+Use higher precision if a scaled positive mean overflows or rounds to zero,
+or if an interior probability rounds to a boundary.
 """
 function scale_observation(model::NB2, scale::Real)
     _check_observation_scale(scale)
-    return NB2(scale * model.mu, model.phi)
+    mean = scale * model.mu
+    (isfinite(mean) && (iszero(model.mu) || mean > 0)) ||
+        throw(ArgumentError("scaled NB2 mean is outside the working precision. Use a higher-precision mean or scale"))
+    return NB2(mean, model.phi)
 end
 
 function scale_observation(model::BinomialPositivity, scale::Real)
@@ -179,8 +183,9 @@ corresponding fixed predictions. Pass the calibration weeks only. Use one
 likelihood family (Japan NB2 or US binomial) and, for US observations, one
 diagnostic method. The caller supplies a single location for all rows. Each
 paired count and prediction must inform the scale. The returned multiplier
-has a score root strictly inside the prespecified log-scale bounds and keeps
-the calibrated binomial probabilities inside (0, 1).
+has a score root strictly inside the prespecified log-scale bounds. All
+calibrated NB2 means remain finite and positive and all calibrated binomial
+probabilities stay inside (0, 1) at that multiplier.
 """
 function fit_observation_scale(observations::AbstractVector, models::AbstractVector;
                                log_bounds::Tuple{Real,Real})
@@ -217,9 +222,7 @@ function fit_observation_scale(observations::AbstractVector, models::AbstractVec
         end
     end
     multiplier = exp((lower + upper) / 2)
-    if first_observation isa USObservation
-        foreach(model -> scale_observation(model, multiplier), models)
-    end
+    foreach(model -> scale_observation(model, multiplier), models)
     return multiplier
 end
 

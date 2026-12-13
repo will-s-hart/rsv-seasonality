@@ -19,6 +19,9 @@
 
     @test scale_observation(NB2(10, 15), 2).mu == 20
     @test scale_observation(NB2(10, 15), 2).phi == 15
+    @test iszero(scale_observation(NB2(0, 15), 2).mu)
+    @test_throws ArgumentError scale_observation(NB2(1e308, 15), 2.0)
+    @test_throws ArgumentError scale_observation(NB2(nextfloat(0.0), 15), 0.25)
     @test scale_observation(BinomialPositivity(0.2), 2).p ≈ 1 / 3
     @test scale_observation(BinomialPositivity(0), 2).p == 0
     @test scale_observation(BinomialPositivity(1), 2).p == 1
@@ -60,6 +63,21 @@
           central_difference_gradient(opposite_score, root_log_scale) atol=1e-24 rtol=0
     @test fit_observation_scale(japan[3:3], japan_models[3:3]; log_bounds=(-4.0, 709.0)) ≈ 2.0 atol=1e-9
     @test fit_observation_scale(japan[3:3], [NB2(10, 1e-300)]; log_bounds=(-4.0, 75.0)) ≈ 2.0 atol=1e-9
+    for (counts, models, expected_scale) in (
+        ((0, 20), [NB2(1e308, 1e-300), NB2(10, 15)], 2.0),
+        ((1, 0), [NB2(nextfloat(0.0), 15), NB2(8, 15)], 15 / 112),
+    )
+        observations = [JapanObservation(count, sites) for count in counts]
+        @test_throws ArgumentError fit_observation_scale(observations, models; log_bounds=(-4.0, 4.0))
+        setprecision(BigFloat, 256) do
+            precise_models = [NB2(BigFloat(model.mu), BigFloat(model.phi)) for model in models]
+            scale = fit_observation_scale(observations, precise_models; log_bounds=(big"-4.0", big"4.0"))
+            @test scale ≈ expected_scale atol=1e-9 rtol=0
+            calibrated = scale_observation.(precise_models, scale)
+            @test all(model -> isfinite(model.mu) && model.mu > 0, calibrated)
+            @test isfinite(total_loglikelihood(observations, calibrated))
+        end
+    end
     @test fit_observation_scale(us[1:3], us_models[1:3]; log_bounds=(-744.0, 709.0)) ≈ 2.0 atol=1e-9
     @test_throws ArgumentError fit_observation_scale(JapanObservation[], NB2[]; log_bounds=(-4.0, 4.0))
     @test_throws ArgumentError fit_observation_scale(

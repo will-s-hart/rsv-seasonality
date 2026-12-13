@@ -28,6 +28,8 @@ The 13 December refresh reproduced both table digests across the same 12 seeds. 
 
 A second 13 December regression balances one positive PCR test at `prevfloat(1.0)` with one negative PCR test at `eps()/4`. The Float64 fit recovers the analytical multiplier of about 1.41421356237 to within `1e-10`, agrees with the same fit in BigFloat, and retains both scaled probabilities inside (0, 1). The dual-number score gradient at this root agrees with a central difference. [Independent review](https://github.com/will-s-hart/rsv-seasonality/pull/281#issuecomment-7667922942)
 
+The NB2 application and fit now reject an overflowed scaled mean or a positive mean rounded to zero. The fit checks representability at its final multiplier, so intermediate trial scales still use the stable score. Both cases from the independent review produce a higher-precision diagnostic in Float64. In 256-bit BigFloat they recover multipliers of 2 and 15/112 with positive finite fitted means and finite likelihoods. Unit and zero-mean behaviour and the binomial fit checks remain covered. [Independent review of the NB2 cases](https://github.com/will-s-hart/rsv-seasonality/pull/281#issuecomment-7672784812)
+
 | Synthetic artifact | SHA-256 |
 | --- | --- |
 | `summary.csv` | `99c7c18e273c88cc512b3db39d6fb506654eda5a15d18964080619e02fefc909` |
