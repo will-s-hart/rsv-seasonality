@@ -25,7 +25,7 @@ CUMULATIVE_PINS = early.SUBSET.parents[1] / "canada-rvdss-ontario-cumulative-sou
 PHO_SHA256 = "0851f4251dcadd3ae9d42bcdd3079db16cf4b7db573505fb0eabecf45aaf2047"
 
 
-def cumulative_rows(path, contents, digest, week):
+def cumulative_rows(path, contents, digest, week, *, season_start=SEASON_START):
     document = html.fromstring(contents, parser=html.HTMLParser(encoding="utf-8"))
     details, = document.xpath('//details[starts-with(normalize-space(summary), "Table 2")]')
     table_bytes = html.tostring(details, encoding="utf-8", with_tail=False)
@@ -33,7 +33,7 @@ def cumulative_rows(path, contents, digest, week):
     heading = early.normalized(details.xpath("string(./summary)"))
     printed = re.findall(r"([A-Za-z]+ \d{1,2}, \d{4})", heading)
     dates = [datetime.strptime(item, "%B %d, %Y").date() for item in printed]
-    require(dates == [SEASON_START, week], f"{path.name}: incorrect cumulative date range")
+    require(dates == [season_start, week], f"{path.name}: incorrect cumulative date range")
     return [[early.normalized(cell.text_content()) for cell in row.xpath("./th|./td")]
             for row in details.xpath(".//table//tr")]
 
