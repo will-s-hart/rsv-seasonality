@@ -1,4 +1,5 @@
 import csv
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -7,6 +8,7 @@ from demographic_sources import file_digest
 from export_pilot_fit_observations import fit_observations, write_observations
 from export_pilot_target_exposure import exposure_csv, exposure_record
 from test_audit_pilot_observation_eligibility import staged_rows, write_bundle
+from verify_pilot_prediction_exposure import verify_prediction_exposure
 from verify_pilot_predictor_inputs import verify_predictor_inputs
 
 
@@ -109,6 +111,52 @@ class PredictorInputTests(unittest.TestCase):
             )
         with self.assertRaisesRegex(ValueError, "weekly.csv SHA-256 does not match the pinned pilot"):
             self.verify()
+
+    def test_prediction_receipt_requires_the_verified_role_screens_and_hashes(self):
+        inputs = self.verify()
+        prediction = self.bundle / "prediction.csv"
+        prediction.write_bytes(b"native_week,predicted_mean\n2019-01-06,2.5\n")
+        run = self.bundle / "prediction.toml"
+        fields = {
+            "commit": "a" * 40,
+            "target": self.target,
+            "weekly_sha256": inputs["weekly_sha256"],
+            "prediction_exposure_sha256": inputs["prediction_exposure_sha256"],
+            "prediction_sha256": file_digest(prediction),
+            "training_screen": self.screens["training"],
+            "training_observations_sha256": file_digest(self.paths["training"]),
+            "tuning_screen": self.screens["tuning"],
+            "tuning_observations_sha256": file_digest(self.paths["tuning"]),
+        }
+
+        def write_run(values):
+            run.write_text("".join(f"{key} = {json.dumps(value)}\n" for key, value in values.items()),
+                           encoding="utf-8")
+
+        def verify_delivery(**kwargs):
+            return verify_prediction_exposure(
+                self.target, self.exposures[self.target], prediction, run, file_digest(run), self.inventory,
+                **kwargs,
+            )
+
+        write_run(fields)
+        self.assertEqual(verify_delivery(fitting_inputs=inputs), {
+            **fields, "prediction_run_sha256": file_digest(run),
+        })
+
+        for role, other in (("training", "tuning"), ("tuning", "training")):
+            for suffix in ("screen", "observations_sha256"):
+                field = f"{role}_{suffix}"
+                with self.subTest(field=field):
+                    # The exposure and prediction still match, but the record claims the other role's input.
+                    write_run({**fields, field: fields[f"{other}_{suffix}"]})
+                    verify_delivery()
+                    with self.assertRaisesRegex(ValueError, f"{field} disagrees"):
+                        verify_delivery(fitting_inputs=inputs)
+
+        write_run({key: value for key, value in fields.items() if key != "tuning_observations_sha256"})
+        with self.assertRaisesRegex(ValueError, "tuning_observations_sha256 disagrees"):
+            verify_delivery(fitting_inputs=inputs)
 
 
 if __name__ == "__main__":
