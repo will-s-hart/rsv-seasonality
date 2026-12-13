@@ -9,7 +9,7 @@ from pathlib import Path
 
 from audit_pilot_observation_eligibility import SCREEN_NAMES
 from check_analysis_inputs import load_manifest
-from export_pilot_evaluation_observations import evaluation_observations_csv
+from export_pilot_evaluation_observations import verify_evaluation_observations
 from export_pilot_target_exposure import PREDICTION_TARGETS
 from verify_pilot_evaluation_keys import verify_evaluation_keys
 from verify_pilot_fixed_prediction import verify_score_runs
@@ -31,12 +31,9 @@ def verify_score_delivery(target, screen, prediction, exposure, producer, evalua
     calendar_bytes = (json.dumps(calendar, indent=2) + "\n").encode("utf-8")
     observation_pin = None
     if evaluation_bundle is not None:
-        expected = evaluation_observations_csv(
-            evaluation_bundle, evaluation_exposure, target, screen, inventory,
+        observation_pin = verify_evaluation_observations(
+            evaluation_bundle, evaluation_exposure, evaluation_observations, target, screen, inventory,
         )
-        if evaluation_observations.read_bytes() != expected:
-            raise ValueError(f"{evaluation_observations.name}: rows disagree with the released evaluation observations")
-        observation_pin = sha256(expected).hexdigest()
     score_receipt = verify_score_runs(
         calendar, sha256(calendar_bytes).hexdigest(), prediction_receipt["prediction_sha256"],
         score_runs, pins, inventory, observation_pin=observation_pin,

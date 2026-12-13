@@ -119,7 +119,7 @@ python3 -B scripts/verify_pilot_fixed_prediction.py \
     > results/fixed-prediction-receipt.json
 ```
 
-The receipt checks the recorded inputs, their bytes and their linkage. Scorer and model validation still establish that the prediction was fixed before held outcomes were read and how the scores were calculated. This contract applies when both scores intentionally use the same prediction, such as a fixed-mean comparison of score formulations. Comparisons of independently fitted predictions use their respective prediction records. [Paired calendar verifier #217](https://github.com/will-s-hart/rsv-seasonality/pull/217) · [Validation report](../Reports/2026-12-10_will_pilot_fixed_prediction_provenance.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+The receipt checks the recorded inputs, their bytes and their linkage. Scorer and model validation still establish that the prediction was fixed before held outcomes were read and how the scores were calculated. This contract applies when both scores intentionally use the same prediction, such as a fixed-mean comparison of score formulations. For independently fitted predictions, use [the two-producer handoff](#verify-scores-from-two-prediction-producers). [Paired calendar verifier #217](https://github.com/will-s-hart/rsv-seasonality/pull/217) · [Validation report](../Reports/2026-12-10_will_pilot_fixed_prediction_provenance.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ### Verify the complete paired-score handoff
 
@@ -151,6 +151,30 @@ python3 -B scripts/export_pilot_evaluation_observations.py \
 ```
 
 Each scorer records the digest of the file it consumed as `evaluation_observations_sha256` in its TOML. Add `--evaluation-bundle "$PILOT_BUNDLE" --evaluation-observations results/evaluation-observations.csv` to the paired delivery command. The verifier reconstructs the exact table from the two release pins, requires the delivered bytes to match and checks the digest in both independently pinned scorer records. Its receipt carries the shared digest. [Validation replay](../Reports/2026-12-13_will_pilot_evaluation_observations.md)
+
+### Verify scores from two prediction producers
+
+A comparison of independently fitted prediction files, such as a calendar reference and a climate fit, uses a producer record with a distinct published digest for each side. Both producers use the same released target exposure for the fold. Each scorer records its own `prediction_run_sha256`, even when the predictions coincide byte for byte. Give both scorers the same [released observation export](#bind-both-scorer-records-to-the-released-observations) and record its digest as `evaluation_observations_sha256` in both TOMLs. The other [paired scoring fields](#verify-a-fixed-prediction-across-paired-scores) also apply.
+
+```sh
+python3 -B scripts/verify_pilot_independent_score_delivery.py \
+    --target hhs5 --screen unflagged \
+    --prediction-exposure results/target-exposure.csv \
+    --evaluation-exposure results/evaluation-exposure.json \
+    --evaluation-bundle "$PILOT_BUNDLE" \
+    --evaluation-observations results/evaluation-observations.csv \
+    --baseline-prediction results/baseline-prediction.csv \
+    --baseline-producer-run results/baseline-producer.toml --baseline-producer-run-sha256 "$BASELINE_PRODUCER_SHA256" \
+    --baseline-keys results/baseline-keys.csv \
+    --baseline-score-run results/baseline-score.toml --baseline-score-run-sha256 "$BASELINE_SCORE_SHA256" \
+    --comparison-prediction results/comparison-prediction.csv \
+    --comparison-producer-run results/comparison-producer.toml --comparison-producer-run-sha256 "$COMPARISON_PRODUCER_SHA256" \
+    --comparison-keys results/comparison-keys.csv \
+    --comparison-score-run results/comparison-score.toml --comparison-score-run-sha256 "$COMPARISON_SCORE_SHA256" \
+    > results/independent-score-delivery-receipt.json
+```
+
+The verifier reconstructs the observation table and records its digest in the receipt. Each score record must match that digest and its own native keys, prediction bytes and producer digest. Keep the receipt with the original records for the [paired weekly score check](#reconcile-paired-weekly-score-outputs). Numerical score validation and checks of the training, tuning and evaluation sequence remain separate. [Validation report](../Reports/2026-12-13_will_pilot_independent_score_delivery.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ### Observation files for fitting and tuning
 
