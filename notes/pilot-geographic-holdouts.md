@@ -28,13 +28,129 @@ Check held-location weather against retained training support using the fixed tr
 
 ### Recorded exposure for target predictions
 
-Build the [staged panel](modelling-methodology.md#first-pilot-inputs) locally and use the exposure exporter to give a geographic prediction run the target's weekly denominators and native model-day keys. Each single-location fold takes one of `JP-01`, `JP-47`, `hhs1` and `hhs5`. Use `japan` for the US-to-Japan transfer and `us` for Japan-to-US. The export preserves every native week, including the crossing weeks with an empty `strict_period`. The allowed exposure is the recorded number of designated paediatric sites in Japan or all reported PCR tests in the US.
+Build the [staged panel](modelling-methodology.md#first-pilot-inputs) locally and use the exposure exporter to give a prediction run its weekly denominators and native model-day keys. Use `none` for the all-location temporal fold. Each single-location fold takes one of `JP-01`, `JP-47`, `hhs1` and `hhs5`. Use `japan` for the US-to-Japan transfer and `us` for Japan-to-US. The export preserves every native week, including the crossing weeks with an empty `strict_period`. The allowed exposure is the recorded number of designated paediatric sites in Japan or all reported PCR tests in the US.
 
 ```sh
 python -B scripts/export_pilot_target_exposure.py "$PILOT_BUNDLE" --target hhs5 > target-exposure.csv
+python -B scripts/export_pilot_target_exposure.py "$PILOT_BUNDLE" \
+    --target none --verify-release > temporal-exposure.csv
 ```
 
-The command verifies the weekly digest against the staging manifest and writes a fixed set of fields. Target counts, positivity, source flags and outcome-availability metadata stay in the scoring input. The target PCR background rule cannot use the observed difference between total tests and positive tests. Freeze the reporting link and other target inputs under the [transfer protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) before prediction or scoring. [Source replay](../Reports/2026-12-06_will_pilot_blind_exposure.md)
+The command verifies the weekly digest against the staging manifest and writes a fixed set of fields. For the retrospective release, `--verify-release` also checks the input and the selected output CSV against the [analysis manifest](../data/analysis-inputs.toml). Record the received exposure digest in the prediction run to bind its input to the fold. Target counts, positivity, source flags and outcome-availability metadata stay in the scoring input. The target PCR background rule cannot use the observed difference between total tests and positive tests. Freeze the reporting link and other target inputs under the [transfer protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) before prediction or scoring. [Source replay](../Reports/2026-12-06_will_pilot_blind_exposure.md) · [Pinned exposure replay](../Reports/2026-12-10_will_pilot_pinned_prediction_exposure.md)
+
+### Verify the weekly predictor inputs against the release
+
+From the workspace holding the pinned weekly panel, check the retained training and tuning CSVs and the target exposure CSV before handing them to the prediction run. Specify the screen used for each fitting role. This example uses the Region 5 holdout and illustrates two screen settings. [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+```sh
+python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" \
+    --target hhs5 --purpose training --screen min_100_tests > results/hhs5-retained-training-min-100.csv
+python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" \
+    --target hhs5 --purpose tuning --screen baseline > results/hhs5-retained-tuning-baseline.csv
+python3 -B scripts/export_pilot_target_exposure.py "$PILOT_BUNDLE" \
+    --target hhs5 --verify-release > results/hhs5-target-exposure.csv
+python3 -B scripts/verify_pilot_predictor_inputs.py "$PILOT_BUNDLE" --target hhs5 \
+    --training results/hhs5-retained-training-min-100.csv --training-screen min_100_tests \
+    --tuning results/hhs5-retained-tuning-baseline.csv --tuning-screen baseline \
+    --target-exposure results/hhs5-target-exposure.csv > results/hhs5-predictor-input-receipt.json
+```
+
+The verifier rebuilds both fitting exports from the weekly release pin and checks the exposure file against its committed fold pin. All three files must match the exporter bytes. Pass the verified files and the digest receipt to the prediction run. Keep the staged panel, target calibration outcomes and evaluation receipt in their designated workspaces. The prediction and scorer records document which inputs their respective runs consumed. [Validation replay](../Reports/2026-12-11_will_pilot_predictor_input_release.md)
+
+### Verify the prediction exposure receipt
+
+Use the prediction run's independently published record digest and specify the intended fold. The prediction run records the following fields in TOML.
+
+| Run record field | Required value |
+| --- | --- |
+| `commit` | Full Git commit identifying the producing code |
+| `target` | The fold selected for prediction |
+| `weekly_sha256` | SHA-256 of the staged weekly panel |
+| `prediction_exposure_sha256` | SHA-256 of the exposure CSV the predictor read |
+| `prediction_sha256` | SHA-256 of the resulting prediction file |
+
+```sh
+python -B scripts/verify_pilot_prediction_exposure.py \
+    results/target-exposure.csv results/fixed-prediction.csv results/prediction-run.toml \
+    --target hhs5 --run-sha256 "$PREDICTION_RUN_SHA256" \
+    > results/prediction-exposure-receipt.json
+```
+
+The receiver verifies the requested fold and release pins against the record and supplied files. Use the receipt's prediction digest as the pre-scoring pin in the paired comparison below. Producing-run validation establishes how the inputs were consumed. [Validation report](../Reports/2026-12-10_will_pilot_prediction_receipt.md)
+
+### Verify a prediction against its fitting inputs
+
+Record the screens and SHA-256 digests of the training and tuning CSVs consumed by the predictor in `training_screen`, `training_observations_sha256`, `tuning_screen`, and `tuning_observations_sha256`. Include the prediction exposure fields listed above. Publish the producing TOML digest with the prediction handoff.
+
+From the workspace holding the staged panel, supply the three input CSVs, the delivered prediction, the record and its published digest. Use the fold and both screens selected before prediction.
+
+```sh
+python3 -B scripts/verify_pilot_predictor_inputs.py "$PILOT_BUNDLE" --target hhs5 \
+    --training results/hhs5-retained-training-min-100.csv --training-screen min_100_tests \
+    --tuning results/hhs5-retained-tuning-baseline.csv --tuning-screen baseline \
+    --target-exposure results/hhs5-target-exposure.csv \
+    --prediction results/fixed-prediction.csv --producer-run results/prediction-run.toml \
+    --producer-run-sha256 "$PREDICTION_RUN_SHA256" > results/predictor-delivery-receipt.json
+```
+
+Keep the delivery receipt with the fixed prediction and use its `prediction_sha256` field for the paired scoring check. The `prediction` entry verifies the producer’s recorded screens, input hashes and output bytes. Torkel can supply the producing settings and record. Will can verify the delivered files after the joint decision on the fold and screens. [Rehearsal](../Reports/2026-12-12_will_pilot_predictor_delivery.md)
+
+### Verify a fixed prediction across paired scores
+
+Use this receipt for a comparison on one prediction file and one common calendar. Record the prediction file's SHA-256 before scoring. Each scorer can then record the digest of the prediction file it used, the digest of its actual native key file, and the comparison metadata in its TOML run record.
+
+| Run record field | Required value |
+| --- | --- |
+| `commit` | Full Git commit identifying that scorer's code |
+| `role` | `baseline` or `comparison` |
+| `target`, `screen` | Fold and common scoring screen in the paired calendar receipt, including on the baseline side |
+| `weekly_sha256`, `evaluation_exposure_sha256` | The weekly panel and common exposure pins |
+| `evaluation_keys_sha256` | SHA-256 of that scorer's emitted native keys |
+| `prediction_sha256` | SHA-256 of the fixed prediction file consumed by that scorer |
+
+Generate the paired calendar receipt using both emitted key files and keep the receipt digest from that verification. Obtain the two scorer record digests from the producing handoff. The shared prediction pin comes from the pre-scoring record.
+
+```sh
+python3 -B scripts/verify_pilot_fixed_prediction.py \
+    results/paired-calendar.json results/fixed-prediction.csv \
+    results/baseline-score.toml results/comparison-score.toml \
+    --calendar-sha256 "$CALENDAR_SHA256" --prediction-sha256 "$PREDICTION_SHA256" \
+    --baseline-run-sha256 "$BASELINE_RUN_SHA256" --comparison-run-sha256 "$COMPARISON_RUN_SHA256" \
+    > results/fixed-prediction-receipt.json
+```
+
+The receipt checks the recorded inputs, their bytes and their linkage. Scorer and model validation still establish that the prediction was fixed before held outcomes were read and how the scores were calculated. This contract applies when both scores intentionally use the same prediction, such as a fixed-mean comparison of score formulations. Comparisons of independently fitted predictions use their respective prediction records. [Paired calendar verifier #217](https://github.com/will-s-hart/rsv-seasonality/pull/217) · [Validation report](../Reports/2026-12-10_will_pilot_fixed_prediction_provenance.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+### Verify the complete paired-score handoff
+
+Use one command to verify the prediction producer and both scorers for the same fold and screen. Supply the predictor's exposure CSV, the released evaluation exposure JSON, the two emitted key files, and the three independently published run-record digests. The command verifies the producing record's fold, derives the shared prediction digest from the verified prediction, and uses it for both scorer records. It writes the producer, calendar and scorer receipts together.
+
+```sh
+python3 -B scripts/verify_pilot_score_delivery.py \
+    --target hhs5 --screen unflagged \
+    --prediction results/fixed-prediction.csv \
+    --prediction-exposure results/target-exposure.csv \
+    --producer-run results/prediction-run.toml --producer-run-sha256 "$PREDICTION_RUN_SHA256" \
+    --evaluation-exposure results/evaluation-exposure.json \
+    --baseline-keys results/baseline-keys.csv --comparison-keys results/comparison-keys.csv \
+    --baseline-run results/baseline-score.toml --baseline-run-sha256 "$BASELINE_RUN_SHA256" \
+    --comparison-run results/comparison-score.toml --comparison-run-sha256 "$COMPARISON_RUN_SHA256" \
+    > results/score-delivery-receipt.json
+```
+
+This handoff applies to a pair that intentionally uses one fixed prediction. Keep the receipt with the original delivery. The scoring protocol and numerical score checks remain separate steps. [Validation replay](../Reports/2026-12-10_will_pilot_score_delivery_chain.md)
+
+#### Bind both scorer records to the released observations
+
+After the scoring settings are frozen, export the common observation table in the scoring workspace. Use the same fold and screen as the paired calendar. The file contains the released counts, denominators, source versions and native model-day indices on that calendar. Give both scorers the same file and keep it with the scoring inputs.
+
+```sh
+python3 -B scripts/export_pilot_evaluation_observations.py \
+    "$PILOT_BUNDLE" results/evaluation-exposure.json --target hhs5 --screen unflagged \
+    > results/evaluation-observations.csv
+```
+
+Each scorer records the digest of the file it consumed as `evaluation_observations_sha256` in its TOML. Add `--evaluation-bundle "$PILOT_BUNDLE" --evaluation-observations results/evaluation-observations.csv` to the paired delivery command. The verifier reconstructs the exact table from the two release pins, requires the delivered bytes to match and checks the digest in both independently pinned scorer records. Its receipt carries the shared digest. [Validation replay](../Reports/2026-12-13_will_pilot_evaluation_observations.md)
 
 ### Observation files for fitting and tuning
 
@@ -55,6 +171,8 @@ python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" \
     --target hhs5 --purpose training --screen min_100_tests > results/hhs5-retained-training-min-100.csv
 ```
 
+For a one-multiplier calibration, the [calibration delivery receipt](../Reports/2026-12-11_will_pilot_calibration_delivery_receipt.md) verifies the prediction, its independently pinned producer record and the exact screened calibration observation CSV. It records the held training weeks and denominators separately from the common evaluation receipt. Keep that receipt with the calibrated scoring record.
+
 #### Verify the native keys supplied to a training profile
 
 Have the profile write its native training intervals as a CSV with `target,location_id,week_start,week_end`. Use the existing target names and inclusive ISO dates. The verifier compares the exact interval set against the selected screen on the pinned panel, independent of row order. Omit `--target` to check all seven folds, or give one target for a single-fold file. The receipt contains the weekly panel and key file digests, the screen and the verified counts. Save it with the run to bind the recorded training support to the inputs. [Baseline and screened replay](../Reports/2026-12-08_will_verify_pilot_training_keys.md)
@@ -72,6 +190,23 @@ Add `--training-denominators` to record each retained location’s exposure unde
 python3 -B scripts/verify_pilot_training_keys.py "$PILOT_BUNDLE" "$PROFILE_KEYS" \
     --screen baseline --training-denominators > results/pilot-training-denominator-receipt.json
 ```
+
+#### Verify paired PCR log probabilities
+
+Save a separate CSV from each reporting law at the point where the likelihood sums the weekly PCR terms. Each file uses the header `target,location_id,week_start,week_end,reported_tests,reported_positives,probability,log_mass`. Use the fitted probability and finite full observation log probability with enough precision to round-trip. Record an impossible point mass or other nonfinite log probability in the profile’s fit diagnostics. At a common profile coordinate, nuisance refits may give different probabilities under the two laws.
+
+```sh
+python3 -B scripts/verify_pilot_pcr_profile_scores.py "$PILOT_BUNDLE" \
+    "$BINOMIAL_SCORES" "$BETABINOMIAL_SCORES" --target none --screen baseline \
+    --concentration "$FITTED_CONCENTRATION" > results/pilot-paired-pcr-profile-scores.json
+```
+
+Supply the concentration shared by the retained US locations, or `inf` for the binomial limit. The command verifies both interval sets and reported counts against the same pinned training export. It independently recomputes the full weekly log probabilities and sums them by region. Save one receipt for the common zero coordinate and one for the two selected optima, with the corresponding coordinates and nuisance settings in the profile run record. Use the separate key verifier above for the full Japan–US likelihood and retain the joint evaluation freeze. [Verification report](../Reports/2026-12-09_will_paired_pcr_profile_scores.md)
+
+
+#### Verify the direct country profile with Hokkaido held out
+
+For a direct profile fitted on Okinawa and HHS Regions 1 and 5, pass `--target JP-01` to both receiving checks. The input check requires the three retained daily demographic files and compares the observation export with the pinned weekly panel. The score check takes `--profile-path country` and sums the selected paired log probabilities over those same three locations. Both commands take an independently published run-record digest. The optimizer's retained weather scaling and daily propagation need their own producing evidence. [Verified 623-week receipt and commands](../Reports/2026-12-11_will_hokkaido_retained_profile_receipt.md) · [Proposed fit and rationale](https://github.com/will-s-hart/rsv-seasonality/blob/a9d3a08014f7cb43e283d2dd7aaa9e0fbc1610f3/Reports/2026-12-11_2_torkel_codex.md)
 
 ### Observation screen support by fold
 
@@ -96,8 +231,36 @@ python3 -B scripts/audit_pilot_fold_screen_support.py "$PILOT_BUNDLE" \
 
 The measured-panel replay verifies 414 baseline weeks and 35 common-key intersections. The flag sensitivities remove one HHS Region 5 evaluation week and its 6,758 PCR tests. The volume-only screens retain every evaluation week. [Exact input pins and replay](../Reports/2026-12-08_will_pilot_evaluation_exposure.md)
 
+### Verify the keys summed in a paired evaluation
+
+Once the scoring protocol is agreed, have each scorer write `target,location_id,week_start,week_end` for the intervals it actually sums. For a baseline-to-screen comparison, both files must use the common evaluation weeks for that screen and fold. For a comparison on full baseline support, pass `--screen baseline`. The screen here selects the scoring calendar. Record each fit's training screen separately.
+
+```sh
+python3 -B scripts/verify_pilot_evaluation_keys.py results/pilot-evaluation-exposure.json \
+    results/baseline-evaluation-keys.csv results/comparison-evaluation-keys.csv \
+    --target hhs5 --screen unflagged > results/pilot-paired-evaluation-keys.json
+```
+
+The command verifies the pinned exposure receipt and weekly panel identity, then matches both files to the exact seven-day intervals. Its JSON records the two input file digests and the common week and exposure totals by location. Use it in the scoring workspace. The verification covers interval support. The producing score records must identify the run, fitted prediction and observation method. [Validation and measured panel replay](../Reports/2026-12-09_will_paired_evaluation_keys.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 ## Verification and decision
 
 The count replay used PR #60 head `3a87232df0af08653b78165c066cd8c8ac109bc0` and the staged `weekly.csv` with SHA-256 `bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e`. An independent date-containment check reproduced each row's primary assignment. To reproduce the support counts, group the staged rows by `location_id` and `strict_period`. Sum the training and tuning counts over the retained locations, and count target `holdout` rows. Use target `train` rows only for the separate calibration variant. [Exact panel review](https://github.com/will-s-hart/rsv-seasonality/pull/60#pullrequestreview-6186342013)
 
 The [agreed four-location protocol](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) uses these four single-location diagnostics and the two separate directional transfers. The counts here describe calendar support before observation screening. Will owns the blind observation inputs and the separate one-multiplier calibration. Torkel owns the continuous weather, training-only transformation, support diagnostics and fold-specific climate fit. The broader geographic reserve and joint freeze remain open.
+
+### Reconcile paired weekly score outputs
+
+After verifying the paired delivery, record the verifier's receipt digest for the receiver. Each scorer can emit a CSV with `target,location_id,week_start,week_end,log_mass` and put its SHA-256 in `evaluation_scores_sha256` in the scorer record. The weekly value is the log predictive probability mass of the observed count. Use `-Inf` when the scorer assigns zero probability to an observed count. Emit one row per evaluated native interval in each scorer's verified key file.
+
+```sh
+python3 -B scripts/verify_pilot_evaluation_score_totals.py \
+    results/score-delivery-receipt.json results/evaluation-exposure.json \
+    --delivery-sha256 "$SCORE_DELIVERY_SHA256" \
+    --baseline-keys results/baseline-keys.csv --baseline-run results/baseline-score.toml \
+    --baseline-scores results/baseline-weekly-scores.csv \
+    --comparison-keys results/comparison-keys.csv --comparison-run results/comparison-score.toml \
+    --comparison-scores results/comparison-weekly-scores.csv > results/paired-score-totals.json
+```
+
+The verification rechecks the released evaluation calendar, the two exact scorer records and the weekly score files named in them. It pairs rows by native interval and reports each location's two totals, comparison minus baseline, and common weeks and exposure on the same support. The JSON uses `"-Inf"` for an impossible observation's location total, `"+Inf"` or `"-Inf"` for a one-sided infinite gap, and `null` when both totals are `"-Inf"`. Keep numerical results in the scoring workspace through the joint freeze. This step verifies delivered values and aggregation. The producing runs must establish the common scoring rule, actual evaluation sequence and calculation of each mass. [Synthetic verification](../Reports/2026-12-13_will_pilot_evaluation_score_totals.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)

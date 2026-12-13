@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from export_pilot_target_exposure import target_exposure
+from export_pilot_target_exposure import exposure_csv, target_exposure
 from export_pilot_fit_observations import fit_observations
 
 
@@ -67,6 +67,30 @@ class PilotTargetExposureTests(unittest.TestCase):
         self.assertEqual(len(us), 730)
         self.assertEqual(us[0]["week_start"], "2012-12-30")
         self.assertEqual(sum(not row["strict_period"] for row in us), 4)
+        temporal = target_exposure(self.bundle, "none")
+        self.assertEqual(temporal, japan + us)
+        self.assertEqual(sum(not row["strict_period"] for row in temporal), 8)
+
+    def test_checks_the_published_weekly_and_output_pins(self):
+        self.write_bundle()
+        weekly = self.bundle / "weekly.csv"
+        expected = exposure_csv(self.bundle, "none")
+        inventory = {
+            "unresolved": {"climate": {"weekly_panel_sha256": sha256(weekly.read_bytes()).hexdigest()}},
+            "pilot_prediction_exposure": {"sha256": {"none": sha256(expected).hexdigest()}},
+        }
+        self.assertEqual(expected, exposure_csv(self.bundle, "none", inventory=inventory))
+
+        self.rows[-1]["count"] = ""
+        self.write_bundle()
+        self.assertEqual(expected, exposure_csv(self.bundle, "none"))
+        with self.assertRaisesRegex(ValueError, "does not match the pinned pilot"):
+            exposure_csv(self.bundle, "none", inventory=inventory)
+
+        inventory["unresolved"]["climate"]["weekly_panel_sha256"] = sha256(weekly.read_bytes()).hexdigest()
+        inventory["pilot_prediction_exposure"]["sha256"]["none"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "exposure CSV SHA-256 does not match the pilot release pin"):
+            exposure_csv(self.bundle, "none", inventory=inventory)
 
     def test_ignores_response_values_and_flags(self):
         self.write_bundle()

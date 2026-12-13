@@ -1,9 +1,13 @@
 from copy import deepcopy
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from check_pilot_cell_weather import compare_means, reconcile_cells
+from check_region5_shared_cell_clocks import CENTRAL, EASTERN, audit_hourly_source
 
 
 class CellWeather(unittest.TestCase):
@@ -59,6 +63,24 @@ class CellWeather(unittest.TestCase):
                 path.write_text(header + body)
                 with self.assertRaises(ValueError):
                     compare_means(path, expected, ("location_id", "date"))
+
+
+class SharedCellSource(unittest.TestCase):
+    def test_source_detects_copied_clock_mean_on_25_hour_day(self):
+        cell, day = (39.5, -87.5), date(2013, 11, 3)
+        source = {field: SimpleNamespace(attrs={"units": units}, dtype=SimpleNamespace(name="float32"))
+                  for field, units in (("t2m", "K"), ("d2m", "K"), ("sp", "Pa"))}
+        hourly = [(n, n / 2) for n in range(26)]
+        shared = {EASTERN: {(cell, day): (12.0, 6.0)}, CENTRAL: {(cell, day): (13.0, 6.5)}}
+        with patch("check_region5_shared_cell_clocks.read_source_values", return_value=hourly) as read:
+            result = audit_hourly_source(source, [cell], [day], shared)
+            self.assertEqual(result["unique_utc_cell_hours_per_field"], 26)
+            _, _, start, stop = read.call_args.args
+            self.assertEqual(start.isoformat(), "2013-11-03T04:00:00+00:00")
+            self.assertEqual(stop.isoformat(), "2013-11-04T06:00:00+00:00")
+            shared[CENTRAL][cell, day] = shared[EASTERN][cell, day]
+            with self.assertRaisesRegex(ValueError, "local-day means did not match"):
+                audit_hourly_source(source, [cell], [day], shared)
 
 
 if __name__ == "__main__":

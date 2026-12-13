@@ -100,6 +100,10 @@ def phac_counts(directory, record, week):
     ending, code, table = html_table(path, path.read_bytes(), record["table1_sha256"])
     if ending != week or code != "20" + mmwr_week_code(week):
         raise ValueError(f"{path.name}: PHAC Table 1 date or report code mismatch")
+    return phac_table_counts(table, path.name)
+
+
+def phac_table_counts(table, source):
     headings = [cell.casefold().replace(".", "") for cell in table[0]]
     test_index = headings.index("rsv test")
     positive_index = headings.index("rsv pos")
@@ -110,23 +114,23 @@ def phac_counts(directory, record, week):
             continue
         name = row[0]
         if name in counts or any(not row[index].isdecimal() for index in (positive_index, test_index)):
-            raise ValueError(f"{path.name}: duplicate or unavailable PHAC counts for {name}")
+            raise ValueError(f"{source}: duplicate or unavailable PHAC counts for {name}")
         counts[name] = int(row[positive_index]), int(row[test_index])
     if counts.keys() != names:
-        raise ValueError(f"{path.name}: missing PHAC reporting geography")
+        raise ValueError(f"{source}: missing PHAC reporting geography")
     return counts
 
 
-def read_inspq_reports(inspq_directory):
-    sources = csv_rows(SOURCE_LEDGER)
-    if tuple(date.fromisoformat(record["week_end"]) for record in sources) != WEEKS:
-        raise ValueError("INSPQ source ledger does not cover the 29 expected Saturdays")
-    transcriptions = csv_rows(IMAGE_ROWS)
+def read_inspq_reports(inspq_directory, *, weeks=WEEKS, source_ledger=SOURCE_LEDGER, image_rows=IMAGE_ROWS):
+    sources = csv_rows(source_ledger)
+    if tuple(date.fromisoformat(record["week_end"]) for record in sources) != weeks:
+        raise ValueError(f"INSPQ source ledger does not cover the {len(weeks)} expected Saturdays")
+    transcriptions = csv_rows(image_rows)
     images = {row["week_end"]: row for row in transcriptions}
     if (len(images) != len(transcriptions)
             or images.keys() != {row["week_end"] for row in sources if row["table_mode"] == "image"}):
         raise ValueError("INSPQ image transcription dates do not match the source ledger")
-    for week, receipt in zip(WEEKS, sources):
+    for week, receipt in zip(weeks, sources, strict=True):
         key = week.isoformat()
         pdf = inspq_directory / receipt["filename"]
         if sha256(pdf.read_bytes()).hexdigest() != receipt["sha256"]:
@@ -142,10 +146,12 @@ def read_inspq_reports(inspq_directory):
         yield week, pdf, receipt["table_mode"], methods, totals
 
 
-def reconcile(inspq_directory, phac_directory):
+def reconcile(inspq_directory, phac_directory, *, weeks=WEEKS, source_ledger=SOURCE_LEDGER, image_rows=IMAGE_ROWS):
     phac_sources = {row["week_end"]: row for row in csv_rows(PHAC_LEDGER)}
     output = []
-    for week, _, _, methods, totals in read_inspq_reports(inspq_directory):
+    for week, _, _, methods, totals in read_inspq_reports(
+        inspq_directory, weeks=weeks, source_ledger=source_ledger, image_rows=image_rows,
+    ):
         phac = phac_counts(phac_directory, phac_sources[week.isoformat()], week)
         for (name, codes), assays, total in zip(GEOGRAPHIES, methods, totals):
             output.append((week, name, codes, *(value for pair in assays for value in pair),

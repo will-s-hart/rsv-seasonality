@@ -282,8 +282,10 @@ function _test_logmass(successes, failures, model::BinomialPositivity)
     return _logchoose(successes, failures, p) + successes * log(p) + failures * _log_complement(p)
 end
 
-_softplus(x) = max(x, zero(x)) + log1p(exp(-abs(x)))
-_logaddexp(x, y) = max(x, y) + log1p(exp(-abs(x - y)))
+# Keep the same larger argument in both terms at equality, where the
+# individual max and abs derivatives can otherwise choose different sides.
+_softplus(x) = x >= 0 ? x + log1p(exp(-x)) : log1p(exp(x))
+_logaddexp(x, y) = x >= y ? x + log1p(exp(y - x)) : y + log1p(exp(x - y))
 
 # log(shape + i). Return the shape term itself at i = 0 rather than adding
 # log(0): a dual-number log(0) has an undefined derivative (0 / 0).

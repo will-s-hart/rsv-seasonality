@@ -43,3 +43,7 @@ Download the files in the [source receipts](../data/japan-sentinel-reporting-sou
 python -B scripts/check_japan_sentinel_reporting.py \
   data/raw/japan-sentinel-reporting data/raw/surveillance-audit
 ```
+
+## Archived Hokkaido health-centre tables
+
+Twenty-one archived health-centre CSVs preserve paired weekly counts and rates during the pilot training years. Their 762 distinct area-week records agree with current prefectural tables for RSV and the nine paediatric controls. The controls identify exact site counts for 758 area-weeks. The archive covers seven health-centre areas and gives no patient catchments or testing histories. [Local source replay and verification](../Reports/2026-12-12_will_hokkaido_training_local_reporting_vintages.md)

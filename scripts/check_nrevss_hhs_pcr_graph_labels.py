@@ -80,11 +80,15 @@ def read_graph(directory, source):
     return dict(zip(days, zip(values[:WEEKS], values[WEEKS:])))
 
 
-def replay(directory):
-    graphs = read_sources(GRAPH_MANIFEST) + [
+def graph_sources():
+    return read_sources(GRAPH_MANIFEST) + [
         source for source in read_sources(timing.MANIFEST)
         if source["kind"] == "graphic" and source["capture_utc"].startswith("20191214")
     ]
+
+
+def replay(directory):
+    graphs = graph_sources()
     table_sources = [source for source in read_sources(tables.MANIFEST)
                      if source["capture_utc"].startswith("20190619")]
     captures, checks, comparisons = [], [], []

@@ -1,0 +1,36 @@
+# Japan’s bulletin dates at the training and tuning cutoffs
+
+10 December 2026 · Starting GitHub main `4d856b69b3a08c794826f7118656f98f4513d8be`
+
+At the 31 December 2016 cutoff, the Japanese national rapid tables had reached diagnosis week W50, whose posting notice is dated 27 December. The printed bulletin series had reached W49. Its W50 issue is dated 6 January 2017. This puts the rapid-table endpoint at 18 December and the bulletin endpoint at 11 December for a day-level availability sensitivity. At 31 December 2017 both series had reached W50, ending 17 December. The current pilot continues to assign its pinned final observations by complete diagnosis intervals. [Rapid archive and source pins](../data/japan-idwr-preliminary-2013-2019.csv) · [Dated bulletin source receipt](../data/japan-idwr-split-bulletin-sources.csv) · [Retrospective cutoff #34](https://github.com/will-s-hart/rsv-seasonality/issues/34)
+
+## Dated sources
+
+The rapid CSV compilation date comes from its header. The posting date comes from the linked rapid notice. The bulletin date agrees between the annual issue index and the printed PDF colophon. Each PDF cover identifies its diagnosis interval. Both combined issues print separate W51 and W52 tables. Page numbers below count from the first PDF page. [2016 bulletin index](https://id-info.jihs.go.jp/surveillance/idwr/idwr/2016/index.html) · [2017 index](https://id-info.jihs.go.jp/surveillance/idwr/idwr/2017/index.html) · [2018 index](https://id-info.jihs.go.jp/surveillance/idwr/idwr/2018/index.html)
+
+| Diagnosis week | Interval end | Rapid compilation | Rapid notice | Bulletin issue | PDF table pages |
+| --- | --- | --- | --- | --- | --- |
+| 2016 W49 | 2016-12-11 | 2016-12-14 | 2016-12-20 | 2016-12-26 | 33–34 |
+| 2016 W50 | 2016-12-18 | 2016-12-21 | 2016-12-27 | 2017-01-06 | 25–26 |
+| 2016 W51 | 2016-12-25 | 2016-12-28 | 2017-01-10 | 2017-01-16 | 29–30 |
+| 2016 W52 | 2017-01-01 | 2017-01-06 | 2017-01-13 | 2017-01-16 | 44–45 |
+| 2017 W01 | 2017-01-08 | 2017-01-11 | 2017-01-17 | 2017-01-20 | 27–28 |
+| 2017 W49 | 2017-12-10 | 2017-12-13 | 2017-12-19 | 2017-12-22 | 25–26 |
+| 2017 W50 | 2017-12-17 | 2017-12-20 | 2017-12-26 | 2017-12-28 | 33–34 |
+| 2017 W51 | 2017-12-24 | 2017-12-27 | 2018-01-09 | 2018-01-15 | 30–31 |
+| 2017 W52 | 2017-12-31 | 2018-01-05 | 2018-01-12 | 2018-01-15 | 45–46 |
+| 2018 W01 | 2018-01-07 | 2018-01-11 | 2018-01-17 | 2018-01-19 | 24–25 |
+
+The April 2017 capture of the legacy index already records the same 6 January W50 and 16 January W51–W52 issue dates. The current W50 PDF's embedded creation date is 3 January 2017 in Japan time. That file property records preparation of the PDF. The combined W51–W52 file served in the 17 May 2017 capture is byte-identical to the current PDF. The archive checks did not find a capture of the W50 PDF itself or its rapid notice or CSV at the December cutoff. The current notices and colophons establish the recorded dates. The exact first-served payloads, within-day timing and intervening corrections still need a dated source or provider confirmation. [W50 rapid notice](https://id-info.jihs.go.jp/niid/ja/data/6966-idwr-sokuho-data-j-1650.html) · [W50 bulletin](https://id-info.jihs.go.jp/surveillance/idwr/idwr/2016/idwr2016-50.pdf) · [April 2017 index capture](https://web.archive.org/web/20170425145248id_/http://www.niid.go.jp:80/niid/ja/idwr-dl/2016.html) · [May 2017 bulletin capture](https://web.archive.org/web/20170517015153id_/http://www0.nih.go.jp:80/niid/idsc/idwr/IDWR2016/idwr2016-51-52.pdf)
+
+## Counts and reporting exposure
+
+The two editions agree on all 480 national and prefectural RSV counts and 4,320 count and rounded rate pairs for nine other paediatric streams. The controls identify one site count for every prefecture-week. Intersecting the national bounds with the prefecture sums identifies one national count of sites for each week. The two pilot prefectures' inferred counts of reporting sites agree with final for all ten weeks. Final RSV notifications increase in seven Hokkaido weeks and agree in all ten Okinawa weeks. The released 2016 W50 pairs are 184 reports on 142 inferred sites in Hokkaido and 1 on 34 in Okinawa. The final pairs are 187 on 142 and 1 on 34. At 2017 W52 the national preliminary pair is 2,132 on 3,063, compared with 2,226 on 3,124 in final. These site counts measure reporting exposure. [Site reconstruction method](../notes/japan-preliminary-sentinel-sites-2013-2019.md) · [Final workbook pins](../scripts/surveillance_sources.sha256)
+
+On the verified dates around 31 December 2016, the complete training week W51 had a later posting in both series. W50 adds one more complete week with a later issue in the bulletin-only comparison. W52 crosses the diagnosis cutoff and stays outside both the complete training and complete tuning selections. Around 31 December 2017 both series place W51 and W52 after the cutoff, although both diagnosis weeks are complete tuning intervals. If Will and Torkel pursue an as-of sensitivity, they can record which publication series is eligible, admit each dated count with its own site exposure and keep diagnosis dates for model alignment. Will can ask JIHS for the first-served W50 rapid CSV and notice, any corrections before 6 January and the first printed edition. The availability choice also needs comparable US release and contemporaneous predictor evidence. [Current complete-interval protocol](../notes/weekly-observations-2013-2019.md#check-candidate-calendar-cutoffs) · [Cutoff issue #34](https://github.com/will-s-hart/rsv-seasonality/issues/34)
+
+## Reproduce the archive comparison
+
+Save the 13 index and bulletin files from the source receipt under their listed filenames and verify the SHA-256 values. Use the ten matching rapid pages and CSVs from the existing preliminary capture manifest and the six pinned 2016–2018 weekly case and site workbooks. Only source metadata is added to the repository. The source terms apply to the archive material. [Bulletin source receipt](../data/japan-idwr-split-bulletin-sources.csv) · [Rapid capture manifest](../data/japan-idwr-preliminary-2013-2019.csv) · [Final workbook retrieval](../notes/surveillance-audit-2013-2019.md#reproduce-the-tabulations) · [JIHS usage terms](https://id-info.jihs.go.jp/usage-contract.html)
+
+Read the bulletin covers, table pages in the date table and final colophons with `pdftotext -layout -enc UTF-8`. The first page of each pair prints RSV in the third numeric column and the first seven paediatric controls after it. The second page prints the remaining two controls after pertussis through 2017 and first in 2018 W01. Read the CP932 CSVs on the same area order, match RSV notifications and all nine pairs, and intersect the exposure intervals from the rounded rates. The main replay reused the existing rapid CSV and final workbook readers. A separate PyMuPDF read matched all 480 RSV values and the issue dates. Enumerating plausible integer denominators with exact rational arithmetic independently reproduced all 480 site counts. The rapid compilation and posting metadata, final byte pins and archive PDF equality also passed. [Rapid CSV reader](../scripts/check_japan_preliminary_surveillance.py) · [Site bounds reader](../scripts/check_japan_preliminary_sentinel_sites.py)
