@@ -78,6 +78,23 @@ python -B scripts/verify_pilot_prediction_exposure.py \
 
 The receiver verifies the requested fold and release pins against the record and supplied files. Use the receipt's prediction digest as the pre-scoring pin in the paired comparison below. Producing-run validation establishes how the inputs were consumed. [Validation report](../Reports/2026-12-10_will_pilot_prediction_receipt.md)
 
+### Verify a prediction against its fitting inputs
+
+Record the screens and SHA-256 digests of the training and tuning CSVs consumed by the predictor in `training_screen`, `training_observations_sha256`, `tuning_screen`, and `tuning_observations_sha256`. Include the prediction exposure fields listed above. Publish the producing TOML digest with the prediction handoff.
+
+From the workspace holding the staged panel, supply the three input CSVs, the delivered prediction, the record and its published digest. Use the fold and both screens selected before prediction.
+
+```sh
+python3 -B scripts/verify_pilot_predictor_inputs.py "$PILOT_BUNDLE" --target hhs5 \
+    --training results/hhs5-retained-training-min-100.csv --training-screen min_100_tests \
+    --tuning results/hhs5-retained-tuning-baseline.csv --tuning-screen baseline \
+    --target-exposure results/hhs5-target-exposure.csv \
+    --prediction results/fixed-prediction.csv --producer-run results/prediction-run.toml \
+    --producer-run-sha256 "$PREDICTION_RUN_SHA256" > results/predictor-delivery-receipt.json
+```
+
+Keep the delivery receipt with the fixed prediction and use its `prediction_sha256` field for the paired scoring check. The `prediction` entry verifies the producer’s recorded screens, input hashes and output bytes. Torkel can supply the producing settings and record. Will can verify the delivered files after the joint decision on the fold and screens. [Rehearsal](../Reports/2026-12-12_will_pilot_predictor_delivery.md)
+
 ### Verify a fixed prediction across paired scores
 
 Use this receipt for a comparison on one prediction file and one common calendar. Record the prediction file's SHA-256 before scoring. Each scorer can then record the digest of the prediction file it used, the digest of its actual native key file, and the comparison metadata in its TOML run record.

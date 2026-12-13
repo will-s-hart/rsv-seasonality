@@ -42,6 +42,17 @@ function _beta_binomial_scale_score(observations, models, log_multiplier)
     return score, slope
 end
 
+function _beta_binomial_quadratic_bound(weeks, left, right)
+    return sum(weeks) do (log_odds, positive_bound, negative_bound)
+        if log_odds + right <= 0
+            return positive_bound
+        elseif log_odds + left >= 0
+            return negative_bound
+        end
+        return max(positive_bound, negative_bound)
+    end
+end
+
 """
     fit_beta_binomial_scale(observations, models; log_bounds, score_atol=1e-6)
 
@@ -83,9 +94,18 @@ function fit_beta_binomial_scale(observations::AbstractVector{USObservation},
     # For a rising-factorial term with c = i / concentration and log odds z,
     # log(p + c) and log(1 - p + c) are each a shifted softplus (or affine
     # limit) minus softplus(z), plus a constant. Their second derivatives
-    # are bounded above by 1/4. The denominator and binomial coefficient
-    # are constant. Taylor's inequality then bounds the sum on an interval.
-    quadratic = sum(obs -> obs.denominator.tests / oftype(lower, 8), observations)
+    # are bounded above by 1/4. The c=0 terms are always concave. When z <= 0,
+    # 1-p is concave in z, as is log(1-p + c). When z >= 0, the same
+    # argument applies to log(p + c). If an interval crosses z=0, at each
+    # point only one group can contribute positive curvature. Count those
+    # terms before applying Taylor's inequality on each interval.
+    eighth = inv(oftype(lower, 8))
+    weeks = map(zip(observations, models)) do (obs, model)
+        positives = obs.positives
+        negatives = obs.denominator.tests - positives
+        (log(model.p) - _log_complement(model.p),
+         max(positives - 1, 0) * eighth, max(negatives - 1, 0) * eighth)
+    end
     while !isempty(pending)
         left, right = pop!(pending)
         mid = left + (right - left) / 2
@@ -94,6 +114,7 @@ function fit_beta_binomial_scale(observations::AbstractVector{USObservation},
             best_log, best_score = mid, score
         end
         radius = max(mid - left, right - mid)
+        quadratic = _beta_binomial_quadratic_bound(weeks, left, right)
         increase = radius * (abs(slope) + radius * quadratic)
         bound = min(zero(score), score + increase)
         if bound - best_score <= score_atol
