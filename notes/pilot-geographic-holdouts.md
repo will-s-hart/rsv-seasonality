@@ -123,6 +123,18 @@ python3 -B scripts/verify_pilot_score_delivery.py \
 
 This handoff applies to a pair that intentionally uses one fixed prediction. Keep the receipt with the original delivery. The scoring protocol and numerical score checks remain separate steps. [Validation replay](../Reports/2026-12-10_will_pilot_score_delivery_chain.md)
 
+#### Bind both scorer records to the released observations
+
+After the scoring settings are frozen, export the common observation table in the scoring workspace. Use the same fold and screen as the paired calendar. The file contains the released counts, denominators, source versions and native model-day indices on that calendar. Give both scorers the same file and keep it with the scoring inputs.
+
+```sh
+python3 -B scripts/export_pilot_evaluation_observations.py \
+    "$PILOT_BUNDLE" results/evaluation-exposure.json --target hhs5 --screen unflagged \
+    > results/evaluation-observations.csv
+```
+
+Each scorer records the digest of the file it consumed as `evaluation_observations_sha256` in its TOML. Add `--evaluation-bundle "$PILOT_BUNDLE" --evaluation-observations results/evaluation-observations.csv` to the paired delivery command. The verifier reconstructs the exact table from the two release pins, requires the delivered bytes to match and checks the digest in both independently pinned scorer records. Its receipt carries the shared digest. [Validation replay](../Reports/2026-12-13_will_pilot_evaluation_observations.md)
+
 ### Observation files for fitting and tuning
 
 Export one fitting role from the [staged panel](modelling-methodology.md#first-pilot-inputs). The `training` and `tuning` exports use retained locations only. Specify `--target none` for the four-location temporal baseline. The `calibration` export uses complete 2013–2016 weeks from the held location or locations. Provide it only to the run that fits a target observation multiplier.
