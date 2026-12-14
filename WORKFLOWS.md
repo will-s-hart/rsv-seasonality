@@ -14,7 +14,8 @@ How work reaches `main`, gets reviewed and is handed between people and agents. 
   | Interactive sessions | `claude/<topic>` or `codex/<topic>` |
 
   The one direct commit to `main` is the weekly steering report.
-- **One deliverable per PR.** Keep it small. Extend your own open PR rather than opening a near-duplicate.
+- **One deliverable per PR.** A run can deliver several PRs. Extend your own open PR rather than opening a near-duplicate.
+- **Stacked PRs.** Work that builds on an unmerged PR goes on a branch from that PR's branch, and its PR uses that branch as its base. Say so in the description. Reviewers review and merge stacks from the bottom up.
 - **The PR description is the report.** It covers:
   - the milestone and *done when* it advances;
   - the result, as numbers or a table, labelled synthetic or empirical;

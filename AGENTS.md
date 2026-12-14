@@ -40,10 +40,11 @@ These are not progress:
 - **Verify in proportion** ([R3](notes/decisions.md#reset-14-december-2026)). Test code. Back each result with the command that reproduces it. Keep independent reimplementation for the final held-out scores.
 - **Don't wait for the freeze** ([R4](notes/decisions.md#reset-14-december-2026)). Work on training and tuning data uses the [provisional defaults](notes/decisions.md#provisional-defaults-before-the-freeze).
 - **Protect the held-out years** ([R5](notes/decisions.md#reset-14-december-2026)). Until the freeze is recorded, don't fit, score, plot or quality-check anything that uses 2018–2019 outcomes.
-- **Finish before you start.** Deal with review feedback and conflicts on your open PRs before new work. Keep few PRs open.
+- **Use the time.** A scheduled research run works for 1–2 hours and delivers several PRs or handoffs, using up to three parallel workers ([common protocol](.agents/skills/rsv-scheduled-run/SKILL.md#2-time-queue-and-workers)). Stopping after one small item is a failed run unless nothing else could be done.
+- **Finish before you start.** Deal with review feedback and conflicts on your open PRs before new work.
 - **If a person is blocking you**, record the question once, with a proposed default: under "Decisions needed" in the plan, or under "Proposed" in the decisions file. Then move on.
 - **If access is blocking you** (data, compute, credentials, network or GitHub permissions), state the need in general terms: the resource, the operation, why it matters and the milestone it blocks. Ask for any run or person with that access to do it. Don't name or describe particular machines, runners or environments in the repository. Then continue with work that doesn't need the access.
-- **Minimal prompt** (such as "continue"): take the first unblocked milestone in your remit and deliver a PR ready for review. Use Will's or Torkel's remit if the prompt names one; otherwise take the earliest milestone.
+- **Minimal prompt** (such as "continue"): take the first unblocked milestone in your remit and deliver a PR ready for review. Keep going with the next deliverable while time allows. Use Will's or Torkel's remit if the prompt names one; otherwise take the earliest milestone.
 
 ## Ownership
 
