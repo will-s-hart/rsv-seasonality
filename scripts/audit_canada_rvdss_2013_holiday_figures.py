@@ -43,7 +43,7 @@ def read_edition(figure_directory, edition, sources):
             raise ValueError(f"{path.name}: archived Figure 2 byte count differs")
         if language == "fr":
             heading = normalized(html.fromstring(contents).xpath("string(//h1)"))
-            month = "décembre" if edition.month == 12 else "janvier"
+            month = {1: "janvier", 8: "août", 12: "décembre"}[edition.month]
             if not heading.endswith(f"semaine {week} - se terminant le {edition.day} {month}, {edition.year}"):
                 raise ValueError(f"{path.name}: unexpected French Figure 2 edition heading")
         rows[language] = figure_rows(contents, language, edition)
