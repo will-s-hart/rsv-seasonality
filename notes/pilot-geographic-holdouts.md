@@ -335,3 +335,31 @@ python3 -B scripts/verify_pilot_paired_numerical_scores.py \
 ```
 
 The receipt contains the verified delivery, both numerical checks and the location totals of the checked weekly values on common exposure. The command emits a receipt only after both sets of log masses agree with the declared distributions. A failed numerical check identifies the baseline or comparison role. The producing-run review separately establishes how each prediction was converted to these distributions, which rules were frozen and when held outcomes were accessed. [Verification report](../Reports/2026-12-13_will_pilot_paired_numerical_scores.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+### Verify the declared temporal score access order
+
+For the all-location temporal comparison (`target = "none"`), Will can verify the recorded chronology after receiving both independently produced sets of scores. Use the [paired numerical receipt](#verify-both-numerical-scores-in-one-receipt), the approved freeze settings file, and the dated access declaration. Obtain the SHA-256 digest of each file through the independent handoff.
+
+```sh
+python3 -B scripts/verify_pilot_temporal_score_access.py access.toml paired-numerical.json freeze-settings.md \
+  --access-sha256 "$PUBLISHED_ACCESS_SHA256" \
+  --paired-sha256 "$PUBLISHED_PAIRED_RECEIPT_SHA256" \
+  --freeze-sha256 "$PUBLISHED_FREEZE_SETTINGS_SHA256"
+```
+
+Set the TOML declaration’s top-level `target`, `screen`, `paired_receipt_sha256`, `freeze_settings_sha256` and `evaluation_observations_sha256` fields to the matching values. Add a `prior_evaluation_access` string describing the relevant source QA and any other previously declared access. Use `[freeze]` and `[observation_export]` tables for the agreed settings publication and common observation export. Every event table contains a nonempty `actor` and a quoted UTC `at_utc` with seconds and a trailing `Z`.
+
+In each `[baseline]` and `[comparison]` table, record the SHA-256 of the prediction (`prediction_sha256`), producer record (`prediction_run_sha256`), weekly distribution file (`evaluation_score_inputs_sha256`), weekly log masses (`evaluation_scores_sha256`), and scorer record (`score_run_sha256`). Add four event subtables for each role. The baseline scorer’s first-access entry uses the following fields.
+
+```toml
+[baseline.first_evaluation_access]
+actor = "Actual scorer"
+at_utc = "2026-12-20T14:00:00Z"
+```
+
+- `prediction_publication` records publication of the pinned producer and prediction files after the freeze and before the observation export.
+- `distribution_pin` records the pin for the weekly distributions of that role. Use the same timestamp as prediction publication if the files were published together. Require both roles to record their pins before either scorer's first evaluation access.
+- `first_evaluation_access` records that role's first access to the scoring observations, at or after export.
+- `score_completion` records completion of the pinned scoring output, at or after that role's first access.
+
+The receipt verifies the declared timestamps and their artifact bindings. Delivery review still needs the dated evidence for actual data access and the producing records for the prediction-to-distribution mapping. This command covers the temporal pair, where neither role uses a separate target calibration. Will and Torkel can record eligibility and design decisions for geographic comparisons under [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108). [Validation](../Reports/2026-12-14_will_pilot_temporal_score_access.md)
