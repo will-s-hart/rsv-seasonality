@@ -11,7 +11,9 @@ from demographic_sources import file_digest
 from export_pilot_fit_observations import fit_observations, write_observations
 from export_pilot_target_exposure import TARGETS, exposure_csv
 from test_audit_pilot_observation_eligibility import staged_rows, write_bundle
-from verify_pilot_calibration_parameters import native_key, verify_calibration_parameters, verify_reported_fit
+from verify_pilot_calibration_parameters import (
+    native_key, verify_adjustment, verify_calibration_parameters, verify_reported_fit,
+)
 from verify_pilot_evaluation_log_masses import INPUT_FIELDS
 
 
@@ -159,6 +161,38 @@ class CalibrationParametersTest(unittest.TestCase):
             scale = math.sqrt(2)
             self.assertEqual(verify_reported_fit("hhs1", {"multiplier": scale, "log_bounds": (-1, 1)}, weeks),
                              Decimal.from_float(scale))
+
+    def test_receipt_accepts_julia_binomial_outputs_near_both_tails(self):
+        self.prepare("hhs1", "baseline")
+        # Julia 1.11.2 scale_observation(BinomialPositivity(p), 4.0).
+        tail_values = (("0.99999997", "0.9999999924999999"), ("3e-8", "1.1999998920000097e-07"))
+        for i, (fixed, adjusted) in enumerate(tail_values):
+            key = self.adjusted_rows[i][:4]
+            fixed_index = next(j for j, row in enumerate(self.fixed_rows) if row[:4] == key)
+            self.fixed_rows[fixed_index] = (*self.fixed_rows[fixed_index][:7], fixed, "")
+            self.adjusted_rows[i] = (*self.adjusted_rows[i][:7], adjusted, "")
+        self.publish_fixture()
+        self.assertEqual(self.verify()["evaluation_weeks_by_location"], {"hhs1": 103})
+
+        for i, wrong_value in ((0, "0.9999999925"), (0, "1"), (1, "1.2e-7"), (1, "0")):
+            with self.subTest(wrong_value=wrong_value):
+                saved = self.adjusted_rows[i]
+                self.adjusted_rows[i] = (*saved[:7], wrong_value, "")
+                self.publish_fixture()
+                with self.assertRaisesRegex(ValueError, "disagree with the fixed prediction"):
+                    self.verify()
+                self.adjusted_rows[i] = saved
+
+    def test_subnormal_julia_output_keeps_positive_support(self):
+        # Julia 1.11.2 scale_observation(BinomialPositivity(2.5e-310), 0.125).
+        fixed = ("binomial", Decimal.from_float(2.5e-310), None)
+        adjusted = ("binomial", Decimal.from_float(3.1250000000003e-311), None)
+        key = ("hhs1", "hhs1", "2018-01-07", "2018-01-13")
+        with localcontext() as working:
+            working.prec = 60
+            verify_adjustment(key, fixed, adjusted, Decimal("0.125"))
+            with self.assertRaisesRegex(ValueError, "disagree with the fixed prediction"):
+                verify_adjustment(key, fixed, ("binomial", Decimal(0), None), Decimal("0.125"))
 
     def test_evaluation_boundaries_are_fixed_and_calibration_weeks_must_inform_scale(self):
         for target, index, value in (("japan", 5, "0"), ("us", 7, "0"), ("us", 7, "1")):

@@ -99,9 +99,13 @@ def verify_adjustment(key, fixed, adjusted, scale):
     else:
         expected = scaled / (1 - value + scaled)
         expected_float = finite_parameter(str(expected), "recomputed probability", where, probability=True)
-        # Compare on the smaller tail, accounting for the spacing of binary64 probabilities.
-        tolerance = max(PARAMETER_TOLERANCE * min(expected, 1 - expected), Decimal(math.ulp(expected_float)))
-        matches = 0 < reported < 1 and abs(reported - expected) <= tolerance
+        tolerance = PARAMETER_TOLERANCE * min(expected, 1 - expected)
+        # The producer can round to an adjacent binary64 value.
+        representable_neighbors = (math.nextafter(expected_float, 0.0), expected_float,
+                                   math.nextafter(expected_float, 1.0))
+        matches = 0 < reported < 1 and (
+            abs(reported - expected) <= tolerance or float(reported) in representable_neighbors
+        )
     if not matches:
         raise ValueError(f"{where}: the calibrated parameters disagree with the fixed prediction and multiplier")
 
