@@ -1,48 +1,18 @@
 #!/usr/bin/env julia
 # Run with the pinned producer's environments/pilot-profile project.
-using Dates, SHA, Statistics, TOML
+using Dates, Statistics
+include("pilot_profile_replay_inputs.jl")
 
 length(ARGS) == 7 ||
     error("usage: replay_pilot_spatial_scores.jl PRODUCER PANEL WEATHER GAPS RUN_DIRECTORY RUN_SHA GAPS_SHA")
 producer, bundle, weather, gapfile, directory, run_sha, gaps_sha = ARGS
-sha(path) = bytes2hex(open(sha256, path))
-record = joinpath(directory, "run.toml")
-sha(record) == run_sha || error("Run digest mismatch")
-run_record = TOML.parsefile(record)
-run_record["target"] == "none" && run_record["training_only"] === true &&
-    run_record["synthetic"] === false && run_record["lag_days"] == 0 &&
-    run_record["screen"] == "baseline" && run_record["design"] == "mixed" &&
-    run_record["japan_site_adjustment"] == "none" && run_record["pcr_background"] == "reported_tests" ||
-    error("Expected the four-location mixed, lag-zero training profile with unadjusted reporting")
-sha(producer) == run_record["script_sha256"] || error("Producer script digest mismatch")
-producer_root = dirname(dirname(abspath(producer)))
-environment = joinpath(producer_root, "environments", "pilot-profile")
-normpath(Base.active_project()) == joinpath(environment, "Project.toml") ||
-    error("Run with the producer's pilot-profile project")
-sha(joinpath(environment, "Manifest.toml")) == run_record["environment_sha256"] ||
-    error("Producer environment digest mismatch")
-for (name, pin) in run_record["source_sha256"]
-    sha(joinpath(producer_root, "src", name)) == pin || error("Producer source digest mismatch for $name")
-end
-sha(weather) == run_record["weather_sha256"] || error("Weather digest mismatch")
-sha(gapfile) == gaps_sha || error("Spatial gap digest mismatch")
-sha(joinpath(bundle, "weekly.csv")) == run_record["weekly_sha256"] || error("Panel digest mismatch")
-for (id, pin) in run_record["demography_sha256"]
-    sha(joinpath(bundle, "demography", "$id.csv")) == pin || error("Demography digest mismatch for $id")
-end
-
+profile_sha(gapfile) == gaps_sha || error("Spatial gap digest mismatch")
+run_record = pinned_profile_record(producer, bundle, weather, directory, run_sha)
 include(abspath(producer))
 
-function verified_table(name)
-    path = joinpath(directory, name)
-    sha(path) == run_record["output_sha256"][name] || error("Run member digest mismatch for $name")
-    return plain_csv(read(path, String))
-end
-
-panel, _, exported = load_panel(bundle, weather, "baseline", 0)
-bytes2hex(sha256(exported)) == run_record["output_sha256"]["training-observations.csv"] ||
-    error("Rebuilt training rows disagree with the producing record")
-profiles, parameters = verified_table("profiles.csv"), verified_table("parameters.csv")
+panel = replay_profile_panel(bundle, weather, run_record)
+profiles = verified_profile_table(directory, run_record, "profiles.csv")
+parameters = verified_profile_table(directory, run_record, "parameters.csv")
 gaps = Dict{Tuple{String,Date},Tuple{Float64,Float64}}()
 for row in plain_csv(read(gapfile, String))
     key = (row["location_id"], Date(row["date"]))
@@ -66,18 +36,7 @@ end
 csv(stdout, "law", "weather", "location_id", "week_start", "week_end", "denominator",
     "count", "expected_reports", "log_mass")
 for law in ("binomial", "beta_binomial")
-    point = only(filter(row -> (row["path"], row["index"], row["law"]) == ("weak", "3", law), profiles))
-    weights = [parse(Float64, point[field]) for field in ("temperature", "japan_joint", "us_joint")]
-    locals = map(panel) do row
-        localfit = only(filter(r -> (r["path"], r["index"], r["law"], r["location_id"]) ==
-                                      ("weak", "3", law, row.id), parameters))
-        [parse(Float64, localfit["log_intercept"]),
-         parse(Float64, localfit["susceptible_share_of_uninfected"]),
-         log(parse(Float64, localfit["daily_history_fraction"])),
-         log(parse(Float64, localfit["reporting_scale"]))]
-    end
-    concentration = parse(Float64, point["concentration"])
-    fit = (; weights, locals, concentration=isinf(concentration) ? nothing : concentration)
+    point, fit = saved_weak_origin(panel, profiles, parameters, law)
     for (name, variant) in (("regional", panel), ("weighted", weighted), ("centered", centered))
         rows = exact_contributions(variant, fit)
         if name == "regional"
