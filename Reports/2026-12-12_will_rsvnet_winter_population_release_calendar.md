@@ -2,7 +2,7 @@
 
 12 December 2026 · Starting main [`8add2130cda8834997253a3f27f70b8c2839ba5b`](https://github.com/will-s-hart/rsv-seasonality/commit/8add2130cda8834997253a3f27f70b8c2839ba5b) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
-The public NCHS estimate for July 2017 was available throughout the 29-week comparison window. Census published its July 2018 county totals before the last two Saturdays and published the corresponding county age estimates in June. The July 2018 NCHS age estimates followed the Census age release by five days. In all three states, the county totals and standard age bands agree between Census and NCHS for each tested vintage and July date. These dates establish public availability of the checked releases. The population files and effective county rosters used for the federal weekly RSV-NET series still require confirmation. [Common-winter timing protocol](../notes/rsvnet-common-winter-protocol.md) · [NCHS release catalogue](https://www.cdc.gov/nchs/nvss/bridged_race/data_documentation.htm#Vintage2017)
+The public NCHS estimate for July 2017 was available throughout the 29-week comparison window. Census published its July 2018 county totals before the last two Saturdays and published the corresponding county age estimates in June. The July 2018 NCHS age estimates followed the Census age release by five days. In all three states, the county totals and standard age bands agree between Census and NCHS for each tested vintage and July date. These dates establish public availability of the checked releases. The population files and effective county rosters used for the federal weekly RSV-NET series still require confirmation. [Common-winter timing protocol](../notes/audits/rsvnet-common-winter-protocol.md) · [NCHS release catalogue](https://www.cdc.gov/nchs/nvss/bridged_race/data_documentation.htm#Vintage2017)
 
 ## Availability at the week-ending dates
 
@@ -20,7 +20,7 @@ The two Saturdays with the April totals available are 20 and 27 April 2019. The 
 
 ## Population controls on the documented local footprints
 
-The rows use the two-county Connecticut, five-county Michigan and seven-county Minnesota candidate footprints in the historical audit. The three vintage and reference-date combinations show the effect of a same-date revision separately from the July 2017 to July 2018 change. [Footprint evidence and GEOIDs](../notes/rsvnet-historical-catchment.md#local-footprints-supported-by-historical-records)
+The rows use the two-county Connecticut, five-county Michigan and seven-county Minnesota candidate footprints in the historical audit. The three vintage and reference-date combinations show the effect of a same-date revision separately from the July 2017 to July 2018 change. [Footprint evidence and GEOIDs](../notes/audits/rsvnet-historical-catchment.md#local-footprints-supported-by-historical-records)
 
 | NCHS vintage and July estimate | Footprint | All ages | 18 and older | 0–17 | 0–4 |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -34,7 +34,7 @@ The rows use the two-county Connecticut, five-county Michigan and seven-county M
 | | Michigan | 1,259,748 | 1,000,392 | 259,356 | 69,000 |
 | | Minnesota | 3,099,007 | 2,374,332 | 724,675 | 201,824 |
 
-Minnesota’s same-date revision reduces the adult count by 7,348 and the count aged 0–4 by 288. Updating the revised July 2017 estimate to July 2018 in the same vintage raises those counts by 26,923 and 74, respectively. Michigan’s age 0–4 count rises by 177 at the same date and falls by 142 when advancing the reference date within Vintage 2018. Date and vintage can affect the direction of a comparison. On a fixed roster, a constant positive denominator for all weeks preserves the ordering of the weekly rates. A change inside the winter would require its effective date to interpret the timing comparison. [Prespecified timing comparison](../notes/rsvnet-common-winter-protocol.md)
+Minnesota’s same-date revision reduces the adult count by 7,348 and the count aged 0–4 by 288. Updating the revised July 2017 estimate to July 2018 in the same vintage raises those counts by 26,923 and 74, respectively. Michigan’s age 0–4 count rises by 177 at the same date and falls by 142 when advancing the reference date within Vintage 2018. Date and vintage can affect the direction of a comparison. On a fixed roster, a constant positive denominator for all weeks preserves the ordering of the weekly rates. A change inside the winter would require its effective date to interpret the timing comparison. [Prespecified timing comparison](../notes/audits/rsvnet-common-winter-protocol.md)
 
 Will can request the population reference date, file vintage, effective dates and count with each site and age roster, together with any retrospective restatement of a denominator used in the original winter. The prespecified evaluation still uses the published site labels and reserves the held 29 weeks. This audit used population files and release notices. [RESP-NET catalogue and contact](https://data.cdc.gov/api/views/29hc-w46k)
 

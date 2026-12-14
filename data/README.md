@@ -2,6 +2,15 @@
 
 Keep downloaded source files under `data/raw/` and derived tables under `data/processed/`. These directories are ignored by Git; create them when acquiring data. Never overwrite a source file with transformed data.
 
+**Scope and ownership.** The pilot inputs are final ([R1](../notes/decisions.md#reset-14-december-2026)). Will keeps the committed subsets aligned with the agreed analysis requirements. When a current milestone needs new data:
+
+- reuse existing inputs where possible;
+- commit the smallest subset that can be redistributed;
+- update its provenance and checksums;
+- keep the source pins that frozen analyses use.
+
+Torkel's agents state their data needs in their handoff report ([AGENTS.md](../AGENTS.md#ownership)).
+
 Record each acquisition in a provenance manifest, including source URL, dataset/version, download timestamp, licence/attribution, file checksum, spatial unit, coverage dates, time zone, calendar/week convention, variable units, and transformation script. Commit the manifest only after checking that its contents are suitable for this public repository.
 
 Suggested epidemiology fields: `location_id`, `period_start`, `period_end`, `outcome_type`, `age_group`, `value`, `tests`, `sentinel_count`, `population`, `source_version`, and `quality_flag`. Preserve unavailable denominators as missing, never zero. Store raw counts, rates per sentinel, positivity, and hospital admissions as distinct outcome types. Do not reconstruct counts from rounded rates without validated denominators.
@@ -21,7 +30,7 @@ The following limited, redistribution-eligible subsets have source attribution a
 - [Early Canadian RVDSS archive](pilots/canada-rvdss-early/) includes published weekly regional and national RSV test counts, detection counts and source receipts through August 2017.
 - [Japan statutory holidays](pilots/japan-holidays/) gives dated national holidays for the native NESID diagnosis weeks.
 
-See [annual demographic sources, 2013–2019](../notes/demographic-sources-2013-2019.md) for the source contract, staging commands, US state/DC build, and remaining official-file checks.
+See [annual demographic sources, 2013–2019](../notes/audits/demographic-sources-2013-2019.md) for the source contract, staging commands, US state/DC build, and remaining official-file checks.
 
 ## Audited analysis inputs, 2013–2019
 
@@ -31,9 +40,9 @@ The [analysis input manifest](analysis-inputs.toml) describes the epidemiologica
 python3 -B scripts/check_analysis_inputs.py inventory
 ```
 
-On department, put the original artifacts under `data/raw/` using the relative paths reported by `inventory`. Use `--raw-root PATH` for an alternate cache. The pinned NCHS report and supplement PDFs use the basenames of their official URLs. The two WONDER TSVs must match the dated original exports, including their query notes. Population sources use the existing `demography/<source-id>/source` and `manifest.json` pairs.
+On a machine that holds the original source files, put them under `data/raw/` using the relative paths reported by `inventory`. Use `--raw-root PATH` for an alternate cache. The pinned NCHS report and supplement PDFs use the basenames of their official URLs. The two WONDER TSVs must match the dated original exports, including their query notes. Population sources use the existing `demography/<source-id>/source` and `manifest.json` pairs.
 
-Take the US Census national and county population control pins from the original department audit receipts and corroborate them against the provenance fields in the preserved state/DC audit output. Save the recorded hashes under the TOML keys `us-national-control` and `us-county-control` in a private file, such as `data/raw/population-control-pins.toml`. The validator compares the staged control bytes and receipts with these pre-existing pins.
+Take the US Census national and county population control pins from the original audit receipts and corroborate them against the provenance fields in the preserved state/DC audit output. Save the recorded hashes under the TOML keys `us-national-control` and `us-county-control` in a private file, such as `data/raw/population-control-pins.toml`. The validator compares the staged control bytes and receipts with these pre-existing pins.
 
 To replay the audit with existing files, use a private temporary cache outside the checkout. Link or copy the originals and unchanged population receipts into the inventory layout. Map the NCHS PDFs from their acquisition receipt filenames to the basenames of their recorded official URLs. Keep the cache, pins and acquisition receipts outside Git.
 
@@ -60,7 +69,7 @@ The first US pilot uses Regions 1 and 5. Puerto Rico's annual population has a s
 
 ### Pilot release receipt index
 
-Replay the receiving receipt and the [common evaluation exposure receipt](../notes/pilot-geographic-holdouts.md#recorded-exposure-on-common-evaluation-weeks) from one staged panel.
+Replay the receiving receipt and the [common evaluation exposure receipt](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-on-common-evaluation-weeks) from one staged panel.
 
 ```sh
 python3 -B scripts/check_analysis_inputs.py verify-pilot \

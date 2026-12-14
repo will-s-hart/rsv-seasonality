@@ -2,14 +2,14 @@
 
 9 December 2026 · Starting main `73e6ed7b25fd0f50dbc6cb38a7e0c9f10d1779b2` · [Training profile #65](https://github.com/will-s-hart/rsv-seasonality/issues/65) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
-The verifier reconciled 416 baseline PCR scores per law on the SHA-pinned panel. It also reconciled 380 scores per law under the 100-test floor. Both files must contain the exact selected native weeks with the same reported positives and tests as the panel. The command independently recomputes the full log probabilities and reports separate Region 1 and Region 5 sums and their differences. [Score files and replay command](../notes/pilot-geographic-holdouts.md#verify-paired-pcr-log-probabilities)
+The verifier reconciled 416 baseline PCR scores per law on the SHA-pinned panel. It also reconciled 380 scores per law under the 100-test floor. Both files must contain the exact selected native weeks with the same reported positives and tests as the panel. The command independently recomputes the full log probabilities and reports separate Region 1 and Region 5 sums and their differences. [Score files and replay command](../notes/pilot/pilot-geographic-holdouts.md#verify-paired-pcr-log-probabilities)
 
 | Training screen | Region 1 weeks | Region 1 tests | Region 5 weeks | Region 5 tests |
 | --- | ---: | ---: | ---: | ---: |
 | Baseline | 208 | 53,365 | 208 | 344,733 |
 | 100-test floor | 172 | 51,774 | 208 | 344,733 |
 
-The verification uses the [existing training export](../notes/pilot-geographic-holdouts.md#observation-files-for-fitting-and-tuning) and the weekly panel pin `bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e`. It rejects missing, duplicate or unexpected weeks, changed counts, and disagreement between the emitted and recomputed log mass. The binomial calculation uses the exact integer binomial coefficient. The beta-binomial adds the logarithms of the corresponding rising-factorial corrections, allowing the same calculation to cover finite concentration and the explicitly supplied binomial limit. The tolerance is `1e-7` absolute or `1e-12` relative per weekly log probability.
+The verification uses the [existing training export](../notes/pilot/pilot-geographic-holdouts.md#observation-files-for-fitting-and-tuning) and the weekly panel pin `bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e`. It rejects missing, duplicate or unexpected weeks, changed counts, and disagreement between the emitted and recomputed log mass. The binomial calculation uses the exact integer binomial coefficient. The beta-binomial adds the logarithms of the corresponding rising-factorial corrections, allowing the same calculation to cover finite concentration and the explicitly supplied binomial limit. The tolerance is `1e-7` absolute or `1e-12` relative per weekly log probability.
 
 ### Verification
 

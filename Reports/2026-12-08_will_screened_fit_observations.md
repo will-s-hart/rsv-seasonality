@@ -2,7 +2,7 @@
 
 8 December 2026 · Validation base `f4f3382e2eaf7ccb4832181a6bbada45b9011d1a` · [Weather and likelihood support #65](https://github.com/will-s-hart/rsv-seasonality/issues/65) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
-The fitting command can export the exact native weeks for any of the six existing observation screens. The same mask drives the fold receipt and the exporter. Each row retains its native dates, daily model indices, source identity and denominator. The screens cover baseline eligibility, PCR tests at the 25- and 100-test floors, the unflagged subset and both combinations. Japan uses its baseline eligibility in each sensitivity. [Command and input roles](../notes/pilot-geographic-holdouts.md#observation-files-for-fitting-and-tuning)
+The fitting command can export the exact native weeks for any of the six existing observation screens. The same mask drives the fold receipt and the exporter. Each row retains its native dates, daily model indices, source identity and denominator. The screens cover baseline eligibility, PCR tests at the 25- and 100-test floors, the unflagged subset and both combinations. Japan uses its baseline eligibility in each sensitivity. [Command and input roles](../notes/pilot/pilot-geographic-holdouts.md#observation-files-for-fitting-and-tuning)
 
 | Example role | Baseline | At least 25 tests | At least 100 tests |
 | --- | ---: | ---: | ---: |
@@ -11,7 +11,7 @@ The fitting command can export the exact native weeks for any of the six existin
 | Training with Region 5 held | 622 | 605 | 586 |
 | Separate Region 1 target calibration | 208 | 191 | 172 |
 
-The 25- and 100-test screens remove 17 and 36 Region 1 training weeks, respectively. With Region 1 held, these losses occur in its separate calibration inputs. Every tuning role retains its complete eligible weeks under both volume screens. The exported indices still refer to the original daily grid when an early observation week is excluded. [Native reporting support](../notes/weekly-reporting-qa-2013-2019.md#pcr-screen-support-in-the-two-us-pilot-regions)
+The 25- and 100-test screens remove 17 and 36 Region 1 training weeks, respectively. With Region 1 held, these losses occur in its separate calibration inputs. Every tuning role retains its complete eligible weeks under both volume screens. The exported indices still refer to the original daily grid when an early observation week is excluded. [Native reporting support](../notes/audits/weekly-reporting-qa-2013-2019.md#pcr-screen-support-in-the-two-us-pilot-regions)
 
 ## Reproduction and validation
 

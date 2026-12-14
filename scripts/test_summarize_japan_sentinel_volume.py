@@ -93,12 +93,12 @@ class JapanSentinelVolume(unittest.TestCase):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "scripts").mkdir()
-            (root / "notes").mkdir()
+            (root / "notes" / "audits").mkdir(parents=True)
             script = root / "scripts" / SCRIPT.name
             copyfile(SCRIPT, script)
             verifier = SCRIPT.with_name("check_surveillance_sources.py")
             copyfile(verifier, script.with_name(verifier.name))
-            audit = root / "notes" / AUDIT.name
+            audit = root / "notes" / "audits" / AUDIT.name
             for old, new, error in mutations:
                 with self.subTest(new=new):
                     self.assertIn(old, original)

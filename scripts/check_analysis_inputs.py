@@ -196,7 +196,7 @@ def load_inventory():
 
 def read_control_pins(path, expected_ids):
     if path is None:
-        raise ValueError("provide --population-control-pins from the original department audit receipts")
+        raise ValueError("provide --population-control-pins from the original audit receipts")
     with path.open("rb") as stream:
         pins = tomllib.load(stream)
     if set(pins) != set(expected_ids) or any(

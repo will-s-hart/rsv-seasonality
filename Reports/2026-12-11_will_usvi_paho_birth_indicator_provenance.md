@@ -2,7 +2,7 @@
 
 11 December 2026 · Starting GitHub main `c6304711040b085e4be7f61e3e074da1637cebb3` · [Geography issue #50](https://github.com/will-s-hart/rsv-seasonality/issues/50)
 
-The Pan American Health Organization (PAHO) civil-registration indicator has two U.S. Virgin Islands rows in 2013–2019. They cite the same NCHS final reports that give 1,325 maternal-residence births in 2015 and 1,187 in 2016. The separate PAHO estimated-birth indicator carries seven annual values from the UN’s World Population Prospects 2024. This catalogue supplies two more paths to the audited federal controls and leaves five baseline years without observed residence totals. [PAHO data catalogue](https://opendata.paho.org/en/core-indicators/download-dataset) · [Territorial natality replay](../notes/territorial-natality-2013-2019.md)
+The Pan American Health Organization (PAHO) civil-registration indicator has two U.S. Virgin Islands rows in 2013–2019. They cite the same NCHS final reports that give 1,325 maternal-residence births in 2015 and 1,187 in 2016. The separate PAHO estimated-birth indicator carries seven annual values from the UN’s World Population Prospects 2024. This catalogue supplies two more paths to the audited federal controls and leaves five baseline years without observed residence totals. [PAHO data catalogue](https://opendata.paho.org/en/core-indicators/download-dataset) · [Territorial natality replay](../notes/audits/territorial-natality-2013-2019.md)
 
 | Birth year | PAHO 185 civil-registration live births | PAHO 97 and UN WPP 2024 estimates, in births | PAHO 190 under-registration percentage |
 | --- | ---: | ---: | ---: |

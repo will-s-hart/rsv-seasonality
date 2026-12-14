@@ -2,7 +2,7 @@
 
 9 December 2026 · Starting main `ee2875d950921e05af75dc4ef6894bddb791ac33` · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
-The paired verifier checks the two native key files from a scoring comparison against the exact pinned evaluation exposure receipt. A match requires the selected fold, all expected locations, and both endpoints of every shared week. Duplicate intervals and columns with outcome values fail verification. The JSON records both file digests and the baseline and common exposures by location. [Command and file contract](../notes/pilot-geographic-holdouts.md#verify-the-keys-summed-in-a-paired-evaluation)
+The paired verifier checks the two native key files from a scoring comparison against the exact pinned evaluation exposure receipt. A match requires the selected fold, all expected locations, and both endpoints of every shared week. Duplicate intervals and columns with outcome values fail verification. The JSON records both file digests and the baseline and common exposures by location. [Command and file contract](../notes/pilot/pilot-geographic-holdouts.md#verify-the-keys-summed-in-a-paired-evaluation)
 
 | Scoring fold | Baseline intervals | Common at 100 PCR tests | Common with the retrospective flag screen |
 | --- | ---: | ---: | ---: |

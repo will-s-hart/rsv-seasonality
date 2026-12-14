@@ -19,7 +19,7 @@ The [proposed donor rule](../notes/modelling-methodology.md#proposed-target-tran
 | 25 tests | 191 | 17 | 53,225 | 336,099 | 6.236 |
 | 100 tests | 172 | 36 | 51,774 | 316,585 | 6.061 |
 
-The 100-test cutoff removes 30 pairs in 2013, four in 2014 and two in 2016. Restricting both locations to common support drops 1,591 Region 1 tests (3.0%) and 28,148 Region 5 tests (8.2%), even though every removed Region 5 week meets the cutoff. The retained weekly ratios span 2.276–15.744. The choice of pair calendar can therefore change the exposure represented in both regions. [Existing screen definitions and date support](../notes/weekly-reporting-qa-2013-2019.md#pcr-screen-support-in-the-two-us-pilot-regions)
+The 100-test cutoff removes 30 pairs in 2013, four in 2014 and two in 2016. Restricting both locations to common support drops 1,591 Region 1 tests (3.0%) and 28,148 Region 5 tests (8.2%), even though every removed Region 5 week meets the cutoff. The retained weekly ratios span 2.276–15.744. The choice of pair calendar can therefore change the exposure represented in both regions. [Existing screen definitions and date support](../notes/audits/weekly-reporting-qa-2013-2019.md#pcr-screen-support-in-the-two-us-pilot-regions)
 
 The replay verifies the staged weekly SHA-256 `bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e` and the native calendar. It compares complete 2013–2016 intervals using both endpoints. Annual rows use the week-start year. Each pooled ratio divides the target total by the donor total over the selected pairs. The receipt includes both donor directions, screen membership counts, unmatched intervals, and weekly ratio ranges. Source flags depend in part on detections and stay outside this exposure-only comparison.
 

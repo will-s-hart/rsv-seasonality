@@ -2,7 +2,7 @@
 
 10 December 2026 · Starting main `5743bf316bf059cd4c6d15468e8bd1ce9595aad1` · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
-CDC’s October 2022 RSV-NET map lists two Connecticut counties and 24% of the state population. New Haven and Middlesex, the two counties documented by Connecticut’s 2018–19 influenza program, account for 28.50% of Connecticut residents in the July 2019 Census Vintage 2020 estimates. None of the 28 pairs of legacy Connecticut counties round to 24% in any of the seven checked Census vintage and year combinations. The discrepancy makes the source definition of Connecticut’s catchment a specific question for the 2018–19 timing reference. [October 2022 methods capture](https://web.archive.org/web/20221026190452id_/https://www.cdc.gov/rsv/research/rsv-net/overview-methods.html) · [November 2022 map data](https://web.archive.org/web/20221103012416id_/https://www.cdc.gov/rsv/research/rsv-net-surveillance.json) · [Local historical footprints and population controls](../notes/rsvnet-historical-catchment.md)
+CDC’s October 2022 RSV-NET map lists two Connecticut counties and 24% of the state population. New Haven and Middlesex, the two counties documented by Connecticut’s 2018–19 influenza program, account for 28.50% of Connecticut residents in the July 2019 Census Vintage 2020 estimates. None of the 28 pairs of legacy Connecticut counties round to 24% in any of the seven checked Census vintage and year combinations. The discrepancy makes the source definition of Connecticut’s catchment a specific question for the 2018–19 timing reference. [October 2022 methods capture](https://web.archive.org/web/20221026190452id_/https://www.cdc.gov/rsv/research/rsv-net/overview-methods.html) · [November 2022 map data](https://web.archive.org/web/20221103012416id_/https://www.cdc.gov/rsv/research/rsv-net-surveillance.json) · [Local historical footprints and population controls](../notes/audits/rsvnet-historical-catchment.md)
 
 ## What each map edition records
 
@@ -14,7 +14,7 @@ The map payload labels its two fields “Number of Participating Counties” and
 | Michigan | 5 / 13% | 12.57% | 5 / 12% |
 | Minnesota | 7 / 55% | 55.29% | 87 / 100% |
 
-Michigan and Minnesota’s local footprints round to the 2022 map’s population shares under the July 2018 and July 2019 estimates in both vintages checked. Those population controls support the scope of the separate local records. The map omits county names and effective dates for the federal site. [Documented local footprints](../notes/rsvnet-historical-catchment.md#local-footprints-supported-by-historical-records)
+Michigan and Minnesota’s local footprints round to the 2022 map’s population shares under the July 2018 and July 2019 estimates in both vintages checked. Those population controls support the scope of the separate local records. The map omits county names and effective dates for the federal site. [Documented local footprints](../notes/audits/rsvnet-historical-catchment.md#local-footprints-supported-by-historical-records)
 
 ## Connecticut’s two geographic definitions
 
@@ -22,7 +22,7 @@ In June 2022, the Census Bureau announced the replacement of eight legacy Connec
 
 Connecticut DPH names South Central `09170`, Lower Connecticut River Valley `09130` and Naugatuck Valley `09140` for enhanced respiratory hospitalization surveillance. They account for 1,200,501 of 3,617,176 residents, or 33.1889%, in Census Vintage 2023 for July 2023. The 2024 map’s three-area, 33% label is consistent with this description. Four of the 84 possible three-region combinations round to 33% under that control. The percentages alone leave the map’s roster and denominator definition unresolved. [Connecticut DPH enhanced surveillance](https://portal.ct.gov/dph/epidemiology-and-emerging-infections/ridrm-rvd)
 
-Will can ask RESP-NET and the Connecticut Emerging Infections Program which legacy county, town or planning-region identifiers were used for each age series in 2018–19, when any geography changed, and which population year and counts went with each effective roster. The 2022 map’s two-area, 24% figure and the 2024 map’s three-area, 33% figure give two concrete controls for that request. Apply the site labels and 29 complete weeks in the prespecified comparison after the joint freeze. The replay used geography and resident population inputs. The held weekly rates remain reserved. [Common-winter timing protocol](../notes/rsvnet-common-winter-protocol.md) · [RSV-NET catalogue contact](https://data.cdc.gov/api/views/29hc-w46k)
+Will can ask RESP-NET and the Connecticut Emerging Infections Program which legacy county, town or planning-region identifiers were used for each age series in 2018–19, when any geography changed, and which population year and counts went with each effective roster. The 2022 map’s two-area, 24% figure and the 2024 map’s three-area, 33% figure give two concrete controls for that request. Apply the site labels and 29 complete weeks in the prespecified comparison after the joint freeze. The replay used geography and resident population inputs. The held weekly rates remain reserved. [Common-winter timing protocol](../notes/audits/rsvnet-common-winter-protocol.md) · [RSV-NET catalogue contact](https://data.cdc.gov/api/views/29hc-w46k)
 
 ## Reproduce the map and population checks
 

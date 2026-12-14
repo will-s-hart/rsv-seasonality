@@ -2,7 +2,7 @@
 
 10 December 2026 · Starting GitHub main `e3731c9fd19e6f7ad02e22d2301b005c9c1284bf` · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
-A pre-scoring prediction digest can be copied from a different fold. A paired score check can then succeed when both scorer records name that digest and have the requested fold's correct native weeks. The receiving command verifies the producer's declared fold and the released prediction exposure before it uses the prediction digest for either scorer. It rebuilds the paired calendar from both emitted key files and keeps all three receipts together. [Command and record fields](../notes/pilot-geographic-holdouts.md#verify-the-complete-paired-score-handoff)
+A pre-scoring prediction digest can be copied from a different fold. A paired score check can then succeed when both scorer records name that digest and have the requested fold's correct native weeks. The receiving command verifies the producer's declared fold and the released prediction exposure before it uses the prediction digest for either scorer. It rebuilds the paired calendar from both emitted key files and keeps all three receipts together. [Command and record fields](../notes/pilot/pilot-geographic-holdouts.md#verify-the-complete-paired-score-handoff)
 
 ## Replay
 

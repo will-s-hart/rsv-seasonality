@@ -16,7 +16,7 @@ The CDC Hearing Screening and Follow-up Survey (HSFS) published rows for New Jer
 | 2018 | 21,487 | 21,487 | 21,482 | 21,424 | 21,118 |
 | 2019 | 18,745 | 20,431 | 20,408 | 20,353 | 18,556 |
 
-The dashes mark absent jurisdiction rows. The survey labels its two birth columns as occurrence. Puerto Rico carries no footnote marking a substitution between them. The five HSFS vital-records figures exceed the respective NCHS occurrence totals by 6, 16, 15, 5 and 23. In 2019 the HSFS reasons table accounts for 189 births without documented screening within the program total. The additional 1,686 births in the HSFS vital-records column require the program’s source reconciliation. [2019 reasons table](https://archive.cdc.gov/www_cdc_gov/ncbddd/hearingloss/2019-data/05-no-screen-reasons.html) · [NCHS geography coverage](../notes/territorial-natality-2013-2019.md)
+The dashes mark absent jurisdiction rows. The survey labels its two birth columns as occurrence. Puerto Rico carries no footnote marking a substitution between them. The five HSFS vital-records figures exceed the respective NCHS occurrence totals by 6, 16, 15, 5 and 23. In 2019 the HSFS reasons table accounts for 189 births without documented screening within the program total. The additional 1,686 births in the HSFS vital-records column require the program’s source reconciliation. [2019 reasons table](https://archive.cdc.gov/www_cdc_gov/ncbddd/hearingloss/2019-data/05-no-screen-reasons.html) · [NCHS geography coverage](../notes/audits/territorial-natality-2013-2019.md)
 
 ## U.S. Virgin Islands program controls
 
@@ -50,7 +50,7 @@ Two PDF readers, Poppler and PyMuPDF, agreed on 19 HHS Region 2 jurisdiction-yea
 
 For the CDC PDFs, use `pdftotext -f FIRST -l LAST -layout FILE -` on the indicated pages. Read the first five data columns after the jurisdiction name. The corresponding archived HTML paths end in `02-screen.html` and `05-no-screen-reasons.html` under `2015-data/` through `2019-data/`. Verify `births reported to EHDI − total screened = total without documented screening` on the three reported Region 2 rows in each year. The previously pinned Title V PDFs provide Form 4 hearing rows on pages 94, 104, 158, 159, 158 and 147 for years 2014–2019, respectively. For those rows use `Number Receiving at Least One Screen`. [Title V PDF pins and occurrence pages](2026-12-08_will_usvi_occurrence_controls.md)
 
-The seven NCHS archives and the decoded 2015 member match their committed pins. Reuse the territorial verifier’s width, year, month, occurrence and residence rules to reproduce the two Puerto Rico columns. The occurrence totals also matched an independent fixed-position awk pass. Here `NCHS_DIR` holds the original ZIPs and `NCHS_DECODED_2015` points to the PPMd-decoded member. [Archive staging and layouts](../notes/territorial-natality-2013-2019.md#reproduce-the-monthly-tabulation)
+The seven NCHS archives and the decoded 2015 member match their committed pins. Reuse the territorial verifier’s width, year, month, occurrence and residence rules to reproduce the two Puerto Rico columns. The occurrence totals also matched an independent fixed-position awk pass. Here `NCHS_DIR` holds the original ZIPs and `NCHS_DECODED_2015` points to the PPMd-decoded member. [Archive staging and layouts](../notes/audits/territorial-natality-2013-2019.md#reproduce-the-monthly-tabulation)
 
 ```sh
 PYTHONPATH=scripts python3 -B - "$NCHS_DIR" "$NCHS_DECODED_2015" <<'PY'

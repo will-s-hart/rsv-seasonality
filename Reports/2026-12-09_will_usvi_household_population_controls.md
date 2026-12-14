@@ -2,7 +2,7 @@
 
 9 December 2026 · [Region 2 scope #50](https://github.com/will-s-hart/rsv-seasonality/issues/50) · Starting main `ee2875d950921e05af75dc4ef6894bddb791ac33`
 
-The University of the Virgin Islands household surveys provide territorial and district estimates for the December 2012 opening year and the first three training years. The territorial estimates for ages 0–4 are 16.38–37.81% below the same calendar year’s July 1 Census International Database (IDB) estimates. The all-age survey estimates are within 1.92% of IDB in those years. The two sources give materially different child shares even where their all-age totals are close. [Published survey catalogue](https://web.archive.org/web/20250421152338id_/https://www.uvi.edu/research/eastern-caribbean-center/documents.html) · [Pinned IDB release and local verification](../notes/demographic-sources-2013-2019.md#us-virgin-islands)
+The University of the Virgin Islands household surveys provide territorial and district estimates for the December 2012 opening year and the first three training years. The territorial estimates for ages 0–4 are 16.38–37.81% below the same calendar year’s July 1 Census International Database (IDB) estimates. The all-age survey estimates are within 1.92% of IDB in those years. The two sources give materially different child shares even where their all-age totals are close. [Published survey catalogue](https://web.archive.org/web/20250421152338id_/https://www.uvi.edu/research/eastern-caribbean-center/documents.html) · [Pinned IDB release and local verification](../notes/audits/demographic-sources-2013-2019.md#us-virgin-islands)
 
 | Survey reference date | Survey total | Survey ages 0–4 | St. Croix ages 0–4 | St. Thomas and St. John ages 0–4 | IDB July 1 total | IDB July 1 ages 0–4 | Survey ages 0–4 vs IDB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -17,7 +17,7 @@ The annual indicators through 2019 and the July 2022 edition both reproduce all 
 
 ## Verification
 
-Each complete university PDF matched its archive capture’s payload digest. Alternate complete 2013 and 2014 captures matched byte for byte. Poppler and MuPDF independently reproduced the table numbers, the reference-day wording and the two BER indicator rows. The November 2026 IDB archive matched the existing SHA-256 pin. The repository’s IDB check reproduced all seven pilot years against the same release’s single-year ages. For 2012, summing the 101 both-sex ages and the first five ages independently reproduced the all-age and ages 0–4 totals. Each age also reconciled with the sum of the two component sex records. [Existing IDB command](../notes/demographic-sources-2013-2019.md#us-virgin-islands)
+Each complete university PDF matched its archive capture’s payload digest. Alternate complete 2013 and 2014 captures matched byte for byte. Poppler and MuPDF independently reproduced the table numbers, the reference-day wording and the two BER indicator rows. The November 2026 IDB archive matched the existing SHA-256 pin. The repository’s IDB check reproduced all seven pilot years against the same release’s single-year ages. For 2012, summing the 101 both-sex ages and the first five ages independently reproduced the all-age and ages 0–4 totals. Each age also reconciled with the sum of the two component sex records. [Existing IDB command](../notes/audits/demographic-sources-2013-2019.md#us-virgin-islands)
 
 | University PDF and table location | Reference rule PDF pages | SHA-256 |
 | --- | --- | --- |

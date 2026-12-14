@@ -20,7 +20,7 @@ All nine later precise CDC tables independently match the arithmetic mean of the
 
 ## Reproduction and verification
 
-Save the four December and March SVG responses and their headers under the timestamp and region names in the graph recipe. The March responses used gzip transfer encoding. Decode before checking the SVG body digests. Use the nine precise numeric tables and the ordered CDC public-use export from the existing recipes. The replay verifies body hashes, dates, all nine precise-table right-edge controls, and the source export pin. [SVG and header recipe](../notes/surveillance-audit-2013-2019.md#literal-weekly-labels-from-archived-pcr-graphics) · [Precise table recipe](2026-12-11_will_nrevss_precise_dashboard_weekly_pairs.md#reconstruction-and-verification) · [Ordered CDC public-use export](https://data.cdc.gov/resource/52kb-ccu2.csv?$limit=20000&$order=:id)
+Save the four December and March SVG responses and their headers under the timestamp and region names in the graph recipe. The March responses used gzip transfer encoding. Decode before checking the SVG body digests. Use the nine precise numeric tables and the ordered CDC public-use export from the existing recipes. The replay verifies body hashes, dates, all nine precise-table right-edge controls, and the source export pin. [SVG and header recipe](../notes/audits/surveillance-audit-2013-2019.md#literal-weekly-labels-from-archived-pcr-graphics) · [Precise table recipe](2026-12-11_will_nrevss_precise_dashboard_weekly_pairs.md#reconstruction-and-verification) · [Ordered CDC public-use export](https://data.cdc.gov/resource/52kb-ccu2.csv?$limit=20000&$order=:id)
 
 ```sh
 python3 -B scripts/audit_nrevss_pcr_dashboard_vintage_overlap.py \

@@ -6,7 +6,7 @@ analysis_freeze_status = "pending"
 [surveillance]
 pins = "scripts/surveillance_sources.sha256"
 raw_directory = "surveillance-audit"
-audit = "notes/surveillance-audit-2013-2019.md"
+audit = "notes/audits/surveillance-audit-2013-2019.md"
 
 [surveillance.jp]
 publisher = "Japan Institute for Health Security (JIHS), final NESID/IDWR annual archive"
@@ -18,7 +18,7 @@ archive_index_posted = 2026-03-02
 final_workbook_posting_date_status = "undocumented"
 workbook_snapshot_date_status = "undocumented"
 retrieval_date_status = "undocumented"
-release_timing = "notes/surveillance-audit-2013-2019.md#japan-release-provenance"
+release_timing = "notes/audits/surveillance-audit-2013-2019.md#japan-release-provenance"
 geography = "47 prefectures, with national controls"
 calendar = "Monday–Sunday local diagnosis weeks, inclusive"
 first_period_start = 2012-12-31
@@ -108,7 +108,7 @@ missingness = "Three absent weeks in Region 2 and 78 in Region 8. Keep absent ro
 [natality]
 contract = "data/natality-sources.toml"
 raw_directory = "natality"
-audit = "notes/natality-sources-2013-2019.md"
+audit = "notes/audits/natality-sources-2013-2019.md"
 role = "Ancillary live births by calendar month"
 
 [natality.jp]
@@ -124,7 +124,7 @@ wonder_terms_url = "https://wonder.cdc.gov/datause.html"
 [population]
 contract = "data/demographic-sources.toml"
 raw_directory = "demography"
-audit = "notes/demographic-sources-2013-2019.md"
+audit = "notes/audits/demographic-sources-2013-2019.md"
 role = "Ancillary annual all-age and age 0–4 resident counts"
 local_control_pins = ["us-national-control", "us-county-control"]
 

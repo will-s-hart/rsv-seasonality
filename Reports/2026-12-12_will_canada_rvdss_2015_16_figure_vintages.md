@@ -14,7 +14,7 @@ The table gives detections / tests. The Table 2 change subtracts the previous is
 | 20 February | +323 / +1,033 | +266 / +744 | 6 and 13 February |
 | 27 February | +15 / +183 | +72 / +472 | 16, 23 and 30 January, and 20 February |
 
-The 27 February figure assigns +26 / +98, +14 / +103, and +17 / +88 to 16, 23 and 30 January. Its change for 20 February is +15 / +183. Across the two issues ending 20 and 27 February, Figure 2 and the Table 2 accounting each give +338 detections and +1,216 tests. The 20 February cumulative accounting has its largest test increases beyond the weekly rows at Sick Kids Toronto and CHEO Ottawa. The province figure assigns report weeks and the cumulative facility rows supply aggregate changes, so the facility-by-week attribution remains open. [Ontario cumulative replay and pins](../notes/canada-rvdss-ontario-reporting-vintages.md#reconciliation-of-52-weekly-issues)
+The 27 February figure assigns +26 / +98, +14 / +103, and +17 / +88 to 16, 23 and 30 January. Its change for 20 February is +15 / +183. Across the two issues ending 20 and 27 February, Figure 2 and the Table 2 accounting each give +338 detections and +1,216 tests. The 20 February cumulative accounting has its largest test increases beyond the weekly rows at Sick Kids Toronto and CHEO Ottawa. The province figure assigns report weeks and the cumulative facility rows supply aggregate changes, so the facility-by-week attribution remains open. [Ontario cumulative replay and pins](../notes/audits/canada-rvdss-ontario-reporting-vintages.md#reconciliation-of-52-weekly-issues)
 
 ## Quebec publication comparison and winter timing
 

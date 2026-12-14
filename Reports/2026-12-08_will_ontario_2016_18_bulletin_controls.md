@@ -24,4 +24,4 @@ python3 -B scripts/audit_canada_rvdss_ontario_bulletins.py "$PHO_BULLETINS" "$PH
 
 A modified Ontario PDF and a changed federal table each failed verification before writing any receipt. All 221 Python fixtures, Julia 1.11.2 setup and the Git whitespace check passed.
 
-Will can retain these totals as publication-vintage controls and use the original weekly pairs for the Canadian reporting comparison. A comparable testing denominator and an exposure footprint still require dated assay, eligibility, and patient-residence or referral evidence. [Ontario vintage notes](../notes/canada-rvdss-ontario-reporting-vintages.md) · [Qualification tracker](https://github.com/will-s-hart/rsv-seasonality/issues/107)
+Will can retain these totals as publication-vintage controls and use the original weekly pairs for the Canadian reporting comparison. A comparable testing denominator and an exposure footprint still require dated assay, eligibility, and patient-residence or referral evidence. [Ontario vintage notes](../notes/audits/canada-rvdss-ontario-reporting-vintages.md) · [Qualification tracker](https://github.com/will-s-hart/rsv-seasonality/issues/107)

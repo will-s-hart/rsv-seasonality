@@ -2,7 +2,7 @@
 
 11 December 2026 · [Starting main `4be67303ac96ddd9cfb625b0058de4d15eaeaaa0`](https://github.com/will-s-hart/rsv-seasonality/commit/4be67303ac96ddd9cfb625b0058de4d15eaeaaa0) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
-The calibration receipt binds one fixed prediction and its independently pinned producing record to the exact screened observations supplied for a geographic holdout’s one-multiplier fit. It checks that the record names the requested fold, screen and calibration role. It then regenerates the calibration CSV from the released panel and compares its bytes, including the reported counts, exposures and inclusive native model-day indices. The output records the digests and per-location exposure totals. [Fitting exports](../notes/pilot-geographic-holdouts.md#observation-files-for-fitting-and-tuning) · [Prediction receipt](2026-12-10_will_pilot_pinned_prediction_exposure.md)
+The calibration receipt binds one fixed prediction and its independently pinned producing record to the exact screened observations supplied for a geographic holdout’s one-multiplier fit. It checks that the record names the requested fold, screen and calibration role. It then regenerates the calibration CSV from the released panel and compares its bytes, including the reported counts, exposures and inclusive native model-day indices. The output records the digests and per-location exposure totals. [Fitting exports](../notes/pilot/pilot-geographic-holdouts.md#observation-files-for-fitting-and-tuning) · [Prediction receipt](2026-12-10_will_pilot_pinned_prediction_exposure.md)
 
 | Held location | Baseline calibration weeks | Baseline exposure | Weeks at the 100-PCR-test screen | Exposure at the 100-PCR-test screen |
 | --- | ---: | ---: | ---: | ---: |
@@ -15,7 +15,7 @@ The country folds retain both constituent rows for calibration, with a separate 
 
 ## Run the receiving check
 
-Supply the exact screened calibration export used for fitting and both independently published run record digests. The calibration TOML names its full `commit`, `role = "calibration"`, `target`, `screen`, `weekly_sha256`, `prediction_exposure_sha256`, `prediction_sha256`, `prediction_run_sha256`, and `calibration_observations_sha256`. Use the [existing prediction producer record](../notes/pilot-geographic-holdouts.md#verify-the-prediction-exposure-receipt) for the fixed prediction.
+Supply the exact screened calibration export used for fitting and both independently published run record digests. The calibration TOML names its full `commit`, `role = "calibration"`, `target`, `screen`, `weekly_sha256`, `prediction_exposure_sha256`, `prediction_sha256`, `prediction_run_sha256`, and `calibration_observations_sha256`. Use the [existing prediction producer record](../notes/pilot/pilot-geographic-holdouts.md#verify-the-prediction-exposure-receipt) for the fixed prediction.
 
 ```sh
 python3 -B scripts/verify_pilot_calibration_delivery.py "$PILOT_BUNDLE" \

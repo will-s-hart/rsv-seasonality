@@ -2,7 +2,7 @@
 
 13 December 2026 · [Starting main `39bdf869e9aac500055f55f4b79cfe847dc037de`](https://github.com/will-s-hart/rsv-seasonality/commit/39bdf869e9aac500055f55f4b79cfe847dc037de) · [Pilot freeze #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
-On 414 complete Japan training weeks, fitting separate prefecture NB2 shapes improved the summed held-year calendar score over a common fitted shape by 4.825 log units with two harmonics and 5.359 with four. Hokkaido gained under separate shapes and Okinawa gained under a common shape. On the original 49-point grid, the four-harmonic comparison instead favored the common shape by 6.766 log units. Both continuously fitted rules gave higher pooled scores and covered more held counts than the fixed shape of 15 used in the exploratory renewal profiles. [Original calendar dispersion replay](../notes/pilot-reporting-dispersion.md#calendar-baseline) · [Profile shape](2026-12-10_will_pilot_japan_profile_scores.md)
+On 414 complete Japan training weeks, fitting separate prefecture NB2 shapes improved the summed held-year calendar score over a common fitted shape by 4.825 log units with two harmonics and 5.359 with four. Hokkaido gained under separate shapes and Okinawa gained under a common shape. On the original 49-point grid, the four-harmonic comparison instead favored the common shape by 6.766 log units. Both continuously fitted rules gave higher pooled scores and covered more held counts than the fixed shape of 15 used in the exploratory renewal profiles. [Original calendar dispersion replay](../notes/pilot/pilot-reporting-dispersion.md#calendar-baseline) · [Profile shape](2026-12-10_will_pilot_japan_profile_scores.md)
 
 ## Matched calendar comparison
 
@@ -21,7 +21,7 @@ The fixed reference uses NB2 shape 15. The pooled model estimates one shape by m
 
 Continuous estimates range from 5.70 to 8.78 in Hokkaido, 8.08 to 13.40 in Okinawa and 6.37 to 9.93 when pooled. All are interior. Location-specific shapes improve all 16 prefecture-year scores over shape 15. Pooled shapes improve 15. A pooled shape uses one fewer dispersion parameter and gives similar pooled predictive performance here. The preference changes by prefecture, and grid resolution is enough to change the pooled preference. The calendar fit can absorb unmodeled seasonal timing, year-to-year intensity and surveillance variation into dispersion. Coverage is marginal by week and remains below 95% under all models in Hokkaido.
 
-Will can carry fixed, shared and local shape choices into the matched training comparison after Torkel supplies the producing records and the agreed renewal means. The matched refit can compare them on the same native keys and nuisance settings. Will and Torkel still need to agree the observation rules, numerical acceptance and comparator before formal scoring. [Producing record handoff](https://github.com/will-s-hart/rsv-seasonality/issues/65#issuecomment-7671813440) · [Freeze packet](../notes/pilot-freeze-packet.md)
+Will can carry fixed, shared and local shape choices into the matched training comparison after Torkel supplies the producing records and the agreed renewal means. The matched refit can compare them on the same native keys and nuisance settings. Will and Torkel still need to agree the observation rules, numerical acceptance and comparator before formal scoring. [Producing record handoff](https://github.com/will-s-hart/rsv-seasonality/issues/65#issuecomment-7671813440) · [Freeze packet](../notes/pilot/pilot-freeze-packet.md)
 
 ## Reproduction
 

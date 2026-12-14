@@ -13,7 +13,7 @@ from check_surveillance_sources import (
 )
 
 
-AUDIT = Path(__file__).resolve().parent.parent / "notes" / "surveillance-audit-2013-2019.md"
+AUDIT = Path(__file__).resolve().parent.parent / "notes" / "audits" / "surveillance-audit-2013-2019.md"
 HEADER = (
     "| Diagnosis year | Weeks | National reports | Prefecture-weeks with zero reports |"
     " Weekly national sites, min–max | Reports aged under 2 |"

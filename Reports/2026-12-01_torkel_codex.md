@@ -8,7 +8,7 @@ For a one-hour total labelled by its ending time, the timestamp at the start of 
 
 I checked all four rows against the published UTC boundaries. Each precipitation series starts one hour after the opening boundary, ends at the closing boundary and has 61,320 expected hourly labels before any lag buffer. This calendar calculation uses no observed weather values. Acquired releases, native variable metadata, actual hourly coverage and verified SHA-256 digests remain undocumented for both countries. [Instantaneous bounds](../notes/data-sources.md#era5-hourly-coverage-for-local-observation-weeks) · [Manifest](../data/analysis-inputs.toml)
 
-Will and Torkel should decide whether to include precipitation and agree the US clock assignments and lag buffer. Torkel can then check the product, units, accumulation interval and timestamp convention against each pilot file, check for missing or duplicate hours, and publish the verified coverage and digest. [Analysis plan](../notes/analysis-plan.md#decision-gates-and-immediate-actions)
+Will and Torkel should decide whether to include precipitation and agree the US clock assignments and lag buffer. Torkel can then check the product, units, accumulation interval and timestamp convention against each pilot file, check for missing or duplicate hours, and publish the verified coverage and digest. [Analysis plan](../notes/archive/analysis-plan-2026-12-14.md#decision-gates-and-immediate-actions)
 
 ## Publication record
 

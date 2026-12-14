@@ -39,6 +39,6 @@ python3 -B scripts/audit_canada_rvdss_ontario_february_revisions.py "$PHAC_PAGES
 sha256sum "$RECEIPT"
 ```
 
-The JSON receipt has SHA-256 `0f2ed40916fa2f945d3021257d9216eae88566849c11a74b8af8a326a872ecc9`. The PHO PDF matches the [previously pinned copy](../notes/canada-rvdss-ontario-reporting-vintages.md#replay). With Poppler `pdfimages -f 8 -l 8 -j`, its chart is a 1,201 × 577 JPEG. The RSV marker centers near ((539,315)) and ((580,385)) read against gridlines at roughly row 457 for 0% and row 29 for 50%. The resulting rates are approximate. The season summary provides a published chart check using PHAC counts.
+The JSON receipt has SHA-256 `0f2ed40916fa2f945d3021257d9216eae88566849c11a74b8af8a326a872ecc9`. The PHO PDF matches the [previously pinned copy](../notes/audits/canada-rvdss-ontario-reporting-vintages.md#replay). With Poppler `pdfimages -f 8 -l 8 -j`, its chart is a 1,201 × 577 JPEG. The RSV marker centers near ((539,315)) and ((580,385)) read against gridlines at roughly row 457 for 0% and row 29 for 50%. The resulting rates are approximate. The season summary provides a published chart check using PHAC counts.
 
 An independent standard-library HTML parse and integer enumeration reproduced the 136 table pairs and 98 dated figure pairs for both languages. An independent linear allocation check attained all 48 reported detection endpoints individually. A changed Figure 2 percentage failed its source pin before output. Julia 1.11.2 setup, all 294 Python fixtures and Git whitespace checks passed.

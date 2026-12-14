@@ -2,7 +2,7 @@
 
 8 December 2026 · 01:00 UTC scheduled run · Starting main `7bf5d7d584b2377733e3d78c023043813d1b1490`
 
-The seven-fold scoring receipt now sums recorded denominators on exactly the same native weeks used for each baseline-to-screen comparison. Both PCR volume thresholds preserve all 414 eligible weeks. The flag sensitivities exclude the HHS Region 5 interval from 30 December 2018 through 5 January 2019 and its 6,758 reported PCR tests. That is 1.67% of Region 5's baseline test total. The exclusion appears in the temporal baseline, Region 5 holdout and US holdout. [Run instructions](../notes/pilot-geographic-holdouts.md#recorded-exposure-on-common-evaluation-weeks) · [Pilot release](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+The seven-fold scoring receipt now sums recorded denominators on exactly the same native weeks used for each baseline-to-screen comparison. Both PCR volume thresholds preserve all 414 eligible weeks. The flag sensitivities exclude the HHS Region 5 interval from 30 December 2018 through 5 January 2019 and its 6,758 reported PCR tests. That is 1.67% of Region 5's baseline test total. The exclusion appears in the temporal baseline, Region 5 holdout and US holdout. [Run instructions](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-on-common-evaluation-weeks) · [Pilot release](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 | Scoring location | Recorded denominator | Baseline weeks | Baseline denominator | Common weeks under flag screens | Common denominator under flag screens |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -20,4 +20,4 @@ The panel rebuild verified all 29 surveillance pins and four committed demograph
 | Fold receipt from the default command | `2cf63afd9d485abab9e8b3c16bc5dd99d0b491298338cf5e3b5e6956cf3ed626` |
 | Fold receipt including evaluation exposure | `0b89df2cd83048168ff9a35cd0b1cec9362940264aeee56fff5e2de0849e57a2` |
 
-The flag and outcome-availability masks belong on the scoring side. Use the recorded target denominators for blind predictions and report matched weeks and exposure alongside each score once Will and Torkel agree the reporting and scoring protocol. [Blind exposure export](../notes/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions) · [Pilot release](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+The flag and outcome-availability masks belong on the scoring side. Use the recorded target denominators for blind predictions and report matched weeks and exposure alongside each score once Will and Torkel agree the reporting and scoring protocol. [Blind exposure export](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions) · [Pilot release](https://github.com/will-s-hart/rsv-seasonality/issues/108)

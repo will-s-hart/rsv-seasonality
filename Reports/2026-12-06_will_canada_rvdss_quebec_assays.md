@@ -2,7 +2,7 @@
 
 6 December 2026 · Starting main `4c2e349a7aac41f57ed45da24f121e77059a1c3a` · [Canada comparator qualification](https://github.com/will-s-hart/rsv-seasonality/issues/107)
 
-The provincial and federal reports match both RSV counts for 169 of 174 Quebec reporting-group weeks and 25 of 29 provincial weeks in the common 2015–2016 training winter. Quebec’s provincial reports identify the groups as sentinel laboratory regions and publish culture, antigen and nucleic acid amplification test (NAAT) counts. The eight Ontario labels selected in the contributor audit match laboratory cities in Public Health Ontario’s historical service roster. [INSPQ winter archive](https://www.inspq.qc.ca/influenza/archives/2015-2016) · [PHAC source audit](../notes/canada-rvdss-early-regions.md) · [Fixed contributor cohort](https://github.com/will-s-hart/rsv-seasonality/pull/113)
+The provincial and federal reports match both RSV counts for 169 of 174 Quebec reporting-group weeks and 25 of 29 provincial weeks in the common 2015–2016 training winter. Quebec’s provincial reports identify the groups as sentinel laboratory regions and publish culture, antigen and nucleic acid amplification test (NAAT) counts. The eight Ontario labels selected in the contributor audit match laboratory cities in Public Health Ontario’s historical service roster. [INSPQ winter archive](https://www.inspq.qc.ca/influenza/archives/2015-2016) · [PHAC source audit](../notes/audits/canada-rvdss-early-regions.md) · [Fixed contributor cohort](https://github.com/will-s-hart/rsv-seasonality/pull/113)
 
 ## Quebec's reporting geography and assay composition
 

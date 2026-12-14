@@ -2,7 +2,7 @@
 
 12 December 2026 · [Starting main `4d2ffbd2fdb42f5e0afb9dadc4c55dbebe63ddfa`](https://github.com/will-s-hart/rsv-seasonality/commit/4d2ffbd2fdb42f5e0afb9dadc4c55dbebe63ddfa) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
-The two December dates in the US model opening are Sunday 30 and Monday 31 December 2012. Using the national December birth counts by weekday to distribute each region’s verified December total allocates about 122 fewer births in Region 1 and 509 fewer in Region 5 than uniform allocation. This is a national-shape sensitivity for the pre-training crossing week. Exact region-by-date counts remain unknown. [Pinned December totals and build](../notes/daily-demography-committed-pilot.md#december-2012-opening-replay)
+The two December dates in the US model opening are Sunday 30 and Monday 31 December 2012. Using the national December birth counts by weekday to distribute each region’s verified December total allocates about 122 fewer births in Region 1 and 509 fewer in Region 5 than uniform allocation. This is a national-shape sensitivity for the pre-training crossing week. Exact region-by-date counts remain unknown. [Pinned December totals and build](../notes/audits/daily-demography-committed-pilot.md#december-2012-opening-replay)
 
 | US pilot region | Verified December maternal-residence births | Uniform allocation to 30–31 December | NCHS December weekday allocation | SSA two-date share applied to December totals |
 | --- | ---: | ---: | ---: | ---: |

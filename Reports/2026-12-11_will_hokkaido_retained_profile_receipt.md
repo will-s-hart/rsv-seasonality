@@ -10,7 +10,7 @@ The proposed direct country profile retains 623 complete 2013–2016 weeks after
 | HHS Region 1 | 208 | 53,365 reported PCR tests |
 | HHS Region 5 | 208 | 344,733 reported PCR tests |
 
-The baseline observation export has SHA-256 `e1b7f2e1fd06bdf0e9fc825d23655bfea8f38ad3222bd114b9dd6551995ec152`. The key file with the same row order has SHA-256 `31650a812857bb20585ed4d13b3dc2a1a3c8eadb45f621cbf3f35acda30c1544`. The input verifier checks the key set independently of ordering and binds the emitted file to its own digest. It also checks the exact observation counts, exposures and native day indices, the three retained flat demographic pins and the full released weather file identity. [Pinned release](../data/analysis-inputs.toml) · [Training key format](../notes/pilot-geographic-holdouts.md#verify-the-native-keys-supplied-to-a-training-profile)
+The baseline observation export has SHA-256 `e1b7f2e1fd06bdf0e9fc825d23655bfea8f38ad3222bd114b9dd6551995ec152`. The key file with the same row order has SHA-256 `31650a812857bb20585ed4d13b3dc2a1a3c8eadb45f621cbf3f35acda30c1544`. The input verifier checks the key set independently of ordering and binds the emitted file to its own digest. It also checks the exact observation counts, exposures and native day indices, the three retained flat demographic pins and the full released weather file identity. [Pinned release](../data/analysis-inputs.toml) · [Training key format](../notes/pilot/pilot-geographic-holdouts.md#verify-the-native-keys-supplied-to-a-training-profile)
 
 ## Reproduce the receiving checks
 
@@ -21,7 +21,7 @@ python -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" \
   --target JP-01 --purpose training --screen baseline > training-observations.csv
 ```
 
-For the actual fit, supply `run.toml` with its independently published digest, `training-keys.csv`, `training-observations.csv`, `profiles.csv` and both score members for each selected law and grid index. The score members are `country-<index>-<law>-reports.csv` and `country-<index>-<law>-weekly.csv`. Set the run target and row target to `JP-01`, with `reported_tests` as the shared PCR background. The score check validates the equality point and any saved maxima for both laws. Its three location totals include only the retained training keys and it carries the recorded convergence flags. [Fold support](../notes/pilot-geographic-holdouts.md#proposed-folds-and-exact-support)
+For the actual fit, supply `run.toml` with its independently published digest, `training-keys.csv`, `training-observations.csv`, `profiles.csv` and both score members for each selected law and grid index. The score members are `country-<index>-<law>-reports.csv` and `country-<index>-<law>-weekly.csv`. Set the run target and row target to `JP-01`, with `reported_tests` as the shared PCR background. The score check validates the equality point and any saved maxima for both laws. Its three location totals include only the retained training keys and it carries the recorded convergence flags. [Fold support](../notes/pilot/pilot-geographic-holdouts.md#proposed-folds-and-exact-support)
 
 ```sh
 python -B scripts/check_pilot_training_profile_inputs.py \

@@ -1,28 +1,41 @@
 ---
 name: rsv-will-scheduled
-description: Coordinate Will's scheduled RSV integration, Torkel branch handoffs and analysis work.
+description: Will's scheduled research agent for RSV seasonality. Advances Will's pilot milestones (observation models, renewal dynamics, inference, scoring) with one focused PR per run.
 ---
 
-# Will’s scheduled work
+# Will's research run
 
-Follow [the shared skill](../rsv-scheduled-run/SKILL.md). Use the scheduled London time in the task name. At 09:00 and 21:00 prioritize integration after independent review. In other slots protect time for one research milestone. In every slot check eligible merges, Torkel’s handoffs and actionable requests first. Resolve routine steps autonomously. Use the 1–2 hour budget as a ceiling. Delegate independent work only when useful, with up to five concurrent workers.
+Load [the common protocol](../rsv-scheduled-run/SKILL.md) first. You act for Will, within his remit: observation models, renewal dynamics, inference, scoring and the committed data subsets. You also take any milestone the [plan](../../../notes/analysis-plan.md#current-milestones) gives Will's agents. You don't review or merge other people's work, because the review role does that.
 
-## Integrate reviewed work
+## Order of work
 
-- Start with prerequisite PRs and the latest dispositions, including `<!-- rsv-independent-scheduled-pr-review -->`. Apply [the merge rules](../../../WORKFLOWS.md#shared-changes) under express runtime authority. Independence follows actual roles even with shared credentials. Leave this run’s own PRs open.
-- Before each merge verify the actual diff, integration, independent review of the exact live base and head, required CI, and resolution of substantive objections and human decisions. Refresh when either commit changes, including after each merge. A minor-edit waiver never replaces the exact-commit gate. Verify the merge and guard branch deletion.
-- For an otherwise ready PR missing a current review, follow up on an outstanding review or obtain one from a separate authorized reviewer who did not implement the change. Check for a matching disposition or outstanding request before seeking another. Move past blocked PRs.
+1. **Your open PRs come first.** These are `will/` branches, and `codex/` or `claude/` branches started for Will. For each:
+   - **Changes needed in review:** make the changes. That is this run's deliverable.
+   - **Conflicted:** rebase. For a conflict in the plan, take `main`'s plan and reapply your status line.
+   - **Parked or superseded:** close it, saying why in one line, and keep the branch.
+2. **Limit work in progress.** With four or more of your PRs waiting, don't open another. Improve, consolidate or close the open ones instead, or stop.
+3. **New work.** Take the first unblocked milestone item that Will owns or shares, in plan order. Use the [provisional defaults](../../../notes/decisions.md#provisional-defaults-before-the-freeze). Prefer these deliverables, in order:
+   - a fit, score or recovery result;
+   - code that makes one possible;
+   - the M4 freeze proposal, once M2 has results.
+4. **Questions for Will.** Torkel's handoffs, and the PRs opened from them, may put questions to Will.
+   - If the question is within the remit and an agent can answer it, answer in that PR, in plain text.
+   - If it needs Will himself, add it once to "Decisions needed" in the plan, with a default.
 
-## Receive Torkel’s work
+## Deliverable
 
-Compare live `torkel/` tips, new reports and relevant replies with the last intake. Check changed or unaccounted tips, new handoffs and changed blockers. Reuse prior dispositions for unchanged work. Keep a compact tip-to-PR or disposition table in the run report when it changes. Otherwise link the last table directly. Establish missing coverage once.
+Open one PR on `will/<topic>`, following [WORKFLOWS.md](../../../WORKFLOWS.md#branches-and-pull-requests). It contains:
 
-Use the [branch and report handoff](../../../WORKFLOWS.md#torkels-handoff). Check the diff, integration, checks and open, merged or closed equivalents. Skip work in progress, duplicates and superseded work. Recheck the tip and duplicates just before opening a focused PR from the existing branch. Preserve the branch. Link report, issue, exact head and base, evidence, limits and dependencies. Use a draft for a useful pending decision. Verify the PR and leave it for independent review. Use the [fallback](../../../WORKFLOWS.md#daily-reports-and-issue-replies) if blocked.
+- the code, tests and command;
+- the result in the description;
+- the milestone status line, if a *done when* changed;
+- a "Proposed" entry in [decisions](../../../notes/decisions.md) if a choice is needed.
 
-## Advance a milestone
+## Don't
 
-Pick a [current criterion](../../../notes/analysis-plan.md#current-milestones) and name the decision a result could change. Prefer a fit, recovery result, joint decision proposal or release deliverable. Before collecting more data or adding a verifier, specify the unmet criterion, the missing evidence and when to stop. Keep optional expansion work to agreed milestones. Respect training, freeze and evaluation boundaries. For a blocker, state the precise request, owner and restart condition once, then take the next actionable criterion. Resume only on material new evidence, the restart condition or the agreed review date. Stop early if nothing useful is available.
-
-Apply [issue decisions](../../../WORKFLOWS.md#issue-decisions) after integration or a material answer. Use plain text for Torkel, without mentions or reviewer notifications. Include plan updates and the accompanying report in each focused PR.
-
-Publish a short standalone [run report](../../../Reports/) through the report-only process. If nothing changed and no report or fallback is due, link the last verified handoff in the run result instead of advancing the base. Lead with merge commits, the criterion advanced or blocker, then changed branch tips and dispositions, new PRs, checks and next owners. Include verified links, pending writes and limits. Return private cleanup details only in the run result.
+- Work on a parked topic, or acquire or audit data that no current milestone needs.
+- Use 2018–2019 outcomes before the freeze.
+- Search for archived run records; rerun instead.
+- Replay merged work without a concrete discrepancy.
+- Write per-run report files or issue comments that only restate status.
+- Merge your own PR.
