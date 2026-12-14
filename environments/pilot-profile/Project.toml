@@ -1,0 +1,5 @@
+[deps]
+ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
+Optim = "429524aa-4258-5aef-a3af-852621145aeb"
+RSVSeasonality = "1b350aeb-772f-4e45-8f68-d9c72b4e3d59"
+SpecialFunctions = "276daf66-3868-5448-9aa4-cd146d93841b"

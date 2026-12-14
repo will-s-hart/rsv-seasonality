@@ -33,6 +33,8 @@ The four-location retrospective pilot covers Hokkaido, Okinawa, and US HHS Regio
 
 ## Julia setup
 
+The [pilot profile environment](environments/pilot-profile/README.md) pins the fitting dependencies separately from the dependency-free package and documents measured-weather training runs.
+
 The package targets Julia 1.10 or later, has no external dependencies, and has been checked on Julia 1.11.2.
 
 ```sh

@@ -1,0 +1,88 @@
+# Optional analysis-environment tests, separate from the dependency-free package.
+using Test
+include("../scripts/pilot_training_profile.jl")
+
+@testset "Fast and recurrence likelihoods, AD and profile geometry" begin
+    for count in (0, 1, 20, 500)
+        obs = JapanObservation(count, SentinelSites(100, ReportingUnknown))
+        constant = observation_loglikelihood(obs, NB2(1.0, JAPAN_SHAPE)) -
+                   (count * log(1 / JAPAN_SHAPE) - (count + JAPAN_SHAPE) * log1p(1 / JAPAN_SHAPE))
+        for mean in (0.01, 10., 1000.)
+            @test fast_mass(obs, mean, constant, nothing) ≈ observation_loglikelihood(obs, NB2(mean, JAPAN_SHAPE)) atol=1e-9
+        end
+    end
+    for n in (10, 1000, 10_000), count in (0, 1, n ÷ 3, n)
+        obs = USObservation(PCR, count, ReportedTests(PCR, n))
+        constant = observation_loglikelihood(obs, BinomialPositivity(0.5)) + n * log(2)
+        for probability in (0.001, 0.1, 0.9), concentration in (0.05, 20., 350., 1e6)
+            mean = probability / (1 - probability) * n
+            exact = observation_loglikelihood(obs, BetaBinomialPositivity(probability, concentration))
+            @test fast_mass(obs, mean, constant, concentration) ≈ exact atol=1e-7 rtol=1e-11
+            gradient = ForwardDiff.gradient(x -> fast_mass(obs, exp(x[1]), constant, exp(x[2])), log.([mean, concentration]))
+            @test all(isfinite, gradient)
+        end
+    end
+    p = [0.2, -0.4, 0.3, -1.0, 0.2, 0.5, -0.6, 0.8, -0.2, 0.4, 0.1,
+         -0.1, 0.4, -0.5, 0.2, 0.1, 0.8, -0.4, 0.2, 0.6]
+    constraint = normalize([0.3, -0.8, 0.5])
+    affine = (offset=0.1 * constraint, basis=nullspace(reshape(constraint,1,:)))
+    parameters = parameter_map(p[1:19], affine, true)
+    @test dot(constraint, parameters.weights) ≈ 0.1
+    @test all(all(LOCAL_LOWER .< values .< LOCAL_UPPER) for values in parameters.locals)
+    @test KAPPA_BOUNDS[1] < parameters.concentration < KAPPA_BOUNDS[2]
+end
+
+@testset "Seeded likelihood recovery with nuisance refits" begin
+    # Short synthetic panel; known feature and nuisance values generate integer
+    # expectations close enough to test optimizer and constrained refits together.
+    demo = constant_demography(100_000., 140; births_per_day=5)
+    features = [0.8sin(t / 19) + 0.2cos(t / 3) for k in 1:2, t in 1:140]
+    features[2,:] .= [0.4cos(t / 23) - 0.3sin(t / 9) for t in 1:140]
+    weeks = [i:i+6 for i in 1:7:134]
+    truth = (weights=[0.15, -0.1, 0.2], locals=[[log(1.8),0.55,log(1e-4),-2.0] for _ in 1:4])
+    panel = map(enumerate(IDS)) do (i,id)
+        emptyrow = (; id, features, demo, weeks)
+        means, _ = local_predictions(emptyrow, truth.weights, truth.locals[i])
+        observations = Geo.is_japan(id) ?
+            [JapanObservation(round(Int,m), SentinelSites(100,ReportingUnknown)) for m in means] :
+            [USObservation(PCR,round(Int,1000m/(m+1000)),ReportedTests(PCR,1000)) for m in means]
+        constants = Geo.is_japan(id) ?
+            [observation_loglikelihood(o,NB2(1.,JAPAN_SHAPE)) - (o.cases*log(1/JAPAN_SHAPE) -
+             (o.cases+JAPAN_SHAPE)*log1p(1/JAPAN_SHAPE)) for o in observations] :
+            [observation_loglikelihood(o,BinomialPositivity(.5))+1000log(2) for o in observations]
+        (; emptyrow...,observations,constants)
+    end
+    affine = (offset=truth.weights,basis=zeros(3,0))
+    z = encode_fit(truth,affine,false)
+    f(z) = (p=parameter_map(z,affine,false);objective(panel,p.weights,p.locals,nothing))
+    gradient = ForwardDiff.gradient(f,z)
+    # Independent central differences on the complete renewal likelihood.
+    finite = map(eachindex(z)) do k
+        plus,minus=copy(z),copy(z)
+        plus[k]+=1e-5; minus[k]-=1e-5
+        (f(plus)-f(minus))/2e-5
+    end
+    @test gradient ≈ finite rtol=1e-5 atol=1e-5
+    hessian = ForwardDiff.hessian(f,z)
+    finite_hessian = reduce(hcat,map(eachindex(z)) do k
+        plus,minus=copy(z),copy(z)
+        plus[k]+=1e-5; minus[k]-=1e-5
+        (ForwardDiff.gradient(f,plus)-ForwardDiff.gradient(f,minus))/2e-5
+    end)
+    @test hessian ≈ finite_hessian rtol=1e-4 atol=1e-4
+    fit,runs = fit_model(panel,affine,false,[z .+ .05];iterations=400)
+    @test fit.score >= -f(z) - 1e-3
+    # The outcome-scale generating means are recovered despite nuisance tradeoffs.
+    for (i,row) in enumerate(panel)
+        actual,_=local_predictions(row,fit.weights,fit.locals[i])
+        expected,_=local_predictions(row,truth.weights,truth.locals[i])
+        @test sqrt(mean(abs2, log.(actual ./ expected))) < 0.03
+    end
+    # Every concurrent optimizer must have its own ForwardDiff scratch storage.
+    # Compare the unpolished starts themselves with isolated serial calls.
+    starts = [z .+ delta for delta in (.02, -.03, .05, -.01)]
+    _, concurrent = fit_model(panel,affine,false,starts;iterations=150)
+    sequential = [only(last(fit_model(panel,affine,false,[start];iterations=150))) for start in starts]
+    @test getproperty.(concurrent,:score) ≈ getproperty.(sequential,:score) atol=1e-8 rtol=0
+    @test getproperty.(concurrent,:gradient_maximum) ≈ getproperty.(sequential,:gradient_maximum) atol=1e-8 rtol=0
+end
