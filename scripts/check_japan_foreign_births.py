@@ -31,7 +31,7 @@ def numeric_cells(values, label):
     return parse_counts(["0" if value == "-" else value for value in values], label)
 
 
-def national_month_counts(rows, year):
+def national_month_margins(rows, year):
     labels = ("総数", *NATIONALITIES)
     if len(rows) != 3 * len(labels):
         raise ValueError(f"{year}: incomplete foreign birth month table")
@@ -49,6 +49,11 @@ def national_month_counts(rows, year):
     national = by_nationality.pop("総数")
     if national != tuple(map(sum, zip(*by_nationality.values(), strict=True))):
         raise ValueError(f"{year}: national month total differs from the nationality groups")
+    return national, by_nationality
+
+
+def national_month_counts(rows, year):
+    national, by_nationality = national_month_margins(rows, year)
     return national, tuple(by_nationality[label][0] for label in NATIONALITIES)
 
 
@@ -71,7 +76,31 @@ def prefecture_year_counts(rows, year):
     return by_location
 
 
-def reconcile(source_dir, sources):
+def monthly_birth_bounds(by_nationality, areas, baseline, year):
+    locations = tuple(sorted(PILOT_PREFECTURES))
+    groups = [(code,) for code in locations] + [locations]
+    results = {}
+    for group in groups:
+        area_annual = [sum(areas[code][index] for code in group)
+                       for index in range(1, 1 + len(NATIONALITIES))]
+        months = {}
+        for index, month in enumerate(MONTHS, start=1):
+            lower = upper = 0
+            for label, area_total in zip(NATIONALITIES, area_annual, strict=True):
+                national_annual = by_nationality[label][0]
+                national_month = by_nationality[label][index]
+                lower += max(0, area_total - (national_annual - national_month))
+                upper += min(area_total, national_month)
+            months[month] = {
+                "main_births": sum(baseline[year, month, code][0] for code in group),
+                "min_appendix_births": lower,
+                "max_appendix_births": upper,
+            }
+        results["+".join(group)] = months
+    return results
+
+
+def reconcile(source_dir, sources, *, monthly_bounds=False):
     verify_demography()
     baseline = read_counts(DEMOGRAPHY / "jp-births.csv", dict.fromkeys(sources, PILOT_PREFECTURES),
                            ("births", "male", "female"))
@@ -79,7 +108,8 @@ def reconcile(source_dir, sources):
     for year, source in sorted(sources.items()):
         monthly = table_rows(source_dir, year, source["month"], 2, MONTH_HEADER)
         prefectures = table_rows(source_dir, year, source["prefecture"], 4, PREFECTURE_HEADER)
-        national, nationality_totals = national_month_counts(monthly, year)
+        national, by_nationality = national_month_margins(monthly, year)
+        nationality_totals = tuple(by_nationality[label][0] for label in NATIONALITIES)
         areas = prefecture_year_counts(prefectures, year)
         if (national[0], *nationality_totals) != areas["national"]:
             raise ValueError(f"{year}: national totals disagree between appendix tables")
@@ -94,16 +124,20 @@ def reconcile(source_dir, sources):
             "annual_summary_births": source["summary"]["births"],
             "pilot_prefectures": location_totals,
         }
+        if monthly_bounds:
+            results[year]["monthly_bounds"] = monthly_birth_bounds(by_nationality, areas, baseline, year)
     return results
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source_dir", type=Path, help="directory with the pinned e-Stat CSVs named by stat_infid")
+    parser.add_argument("--monthly-bounds", action="store_true",
+                        help="include per-month feasible appendix birth bounds for the pilot prefectures")
     args = parser.parse_args()
     try:
         sources = tomllib.loads(MANIFEST.read_text(encoding="utf-8"))["japan"]["foreign_births"]["years"]
-        report = reconcile(args.source_dir, sources)
+        report = reconcile(args.source_dir, sources, monthly_bounds=args.monthly_bounds)
     except (OSError, ValueError, KeyError, csv.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     print(json.dumps(report, indent=2))
