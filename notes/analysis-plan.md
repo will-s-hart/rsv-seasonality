@@ -89,7 +89,7 @@ Work in this order. Two pieces of work can start in parallel with M1:
   - the convergence status.
 
   One command, recorded in the report, reproduces the table.
-- **Status (14 Dec):** not started. Response-family code and the tuning scorer can start now.
+- **Status (14 Dec):** fixed-fit tuning scorer and first 2017 scores for harmonics and linear weather. Neural comparators and their sensitivities are pending.
 
 ### M3. Recovery on the pilot weather
 

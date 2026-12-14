@@ -39,3 +39,5 @@ jobs:
         run: julia --startup-file=no --project=environments/pilot-profile -e 'using Pkg; Pkg.instantiate()'
       - name: Test profile recovery and gradients
         run: julia --startup-file=no --threads=4 --project=environments/pilot-profile test/pilot_training_profile.jl
+      - name: Test fixed-fit tuning scores
+        run: julia --startup-file=no --project=environments/pilot-profile test/pilot_tuning_score.jl
