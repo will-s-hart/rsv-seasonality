@@ -72,6 +72,27 @@ end
     end
     @test ForwardDiff.gradient(f, initial) ≈ fd atol=1e-6 rtol=1e-5
 
+    reference = hcat(weather, weather .+ 0.1)
+    neural = training_fit_panel(raw, "shared_neural"; hidden_units=2, reference)
+    @test all(row -> row.weights == 1:8, neural)
+    neural_initial = [0.3, -0.4, 0.2, 0.5, -0.1, 0.2, 0.7, -0.2, log(10.0), log(200.0)]
+    neural_parameters(z) = (; weights=z[1:8], locals=[local_parameters, local_parameters],
+                            shape=exp(z[9]), concentration=exp(z[10]))
+    l2 = 1.5
+    penalized(z) = training_objective(neural, neural_parameters(z), true; l2_penalty=l2)
+    unpenalized = training_objective(neural, neural_parameters(neural_initial), true)
+    @test penalized(neural_initial) ≈ unpenalized + l2 * sum(abs2, neural_initial[1:8])
+    neural_fd = map(eachindex(neural_initial)) do k
+        step = zeros(length(neural_initial))
+        step[k] = 1e-5
+        (penalized(neural_initial + step) - penalized(neural_initial - step)) / 2e-5
+    end
+    @test ForwardDiff.gradient(penalized, neural_initial) ≈ neural_fd atol=1e-6 rtol=1e-5
+    @test isnothing(check_neural_settings("shared_neural", 2, l2))
+    @test_throws ArgumentError check_neural_settings("shared_neural", 1, l2)
+    @test_throws ArgumentError check_neural_settings("shared_neural", 2, Inf)
+    @test_throws ArgumentError check_neural_settings("linear", 2, l2)
+
     selected, starts = unrestricted_training_fit(panel, "nb2_offset", "beta_binomial"; starts=2, iterations=100)
     @test length(starts) == 2
     @test isfinite(selected.score) && selected.score >= maximum(r -> r.score, starts) - 1e-8

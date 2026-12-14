@@ -18,6 +18,22 @@ for annual and semiannual harmonics fitted per location, or `fixed_mixed` for
 the historical two-feature weather response with a joint-feature weight per
 country. Weather scaling uses 2013–2016 days from the retained locations only.
 
+Select `shared_neural` for the shared one-layer tanh response with equal
+location weight in its training reference. Supply the start count and iteration
+budget, then the hidden unit count (2–8) and the positive L2 coefficient.
+The objective adds the L2 coefficient times the sum of squared network parameters
+to the negative training log likelihood. Each hidden unit has a temperature
+weight, humidity weight, bias and readout weight. The penalty includes those
+four parameters per unit and excludes nuisance and observation parameters.
+Neural starts use the same seed with nonzero random weights.
+
+```sh
+julia --startup-file=no --threads=4 --project=environments/pilot-profile \
+  scripts/pilot_training_fit.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
+  results/pilot_training_fit/shared-neural-2-l2-1 shared_neural nb2_offset beta_binomial \
+  0 JP-01,JP-47,hhs1,hhs5 8 1000 2 1
+```
+
 Select `nb2_offset` to fit a common Japan NB2 shape and multiply the case mean by
 the weekly sentinel-site count. `nb2_legacy` uses shape 15 without a site offset.
 `beta_binomial` fits one concentration across retained US locations. `binomial`
@@ -32,6 +48,9 @@ opening parameters. `run.toml` records the objective and maximum absolute gradie
 of every start after its initial polish, the selected fit's gradient and convergence
 at `1e-4`, the input digests and the run settings. Optimization uses the same seeded
 L-BFGS, BFGS and selected-fit Newton polish as the historical profile.
+Neural run records include the hidden unit count, L2 coefficient and selected
+fit's penalty. Its published training log likelihood and tuning scores are
+unpenalized. The recorded optimization gradient includes the penalty.
 
 ## Score saved training fits on 2017
 
