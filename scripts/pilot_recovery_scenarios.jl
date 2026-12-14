@@ -1,0 +1,95 @@
+#!/usr/bin/env julia
+# Generate synthetic training and tuning observations from a saved pilot fit.
+include("pilot_tuning_score.jl")
+include("pilot_recovery_observations.jl")
+using .PilotRecoveryObservations: draw_pilot_recovery_observations, REPORTING_SHIFT_START,
+                                  REPORTING_SHIFT_MULTIPLIER
+
+function fitted_recovery_design(panel, parameters, fit_record)
+    return mapreduce(vcat, panel) do row
+        prediction = fixed_fit_predictions(row, parameters, fit_record)
+        map(row.rows, row.observations, prediction.means) do week, obs, expected_reports
+            if obs isa JapanObservation
+                exposure = obs.sites
+                expected = expected_reports
+            else
+                exposure = obs.denominator
+                expected = conditional_test_positivity(expected_reports, exposure.tests)
+            end
+            return (; location_id=row.id, week_start=Date(week["week_start"]), exposure, expected)
+        end
+    end
+end
+
+function write_recovery_weeks(path, draws)
+    return open(path, "w") do io
+        csv(io, "replicate", "location_id", "week_start", "week_end", "strict_period",
+            "denominator_kind", "denominator", "count")
+        for (replicate, weeks) in enumerate(draws), week in weeks
+            obs = week.observation
+            if obs isa JapanObservation
+                denominator_kind, denominator, count = "paediatric_sentinel_sites", obs.sites.network_sites, obs.cases
+            else
+                denominator_kind, denominator, count = "reported_tests", obs.denominator.tests, obs.positives
+            end
+            csv(io, replicate, week.location_id, week.week_start, week.week_end, week.strict_period,
+                denominator_kind, denominator, count)
+        end
+    end
+end
+
+function run_pilot_recovery_scenario(bundle, weather, fit_directory, output, scenario, seed; replicates=10)
+    scenario in ("fitted", "japan_reporting_shift") || throw(ArgumentError("unknown recovery scenario: $scenario"))
+    ispath(output) && throw(ArgumentError("choose a new output directory"))
+    started_at = now(UTC)
+    (; panel, parameters, fit_record) = load_pilot_tuning_fit(bundle, weather, fit_directory)
+    fit_record["japan_law"] == "nb2_offset" && fit_record["pcr_law"] == "beta_binomial" ||
+        throw(ArgumentError("recovery scenarios require a fit with the provisional observation laws"))
+    design = fitted_recovery_design(panel, parameters, fit_record)
+    shifted = scenario == "japan_reporting_shift"
+    japan_shape = get(parameters, "japan_nb2_shape", nothing)
+    pcr_concentration = get(parameters, "pcr_concentration", nothing)
+    draws = draw_pilot_recovery_observations(seed, design; japan_shape, pcr_concentration, replicates,
+                                           japan_reporting_shift=shifted)
+    source_fit = Dict(key => fit_record[key] for key in
+                      ("commit", "tracked_changes", "variant", "seed", "starts", "selected_fit", "start_diagnostics"))
+    source_fit["run_sha256"] = digest(joinpath(fit_directory, "run.toml"))
+    source_fit["parameters_sha256"] = digest(joinpath(fit_directory, "parameters.toml"))
+    run = Dict{String,Any}(
+        "commit" => readchomp(`git -C $ROOT rev-parse HEAD`),
+        "tracked_changes" => !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`)),
+        "julia" => string(VERSION), "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
+        "synthetic" => true, "scenario" => scenario, "seed" => seed, "replicates" => replicates,
+        "weeks_per_replicate" => length(design), "source_fit" => source_fit,
+        "tuning_bounds" => [string(first(TUNING_PERIOD)), string(last(TUNING_PERIOD))],
+        "started_at_utc" => started_at,
+    )
+    for key in ("training_bounds", "locations", "screen", "lag_days", "japan_law", "pcr_law",
+                "weekly_sha256", "weather_sha256", "demography_sha256")
+        run[key] = fit_record[key]
+    end
+    japan_shape !== nothing && (run["japan_nb2_shape"] = japan_shape)
+    pcr_concentration !== nothing && (run["pcr_concentration"] = pcr_concentration)
+    if shifted
+        run["japan_reporting_shift"] = Dict("first_week_start" => string(REPORTING_SHIFT_START),
+                                           "mean_multiplier" => REPORTING_SHIFT_MULTIPLIER)
+    end
+    dest = abspath(output)
+    mktempdir(mkpath(dirname(dest))) do scratch
+        result = mkdir(joinpath(scratch, "recovery"))
+        weeks_file = joinpath(result, "weeks.csv")
+        write_recovery_weeks(weeks_file, draws)
+        run["weeks_sha256"] = digest(weeks_file)
+        run["finished_at_utc"] = now(UTC)
+        open(io -> TOML.print(io, run; sorted=true), joinpath(result, "run.toml"), "w")
+        mv(result, dest)
+    end
+    return dest
+end
+
+if abspath(PROGRAM_FILE) == @__FILE__
+    length(ARGS) in 6:7 || error(
+        "usage: pilot_recovery_scenarios.jl BUNDLE WEATHER FIT_DIR NEW_OUTPUT SCENARIO SEED [REPLICATES]")
+    replicates = length(ARGS) == 7 ? parse(Int, ARGS[7]) : 10
+    run_pilot_recovery_scenario(ARGS[1:5]..., parse(Int, ARGS[6]); replicates)
+end
