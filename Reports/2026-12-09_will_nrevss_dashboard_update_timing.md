@@ -29,7 +29,7 @@ Will can request the first public date and correction history of the unsmoothed 
 
 ## Validation
 
-Retrieved all 17 decoded bodies and their original date headers twice. Both runs reproduced receipt SHA-256 `dad8063ffef0a857c6950f5f871611d17862b9543521355ff6ea011e5b9d942d`. Independently checked the table labels and final and interior precision with pandas. The three supporting statements were read via the downloaded original Word documents, and the forms via their original PDFs. The source pins below identify the supporting statements and the archived guide. [Replay and acquisition instructions](../notes/surveillance-audit-2013-2019.md#historical-dates-of-pcr-dashboard-files)
+Retrieved all 17 decoded bodies and their original date headers twice. Both runs reproduced receipt SHA-256 `dad8063ffef0a857c6950f5f871611d17862b9543521355ff6ea011e5b9d942d`. Independently checked the table labels and final and interior precision with pandas. The three supporting statements were read via the downloaded original Word documents, and the forms via their original PDFs. The source pins below identify the supporting statements and the archived guide. [Replay and acquisition instructions](../notes/audits/surveillance-audit-2013-2019.md#historical-dates-of-pcr-dashboard-files)
 
 | Original source | SHA-256 |
 | --- | --- |

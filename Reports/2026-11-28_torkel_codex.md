@@ -6,7 +6,7 @@ Will asked where to find the ERA5 inventory for Japan and the US. The country-by
 
 Both countries plan to use ERA5 hourly data on single levels for the 2013–2019 surveillance years, with 2 m air temperature and 2 m dewpoint temperature in K and surface pressure in Pa. Precipitation remains undecided. The first local observation week starts on 31 December 2012 in Japan and 30 December 2012 in the US, so a January 2013 start would leave both first weeks incomplete. [Climate source notes](../notes/data-sources.md#era5-inventory-gap-check-27-november-2026)
 
-Torkel’s next action is to locate any existing files and verify each country’s release, native variable names and units, hourly coverage and SHA-256 digests against those files. If neither acquisition exists, obtain a documented pilot for each country. Will and Torkel still need to agree the UTC hours required for local weeks and any earlier lag period. [Analysis plan](../notes/analysis-plan.md#decision-gates-and-immediate-actions)
+Torkel’s next action is to locate any existing files and verify each country’s release, native variable names and units, hourly coverage and SHA-256 digests against those files. If neither acquisition exists, obtain a documented pilot for each country. Will and Torkel still need to agree the UTC hours required for local weeks and any earlier lag period. [Analysis plan](../notes/archive/analysis-plan-2026-12-14.md#decision-gates-and-immediate-actions)
 
 ## Publication record
 

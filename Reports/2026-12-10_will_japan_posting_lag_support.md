@@ -2,7 +2,7 @@
 
 10 December 2026 · Starting GitHub main `cfe61ce190e65cdb6e74227ea90d04f04f583b02` · [Reporting and cutoff issue #34](https://github.com/will-s-hart/rsv-seasonality/issues/34)
 
-A 10-day review lag from the end of each Japan diagnosis week reaches 194 of 207 complete training weeks, 49 of 52 tuning weeks and 98 of 104 evaluation weeks in the archived rapid posting notices. At 12 days the totals rise to 200, 51 and 100. A 14-day review reaches the same weeks, and 17 days reaches all 363 complete intervals. Hokkaido and Okinawa share these national notice dates. Each eligible interval supplies one potential row per prefecture. [Pinned 365-week notice ledger](../data/japan-idwr-preliminary-2013-2019.csv) · [Complete-interval rule](../notes/weekly-observations-2013-2019.md#check-candidate-calendar-cutoffs)
+A 10-day review lag from the end of each Japan diagnosis week reaches 194 of 207 complete training weeks, 49 of 52 tuning weeks and 98 of 104 evaluation weeks in the archived rapid posting notices. At 12 days the totals rise to 200, 51 and 100. A 14-day review reaches the same weeks, and 17 days reaches all 363 complete intervals. Hokkaido and Okinawa share these national notice dates. Each eligible interval supplies one potential row per prefecture. [Pinned 365-week notice ledger](../data/japan-idwr-preliminary-2013-2019.csv) · [Complete-interval rule](../notes/audits/weekly-observations-2013-2019.md#check-candidate-calendar-cutoffs)
 
 | Complete diagnosis intervals | Calendar weeks | ≤7 days | ≤10 days | ≤12 days | ≤14 days | ≤17 days |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -14,7 +14,7 @@ Each column counts an archived notice dated on or before the native Sunday end p
 
 ## Evidence at each historical cutoff
 
-The cutoff calculation compares every complete interval’s notice date with the same local deadline. The cumulative column includes complete intervals from earlier periods. No recorded notice date equals one of these three cutoff dates. [Retrospective calendar and release history](../notes/surveillance-audit-2013-2019.md#archived-preliminary-releases-across-all-365-weeks)
+The cutoff calculation compares every complete interval’s notice date with the same local deadline. The cumulative column includes complete intervals from earlier periods. No recorded notice date equals one of these three cutoff dates. [Retrospective calendar and release history](../notes/audits/surveillance-audit-2013-2019.md#archived-preliminary-releases-across-all-365-weeks)
 
 | Cutoff | Complete weeks with a dated notice by cutoff, ending period | Complete weeks with a dated notice by cutoff, cumulative | Complete weeks with later notice dates |
 | --- | ---: | ---: | --- |

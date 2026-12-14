@@ -2,7 +2,7 @@
 
 13 December 2026 · Starting GitHub main `7af52934429bc93e5bd643bc5b353468cad0d409` · [Geography issue #50](https://github.com/will-s-hart/rsv-seasonality/issues/50)
 
-The April 1, 2020 Census counted 943 Virgin Islands residents aged four. The public NCHS territorial files record 1,330–1,359 births to mothers recorded as Virgin Islands residents in the corresponding April 2, 2015 through April 1, 2016 birth window, allowing for the undisclosed days of month. The Census count is 387–416 lower. Census counts use usual residence at enumeration. NCHS records maternal residence at birth and the public territorial files omit deliveries in the 50 states and DC. Mortality, moves, coverage and age allocation can also contribute to the difference. [Census age definition, PDF p. 78](https://www2.census.gov/programs-surveys/decennial/2020/technical-documentation/island-areas-tech-docs/dhc/2020-iac-dhc-technical-documentation.pdf#page=78) · [Territorial natality replay](../notes/territorial-natality-2013-2019.md)
+The April 1, 2020 Census counted 943 Virgin Islands residents aged four. The public NCHS territorial files record 1,330–1,359 births to mothers recorded as Virgin Islands residents in the corresponding April 2, 2015 through April 1, 2016 birth window, allowing for the undisclosed days of month. The Census count is 387–416 lower. Census counts use usual residence at enumeration. NCHS records maternal residence at birth and the public territorial files omit deliveries in the 50 states and DC. Mortality, moves, coverage and age allocation can also contribute to the difference. [Census age definition, PDF p. 78](https://www2.census.gov/programs-surveys/decennial/2020/technical-documentation/island-areas-tech-docs/dhc/2020-iac-dhc-technical-documentation.pdf#page=78) · [Territorial natality replay](../notes/audits/territorial-natality-2013-2019.md)
 
 | Age on April 1, 2020 | Birth window, inclusive | Census residents | NCHS territorial files, births to USVI residents | Months with USVI occurrence coverage in that window |
 | ---: | --- | ---: | ---: | --- |
@@ -12,7 +12,7 @@ The April 1, 2020 Census counted 943 Virgin Islands residents aged four. The pub
 | 1 | Apr 2, 2018–Apr 1, 2019 | 868 | 3 | None |
 | 0 | Apr 2, 2019–Apr 1, 2020 | 963 | 240–257 | 2020 portion only |
 
-For age three, the records available from the territorial files already exceed the Census count by at least nine, with the 2017 local occurrences still missing. The five and three entries in the age-two and age-one rows are Puerto Rico deliveries. The 2020 resumption supplies part of the age-zero window. The five incomplete maternal-residence years remain unavailable. [2017–2019 source coverage](../notes/territorial-natality-2013-2019.md) · [2020 federal resumption](2026-12-11_will_usvi_residence_resumption_controls.md)
+For age three, the records available from the territorial files already exceed the Census count by at least nine, with the 2017 local occurrences still missing. The five and three entries in the age-two and age-one rows are Puerto Rico deliveries. The 2020 resumption supplies part of the age-zero window. The five incomplete maternal-residence years remain unavailable. [2017–2019 source coverage](../notes/audits/territorial-natality-2013-2019.md) · [2020 federal resumption](2026-12-11_will_usvi_residence_resumption_controls.md)
 
 ## St. Thomas and St. John district comparison
 

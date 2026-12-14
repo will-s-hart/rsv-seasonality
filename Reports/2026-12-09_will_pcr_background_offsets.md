@@ -2,7 +2,7 @@
 
 9 December 2026 · Starting main `73e6ed7b25fd0f50dbc6cb38a7e0c9f10d1779b2` · [Training profile #65](https://github.com/will-s-hart/rsv-seasonality/issues/65) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
-The export supplies two directly comparable PCR background candidates on all 416 complete baseline or 380 screened training weeks. On baseline support the seasonal candidate ranges from 85.18% to 99.86% of reported tests in HHS Region 1 and 84.09% to 99.68% in Region 5. The tests themselves stay fixed as the binomial and beta-binomial denominators. [Training-year evidence](2026-12-09_will_pcr_background_training_years.md) · [Use in the profile](../notes/pilot-donor-pcr-background.md#candidate-backgrounds-for-the-first-all-location-training-profile)
+The export supplies two directly comparable PCR background candidates on all 416 complete baseline or 380 screened training weeks. On baseline support the seasonal candidate ranges from 85.18% to 99.86% of reported tests in HHS Region 1 and 84.09% to 99.68% in Region 5. The tests themselves stay fixed as the binomial and beta-binomial denominators. [Training-year evidence](2026-12-09_will_pcr_background_training_years.md) · [Use in the profile](../notes/pilot/pilot-donor-pcr-background.md#candidate-backgrounds-for-the-first-all-location-training-profile)
 
 | Training screen | Region | Weeks | Tests | Seasonal share range | Centred log-odds RMS shift |
 | --- | --- | ---: | ---: | ---: | ---: |

@@ -29,7 +29,7 @@ The 2016 W51 and 2017 W51–W52 diagnosis weeks are complete at their respective
 
 ## Reproduction
 
-Retrieve the 104 weekly CSVs from the preliminary manifest as `YYYY-Wnn.csv`, and the 12 matching W47–W52 notice pages as `YYYY-Wnn.html`. Retrieve the twelve trend and twelve cumulative attachments from their receipts as `YYYY-Wnn-trend.csv` and `YYYY-Wnn-cumulative.csv`. Add the pinned `8-1` and `14-1` final workbooks for both years. [Weekly and notice manifest](../data/japan-idwr-preliminary-2013-2019.csv) · [Trend receipt](../data/japan-idwr-cutoff-trend-sources.csv) · [Cumulative receipt](../data/japan-idwr-split-cumulative-sources.csv) · [Final workbook retrieval](../notes/surveillance-audit-2013-2019.md#reproduce-the-tabulations)
+Retrieve the 104 weekly CSVs from the preliminary manifest as `YYYY-Wnn.csv`, and the 12 matching W47–W52 notice pages as `YYYY-Wnn.html`. Retrieve the twelve trend and twelve cumulative attachments from their receipts as `YYYY-Wnn-trend.csv` and `YYYY-Wnn-cumulative.csv`. Add the pinned `8-1` and `14-1` final workbooks for both years. [Weekly and notice manifest](../data/japan-idwr-preliminary-2013-2019.csv) · [Trend receipt](../data/japan-idwr-cutoff-trend-sources.csv) · [Cumulative receipt](../data/japan-idwr-split-cumulative-sources.csv) · [Final workbook retrieval](../notes/audits/surveillance-audit-2013-2019.md#reproduce-the-tabulations)
 
 ```sh
 python3 -B scripts/check_japan_idwr_cutoff_trends.py "$IDWR_SOURCES"

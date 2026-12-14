@@ -1,31 +1,92 @@
 # Repository workflow
 
-## Shared changes
+How work reaches `main`, gets reviewed and is handed between people and agents. The [agent instructions](AGENTS.md) say what to work on.
 
-Shared code, the [analysis plan](notes/analysis-plan.md), and other shared project documentation must reach `main` through a focused pull request from a topic branch. Direct pushes and unreviewed merges to `main` are prohibited for these changes. Use one branch and pull request per deliverable. Link the relevant issue in the PR description when one exists.
+## Branches and pull requests
 
-Author agents must leave the merge of their own PRs to a maintainer or an authorized coordinator. A coordinator expressly authorized by William may merge another author's PR only after independent review of the exact current head and base commits, with all required checks passing, no unresolved substantive objections, and no decision awaiting a human. Reconfirm the review and merge conditions if either commit changes.
+- Everything shared reaches `main` through a pull request from a topic branch. Use these branch names:
 
-After a pull request merges, delete its remote topic branch as part of the merge handoff. Confirm that the current remote tip is an ancestor of the target branch or matches the head commit recorded on the merged pull request. The recorded head also verifies squash and rebase merges. Keep any newer work until it is integrated, and keep the branch while an open pull request still uses it as a base. Use an expected-tip deletion when available so a concurrent push prevents deletion.
+  | Author | Branch |
+  | --- | --- |
+  | Will's agents | `will/<topic>` |
+  | Torkel's agents | `torkel/<YYYY-MM-DD>-<topic>` |
+  | Steering | `steering/<YYYY-MM-DD>` |
+  | Interactive sessions | `claude/<topic>` or `codex/<topic>` |
 
-## Torkel’s handoff
+  The one direct commit to `main` is the weekly steering report.
+- **One deliverable per PR.** Keep it small. Extend your own open PR rather than opening a near-duplicate.
+- **The PR description is the report.** It covers:
+  - the milestone and *done when* it advances;
+  - the result, as numbers or a table, labelled synthetic or empirical;
+  - the command that reproduces it;
+  - the checks you ran, and their limits;
+  - what comes next.
 
-Torkel’s agents have read-only access to issues and PRs. They publish work and a short report together on a `torkel/` topic. State **ready for review**, **decision requested** or **work in progress**, the branch and intended base ref and commit, the issue link or missing issue, the result or question, evidence and checks with limits, and the next owner. Verify the pushed tip and report at its commit permalink. That permalink supplies the exact head for work committed with its report. For an issue reply alone, name the issue and answer it in the report.
+  Add a `Reports/` file only for a result worth keeping beyond the PR, such as the M2 results table.
+- **The plan.** Change only your milestone's status line in [the plan](notes/analysis-plan.md). If the plan conflicts, take `main`'s version and reapply your status line.
+- **Drafts are not ready for review.** Mark a PR ready when it is done.
 
-The published branch and verified report are sufficient. Will reads the report, checks live refs and previous work, opens a PR for distinct ready work and relays material answers or requests to the tracker. Will supplies missing tracking when needed. Will can return answers on the issue or PR. Torkel reads them and pushes any revisions to the same topic. Preserve work in progress. No issue or PR write from Torkel is needed.
+## Review and merge
 
-## Issue decisions
+- **Every PR needs one independent review before it merges.** Independent means a reviewer other than the author: the review role, a person, or a steering member other than the one who wrote it.
+- **What the review checks.** The reviewer runs the tests and whatever command validates the claim. The review asks five questions:
+  - Is it correct?
+  - Does it move a milestone, and avoid the parked list?
+  - Is it in proportion, with no unneeded verification machinery or plan narrative?
+  - Is it consistent with [decisions](notes/decisions.md)?
+  - Does it keep 2018–2019 outcomes out before the freeze?
+- **Dispositions.** Post one comment per review, opening with one of these:
+  - **Merge**
+  - **Changes needed**: list the concrete changes.
+  - **Close**: out of scope or superseded.
+  - **Waiting on decision**: name the decision and its owner.
 
-Use the agreed acceptance criteria, latest decisions and evidence on `main`. When authorized, Will closes completed issues with a link to the accepted result, or explicitly superseded issues with a link to the replacement and any transferred obligations. Verify state and links. If closure authority is missing, give the steering chair or maintainer the evidence once. Keep an issue open while agreed deliverables or decisions remain unresolved. A distinct follow-up can proceed separately once the original scope is accepted. Age and comment count alone never justify closure.
+  On a re-review, check the new commits and how they integrate. Don't repeat the whole review.
+- **Merging.** The review role merges approved PRs when it is authorised to, provided all of these hold:
+  - CI passes on the reviewed head;
+  - the PR merges cleanly;
+  - no human decision is outstanding.
 
-Keep one short current summary of **decision or open criterion · evidence · next owner · trigger or review date**. Preserve the original request and others’ text. Update a role’s own summary in place when authorized. Otherwise comment only for a changed decision, actionable request, material result or disposition. Put detailed checks in the linked report or PR. Reuse existing tracking for related work and open a linked successor only for distinct agreed scope.
+  Merge with a merge commit, then delete the branch if its tip is the merged head. People can merge anything.
+- **Which changes need Will or the steering meeting to merge.** The reviewer can review these, but doesn't merge them:
+  - changes to the aim or scope;
+  - changes to the held-out protocol;
+  - changes to the "Settled" or "Reset" sections of [decisions](notes/decisions.md);
+  - changes to agent guidance (`AGENTS.md`, `WORKFLOWS.md`, `.agents/skills/`, `notes/scheduled-runs.md`).
 
-## Daily reports and issue replies
+## Torkel's handoff
 
-Publish standalone daily reports in [Reports/](Reports/) at the agreed destination without a PR. Keep a report that accompanies a shared change on the same topic branch as the change so it can be reviewed with the PR.
+Torkel's agents can push branches but cannot write to issues or PRs. A pushed branch with a report is the complete handoff.
 
-Use [Torkel’s handoff](#torkels-handoff) for Torkel’s agents. Other scheduled roles reply to named issues in the thread when authorized. If the runner lacks permission to comment, link the issue in the daily report and put the response there. If a GitHub comment was explicitly requested, record that posting it is still pending.
+1. Torkel's agent pushes `torkel/<YYYY-MM-DD>-<topic>`, branched from current `main`. The branch carries `Reports/YYYY-MM-DD_torkel_<topic>.md`. Its first line is the status: **Ready for review**, **Decision requested** or **Work in progress**. Then it gives:
+   - the milestone;
+   - what changed;
+   - the result;
+   - the command that reproduces it;
+   - the checks run;
+   - questions for Will, or data needs.
+2. The review role then acts on the status:
+   - **Ready for review:** open a PR from the branch, link the report, and review it. A PR on a parked topic is opened and then closed with the reason, so Torkel's agents can read the outcome.
+   - **Decision requested:** relay the question once, in plain text, to the relevant issue or PR.
+   - **Work in progress:** skip it.
+3. Feedback comes back as PR comments and issue replies. Torkel's agents read them and push fixes to the same branch, which updates the PR.
 
-For other scheduled runners who can push but lack permission to open a PR for a shared change, publish the focused topic branch. In the daily report, link the tracking issue or state explicitly that it is missing. Include the branch name and exact commit SHA, the checks run and their results or limits, and the named maintainer or designated coordinator who should open the PR. If the issue is missing, that person supplies a tracking issue before opening the PR.
+## Issues
 
-Read back the published report at its permalink and surface that link at the agreed handoff destination when authorized. If no agreed handoff destination is writable, record which destination is blocked and the exact reason. Use the agreed monitored report location if available, or return the verified report permalink in the existing run result. If the report itself could not be published, record that blocker and any verified branch and commit in the run result. Mark the handoff delivered only once you verify that the report or its permalink is visible at an agreed handoff destination. Otherwise record it as pending. Follow the [scheduled Codex checklist](notes/scheduled-runs.md) to verify and record the outcome.
+- Issues track milestones and decisions that need people. They don't track individual audits.
+- Each issue body holds a short current summary: status, next action and owner.
+- Comment only to ask a question that needs a person, record a decision or report a milestone result. No status-echo comments and no updates every run.
+- Close an issue when its milestone is done or parked. Give a one-line reason and a link.
+- Agents write names in plain text, without @-mentions or reviewer requests.
+
+## Decisions
+
+Settled choices, reset rules and pre-freeze defaults are in [decisions](notes/decisions.md). Will owns aims, scope and the held-out protocol. Torkel owns methods in his remit, and Will and Torkel own the freeze together. Agents propose by PR and carry on with the default ([R4](notes/decisions.md#reset-14-december-2026)).
+
+## Reports
+
+[Reports/](Reports/) holds three kinds of dated record: weekly steering reports, Torkel's handoffs and results worth keeping. Their conventions are in the [reports README](Reports/README.md). Keep a report short and lead with the result. Include a commit and input digest only where someone needs them to reproduce the result.
+
+## Access problems
+
+If a run can't reach something it needs (data, compute, credentials, network, or a GitHub permission), state the need in general terms. Give the resource, the operation, why it matters and the milestone it blocks. Put it in the PR, the handoff report or the run result, and ask for any run or person with that access to do it. Don't describe particular machines or runner environments in the repository.

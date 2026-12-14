@@ -14,7 +14,7 @@ The calibration derivative also changes from positive to negative across every f
 
 ## Reproduce the training check
 
-Regenerate the [original synthetic slice](../notes/synthetic-pcr-readout-sensitivity.md#replay) with Julia 1.11.2 using [the original code](https://github.com/will-s-hart/rsv-seasonality/commit/f44caea22f8d146368b80756ec6d3e585b5b78b9), then run the audit using NumPy 2.3.5 and SciPy 1.17.0.
+Regenerate the [original synthetic slice](../notes/synthetic/synthetic-pcr-readout-sensitivity.md#replay) with Julia 1.11.2 using [the original code](https://github.com/will-s-hart/rsv-seasonality/commit/f44caea22f8d146368b80756ec6d3e585b5b78b9), then run the audit using NumPy 2.3.5 and SciPy 1.17.0.
 
 ```sh
 python -B scripts/check_synthetic_pcr_readout_calibration.py "$PCR_SLICE_RESULTS"

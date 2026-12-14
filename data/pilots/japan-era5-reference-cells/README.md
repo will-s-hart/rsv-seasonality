@@ -1,8 +1,8 @@
 # Japan resident cell reference for ERA5
 
-`positive_cells.csv` supplies a measured reference for the Japan weather allocation in [issue #22](https://github.com/will-s-hart/rsv-seasonality/issues/22). Use it to compare the receiving runner's overlay. The daily weather delivery and the final input choice remain subject to review.
+`positive_cells.csv` supplies a measured reference for the Japan weather allocation in [issue #22](https://github.com/will-s-hart/rsv-seasonality/issues/22). Use it to compare a receiving run's overlay. The daily weather delivery and the final input choice remain subject to review.
 
-The project produced the table from Japan's 2010 Population Census Table 2 and matching JGD2000 town and aza boundaries from the Portal Site of Official Statistics of Japan, e-Stat. The project joined the published owner links, dissolved the polygons, measured land intersections with ERA5 cells and summed fractional residents by grid cell. [Four input pins](../../japan-2010-small-area-sources.csv) · [Published ownership reconciliation](../../../notes/japan-2010-small-area-sources.md#population-owners-for-boundary-pieces) · [e-Stat terms](https://www.e-stat.go.jp/en/terms-of-use) · [GIS terms](https://www.e-stat.go.jp/gis-terms)
+The project produced the table from Japan's 2010 Population Census Table 2 and matching JGD2000 town and aza boundaries from the Portal Site of Official Statistics of Japan, e-Stat. The project joined the published owner links, dissolved the polygons, measured land intersections with ERA5 cells and summed fractional residents by grid cell. [Four input pins](../../japan-2010-small-area-sources.csv) · [Published ownership reconciliation](../../../notes/audits/japan-2010-small-area-sources.md#population-owners-for-boundary-pieces) · [e-Stat terms](https://www.e-stat.go.jp/en/terms-of-use) · [GIS terms](https://www.e-stat.go.jp/gis-terms)
 
 | Prefecture | Positive cells | Published resident control | Latitude range | Longitude range |
 | --- | ---: | ---: | --- | --- |

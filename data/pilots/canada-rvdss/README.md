@@ -6,7 +6,7 @@ The Public Health Agency of Canada’s Respiratory Virus Detection Surveillance 
 
 The 120 HTML and two PDF originals were downloaded on 6 December 2026 from 01:18:44 to 01:19:36 UTC. The archive supplies the PDF used for 11 August 2018 and the PDF used for 23 November 2019. The first HTML page lacks the weekly count table, and the second supplies only its header. File-level source URLs, formats, Saturday endings and SHA-256 checks are in [sources.csv](sources.csv). The generated subset and source manifest are pinned by [SHA256SUMS](SHA256SUMS).
 
-Table 2 uses season-to-date cumulative values. The national totals at each archive period’s last date exceed the sum of the published weekly Table 1 snapshots. The source warns about retrospective reporting delays, so retain the published week vintages in a historical replay and document any choice to use revised values. [Source assessment](../../../notes/canada-rvdss-archive-2017-2019.md)
+Table 2 uses season-to-date cumulative values. The national totals at each archive period’s last date exceed the sum of the published weekly Table 1 snapshots. The source warns about retrospective reporting delays, so retain the published week vintages in a historical replay and document any choice to use revised values. [Source assessment](../../../notes/audits/canada-rvdss-archive-2017-2019.md)
 
 ## Reproduce
 

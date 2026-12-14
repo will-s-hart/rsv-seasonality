@@ -2,7 +2,7 @@
 
 10 December 2026 · Starting main `5743bf316bf059cd4c6d15468e8bd1ce9595aad1` · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
-Two score records can use the same native weeks and still refer to different predictions. The receiving command checks both records against the prediction hash recorded before scoring and the receipt from the paired calendar check. It compares each scorer's key-file digest with the corresponding digest in that receipt, so the files can differ in row order. It also checks the fold, common screen, weekly panel and exposure receipt pins, and returns the scorer commit and verified record digest for each side. [Command and TOML fields](../notes/pilot-geographic-holdouts.md#verify-a-fixed-prediction-across-paired-scores)
+Two score records can use the same native weeks and still refer to different predictions. The receiving command checks both records against the prediction hash recorded before scoring and the receipt from the paired calendar check. It compares each scorer's key-file digest with the corresponding digest in that receipt, so the files can differ in row order. It also checks the fold, common screen, weekly panel and exposure receipt pins, and returns the scorer commit and verified record digest for each side. [Command and TOML fields](../notes/pilot/pilot-geographic-holdouts.md#verify-a-fixed-prediction-across-paired-scores)
 
 ## Validation
 

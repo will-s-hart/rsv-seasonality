@@ -11,7 +11,7 @@ The four-location baseline export reproduces the `training-keys.csv` SHA-256 rep
 | HHS Region 1 | 208 | 2013-01-06 | 2016-12-31 | 53,365 PCR tests |
 | HHS Region 5 | 208 | 2013-01-06 | 2016-12-31 | 344,733 PCR tests |
 
-The new panel build checked 29 surveillance pins and four committed demographic inputs, yielding 1,460 native observation intervals and 10,224 daily demographic rows including terminal dates. The fitting export preserved the same ordered keys as a direct read of the complete training rows. The independent Julia calendar gave an identical CSV for `target=none`, including the header and line endings. The baseline key file failed the 100-test screen with 36 unexpected Region 1 intervals. [Panel build](../notes/weekly-observations-2013-2019.md#stage-the-retrospective-observation-panel) · [Key verifier](../notes/pilot-geographic-holdouts.md#verify-the-native-keys-supplied-to-a-training-profile)
+The new panel build checked 29 surveillance pins and four committed demographic inputs, yielding 1,460 native observation intervals and 10,224 daily demographic rows including terminal dates. The fitting export preserved the same ordered keys as a direct read of the complete training rows. The independent Julia calendar gave an identical CSV for `target=none`, including the header and line endings. The baseline key file failed the 100-test screen with 36 unexpected Region 1 intervals. [Panel build](../notes/audits/weekly-observations-2013-2019.md#stage-the-retrospective-observation-panel) · [Key verifier](../notes/pilot/pilot-geographic-holdouts.md#verify-the-native-keys-supplied-to-a-training-profile)
 
 | Artifact | SHA-256 |
 | --- | --- |

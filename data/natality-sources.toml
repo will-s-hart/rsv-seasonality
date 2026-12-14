@@ -135,7 +135,7 @@ show_totals = true
 show_zero_values = false
 show_suppressed = false
 monthly_control_table = "Internet Table I-2"
-wonder_capture = "Original TSV responses saved from the standard interactive form on the department host"
+wonder_capture = "Original TSV responses saved from the standard interactive form"
 state_month_export_sha256 = "ab45930d2dde6773f1e8bdcf61271287e40787a9a9f95ebdfcf7103125ce794b"
 national_month_export_sha256 = "83539a9cf345af065f727a2d13bbfa151c2917bad3fed31da6a4aec0d8bfd293"
 measure = "Births, all characteristics"
@@ -205,7 +205,7 @@ publisher = "CDC/NCHS National Vital Statistics System"
 catalogue_url = "https://www.cdc.gov/nchs/data_access/VitalStatsOnline.htm"
 archive_url_template = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/DVS/natality/Nat{year}ps.zip"
 universe = "Births registered in the reporting territories, classified by maternal residence"
-coverage_audit = "notes/territorial-natality-2013-2019.md"
+coverage_audit = "notes/audits/territorial-natality-2013-2019.md"
 
 [territories.years.2013]
 member = "Nat2013PublicPS.r20150408"

@@ -4,7 +4,7 @@
 
 A single target reporting multiplier improved 14 of 16 calendar transport scores. It lowered the 2016 HHS Region 1 score in both harmonic settings, by 0.261–0.267 log units per week. The check uses only 2013–2016 pilot training outcomes and gives a concrete case where earlier target calibration worsens later prediction. [Pilot calibration protocol](../notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot)
 
-For each target, transfer the calendar coefficients from the other location in its country. The donor fit uses the Poisson calendar mean with site exposure for Japan and a binomial calendar mean for reported PCR positivity in the US. Estimate donor dispersion by training profile on the previously specified grid. Use that same NB2 shape or beta-binomial concentration for both target variants. For the calibrated variant, fit one multiplier to earlier complete target weeks, multiplying the Japan count mean or US odds. Score both variants on the same complete target weeks in 2015 and 2016, at two and four annual harmonics. The 2015 diagnostic uses 103 earlier weeks per location and 51 score weeks. The 2016 diagnostic uses 155 earlier weeks and 51 Japan or 52 US score weeks. [Donor mean and dispersion method](../notes/pilot-reporting-dispersion.md#calendar-baseline)
+For each target, transfer the calendar coefficients from the other location in its country. The donor fit uses the Poisson calendar mean with site exposure for Japan and a binomial calendar mean for reported PCR positivity in the US. Estimate donor dispersion by training profile on the previously specified grid. Use that same NB2 shape or beta-binomial concentration for both target variants. For the calibrated variant, fit one multiplier to earlier complete target weeks, multiplying the Japan count mean or US odds. Score both variants on the same complete target weeks in 2015 and 2016, at two and four annual harmonics. The 2015 diagnostic uses 103 earlier weeks per location and 51 score weeks. The 2016 diagnostic uses 155 earlier weeks and 51 Japan or 52 US score weeks. [Donor mean and dispersion method](../notes/pilot/pilot-reporting-dispersion.md#calendar-baseline)
 
 | Target | Earlier fitted multiplier range | 2015 score gain per week | 2016 score gain per week |
 | --- | ---: | ---: | ---: |
@@ -17,7 +17,7 @@ Each multiplier is conditional on its donor calendar and fixed dispersion. Both 
 
 ## Replay and verification
 
-Use the [pinned surveillance files](../notes/surveillance-audit-2013-2019.md#reproduce-the-tabulations), Python 3.12.14, NumPy 2.3.5 and SciPy 1.17.0.
+Use the [pinned surveillance files](../notes/audits/surveillance-audit-2013-2019.md#reproduce-the-tabulations), Python 3.12.14, NumPy 2.3.5 and SciPy 1.17.0.
 
 ```sh
 python -B scripts/compare_pilot_calendar_transfer.py "$SURVEILLANCE_DIRECTORY" \

@@ -17,11 +17,11 @@ The manifest's inclusive local observation intervals start on 31 December 2012 f
 ## Evidence and overlap check
 
 - The [climate source notes](../notes/data-sources.md#climate-same-exposure-pipeline-across-countries) document the candidate catalogue and state that no climate retrieval has been performed.
-- The [manifest audit summary](../notes/analysis-plan.md#audited-analysis-input-manifest) separates the epidemiological inventory from missing climate inputs.
-- The [latest merged country comparison](../notes/japan-us-annual-reporting-directions-2013-2019.md#interpretation-and-provenance) identifies the same climate provenance dependency.
+- The [manifest audit summary](../notes/archive/analysis-plan-2026-12-14.md#audited-analysis-input-manifest) separates the epidemiological inventory from missing climate inputs.
+- The [latest merged country comparison](../notes/audits/japan-us-annual-reporting-directions-2013-2019.md#interpretation-and-provenance) identifies the same climate provenance dependency.
 - The supplied branch list contains no apparent ERA5 inventory branch, and no open pull requests were listed. Only this report is available in the staged `Reports/` directory; earlier reports from other branches were not supplied. Branch contents were not independently inspected, so overlapping work on other branches or outside the snapshot cannot be excluded.
 
-The [README layout](../README.md#layout) links to `Reports/` and explains how to find reports on unmerged `torkel/` branches. The [analysis plan](../notes/analysis-plan.md#decision-gates-and-immediate-actions) records the inventory gaps and next action.
+The [README layout](../README.md#layout) links to `Reports/` and explains how to find reports on unmerged `torkel/` branches. The [analysis plan](../notes/archive/analysis-plan-2026-12-14.md#decision-gates-and-immediate-actions) records the inventory gaps and next action.
 
 ## Blockers and next action
 

@@ -27,7 +27,7 @@ The same calculation checked 97 additional small synthetic fits covering mixed p
 
 ## Reproduction
 
-From the [pinned staged release](../data/README.md#pilot-release-receipt-index), export the US fold’s held calibration input and use its ordered test denominators. This command writes the released calibration export in the scoring workspace. The benchmark reads only the location and test-denominator columns. [Calibration input rules](../notes/pilot-geographic-holdouts.md#observation-files-for-fitting-and-tuning)
+From the [pinned staged release](../data/README.md#pilot-release-receipt-index), export the US fold’s held calibration input and use its ordered test denominators. This command writes the released calibration export in the scoring workspace. The benchmark reads only the location and test-denominator columns. [Calibration input rules](../notes/pilot/pilot-geographic-holdouts.md#observation-files-for-fitting-and-tuning)
 
 ```sh
 python3 -B scripts/export_pilot_fit_observations.py "$PILOT_BUNDLE" \

@@ -1,27 +1,79 @@
 ---
 name: rsv-scheduled-run
-description: Prepare, verify and clean up a scheduled RSV seasonality run. Use with the repository skill for the assigned role.
+description: Common protocol for every scheduled RSV seasonality run (setup, scope check, proportionate verification, publishing, clean-up). Load it together with the role skill.
 ---
 
-# Scheduled run
+# Scheduled run: common protocol
 
-## Start from live GitHub
+## 1. Start
 
-1. Resolve and record live `main`. Read the role and shared skill at that commit. If the mount lags, use an isolated checkout or pinned GitHub reads. Record access limits and continue feasible work. The runtime supplies identity and authority. Verify writes through the authorized deliverable and readback.
-2. Read [AGENTS](../../../AGENTS.md), [README](../../../README.md), [WORKFLOWS](../../../WORKFLOWS.md) and the analysis plan’s [aim](../../../notes/analysis-plan.md#scientific-aim-and-initial-country-pair), [current milestones](../../../notes/analysis-plan.md#current-milestones) and [stage criteria](../../../notes/analysis-plan.md#stages-deliverables-and-ownership). Read deeper sections for the chosen task. Check the latest steering priorities and relevant role handoff for changes since the plan update.
-3. Start with live queue metadata, the selected issue body, current decision and newer replies. Follow relevant links to the PR, branch report, methods or evidence. Expand history to resolve gaps, objections or conflicts. Confirm ownership. Act on routine work within remit. Escalate only decisions that need another owner or exceed authority.
+1. **Work from live `main`.** If the checkout you were given is behind `origin/main`, clone afresh into scratch (section 3) and leave the old checkout alone. Note the commit you start from.
+2. **Required reading.** Read [AGENTS.md](../../../AGENTS.md), the [plan](../../../notes/analysis-plan.md), the [decisions](../../../notes/decisions.md) and your role skill, and nothing else to begin with. Read more only for the task you pick.
+3. **Budget.** At most 1–2 hours, for one deliverable. Stop early if nothing useful can be done. An empty run is fine; a busy-work PR is not.
 
-## Scratch and retained artifacts
+## 2. Scope check, before any work
 
-- Check bytes and inodes on the checkout, the authorized artifact store, and `${TMPDIR:-/tmp}` before cloning or running large jobs. The paths may share one overlay. Budget for concurrent workers, decompression, verification, and the sandbox launcher's temporary files. Use another verified writable volume or a smaller check when needed.
-- Put checkouts, temporary files, test and replay outputs, and writable depots in one run-owned scratch root. Coordinate its use with workers. The [scratch setup](../../../notes/scheduled-runs.md#scratch-space-and-julia) shows how to locate an installed Julia and use a writable depot.
-- Read the private artifact index supplied by the runner before rebuilding or downloading. Retain one verified copy for a named downstream use, pending handoff, or substantial reconstruction cost or evidence value. Use authorized persistent storage and compress when helpful. Index the stable location, purpose and next use, owner, source commit or input version, size, SHA-256, verification or recovery steps, and a retention review point. Verify retrieval and the hash before retiring originals. If storage is unavailable, preserve and signpost unique pending work and identify the blocker.
-- Wait for or stop this run’s workers, check for unpublished edits and pending handoffs, then remove the run’s one-time outputs, logs, caches, and checkouts after verification. Scope exit traps and cleanup to the invocation or worker that owns the scratch, including on failures and early exits. Preserve other runs’ files and shared inputs.
+Write down four things; they go into your PR description or handoff report:
 
-## Verify delivery
+- the milestone;
+- the deliverable;
+- the *done when* it advances;
+- the point at which you will stop.
 
-- Validate the claim at risk. Preserve mandatory setup, CI, integration, numerical, independent reproduction and scientific gates. For prose, check the changed facts, links and instructions. For changed behavior, test the affected path and relevant failures. Widen testing for shared effects, discrepancies or uncertain coverage.
-- Reuse applicable pinned evidence and say what ran here. Repeat an optional audit or replay only for a changed input, method or dependency, a concrete gap or discrepancy, or a decision that the result can change. An unchanged absence of producer records waits for a new lead. Distinguish snapshot limits from live evidence and synthetic checks from empirical findings.
-- Follow [the publication and fallback workflow](../../../WORKFLOWS.md#daily-reports-and-issue-replies). Read back exact PR heads, bases and changed files, or published branches and report permalinks. For a requested comment, verify its text and permalink in the thread. Check the destination before retrying an uncertain write.
-- Record the starting commit or snapshot, verified links and refs, checks and limits, and the next action and owner. Mark unverified delivery as pending with the exact reason and any partial result. Include any missing tracking issue and who will supply it. For runner or configuration problems, record impact, remediation tried, what was verified, and any approval or change still needed.
-- Report what was retained, what was removed, pending cleanup, and available bytes and inodes. Keep private paths, credentials, restricted inputs and private transcripts out of public reports and comments. Reference the private index in private handoffs.
+If you can't name a milestone, don't do the work. These are out of bounds:
+
+- parked topics;
+- 2018–2019 outcomes before the freeze;
+- new data acquisition, unless the milestone needs it.
+
+Before acting, check whether an open PR, a Torkel branch or a settled decision already covers the work.
+
+## 3. Scratch, data and Julia
+
+Put the checkout, temporary files, depots and outputs under one scratch root that this run owns. Check its free space first; it may share a volume with the checkout and `/tmp`.
+
+```sh
+df -h . "${TMPDIR:-/tmp}" "$RSV_SCRATCH_ROOT"
+scratch="$(mktemp -d "$RSV_SCRATCH_ROOT/rsv-run.XXXXXX")"
+mkdir "$scratch/tmp" "$scratch/julia-depot"
+export TMPDIR="$scratch/tmp" JULIA_DEPOT_PATH="$scratch/julia-depot:"
+git clone --no-tags --single-branch --branch main "$RSV_REMOTE" "$scratch/repo"
+(cd "$scratch/repo" && "$RSV_JULIA" --startup-file=no --project=. scripts/check_setup.jl)
+```
+
+If Julia isn't on `PATH`, look for an installed toolchain.
+
+**Pilot data.** Reuse the staged pilot bundle and the weather delivery from your runtime's persistent storage, if it has them. Don't rebuild or download pinned inputs again. The [data README](../../../data/README.md#receiving-check-for-the-four-location-pilot) has the single check command, if a digest check is needed at all.
+
+**Retained outputs.** Keep an output only if a named later step needs it. Record it in the runtime's private index, if there is one, with its purpose, SHA-256 and owner. Delete everything else at the end.
+
+## 4. Verify in proportion
+
+| Change | Check |
+| --- | --- |
+| Code | `scripts/check_setup.jl` and `test/runtests.jl`. Add the Python fixtures (`python -B -m unittest discover -s scripts -p 'test_*.py'`) if Python changed. New numerical code needs tests; new differentiable code needs a gradient check against finite differences. |
+| Results | The PR gives the command that produced them. Rerun once if in doubt. |
+| Docs | Check the changed links and facts. |
+
+Don't:
+
+- rehash inputs that existing tools already verify;
+- write receipts or verifiers for other verification;
+- replay merged work without a concrete discrepancy;
+- read back a GitHub write more than once.
+
+## 5. Publish and hand off
+
+- Follow [WORKFLOWS.md](../../../WORKFLOWS.md). Check once that your branch or PR shows the commit you pushed.
+- **Access problems.** If you can't reach something you need (data, compute, credentials, network or a permission), say so in general terms. Give the resource, the operation, why it matters and the milestone it blocks. Ask for any run or person with that access to do it. Don't describe machines or runner environments in public outputs. Continue with work that doesn't need the access.
+- **Run result.** Return it to the scheduler; it is not committed. Keep it to 3–8 lines:
+  - what changed, with links;
+  - the milestone advanced, or the blocker;
+  - the checks run;
+  - the next action and its owner;
+  - anything retained, and confirmation of clean-up.
+- Keep private paths, credentials, restricted data and transcripts out of anything public.
+
+## 6. Clean up
+
+Stop your workers. Delete this run's scratch, except for retained outputs. Leave other runs' files alone. If free space is low, say so in the run result.

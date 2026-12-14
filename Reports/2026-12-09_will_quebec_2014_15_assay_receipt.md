@@ -2,7 +2,7 @@
 
 9 December 2026 · Starting main `2ed2b74e86ec88b822ae06ad504b1c0806dc2db0` · [Canadian comparator qualification](https://github.com/will-s-hart/rsv-seasonality/issues/107)
 
-INSPQ’s original issue for 27 December 2014 reports 271 RSV positives in 2,400 tests. The provincial issue supplies a Quebec observation for this date. The original federal issue remains unavailable, so the four-location comparison still has its existing 28 common weeks in 2014–15. Preserve the provincial pair as a separately sourced observation for a Quebec-only sensitivity. [INSPQ issue](https://www.inspq.qc.ca/sites/default/files/documents/influenza/20142015/2014-52.pdf#page=1) · [PHAC archive gap](../notes/canada-rvdss-early-regions.md) · [Four-location comparison](2026-12-07_will_canada_training_winter_peaks.md)
+INSPQ’s original issue for 27 December 2014 reports 271 RSV positives in 2,400 tests. The provincial issue supplies a Quebec observation for this date. The original federal issue remains unavailable, so the four-location comparison still has its existing 28 common weeks in 2014–15. Preserve the provincial pair as a separately sourced observation for a Quebec-only sensitivity. [INSPQ issue](https://www.inspq.qc.ca/sites/default/files/documents/influenza/20142015/2014-52.pdf#page=1) · [PHAC archive gap](../notes/audits/canada-rvdss-early-regions.md) · [Four-location comparison](2026-12-07_will_canada_training_winter_peaks.md)
 
 ## Weekly availability and reconciliation
 

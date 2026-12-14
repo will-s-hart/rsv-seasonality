@@ -6,7 +6,7 @@ Quebec's original 27 December 2014 issue reports **271 RSV detections in 2,400 t
 
 ## Quebec cross-check
 
-All four PHAC Table 2 issues begin on 24 August 2014. For each pair of available issues, subtract the earlier Table 2 pair and the later issue's Table 1 pair from the later Table 2 pair. The result measures the net cumulative change beyond the current printed week. Quebec's federal cumulative pair rises from 1,039 detections in 15,288 tests on 20 December to 1,575 in 20,471 on 3 January. The last issue's Table 1 gives 265 detections in 2,783 tests. Their difference is 271 detections in 2,400 tests. [Early federal report conventions](../notes/canada-rvdss-early-regions.md)
+All four PHAC Table 2 issues begin on 24 August 2014. For each pair of available issues, subtract the earlier Table 2 pair and the later issue's Table 1 pair from the later Table 2 pair. The result measures the net cumulative change beyond the current printed week. Quebec's federal cumulative pair rises from 1,039 detections in 15,288 tests on 20 December to 1,575 in 20,471 on 3 January. The last issue's Table 1 gives 265 detections in 2,783 tests. Their difference is 271 detections in 2,400 tests. [Early federal report conventions](../notes/audits/canada-rvdss-early-regions.md)
 
 | Sentinel reporting group | Federal cumulative change beyond the 3 January week, detections / tests | INSPQ 27 December, detections / tests |
 | --- | ---: | ---: |

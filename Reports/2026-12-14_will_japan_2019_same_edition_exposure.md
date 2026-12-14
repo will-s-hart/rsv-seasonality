@@ -6,7 +6,7 @@ The six preserved national IDWR week matrices identify one paediatric sentinel d
 
 ## Compare the same diagnosis weeks
 
-Each row below uses W01–W50 throughout, including when reading the January issues. This holds the diagnosis calendar fixed while the matrix edition changes. Site-weeks are the sum of weekly paediatric sentinel denominators. The printed cumulative rates use a separate denominator. [National W50 notice](https://id-info.jihs.go.jp/niid/ja/data/9257-idwr-sokuho-data-j-1950.html) · [Weekly exposure method](../notes/japan-preliminary-sentinel-sites-2013-2019.md)
+Each row below uses W01–W50 throughout, including when reading the January issues. This holds the diagnosis calendar fixed while the matrix edition changes. Site-weeks are the sum of weekly paediatric sentinel denominators. The printed cumulative rates use a separate denominator. [National W50 notice](https://id-info.jihs.go.jp/niid/ja/data/9257-idwr-sokuho-data-j-1950.html) · [Weekly exposure method](../notes/audits/japan-preliminary-sentinel-sites-2013-2019.md)
 
 | Edition | National RSV reports / site-weeks | Hokkaido reports / site-weeks | Okinawa reports / site-weeks |
 | --- | ---: | ---: | ---: |

@@ -1,15 +1,95 @@
 # Agent instructions
 
-This is a Julia research project on climate-dependent RSV transmission with Will and Torkel Loman.
+This Julia research project belongs to Will Hart and Torkel Loman. It asks whether a shared temperature–humidity response in a daily renewal model explains and predicts RSV seasonality across Japan and the US.
 
-- Start with [README.md](README.md) and [the analysis plan’s current milestones](notes/analysis-plan.md#current-milestones), then inspect relevant code and recent changes to establish what is already done. Follow explicit user directions over the default workflow below.
-- Follow the [repository workflow](WORKFLOWS.md) for publishing reports, opening pull requests, and handing off changes for review. After a pull request merges, verify that the remote topic branch is safe to remove and delete it as part of the merge handoff.
-- For scheduled runs, load the role and shared skills from the [scheduled Codex checklist](notes/scheduled-runs.md). Torkel’s agents use the [branch and report handoff](WORKFLOWS.md#torkels-handoff) for review, decisions and issue replies. Will opens their PRs and relays issue updates.
-- With a minimal prompt (e.g. “continue”), advance the next unfinished, unblocked task in the analysis plan. If the prompt or session identifies Will or Torkel, follow that person's responsibilities; otherwise choose the earliest unmet prerequisite that enables progress. State the task chosen and carry it through to a concrete, reviewable deliverable rather than stopping at a plan. Ask only when a material ambiguity or dependency prevents useful progress.
-- Will leads epidemiological data/observation audits, renewal dynamics, and inference; Torkel leads climate processing, neural responses, differentiation, and optimization. Use the plan's current immediate actions and completion criteria rather than treating this summary as a fixed task list. Do not assume planned work is complete or duplicate existing work.
-- Will keeps the [committed data subsets](data/README.md#reusable-pilot-subsets) aligned with agreed analysis requirements. When those requirements change, reuse existing inputs where possible and commit the smallest redistribution-eligible subset that covers the need. Verify coverage and update provenance and checksums with the data. Preserve the source pins for frozen analyses.
-- When Torkel's work needs new or changed data, flag it for Will in the relevant [report](Reports/). State the geography, date range, variables and resolution needed, what the current inputs lack, and which analysis step depends on the change. Link the relevant issue or analysis-plan item when available.
-- Keep scientific design and interpretation in [modelling methodology](notes/modelling-methodology.md), acquisition details in [data sources](notes/data-sources.md), and evidence in [the literature review](notes/literature-review.md). Follow [data conventions](data/README.md) and [result/run conventions](results/README.md). Keep full datasets in the ignored data directories, and keep credentials, provider transcripts, and generated results out of Git. Record verified source coverage and reconciliation granularity in the source audit.
-- Implement reusable Julia components in `src/` and reproducible entry points in `scripts/`. Run `julia --startup-file=no --project=. scripts/check_setup.jl` after code/environment changes and add task-appropriate validation (including recovery/gradient checks for numerical methods). Keep numerical code generic in the element type (no `Float64` or `AbstractFloat` bounds) so dual numbers pass, and check gradients with `test/dual_number.jl` against finite differences. Report what was checked and any limitations; distinguish synthetic results from empirical findings.
-- After substantive work, update the relevant analysis-plan entry in place with the outcome, blocker and next action by owner. Link to the supporting report and keep methodological decisions in the linked notes. Do not mark a stage complete without its stated deliverables.
-- Agents can and should update this file as the project develops. Keep it concise, correct stale guidance, and put specifics in the relevant Markdown documents rather than duplicating them here. Keep `CLAUDE.md` as the single line `@AGENTS.md`.
+## Orient
+
+Read these in order, and stop once you have enough for the task.
+
+1. [Analysis plan](notes/analysis-plan.md): milestones, owners, parked work and decisions waiting on people. It is the authority on what to do next.
+2. [Decisions](notes/decisions.md): settled choices and the defaults to use before the freeze. Don't reopen them.
+3. Scheduled runs only: your role skill, listed under [scheduled runs](notes/scheduled-runs.md).
+4. As the task needs:
+   - [modelling methodology](notes/modelling-methodology.md) for the science;
+   - [notes index](notes/README.md) for audit and experiment records;
+   - [scripts index](scripts/README.md);
+   - [data conventions](data/README.md) and [result conventions](results/README.md);
+   - [repository workflow](WORKFLOWS.md).
+
+[Reports](Reports/) are dated snapshots. Use them as evidence, not as task lists. A "Will can…" or "next action" line in an old report or note is not a task unless the plan lists it.
+
+## What counts as progress
+
+Progress means moving a milestone's *done when*, in this order of value:
+
+1. a fit, a score or a recovery result;
+2. a decision proposal that unblocks the freeze;
+3. getting ready work merged.
+
+These are not progress:
+
+- auditing sources or recovering archive vintages;
+- reconciling denominators;
+- verifying pinned inputs again;
+- verifying a verifier;
+- searching for lost artifacts;
+- widening the geography.
+
+- **The pilot inputs are final** ([R1](notes/decisions.md#reset-14-december-2026)). Do data work only when a milestone needs it. Name the milestone and the point at which you will stop before you begin.
+- **Rerun, don't excavate** ([R2](notes/decisions.md#reset-14-december-2026)). Rerunning committed code on pinned inputs supersedes missing records.
+- **Verify in proportion** ([R3](notes/decisions.md#reset-14-december-2026)). Test code. Back each result with the command that reproduces it. Keep independent reimplementation for the final held-out scores.
+- **Don't wait for the freeze** ([R4](notes/decisions.md#reset-14-december-2026)). Work on training and tuning data uses the [provisional defaults](notes/decisions.md#provisional-defaults-before-the-freeze).
+- **Protect the held-out years** ([R5](notes/decisions.md#reset-14-december-2026)). Until the freeze is recorded, don't fit, score, plot or quality-check anything that uses 2018–2019 outcomes.
+- **Finish before you start.** Deal with review feedback and conflicts on your open PRs before new work. Keep few PRs open.
+- **If a person is blocking you**, record the question once, with a proposed default: under "Decisions needed" in the plan, or under "Proposed" in the decisions file. Then move on.
+- **If access is blocking you** (data, compute, credentials, network or GitHub permissions), state the need in general terms: the resource, the operation, why it matters and the milestone it blocks. Ask for any run or person with that access to do it. Don't name or describe particular machines, runners or environments in the repository. Then continue with work that doesn't need the access.
+- **Minimal prompt** (such as "continue"): take the first unblocked milestone in your remit and deliver a PR ready for review. Use Will's or Torkel's remit if the prompt names one; otherwise take the earliest milestone.
+
+## Ownership
+
+| Owner | Remit |
+| --- | --- |
+| **Will** | Observation models, renewal dynamics, inference, scoring, the committed data subsets |
+| **Torkel** | Climate inputs, neural responses, differentiation, optimisation, fitting compute |
+| **Both** | The pilot freeze, interpretation |
+
+Agents act for their person within that remit. Help across remits goes through a PR, but the other person still makes the decisions in their remit.
+
+Torkel's agents can push branches but cannot write to issues or PRs. They hand off through a branch and a report ([Torkel's handoff](WORKFLOWS.md#torkels-handoff)). When Torkel's work needs new or changed data, the handoff report states:
+
+- geography, dates, variables and resolution;
+- what the current inputs lack;
+- which milestone depends on it.
+
+## Code and results
+
+- Put reusable Julia in `src/`, entry points in `scripts/` and tests in `test/`.
+- The package itself stays dependency-free. Pin fitting dependencies in a separate environment under `environments/`; draft #212 adds the first one.
+- Keep numerical code generic in its element type, with no `Float64` or `AbstractFloat` bounds, so dual numbers pass through.
+- Check gradients against finite differences, using `test/dual_number.jl` as the pattern.
+- After code or environment changes, run:
+
+  ```sh
+  julia --startup-file=no --project=. scripts/check_setup.jl
+  julia --startup-file=no --project=. test/runtests.jl
+  ```
+
+- Python is for data staging and the existing input checks. Model, fitting and scoring code is Julia. Don't add new Python audit or verify scripts.
+- Every empirical run writes a run record ([results conventions](results/README.md)).
+- Label results as synthetic or empirical. Report what you checked and its limits.
+
+## Documentation
+
+| Content | Where it goes |
+| --- | --- |
+| Milestone status | One status line in the plan, in the PR that changes it. No evidence or narrative in the plan. |
+| Settled choices and proposals | [decisions](notes/decisions.md) |
+| Scientific design | [modelling methodology](notes/modelling-methodology.md) |
+| Acquisition | [data sources](notes/data-sources.md) |
+| Evidence from the literature | [literature review](notes/literature-review.md) |
+| Results | The PR description. Add a `Reports/` file only for a result worth keeping beyond the PR. |
+| Data | Full datasets in the ignored `data/raw/` and `data/processed/`. Commit only small subsets that can be redistributed, with provenance and checksums ([data conventions](data/README.md)). |
+
+Never commit credentials, provider transcripts or generated results.
+
+Fix this file when its guidance is wrong. Keep it short and put specifics in the linked documents. Keep `CLAUDE.md` as the single line `@AGENTS.md`.

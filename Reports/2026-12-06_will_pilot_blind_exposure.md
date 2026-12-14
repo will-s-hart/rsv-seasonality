@@ -2,7 +2,7 @@
 
 6 December 2026 · Starting main `1a5f79003ba51d7d8abb10785e66bd52c5fd2eb5` · [Pilot release](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
-For a held location, prediction can use the recorded paediatric sentinel-site count or total reported PCR tests and the native week and model-day keys. Each export takes one held location or the two locations of a held country. A fixed column list keeps positive counts, positivity, outcome-availability fields and source flags out of the exported inputs. A PCR baseline can condition on reported total tests. Its expected negative-test background requires a separately specified rule. [Protocol and command](../notes/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions)
+For a held location, prediction can use the recorded paediatric sentinel-site count or total reported PCR tests and the native week and model-day keys. Each export takes one held location or the two locations of a held country. A fixed column list keeps positive counts, positivity, outcome-availability fields and source flags out of the exported inputs. A PCR baseline can condition on reported total tests. Its expected negative-test background requires a separately specified rule. [Protocol and command](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions)
 
 | Target | Native weeks | Training | Tuning | Final evaluation | Unassigned | Observed denominator range |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

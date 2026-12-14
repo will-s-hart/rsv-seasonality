@@ -4,7 +4,7 @@ The Public Health Agency of Canada’s Respiratory Virus Detection Surveillance 
 
 [`sources.csv`](sources.csv) records the official URL, UTC check time and exact retrieved SHA-256 for each available report. Each unavailable source key records the attempted asset URL and the observed HTTP 404. These responses establish the result for the checked routes. The archive may have additional holdings.
 
-[`counts.csv`](counts.csv) preserves the source’s six-digit week code and uses Sunday–Saturday calendar intervals. The separately recorded printed Table 1 date differs for code `201414`, so any exact-date analysis should flag that row. The `count_status` column distinguishes numeric counts, including a published zero, from an absent regional row and a present row with unavailable counts. Use numeric rows with positive denominators for weekly positivity. National and regional rows overlap. [Coverage and discrepancies](../../../notes/canada-rvdss-early-regions.md)
+[`counts.csv`](counts.csv) preserves the source’s six-digit week code and uses Sunday–Saturday calendar intervals. The separately recorded printed Table 1 date differs for code `201414`, so any exact-date analysis should flag that row. The `count_status` column distinguishes numeric counts, including a published zero, from an absent regional row and a present row with unavailable counts. Use numeric rows with positive denominators for weekly positivity. National and regional rows overlap. [Coverage and discrepancies](../../../notes/audits/canada-rvdss-early-regions.md)
 
 ## Reproduce
 
