@@ -124,13 +124,11 @@ function write_training_fit(output, panel, fit, runs, record)
         end
     end
 
-    open(joinpath(output, "multistarts.csv"), "w") do io
-        csv(io, "start", "objective", "gradient_maximum", "converged", "iterations")
-        for (i, result) in enumerate(runs)
-            csv(io, i, -result.score, result.gradient_maximum, result.gradient_maximum <= 1e-4, result.iterations)
-        end
-    end
     open(io -> TOML.print(io, parameters; sorted=true), joinpath(output, "parameters.toml"), "w")
+    record["start_diagnostics"] = [Dict(
+        "start" => i, "objective" => -result.score, "gradient_maximum" => result.gradient_maximum,
+        "converged" => result.gradient_maximum <= 1e-4, "iterations" => result.iterations,
+    ) for (i, result) in enumerate(runs)]
     record["selected_fit"] = Dict(
         "log_likelihood" => total, "objective" => -fit.score, "gradient_maximum" => fit.gradient_maximum,
         "converged" => fit.gradient_maximum <= 1e-4, "iterations" => fit.iterations,

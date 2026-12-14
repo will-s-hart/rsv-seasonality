@@ -80,8 +80,10 @@ end
         record = Dict{String,Any}()
         total = write_training_fit(output, panel, selected, starts, record)
         @test total ≈ selected.score atol=1e-6
-        @test length(readlines(joinpath(output, "multistarts.csv"))) == 3
-        @test TOML.parsefile(joinpath(output, "run.toml"))["selected_fit"]["gradient_maximum"] == selected.gradient_maximum
+        saved = TOML.parsefile(joinpath(output, "run.toml"))
+        @test getindex.(saved["start_diagnostics"], "objective") == [-r.score for r in starts]
+        @test getindex.(saved["start_diagnostics"], "gradient_maximum") == [r.gradient_maximum for r in starts]
+        @test saved["selected_fit"]["gradient_maximum"] == selected.gradient_maximum
     end
 end
 

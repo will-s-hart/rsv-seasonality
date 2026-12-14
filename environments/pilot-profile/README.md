@@ -28,11 +28,10 @@ and 1000 by default). Use a new output directory for each run.
 
 `locations.csv` gives the normalized training log likelihood and number of weeks
 by location. `parameters.toml` records the fitted weights and observation and
-opening parameters. `multistarts.csv` records the objective and maximum absolute
-gradient of every start after its initial polish. `run.toml` also records the
-selected fit's gradient and convergence at `1e-4`, the input digests and the run
-settings. Optimization uses the same seeded L-BFGS, BFGS and selected-fit Newton
-polish as the historical profile. These outputs concern the training objective.
+opening parameters. `run.toml` records the objective and maximum absolute gradient
+of every start after its initial polish, the selected fit's gradient and convergence
+at `1e-4`, the input digests and the run settings. Optimization uses the same seeded
+L-BFGS, BFGS and selected-fit Newton polish as the historical profile.
 
 ## Historical profile reproduction
 
