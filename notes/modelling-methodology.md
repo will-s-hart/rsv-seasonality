@@ -263,6 +263,8 @@ At the all-location lag-zero baseline, the mixed readout reduces to the shared r
 
 For each contrast vector `c`, use the within-location centred daily design `X = U S V′` on the propagated training dates. In a full-rank design with `N` rows, a signed daily RMS step `r` corresponds to a coefficient difference `r √N ‖S⁻¹ V′c‖₂` when the other climate weights can adjust. This scales the grid around equality. The weekly likelihood determines its shape after refitting. [Julia grid command](../scripts/pilot_pooling_contrast_grid.jl) · [Training evidence and replay instructions](../Reports/2026-12-10_2_torkel_codex.md)
 
+For a fixed-feature UDE with a separate pair of weights at each location, fit the two within-country differences on the same four-location reference. In each country, subtract the first location’s coefficient pair from the second’s and allow their common pair to adjust. The residual daily design gives the RMS cost of each direction after that adjustment. Setting both within-country differences to zero reproduces the separate-country readout. Its weekly masses provide a check before refitting the local openings, intercepts and reporting parameters. [Within-country directions and worked examples](../Reports/2026-12-14_2_torkel_codex.md)
+
 ## Julia implementation and joint inference
 
 Use a single differentiable daily renewal implementation with interchangeable climate-response functions. Will leads renewal dynamics and the observation model; Torkel leads the neural component, automatic differentiation, and optimization. Both share responsibility for the behavioural assumptions and multi-country interpretation.

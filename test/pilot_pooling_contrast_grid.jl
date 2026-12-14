@@ -24,6 +24,38 @@ include("../scripts/pilot_pooling_contrast_grid.jl")
     weather = Dict(id => Dict(d => (sin(i/15 + k), cos(i/29 - k))
                               for (i, d) in enumerate(days))
                    for (k, id) in enumerate(LOCATIONS))
+    # Complementary one-feature histories identify both common weights, but each
+    # location can absorb the other's contrast into its own unobserved weight.
+    t_only = hcat(z, zero.(z))
+    q_only = hcat(zero.(v), v)
+    disjoint = within_country_directions(t_only, q_only)
+    @test rank(vcat(t_only, q_only)) == 2
+    @test all(disjoint.directions.S .<= disjoint.tolerance)
+
+    # A single feature shared by both histories supports one contrast.
+    parallel = within_country_directions(t_only, t_only)
+    @test count(>(parallel.tolerance), parallel.directions.S) == 1
+    @test parallel.directions.S[1] ≈ 1
+
+    # Identical full-rank blocks make common and difference columns orthogonal.
+    block = hcat(z, 2v)
+    full = within_country_directions(block, block)
+    @test full.directions.S ≈ [2, 1]
+    @test abs.(full.directions.V) ≈ [0 1; 1 0] atol=1e-13
+
+    local_buffer = IOBuffer()
+    write_within_country_grid(local_buffer, weather)
+    local_rows = split.(split(chomp(String(take!(local_buffer))), '\n')[2:end], ',')
+    @test length(local_rows) == 4
+    for (i, row) in enumerate(local_rows)
+        @test row[1:2] == (i <= 2 ? ["JP-01", "JP-47"] : ["hhs1", "hhs5"])
+        @test row[3:5] == ["0", "5838", string(isodd(i) ? 1 : 2)]
+        @test row[10] == "true"
+        @test sum(abs2, parse.(Float64, row[6:7])) ≈ 1
+        @test parse(Float64, row[11]) ≈ parse(Float64, row[8]) / sqrt(5838)
+        @test parse(Float64, row[11]) * parse(Float64, row[12]) ≈ 0.010
+    end
+
     buffer = IOBuffer()
     write_pooling_grid(buffer, weather)
     rows = split.(split(chomp(String(take!(buffer))), '\n')[2:end], ',')
