@@ -8,6 +8,8 @@ Load the role skill from verified live `main`. Start from the scheduled promptâ€
 | Independent PR reviewer | [`rsv-pr-review`](../.agents/skills/rsv-pr-review/SKILL.md) |
 | Steering committee chair | [`rsv-steering-chair`](../.agents/skills/rsv-steering-chair/SKILL.md) |
 
+The [two-week trial](../Reports/2026-12-14_will_scheduled_milestones.md) awaits activation by the scheduler owner. In London time, Will would run daily at 01:00, 05:00, 09:00, 15:00 and 21:00. Independent review would run daily at 07:00 and 19:00, with steering on Sundays at 12:00. Check progress on 20 and 27 December 2026.
+
 Each role uses the [shared scheduled-run skill](../.agents/skills/rsv-scheduled-run/SKILL.md) for access, storage, publication verification, and cleanup. Follow the [agent instructions](../AGENTS.md), [repository workflow](../WORKFLOWS.md), and [analysis plan](analysis-plan.md).
 
 For the next research decision use [current milestones](analysis-plan.md#current-milestones). For a branch or issue reply from Torkel use [Torkelâ€™s handoff](../WORKFLOWS.md#torkels-handoff). For completed or blocked issues use [issue decisions](../WORKFLOWS.md#issue-decisions).

@@ -21,7 +21,7 @@ Use the [branch and report handoff](../../../WORKFLOWS.md#torkels-handoff). Chec
 
 ## Advance a milestone
 
-Pick a [current criterion](../../../notes/analysis-plan.md#current-milestones) and name the decision a result could change. Prefer a fit, recovery result, joint decision proposal or release deliverable. Before collecting more data or adding a verifier, specify the unmet criterion, the missing evidence and when to stop. Keep optional expansion work to agreed milestones. Respect training, freeze and evaluation boundaries. For a blocker, state the precise request, owner and restart condition once. Take the next actionable criterion. Once a request has waited 24 hours unchanged, leave it until the trigger or agreed review date. Stop early if nothing useful is available.
+Pick a [current criterion](../../../notes/analysis-plan.md#current-milestones) and name the decision a result could change. Prefer a fit, recovery result, joint decision proposal or release deliverable. Before collecting more data or adding a verifier, specify the unmet criterion, the missing evidence and when to stop. Keep optional expansion work to agreed milestones. Respect training, freeze and evaluation boundaries. For a blocker, state the precise request, owner and restart condition once, then take the next actionable criterion. Resume only on material new evidence, the restart condition or the agreed review date. Stop early if nothing useful is available.
 
 Apply [issue decisions](../../../WORKFLOWS.md#issue-decisions) after integration or a material answer. Use plain text for Torkel, without mentions or reviewer notifications. Include plan updates and the accompanying report in each focused PR.
 
