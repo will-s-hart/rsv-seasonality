@@ -40,3 +40,24 @@ include(joinpath(@__DIR__, "..", "scripts", "pilot_recovery_null_refit.jl"))
     @test score.null_response_sd ≈ std(vec(fit.weights' * weather[:, 1:7]); corrected=false)
     @test only(recovery_scores(panel, fit, "no_climate")).null_response_sd == 0.0
 end
+
+@testset "Harmonic null and reporting-shift scenario inputs" begin
+    mktempdir() do scenario_dir
+        weeks = joinpath(scenario_dir, "weeks.csv")
+        write(weeks, "replicate,location_id,week_start,week_end,strict_period,denominator_kind,denominator,count\n" *
+                     "1,hhs1,2017-01-01,2017-01-07,tune,reported_tests,100,10\n")
+        record = Dict{String,Any}(
+            "synthetic" => true, "source_fit" => Dict("variant" => "no_climate"),
+            "japan_law" => "nb2_offset", "pcr_law" => "beta_binomial", "screen" => "baseline",
+            "lag_days" => 0, "locations" => collect(IDS), "replicates" => 1, "weeks_sha256" => digest(weeks),
+        )
+        for label in ("fitted", "japan_reporting_shift")
+            record["scenario"] = label
+            open(io -> TOML.print(io, record), joinpath(scenario_dir, "run.toml"), "w")
+            draws, source = load_null_replicates(scenario_dir, 1:1)
+            @test source["scenario"] == label
+            @test draws[1][("hhs1", Date(2017, 1, 1), Date(2017, 1, 7), "tune")] ==
+                ("reported_tests", 100, 10)
+        end
+    end
+end

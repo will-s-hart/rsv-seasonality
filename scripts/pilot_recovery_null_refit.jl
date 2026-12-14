@@ -12,7 +12,7 @@ recovery_week_key(week) = (week["location_id"], Date(week["week_start"]),
 
 function load_null_replicates(scenarios, replicates)
     record = TOML.parsefile(joinpath(scenarios, "run.toml"))
-    record["synthetic"] && record["scenario"] == "fitted" &&
+    record["synthetic"] && record["scenario"] in ("fitted", "japan_reporting_shift") &&
         record["source_fit"]["variant"] == "no_climate" ||
         throw(ArgumentError("expected replicates from the fitted harmonic null"))
     record["japan_law"] == "nb2_offset" && record["pcr_law"] == "beta_binomial" &&
@@ -147,7 +147,8 @@ function run_null_refit(bundle, weather, scenarios, output, replicates)
             end
         end
         record = Dict{String,Any}(
-            "synthetic" => true, "commit" => commit, "tracked_changes" => tracked_changes,
+            "synthetic" => true, "scenario" => scenario["scenario"],
+            "commit" => commit, "tracked_changes" => tracked_changes,
             "julia" => string(VERSION), "threads" => Threads.nthreads(),
             "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
             "scenario_run_sha256" => digest(joinpath(scenarios, "run.toml")),
