@@ -1,0 +1,28 @@
+# Sheboygan and Stannard Rock weather records for the 20 December review
+
+14 December 2026 · Starting commit `679bf39823d5215bcd4f49b477a99d0dc82ea117` · [Issue #22 request](https://github.com/will-s-hart/rsv-seasonality/issues/22#issuecomment-7693701846)
+
+**Sheboygan is the first site Will can match to delivered Region 5 weather.** Will’s audit of 18 NOAA files for six platforms found air temperature, dewpoint and mean-sea-level pressure at Sheboygan and Stannard Rock on all 2,376 winter hours at each site. The archived 2013 station pages give air-temperature heights of 15.5 m at nearshore Sheboygan and 35.2 m at offshore Stannard Rock. The supplied evidence leaves the dewpoint sensor heights, pressure at the instruments and ERA5 assimilation status unresolved at both sites. I found no dated deployment log, report-level feedback or versioned production mask in the staged material. This runner has filesystem access only. It made no provider enquiry or download. [Will’s station audit at its review commit](https://github.com/will-s-hart/rsv-seasonality/blob/9461db5bb1fc2fd8fb4dc261365756d1f8186625/Reports/2026-12-14_will_region5_ndbc_coverage.md) · [Earlier provider status](2026-12-14_torkel_codex.md)
+
+I checked the committed census allocation at Sheboygan’s nominal centre, **43.75° N, 87.75° W**. Its single row assigns 78,401 residents to `America/Chicago`, or 0.152% of Region 5’s 51,725,489 residents. For this cell, the winter comparison covers two UTC intervals with exclusive stops. **23 December 2012 06:00 to 1 March 2013 06:00** contains 1,632 hours. **1 December 2013 06:00 to 1 January 2014 06:00** contains 744. The final six hours belong to 31 December locally. Stannard Rock’s cell falls outside the retained allocation and can provide offshore context. The McQuade buoy shares the Duluth airport cell but supplied only two complete triples, both outside winter. The station coverage counts come from Will’s audit. This run checked the Sheboygan allocation and calendar arithmetic. [Resident cell and clock table](../data/pilots/us-era5-cells/retained-cells.csv) · [Native comparison window](2026-12-13_torkel_codex.md) · [Coverage audit #393](https://github.com/will-s-hart/rsv-seasonality/pull/393)
+
+| Provider | Records Torkel needs for 20 December |
+| --- | --- |
+| NOAA NDBC or station operator | For Sheboygan (SGNW3) and Stannard Rock (STDM4), request the deployment and instrument histories effective from 23 December 2012 through 31 December 2013 local time. Include dated positions, equipment changes, temperature and humidity sensor heights and their reference level, and whether dewpoint was measured or derived. Obtain hourly station pressure with units and quality flags, or the barometer elevation and datum, reduction formula, settings and inputs used to produce the reported sea-level pressure. The 2013 page heights alone cannot date the installation through the December 2012 opening. [Sheboygan station](https://www.ndbc.noaa.gov/station_page.php?station=sgnw3) · [Stannard Rock station](https://www.ndbc.noaa.gov/station_page.php?station=stdm4) |
+| ECMWF observation feedback | Match each platform’s transmitted identifiers, report type, position and observation time in UTC to the final ERA5 assimilation cycle. Request the variable-level use or rejection flags and quality-control reasons for temperature, humidity and pressure. An unmatched report has unknown assimilation status. |
+| ECMWF/C3S production | Request the versioned Great Lakes sea-surface-temperature nudging mask or affected native grid-point IDs, production stream, last affected and first corrected UTC hours, and interpolation from the native grid to the delivered 0.25° centres. The provider notice gives a year boundary. Classifying the six January UTC hours in Sheboygan’s final local day requires the effective hour. [Provider notices and shoreline evidence](2026-12-12_will_era5_great_lakes_provenance.md) |
+
+**Next action.** Torkel owns the two provider follow-ups. With the deployment and feedback records, Will can match the Sheboygan reports by UTC hour, retain their native Central dates and tally valid pairs by variable and assimilation status. For specific humidity, use dewpoint with pressure at the station on the same hour. Reconstruction from sea-level pressure requires the documented reduction inputs. Report the station-to-cell temperature and humidity differences with the sensor heights and matched-hour counts. A regional correction remains unsupported.
+
+The Japan–US pilot keeps the accepted final ERA5 single-level release, Earthmover snapshot `VKGPX45BPEQJMVZZXZEG`. Its hourly inputs are 2 m temperature and dewpoint (K) and surface pressure (Pa). The public inventory records the cell, clock, regional and verification hashes, and the handoff gives native dates and exact UTC bounds for all four locations. Early Region 5 fits retain the Great Lakes caveat. [Current manifest](../data/analysis-inputs.toml) · [Dates, fields and delivery hashes](2026-12-13_3_torkel_codex.md)
+
+## Publication record
+
+Starting commit `679bf39823d5215bcd4f49b477a99d0dc82ea117`.
+
+Documentation/data-only change. Public-path, text, and Git whitespace checks passed.
+
+Published on branch `torkel/issue-22-great-lakes-era5-provider-status` for review; it is not merged into `main`. Related issue: https://github.com/will-s-hart/rsv-seasonality/issues/22. [Open a pull request](https://github.com/will-s-hart/rsv-seasonality/compare/main...torkel/issue-22-great-lakes-era5-provider-status?expand=1).
+
+- Added `Reports/2026-12-14_3_torkel_codex.md`
+- Edited `notes/analysis-plan.md`
