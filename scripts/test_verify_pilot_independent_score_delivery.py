@@ -38,6 +38,8 @@ class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
         for row in rows:
             if row["location_id"] == self.target and row["week_start"] == "2019-01-13":
                 row.update(count="3", denominator="55")
+            if row["location_id"] == self.target and row["week_start"] == "2018-12-30":
+                row.update(denominator="65", source_outlier="1")
         self.weekly = file_digest(write_bundle(self.bundle, rows))
         self.inventory["unresolved"]["climate"]["weekly_panel_sha256"] = self.weekly
         self.exposure = root / "prediction-exposure.csv"
@@ -49,10 +51,10 @@ class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
             "weekly_sha256": self.weekly,
             "folds": {self.target: {
                 "roles": {"evaluation": {"screens": {"baseline": {
-                    "eligible_keys": [[self.target, "2019-01-06"], [self.target, "2019-01-13"]],
+                    "eligible_keys": [[self.target, start] for start in ("2018-12-23", "2018-12-30", "2019-01-13")],
                 }}}},
                 "evaluation_exposure_by_location": {self.target: {
-                    "denominator_kind": "reported_tests", "baseline_weeks": 2, "baseline_denominator": 105,
+                    "denominator_kind": "reported_tests", "baseline_weeks": 3, "baseline_denominator": 170,
                 }},
             }},
         }), encoding="utf-8")
@@ -64,12 +66,14 @@ class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
         ))
 
         self.deliveries = {}
-        dates = ("2019-01-06,2019-01-12", "2019-01-13,2019-01-19")
+        dates = ("2018-12-23,2018-12-29", "2018-12-30,2019-01-05", "2019-01-13,2019-01-19")
         for role, intervals, mean in (
             ("baseline", dates, 2.5), ("comparison", reversed(dates), 3.0),
         ):
             prediction = root / f"{role}-prediction.csv"
-            prediction.write_text(f"week_start,predicted_mean\n2019-01-06,{mean}\n2019-01-13,{mean}\n", encoding="utf-8")
+            prediction.write_text("week_start,predicted_mean\n" + "".join(
+                f"{interval.split(',')[0]},{mean}\n" for interval in dates
+            ), encoding="utf-8")
             keys = root / f"{role}-keys.csv"
             keys.write_text(
                 "target,location_id,week_start,week_end\n"
@@ -111,7 +115,7 @@ class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
 
     def test_verifies_two_predictions_against_one_calendar(self):
         receipt = self.verify()
-        self.assertEqual(receipt["calendar"]["evaluation_weeks"], 2)
+        self.assertEqual(receipt["calendar"]["evaluation_weeks"], 3)
         self.assertEqual(receipt["evaluation_observations_sha256"], file_digest(self.observations))
         for role, delivery in self.deliveries.items():
             self.assertEqual(receipt["predictions"][role]["prediction_sha256"], file_digest(delivery.prediction))
@@ -220,8 +224,8 @@ class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
                 f"--{role}-score-inputs", str(parameters), f"--{role}-scores", str(scores),
             ])
 
-        def invoke():
-            argv = list(arguments)
+        def invoke(*options):
+            argv = [*arguments, *options]
             for role, delivery in self.deliveries.items():
                 argv.extend([f"--{role}-score-run-sha256", delivery.score_run_sha256])
             stdout, stderr = StringIO(), StringIO()
@@ -238,21 +242,44 @@ class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
         receipt = json.loads(stdout)
         self.assertEqual(receipt["delivery"], self.verify())
         location = receipt["totals"]["by_location"][self.target]
-        self.assertEqual((location["weeks"], location["common_denominator"]), (2, 105))
+        self.assertEqual((location["weeks"], location["common_denominator"]), (3, 170))
+        status, stdout, stderr = invoke("--by-evaluation-year")
+        self.assertEqual((status, stderr), (0, ""))
+        annual_receipt = json.loads(stdout)
+        years = annual_receipt["totals"].pop("by_location_and_year")[self.target]
+        self.assertEqual(annual_receipt, receipt)
+        self.assertEqual([(year, block["weeks"], block["common_denominator"]) for year, block in years.items()],
+                         [("2018", 1, 50), ("2019", 2, 120)])
         for role, rows in score_rows.items():
             self.assertEqual(receipt["log_masses"][role]["run_sha256"], self.deliveries[role].score_run_sha256)
             self.assertAlmostEqual(location[f"{role}_log_mass"], math.fsum(row[-1] for row in rows))
+            self.assertAlmostEqual(years["2018"][f"{role}_log_mass"], rows[0][-1])
+            self.assertAlmostEqual(years["2019"][f"{role}_log_mass"], math.fsum(row[-1] for row in rows[1:]))
             with self.subTest(role=role):
                 first, *other = rows
                 scores = score_files[role]
                 write_rows(scores, SCORE_FIELDS, [(*first[:-1], first[-1] - 1), *other])
                 self.update_record(role, "score_run", evaluation_scores_sha256=file_digest(scores))
-                status, stdout, stderr = invoke()
+                status, stdout, stderr = invoke("--by-evaluation-year")
                 self.assertEqual((status, stdout), (1, ""))
                 self.assertIn(f"{role} log masses:", stderr)
                 self.assertIn("emitted log mass disagrees", stderr)
                 write_rows(scores, SCORE_FIELDS, rows)
                 self.update_record(role, "score_run", evaluation_scores_sha256=file_digest(scores))
+
+    def test_evaluation_year_gap_keeps_impossible_week_semantics(self):
+        observations = self.observations.read_text(encoding="utf-8")
+        keys = [(self.target, *(row[field] for field in INTERVAL_FIELDS))
+                for row in csv.DictReader(StringIO(observations))]
+        masses = {
+            "baseline": dict(zip(keys, (-math.inf, -math.inf, -4))),
+            "comparison": dict(zip(keys, (-3, -4, -math.inf))),
+        }
+        groups = paired_scores.summarize_score_years(self.verify()["calendar"], observations, masses)[self.target]
+        self.assertEqual(groups["2018"]["comparison_minus_baseline"], "+Inf")
+        self.assertEqual(groups["2019"]["baseline_log_mass"], "-Inf")
+        self.assertEqual(groups["2019"]["comparison_log_mass"], "-Inf")
+        self.assertIsNone(groups["2019"]["comparison_minus_baseline"])
 
 
 if __name__ == "__main__":

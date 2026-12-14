@@ -315,6 +315,8 @@ Run the same check for the comparison scorer. The audit rebuilds the released ob
 
 For a comparison with two independent prediction producers, supply the same prediction and scorer records as in the [paired delivery check](#verify-scores-from-two-prediction-producers), plus each scorer's weekly distribution inputs and log masses. Run this in the scoring workspace after the joint freeze.
 
+Add `--by-evaluation-year` for descriptive paired totals by location and year under `totals.by_location_and_year`. Assign each complete native week to the calendar year of its local midpoint, three days after its inclusive start. Count the week and all of its site-weeks or PCR tests once. The baseline Region 5 interval from 30 December 2018 through 5 January 2019 belongs to 2019. Flag-based screens remove it from that year's common totals. Use the two blocks to describe how the paired result varies over time. Both owners still need to agree any inferential procedure. [Year-block check](../Reports/2026-12-14_will_pilot_evaluation_year_totals.md)
+
 ```sh
 python3 -B scripts/verify_pilot_paired_numerical_scores.py \
     --target hhs5 --screen unflagged \
