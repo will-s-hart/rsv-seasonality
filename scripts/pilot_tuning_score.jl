@@ -30,19 +30,21 @@ function load_pilot_tuning_fit(bundle, weather, fit_directory)
     variant, japan_law, pcr_law = (fit_record[key] for key in ("variant", "japan_law", "pcr_law"))
     variant in TRAINING_VARIANTS && japan_law in JAPAN_LAWS && pcr_law in PCR_LAWS ||
         throw(ArgumentError("unsupported training model or observation law"))
-    hidden_units, l2_penalty = (get(fit_record, key, nothing) for key in ("hidden_units", "l2_penalty"))
-    check_neural_settings(variant, hidden_units, l2_penalty)
+    hidden_units, l2_penalty, deviation_l2_penalty = (get(fit_record, key, nothing) for key in
+        ("hidden_units", "l2_penalty", "deviation_l2_penalty"))
+    check_neural_settings(variant, hidden_units, l2_penalty, deviation_l2_penalty)
     screen, lag, locations = (fit_record[key] for key in ("screen", "lag_days", "locations"))
     screen == "baseline" && lag in 0:7 || throw(ArgumentError("unsupported training screen or lag"))
     !isempty(locations) && all(in(IDS), locations) && allunique(locations) ||
         throw(ArgumentError("invalid fitted locations"))
     Set(keys(parameters["locations"])) == Set(locations) ||
         throw(ArgumentError("saved parameters disagree with the fitted locations"))
-    if variant == "shared_neural"
+    if variant in NEURAL_VARIANTS
         weights = parameters["weights"]
-        length(weights) == 4hidden_units &&
+        weights_per_unit = variant == "country_mixed_neural" ? 5 : 4
+        length(weights) == weights_per_unit * hidden_units &&
             all(local_fit -> local_fit["weights"] == weights, values(parameters["locations"])) ||
-            throw(ArgumentError("saved weights disagree with the shared neural architecture"))
+            throw(ArgumentError("saved weights disagree with the fitted neural architecture"))
     end
     (japan_law != "nb2_offset" || !any(Geo.is_japan, locations) || haskey(parameters, "japan_nb2_shape")) &&
         (pcr_law != "beta_binomial" || all(Geo.is_japan, locations) || haskey(parameters, "pcr_concentration")) ||
@@ -96,9 +98,8 @@ function run_tuning_score(bundle, weather, output, fit_directories)
         settings = Dict(key => record[key] for key in
                         ("commit", "variant", "japan_law", "pcr_law", "lag_days", "locations", "screen",
                          "seed", "starts", "selected_fit", "start_diagnostics"))
-        if record["variant"] == "shared_neural"
-            settings["hidden_units"] = record["hidden_units"]
-            settings["l2_penalty"] = record["l2_penalty"]
+        for key in ("hidden_units", "l2_penalty", "deviation_l2_penalty")
+            haskey(record, key) && (settings[key] = record[key])
         end
         settings["run_sha256"] = digest(joinpath(directory, "run.toml"))
         settings["parameters_sha256"] = digest(joinpath(directory, "parameters.toml"))
