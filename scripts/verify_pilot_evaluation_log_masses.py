@@ -72,14 +72,13 @@ def finite_parameter(text, name, where, *, allow_zero=False, probability=False):
     return value
 
 
-def observation_score(observation, parameters, where):
-    family, mean, shape, probability, concentration = parameters
-    count = int(observation["count"])
-    kind = observation["denominator_kind"]
+def distribution_parameters(kind, values, where):
+    """Decode one distribution using the same numeric support as score replay."""
+    family, mean, shape, probability, concentration = values
     if kind == SITE_DENOMINATOR and family == "nb2" and not (probability or concentration):
         mean = finite_parameter(mean, "expected_reports", where, allow_zero=True)
         shape = finite_parameter(shape, "nb2_shape", where)
-        return nb2_score(count, mean, shape)
+        return family, mean, shape
 
     if kind == "reported_tests" and not (mean or shape):
         if (family == "binomial" and not concentration) or family == "beta_binomial":
@@ -88,12 +87,44 @@ def observation_score(observation, parameters, where):
                 finite_parameter(concentration, "concentration", where)
                 if family == "beta_binomial" else math.inf
             )
-            return log_mass(int(observation["denominator"]), count, probability, concentration)
+            return family, probability, concentration
 
     raise ValueError(f"{where}: family or parameter columns incompatible with {kind}")
 
 
-def read_verified_log_masses(released, run_file, parameter_file, score_file, run_pin, target, screen, inventory):
+def read_distribution_member(path, pin, kinds):
+    """Yield exactly one supported distribution per expected native interval."""
+    rows = csv.reader(StringIO(read_pinned(path, pin), newline=""), strict=True)
+    if tuple(next(rows, ())) != INPUT_FIELDS:
+        raise ValueError(f"{path.name}: expected columns {','.join(INPUT_FIELDS)}")
+
+    seen = set()
+    for row in rows:
+        where = f"{path.name}:{rows.line_num}"
+        if len(row) != len(INPUT_FIELDS):
+            raise ValueError(f"{where}: expected one complete score input row")
+        key, values = tuple(row[:len(CSV_FIELDS)]), row[len(CSV_FIELDS):]
+        if key not in kinds:
+            raise ValueError(f"{where}: unexpected evaluation interval")
+        if key in seen:
+            raise ValueError(f"{where}: duplicate evaluation interval")
+        seen.add(key)
+        yield key, distribution_parameters(kinds[key], values, where), where
+
+    if missing := kinds.keys() - seen:
+        raise ValueError(f"{path.name}: {len(missing)} missing evaluation intervals")
+
+
+def observation_score(observation, parameters):
+    family, value, dispersion = parameters
+    count = int(observation["count"])
+    if family == "nb2":
+        return nb2_score(count, value, dispersion)
+    return log_mass(int(observation["denominator"]), count, value, dispersion)
+
+
+def read_verified_log_masses(released, run_file, parameter_file, score_file, run_pin, target, screen, inventory,
+                             *, fixed_distributions=None):
     """Verify score members against a released observation CSV already checked by the caller."""
     run = tomllib.loads(read_pinned(run_file, run_pin))
     if run.get("role") not in ROLES or not re.fullmatch(r"[0-9a-f]{40}", run.get("commit", "")):
@@ -115,26 +146,12 @@ def read_verified_log_masses(released, run_file, parameter_file, score_file, run
         for row in csv.DictReader(StringIO(released, newline=""), strict=True)
     }
     scores = read_score_member(score_file, run["evaluation_scores_sha256"], observations.keys())
-    parameters = csv.reader(
-        StringIO(read_pinned(parameter_file, run["evaluation_score_inputs_sha256"]), newline=""), strict=True,
-    )
-    if tuple(next(parameters, ())) != INPUT_FIELDS:
-        raise ValueError(f"{parameter_file.name}: expected columns {','.join(INPUT_FIELDS)}")
-
-    seen = set()
+    kinds = {key: row["denominator_kind"] for key, row in observations.items()}
     by_location = {}
-    for row in parameters:
-        where = f"{parameter_file.name}:{parameters.line_num}"
-        if len(row) != len(INPUT_FIELDS):
-            raise ValueError(f"{where}: expected one complete score input row")
-        key, values = tuple(row[:len(CSV_FIELDS)]), row[len(CSV_FIELDS):]
-        if key not in observations:
-            raise ValueError(f"{where}: unexpected evaluation interval")
-        if key in seen:
-            raise ValueError(f"{where}: duplicate evaluation interval")
-        seen.add(key)
-
-        recomputed = observation_score(observations[key], values, where)
+    for key, values, where in read_distribution_member(parameter_file, run["evaluation_score_inputs_sha256"], kinds):
+        if fixed_distributions is not None and fixed_distributions.get(key) != values:
+            raise ValueError(f"{where}: scoring distribution disagrees with the pinned prediction for {' '.join(key)}")
+        recomputed = observation_score(observations[key], values)
         if not math.isclose(scores[key], recomputed, abs_tol=ABSOLUTE_TOLERANCE, rel_tol=RELATIVE_TOLERANCE):
             raise ValueError(f"{where}: emitted log mass disagrees with the recomputed value")
         impossible = recomputed == -math.inf
@@ -147,8 +164,6 @@ def read_verified_log_masses(released, run_file, parameter_file, score_file, run
         record["impossible_weeks"] += int(impossible)
         record["maximum_absolute_error"] = max(record["maximum_absolute_error"], error)
 
-    if missing := observations.keys() - seen:
-        raise ValueError(f"{parameter_file.name}: {len(missing)} missing evaluation intervals")
     receipt = {
         **expected,
         "role": run["role"],

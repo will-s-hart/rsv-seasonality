@@ -1,0 +1,19 @@
+# Match pilot scoring distributions to the pinned producer outputs
+
+14 December 2026 · [Starting main `ea6a874a85271cdaefcdc0f9f5a11e7e2f747dd3`](https://github.com/will-s-hart/rsv-seasonality/commit/ea6a874a85271cdaefcdc0f9f5a11e7e2f747dd3) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+The paired numerical verifier now has an optional check for producers that emit final fixed weekly distributions. On a three-week synthetic Region 5 fixture, the earlier check accepted a scorer's repinned probability of 0.375 and its exact binomial masses while the pinned producer file specified 0.25. The general check reproduces masses conditional on the supplied scorer parameters. The new check verifies that those parameters match each producer's pinned weekly file. [General paired receiving check](2026-12-13_will_pilot_paired_numerical_scores.md)
+
+Use `--verify-fixed-distributions` when both pinned predictions contain final distributions in the existing weekly score-input CSV format. Each producer supplies one row for every complete native evaluation interval in the released outcome-free exposure, including intervals any evaluation screen later drops. On the common scoring calendar, the family and each binary64 parameter must match the producer on the same location and inclusive week dates. Equivalent numeric text and different row order are allowed. The same parameter and boundary checks apply to both files. The receipt adds the verified producer digest and the full and matched interval counts for each role. [Command and input format](../notes/pilot-geographic-holdouts.md#verify-both-numerical-scores-in-one-receipt)
+
+## Synthetic verification
+
+Across all 42 target and screen combinations on synthetic counts and exposure, the check validated 14,904 producer distribution rows and matched 14,886 scorer rows. The matched rows comprise 7,488 NB2, 3,708 binomial and 3,690 beta-binomial distributions. The largest difference from the independent weekly mass calculation was 6.93 × 10⁻¹⁴ log units. The general receipt accepted all 84 substitutions whose changes to a scorer distribution and weekly mass were repinned consistently. Direct verification rejected every case and identified the affected role. The focused CLI fixture also rejects repinned producer rows with missing, duplicate, crossing or out-of-support parameters.
+
+To reproduce the sweep, start with `staged_rows()` from the [calendar fixture generator](../scripts/test_audit_pilot_observation_eligibility.py). For complete evaluation rows, use the zero-based row index modulo nine for counts and add the index modulo thirteen to 30 site-weeks or 120 PCR tests. Flag Region 5's week starting 30 December 2018. Regenerate the exposure and evaluation receipts and generate a full weekly producer file per role and target. Use NB2 shape one with means one and three for Japan, binomial probabilities 1/4 and 1/2 for Region 1, and the same probabilities with beta-binomial concentration eight for Region 5. Emit scorer rows on each common screen and compute the geometric, binomial and beta-binomial masses using integer ratios. Change the first common distribution for one role at a time to the other role's parameters and repin its score files and record while preserving the original producer. Check that only the direct verification rejects the replacement.
+
+```sh
+python3 -B -m unittest discover -s scripts -p 'test_verify_pilot_independent_score_delivery.py'
+```
+
+Torkel can identify if each approved producer pins final weekly distributions directly. Will can check those source rows and both sets of weekly masses after the freeze. Any transformed or calibrated distribution still needs its producing evidence. Both owners verify the dated distribution pins and evaluation access in the separate chronology check. [Freeze packet](../notes/pilot-freeze-packet.md#evaluation-access-order)

@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 from check_analysis_inputs import load_manifest
-from verify_pilot_evaluation_log_masses import read_verified_log_masses
+from verify_pilot_evaluation_log_masses import read_distribution_member, read_verified_log_masses
 from verify_pilot_evaluation_score_totals import location_scores, summarize_score_totals
 from verify_pilot_fixed_prediction import read_pinned
 from verify_pilot_independent_score_delivery import (
@@ -56,7 +56,8 @@ def summarize_score_years(calendar, observations, masses):
 
 
 def verify_paired_numerical_scores(target, screen, exposure, evaluation_exposure, inputs, inventory,
-                                   *, evaluation_bundle, evaluation_observations, by_evaluation_year=False):
+                                   *, evaluation_bundle, evaluation_observations, by_evaluation_year=False,
+                                   verify_fixed_distributions=False):
     deliveries = {role: inputs[role].delivery for role in ROLES}
     delivery = verify_independent_score_delivery(
         target, screen, exposure, evaluation_exposure, deliveries, inventory,
@@ -64,14 +65,37 @@ def verify_paired_numerical_scores(target, screen, exposure, evaluation_exposure
     )
     observations = read_pinned(evaluation_observations, delivery["evaluation_observations_sha256"])
 
+    if verify_fixed_distributions:
+        exposure_text = read_pinned(exposure, inventory["pilot_prediction_exposure"]["sha256"][target])
+        holdout_kinds = {
+            (target, *(row[field] for field in INTERVAL_FIELDS)): row["denominator_kind"]
+            for row in csv.DictReader(StringIO(exposure_text, newline=""), strict=True)
+            if row["strict_period"] == "holdout"
+        }
+
     receipts, masses = {}, {}
     for role in ROLES:
         members = inputs[role]
         try:
+            fixed_distributions = None
+            if verify_fixed_distributions:
+                prediction_pin = delivery["predictions"][role]["prediction_sha256"]
+                fixed_distributions = {
+                    key: model for key, model, _ in read_distribution_member(
+                        members.delivery.prediction, prediction_pin, holdout_kinds,
+                    )
+                }
             receipts[role], masses[role] = read_verified_log_masses(
                 observations, members.delivery.score_run, members.parameters, members.scores,
                 delivery["score_runs"][role]["run_sha256"], target, screen, inventory,
+                fixed_distributions=fixed_distributions,
             )
+            if verify_fixed_distributions:
+                receipts[role]["fixed_prediction_projection"] = {
+                    "prediction_sha256": prediction_pin,
+                    "prediction_holdout_weeks": len(fixed_distributions),
+                    "verified_common_weeks": len(masses[role]),
+                }
         except (ArithmeticError, OSError, ValueError, KeyError, TypeError, csv.Error) as error:
             raise ValueError(f"{role} log masses: {error}") from error
 
@@ -92,6 +116,8 @@ def main():
         parser.add_argument(f"--{role}-scores", type=Path, required=True, help="weekly log masses")
     parser.add_argument("--by-evaluation-year", action="store_true",
                         help="include location totals by native midpoint year after both scorers pass")
+    parser.add_argument("--verify-fixed-distributions", action="store_true",
+                        help="verify both scorer inputs against producers' final weekly distribution CSVs")
     args = parser.parse_args()
     inputs = {
         role: NumericalScoreInputs(
@@ -106,6 +132,7 @@ def main():
             args.target, args.screen, args.prediction_exposure, args.evaluation_exposure, inputs, load_manifest(),
             evaluation_bundle=args.evaluation_bundle, evaluation_observations=args.evaluation_observations,
             by_evaluation_year=args.by_evaluation_year,
+            verify_fixed_distributions=args.verify_fixed_distributions,
         )
         output = json.dumps(receipt, indent=2, allow_nan=False)
     except (ArithmeticError, OSError, ValueError, KeyError, TypeError, csv.Error) as error:

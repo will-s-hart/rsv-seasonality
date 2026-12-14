@@ -15,6 +15,7 @@ from unittest.mock import patch
 from check_analysis_inputs import load_manifest
 from demographic_sources import file_digest
 from export_pilot_evaluation_observations import evaluation_observations_csv
+from export_pilot_target_exposure import exposure_csv
 from test_audit_pilot_observation_eligibility import staged_rows, write_bundle
 from test_verify_pilot_evaluation_log_masses import write_rows
 from verify_pilot_evaluation_log_masses import INPUT_FIELDS
@@ -190,18 +191,38 @@ class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "comparison-producer.toml: SHA-256 mismatch"):
             self.verify()
 
-    def test_combined_receipt_requires_valid_weekly_masses_from_both_scorers(self):
-        with self.observations.open(encoding="utf-8", newline="") as stream:
-            observations = list(csv.DictReader(stream))
+    def invoke_numerical_cli(self, members, *options):
         arguments = [
             "verify_pilot_paired_numerical_scores.py",
             "--target", self.target, "--screen", self.screen,
             "--prediction-exposure", str(self.exposure), "--evaluation-exposure", str(self.evaluation),
             "--evaluation-bundle", str(self.bundle), "--evaluation-observations", str(self.observations),
         ]
-        score_files, score_rows = {}, {}
-        for role, probability in (("baseline", Fraction(1, 8)), ("comparison", Fraction(1, 4))):
+        for role, (parameters, scores) in members.items():
             delivery = self.deliveries[role]
+            arguments.extend([
+                f"--{role}-prediction", str(delivery.prediction),
+                f"--{role}-producer-run", str(delivery.producer_run),
+                f"--{role}-producer-run-sha256", delivery.producer_run_sha256,
+                f"--{role}-keys", str(delivery.keys), f"--{role}-score-run", str(delivery.score_run),
+                f"--{role}-score-run-sha256", delivery.score_run_sha256,
+                f"--{role}-score-inputs", str(parameters), f"--{role}-scores", str(scores),
+            ])
+        stdout, stderr = StringIO(), StringIO()
+        with (patch.object(sys, "argv", [*arguments, *options]),
+              patch.object(paired_scores, "load_manifest", return_value=self.inventory),
+              redirect_stdout(stdout), redirect_stderr(stderr)):
+            try:
+                paired_scores.main()
+            except SystemExit as error:
+                return error.code, stdout.getvalue(), stderr.getvalue()
+        return 0, stdout.getvalue(), stderr.getvalue()
+
+    def test_combined_receipt_requires_valid_weekly_masses_from_both_scorers(self):
+        with self.observations.open(encoding="utf-8", newline="") as stream:
+            observations = list(csv.DictReader(stream))
+        members, score_rows = {}, {}
+        for role, probability in (("baseline", Fraction(1, 8)), ("comparison", Fraction(1, 4))):
             parameters = self.bundle.parent / f"{role}-inputs.csv"
             scores = self.bundle.parent / f"{role}-scores.csv"
             parameter_rows, supplied_scores = [], []
@@ -213,37 +234,16 @@ class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
                 supplied_scores.append((*key, math.log(mass)))
             write_rows(parameters, INPUT_FIELDS, parameter_rows)
             write_rows(scores, SCORE_FIELDS, reversed(supplied_scores))
-            score_files[role], score_rows[role] = scores, supplied_scores
+            members[role], score_rows[role] = (parameters, scores), supplied_scores
             self.update_record(role, "score_run", evaluation_score_inputs_sha256=file_digest(parameters),
                                evaluation_scores_sha256=file_digest(scores))
-            arguments.extend([
-                f"--{role}-prediction", str(delivery.prediction),
-                f"--{role}-producer-run", str(delivery.producer_run),
-                f"--{role}-producer-run-sha256", delivery.producer_run_sha256,
-                f"--{role}-keys", str(delivery.keys), f"--{role}-score-run", str(delivery.score_run),
-                f"--{role}-score-inputs", str(parameters), f"--{role}-scores", str(scores),
-            ])
-
-        def invoke(*options):
-            argv = [*arguments, *options]
-            for role, delivery in self.deliveries.items():
-                argv.extend([f"--{role}-score-run-sha256", delivery.score_run_sha256])
-            stdout, stderr = StringIO(), StringIO()
-            with (patch.object(sys, "argv", argv), patch.object(paired_scores, "load_manifest", return_value=self.inventory),
-                  redirect_stdout(stdout), redirect_stderr(stderr)):
-                try:
-                    paired_scores.main()
-                except SystemExit as error:
-                    return error.code, stdout.getvalue(), stderr.getvalue()
-            return 0, stdout.getvalue(), stderr.getvalue()
-
-        status, stdout, stderr = invoke()
+        status, stdout, stderr = self.invoke_numerical_cli(members)
         self.assertEqual((status, stderr), (0, ""))
         receipt = json.loads(stdout)
         self.assertEqual(receipt["delivery"], self.verify())
         location = receipt["totals"]["by_location"][self.target]
         self.assertEqual((location["weeks"], location["common_denominator"]), (3, 170))
-        status, stdout, stderr = invoke("--by-evaluation-year")
+        status, stdout, stderr = self.invoke_numerical_cli(members, "--by-evaluation-year")
         self.assertEqual((status, stderr), (0, ""))
         annual_receipt = json.loads(stdout)
         years = annual_receipt["totals"].pop("by_location_and_year")[self.target]
@@ -257,15 +257,90 @@ class VerifyPilotIndependentScoreDeliveryTests(unittest.TestCase):
             self.assertAlmostEqual(years["2019"][f"{role}_log_mass"], math.fsum(row[-1] for row in rows[1:]))
             with self.subTest(role=role):
                 first, *other = rows
-                scores = score_files[role]
+                _, scores = members[role]
                 write_rows(scores, SCORE_FIELDS, [(*first[:-1], first[-1] - 1), *other])
                 self.update_record(role, "score_run", evaluation_scores_sha256=file_digest(scores))
-                status, stdout, stderr = invoke("--by-evaluation-year")
+                status, stdout, stderr = self.invoke_numerical_cli(members, "--by-evaluation-year")
                 self.assertEqual((status, stdout), (1, ""))
                 self.assertIn(f"{role} log masses:", stderr)
                 self.assertIn("emitted log mass disagrees", stderr)
                 write_rows(scores, SCORE_FIELDS, rows)
                 self.update_record(role, "score_run", evaluation_scores_sha256=file_digest(scores))
+
+    def test_direct_distributions_pin_scored_values_and_complete_producer_support(self):
+        self.exposure.write_bytes(exposure_csv(self.bundle, self.target))
+        exposure_pin = file_digest(self.exposure)
+        self.inventory["pilot_prediction_exposure"]["sha256"][self.target] = exposure_pin
+        with self.exposure.open(encoding="utf-8", newline="") as stream:
+            holdout_keys = [(self.target, *(row[field] for field in INTERVAL_FIELDS))
+                            for row in csv.DictReader(stream) if row["strict_period"] == "holdout"]
+        with self.observations.open(encoding="utf-8", newline="") as stream:
+            observations = list(csv.DictReader(stream))
+        members, predictions = {}, {}
+
+        def pin_prediction(role, rows):
+            prediction = self.deliveries[role].prediction
+            write_rows(prediction, INPUT_FIELDS, rows)
+            pin = file_digest(prediction)
+            self.update_record(role, "producer_run", prediction_sha256=pin, prediction_exposure_sha256=exposure_pin)
+            self.update_record(role, "score_run", prediction_sha256=pin,
+                               prediction_run_sha256=self.deliveries[role].producer_run_sha256)
+
+        def pin_scores(role, probability):
+            parameters, scores = members[role]
+            parameter_rows, score_rows = [], []
+            for row in observations:
+                key = (self.target, *(row[field] for field in INTERVAL_FIELDS))
+                count, trials = int(row["count"]), int(row["denominator"])
+                exact = math.comb(trials, count) * probability**count * (1 - probability)**(trials - count)
+                parameter_rows.append((*key, "binomial", "", "", float(probability), ""))
+                score_rows.append((*key, math.log(exact)))
+            write_rows(parameters, INPUT_FIELDS, parameter_rows)
+            write_rows(scores, SCORE_FIELDS, score_rows)
+            self.update_record(role, "score_run", evaluation_score_inputs_sha256=file_digest(parameters),
+                               evaluation_scores_sha256=file_digest(scores))
+
+        for role, probability in (("baseline", Fraction(1, 8)), ("comparison", Fraction(1, 4))):
+            predictions[role] = [(*key, "binomial", "", "", f"{float(probability):.4f}", "")
+                                 for key in reversed(holdout_keys)]
+            pin_prediction(role, predictions[role])
+            members[role] = tuple(self.bundle.parent / f"{role}-{name}.csv" for name in ("inputs", "scores"))
+            pin_scores(role, probability)
+
+        status, stdout, stderr = self.invoke_numerical_cli(members, "--verify-fixed-distributions")
+        self.assertEqual((status, stderr), (0, ""))
+        for role, log_masses in json.loads(stdout)["log_masses"].items():
+            self.assertEqual(log_masses["fixed_prediction_projection"], {
+                "prediction_sha256": file_digest(self.deliveries[role].prediction),
+                "prediction_holdout_weeks": 103,
+                "verified_common_weeks": 3,
+            })
+
+        pin_scores("comparison", Fraction(3, 8))
+        status, stdout, stderr = self.invoke_numerical_cli(members)
+        self.assertEqual((status, stderr), (0, ""))
+        self.assertEqual(json.loads(stdout)["log_masses"]["comparison"]["evaluation_weeks"], 3)
+        status, stdout, stderr = self.invoke_numerical_cli(members, "--verify-fixed-distributions")
+        self.assertEqual((status, stdout), (1, ""))
+        self.assertIn("comparison log masses:", stderr)
+        self.assertIn("scoring distribution disagrees with the pinned prediction", stderr)
+        pin_scores("comparison", Fraction(1, 4))
+
+        original = predictions["baseline"]
+        outside = ("hhs5", "hhs5", "2017-12-31", "2018-01-06", *original[0][4:])
+        variants = (
+            (original[1:], "missing evaluation intervals"),
+            ([*original, original[0]], "duplicate evaluation interval"),
+            ([*original, outside], "unexpected evaluation interval"),
+            ([(*original[0][:-2], "1.25", ""), *original[1:]], "probability is outside"),
+        )
+        for rows, diagnostic in variants:
+            with self.subTest(diagnostic=diagnostic):
+                pin_prediction("baseline", rows)
+                status, stdout, stderr = self.invoke_numerical_cli(members, "--verify-fixed-distributions")
+                self.assertEqual((status, stdout), (1, ""))
+                self.assertIn("baseline log masses:", stderr)
+                self.assertIn(diagnostic, stderr)
 
     def test_evaluation_year_gap_keeps_impossible_week_semantics(self):
         observations = self.observations.read_text(encoding="utf-8")
