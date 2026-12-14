@@ -9,6 +9,7 @@ const JAPAN_SHAPE_BOUNDS = (0.05, 1e6)
 const SEASONAL_ORIGIN = Date(2013, 1, 1)
 
 function training_fit_panel(panel, variant)
+    mixed_countries = any(row -> Geo.is_japan(row.id), panel) && any(row -> !Geo.is_japan(row.id), panel)
     map(enumerate(panel)) do (i, row)
         if variant == "no_climate"
             phase = [2π * Dates.value(day - SEASONAL_ORIGIN) / 365.25 for day in row.days]
@@ -19,7 +20,7 @@ function training_fit_panel(panel, variant)
             weights = 1:2
         else
             features = row.features
-            weights = Geo.is_japan(row.id) ? [1, 2] : [1, 3]
+            weights = mixed_countries && !Geo.is_japan(row.id) ? [1, 3] : (1:2)
         end
         return (; row..., features, weights)
     end
@@ -150,14 +151,15 @@ function run_training_fit(bundle, weather, output; variant, japan_law, pcr_law, 
     starts > 0 && iterations > 0 || throw(ArgumentError("starts and iterations must be positive"))
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started_at = now(UTC)
+    commit = readchomp(`git -C $ROOT rev-parse HEAD`)
+    tracked_changes = !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`))
     requested = filter(in(locations), IDS)
     panel, ref, _ = load_panel(bundle, weather, "baseline", lag; locations=requested)
     panel = training_fit_panel(panel, variant)
     fit, runs = unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations)
 
     record = Dict{String,Any}(
-        "commit" => readchomp(`git -C $ROOT rev-parse HEAD`), "julia" => string(VERSION),
-        "tracked_changes" => !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`)),
+        "commit" => commit, "julia" => string(VERSION), "tracked_changes" => tracked_changes,
         "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
         "weekly_sha256" => digest(joinpath(bundle, "weekly.csv")), "weather_sha256" => digest(weather),
         "demography_sha256" => Dict(row.id => row.demography_sha256 for row in panel),

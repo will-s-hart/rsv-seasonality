@@ -48,7 +48,8 @@ end
     harmonic = training_fit_panel(raw, "no_climate")
     @test harmonic[1].weights == 1:4 && harmonic[2].weights == 5:8
     @test harmonic[1].features[:, 1] == [0, 1, 0, 1]
-    @test training_fit_panel(raw[2:2], "fixed_mixed")[1].weights == [1, 3]
+    @test training_fit_panel(raw, "fixed_mixed")[2].weights == [1, 3]
+    @test training_fit_panel(raw[2:2], "fixed_mixed")[1].weights == 1:2
 
     panel = training_fit_panel(raw, "linear")
     initial = [0.2, -0.1, log(10.0), log(200.0)]
