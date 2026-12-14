@@ -28,6 +28,13 @@ GEOGRAPHIES = (
 )
 FIGURE_HEADERS = ("Week", "Week End", *(heading for _, code in GEOGRAPHIES
                                       for heading in (f"{code} Tests", "RSV%")))
+FIGURE_LAYOUT = {
+    "en": (FIGURE_TITLE, FIGURE_HEADERS),
+    "fr": (
+        "Détection du virus respiratoire syncytial au Canada, tests positifs (%) par région et par semaine de déclaration",
+        ("Semaine", "Fin de la semaine", *FIGURE_HEADERS[2:]),
+    ),
+}
 FIELDS = (
     "issue_week_end", "report_week", "week_end", "figure_week_end", "geography",
     "table1_tests", "table1_detections", "figure_tests", "figure_positivity_percent",
@@ -50,17 +57,18 @@ def detection_bounds(tests, printed_percent):
     return (lower, upper) if lower <= upper else (None, None)
 
 
-def figure_rows(data, filename, digest, weeks, *, date_format):
+def figure_rows(data, filename, digest, weeks, *, date_format, language="en"):
     document = html.fromstring(data, parser=html.HTMLParser(encoding="utf-8"))
     table, = document.xpath('//table[@id="g2"]')
     if sha256(html.tostring(table, encoding="utf-8", with_tail=False)).hexdigest() != digest:
         raise ValueError(f"{filename}: RSV figure table SHA-256 mismatch")
     headers = tuple(normalized(cell.text_content()) for cell in table.xpath("./thead/tr/th"))
-    if normalized(table.xpath("string(./caption)")) != FIGURE_TITLE or headers not in (
-        FIGURE_HEADERS, FIGURE_HEADERS[:-2],
+    expected_title, expected_headers = FIGURE_LAYOUT[language]
+    if normalized(table.xpath("string(./caption)")) != expected_title or headers not in (
+        expected_headers, expected_headers[:-2],
     ):
         raise ValueError(f"{filename}: unexpected RSV figure title or columns")
-    geographies = GEOGRAPHIES if headers == FIGURE_HEADERS else GEOGRAPHIES[:-1]
+    geographies = GEOGRAPHIES if headers == expected_headers else GEOGRAPHIES[:-1]
     week_lookup = {int(mmwr_week_code(week)[2:]): week for week in weeks}
     retained = []
     for row in table.xpath("./tbody/tr"):

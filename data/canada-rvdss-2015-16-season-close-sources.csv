@@ -1,0 +1,4 @@
+source,filename,url,section,sha256,accessed_utc
+figure_en,2016-08-27.html,https://www.canada.ca/en/public-health/services/surveillance/respiratory-virus-detections-canada/2015-2016/respiratory-virus-detections-isolations-week-34-ending-august-27-2016.html,Figure 2 table,6af6ac23345b5861a975bab27d84d62b18fc2c13ca7ffdea1e4c8f1042dd84fd,2026-12-14
+figure_fr,2016-08-27-fr.html,https://www.canada.ca/fr/sante-publique/services/surveillance/detection-virus-voies-respiratoires-canada/2015-2016/detection-isolement-virus-voies-respiratoires-semaine-34-terminant-27-aout-2016.html,Figure 2 table,12aacf83bc13c714dd5912f994ed96f475b14772d103497b8a421bd6e7621cb6,2026-12-14
+catalogue_fr,FluWatch2015-2016RespiratoryVirusDetectionsIsolations-fr.csv,https://health.canada.ca/apps/open-data/fluwatch/FluWatch2015-2016RespiratoryVirusDetectionsIsolations-fr.csv,whole file,f11e740d8246a623b317d926ba586c290ac4d5508571fae06e0b19823415740b,2026-12-14
