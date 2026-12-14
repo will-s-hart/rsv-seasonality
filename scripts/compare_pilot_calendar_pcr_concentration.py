@@ -3,7 +3,7 @@
 
 import argparse
 import csv
-from datetime import date
+from datetime import date, timedelta
 import json
 from pathlib import Path
 
@@ -42,10 +42,30 @@ def released_pcr_weeks(bundle, weekly_pin):
     return weeks
 
 
-def fit_fold(series, harmonics, held_year):
+def july_june_year(start):
+    return start.year - (start.month < 7)
+
+
+def complete_july_june_weeks(weeks):
+    selected = {}
+    for location, series in weeks.items():
+        retained = []
+        for row in series:
+            start = row[0]
+            year = july_june_year(start)
+            end = start + timedelta(days=6)
+            if TRAIN_YEARS[0] <= year < TRAIN_YEARS[-1] and end < date(year + 1, 7, 1):
+                retained.append(row)
+        selected[location] = retained
+    return selected
+
+
+def fit_fold(series, harmonics, held_year, *, july_june=False):
     starts, counts, tests = zip(*series)
     counts, tests = np.asarray(counts), np.asarray(tests)
     years, design = calendar_design(starts, harmonics)
+    if july_june:
+        years = np.array([july_june_year(start) for start in starts])
     held = years == held_year
     fitted_design, fitted_counts, fitted_tests = design[~held], counts[~held], tests[~held]
     coefficients = fit_calendar(fitted_design, fitted_counts, fitted_tests, japan=False)
@@ -71,11 +91,18 @@ def summarize_held(model, counts):
     }
 
 
-def compare_concentrations(weeks):
+def compare_concentrations(weeks, *, july_june=False):
+    held_years = TRAIN_YEARS
+    if july_june:
+        weeks = complete_july_june_weeks(weeks)
+        held_years = TRAIN_YEARS[:-1]
     results = []
     for harmonics in HARMONICS:
-        for held_year in TRAIN_YEARS:
-            folds = {location: fit_fold(weeks[location], harmonics, held_year) for location in LOCATIONS}
+        for held_year in held_years:
+            folds = {
+                location: fit_fold(weeks[location], harmonics, held_year, july_june=july_june)
+                for location in LOCATIONS
+            }
             pooled_index = int(np.argmax(np.sum([fold[0] for fold in folds.values()], axis=0)))
             pooled = SHAPES[pooled_index]
             for location, (training_grid, probabilities, counts, tests) in folds.items():
@@ -105,11 +132,13 @@ def compare_concentrations(weeks):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=Path, help="staged four-location panel")
+    parser.add_argument("--july-june", action="store_true",
+                        help="hold each complete July–June season in turn; held_year is the starting year")
     args = parser.parse_args()
     try:
         weekly_pin = load_manifest()["unresolved"]["climate"]["weekly_panel_sha256"]
         weeks = released_pcr_weeks(args.bundle, weekly_pin)
-        results = compare_concentrations(weeks)
+        results = compare_concentrations(weeks, july_june=args.july_june)
     except (ArithmeticError, OSError, ValueError, KeyError, TypeError, RuntimeError, csv.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
     receipt = {
@@ -121,6 +150,8 @@ def main():
         "scipy": scipy.__version__,
         "held_scores": results,
     }
+    if args.july_june:
+        receipt["partition"] = "complete_july_june_seasons"
     print(json.dumps(receipt, indent=2, sort_keys=True, allow_nan=False))
 
 
