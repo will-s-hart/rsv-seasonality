@@ -20,6 +20,7 @@ Cover the period since the last `Reports/*_steering_committee.md`:
 - **Queue.** Open PRs and their ages; the outcome of Torkel's handoffs.
 - **People.** Decisions waiting on Will or Torkel, and for how long.
 - **Signs of drift.** Repeated audit or verification work. PRs closed as out of scope. Blockers that haven't changed. A rising PR count. Guidance that agents misread.
+- **Throughput.** Deliverables per research run, from PRs and Torkel's branches by author and date. Look for runs that delivered little or ended early, and for review becoming the bottleneck.
 
 ## 2. Convene the committee
 
