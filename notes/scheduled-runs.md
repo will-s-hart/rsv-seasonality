@@ -8,8 +8,8 @@ Each scheduled run loads [the common protocol](../.agents/skills/rsv-scheduled-r
 
 | Role | Skill | Scheduler | Typical cadence |
 | --- | --- | --- | --- |
-| Will's research | [`rsv-will-scheduled`](../.agents/skills/rsv-will-scheduled/SKILL.md) | Will | Several times a day |
-| Review and maintain | [`rsv-pr-review`](../.agents/skills/rsv-pr-review/SKILL.md) | Will | Between research runs, several times a day |
+| Will's research | [`rsv-will-scheduled`](../.agents/skills/rsv-will-scheduled/SKILL.md) | Will | Five times a day, at least three hours apart |
+| Review and maintain | [`rsv-pr-review`](../.agents/skills/rsv-pr-review/SKILL.md) | Will | Three times a day, between research runs |
 | Weekly steering | [`rsv-steering-chair`](../.agents/skills/rsv-steering-chair/SKILL.md) | Will | Sundays |
 | Torkel's research | [`rsv-torkel-scheduled`](../.agents/skills/rsv-torkel-scheduled/SKILL.md) | Torkel | Torkel's choice |
 

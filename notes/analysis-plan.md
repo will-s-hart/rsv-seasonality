@@ -156,15 +156,9 @@ Don't work on these topics without a steering decision or Will's go-ahead. Close
 
 Each item gives the owner, the proposed default and what it blocks. Agents add an item once, with a default, then carry on with the default for work before the freeze.
 
-1. **Approve the reset.** Will approves by merging the reset PR. It covers the [reset rules](decisions.md#reset-14-december-2026), the [provisional defaults](decisions.md#provisional-defaults-before-the-freeze) and the parked list. *Blocks:* nothing; agents follow `main`.
-2. **Japan exposure.** Will decides whether to use the paediatric sentinel-site count as an exposure offset (P1). *Default:* use the offset, with no offset as a sensitivity. *Blocks:* M4 only.
-3. **Issue housekeeping.** Will decides on four issues:
-   - close #22: the weather is accepted, with the caveat recorded;
-   - close #34: the cutoff rule was decided on 6 December, and as-of analysis is parked;
-   - label #50 and #107 as parked.
+1. **Pilot freeze (M4).** Will and Torkel decide once M2 has results.
 
-   *Blocks:* nothing; this reduces noise.
-4. **Pilot freeze (M4).** Will and Torkel decide once M2 has results.
+Resolved on 14 December. Will approved the reset ([#400](https://github.com/will-s-hart/rsv-seasonality/pull/400)) and confirmed the Japan sentinel-site offset (P1). He also closed #22 and #34 and parked #50 and #107.
 
 ## Issue map
 
@@ -172,5 +166,5 @@ Each item gives the owner, the proposed default and what it blocks. Agents add a
 | --- | --- |
 | [#65](https://github.com/will-s-hart/rsv-seasonality/issues/65) Climate-response contrasts and recovery | M1–M3, M6 |
 | [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108) Pilot freeze and held-out scoring | M4, M5 |
-| [#22](https://github.com/will-s-hart/rsv-seasonality/issues/22) ERA5 provenance and [#34](https://github.com/will-s-hart/rsv-seasonality/issues/34) cutoff rule | Proposed to close |
-| [#50](https://github.com/will-s-hart/rsv-seasonality/issues/50) Region 2 and [#107](https://github.com/will-s-hart/rsv-seasonality/issues/107) Canada | Parked |
+| [#22](https://github.com/will-s-hart/rsv-seasonality/issues/22) ERA5 provenance and [#34](https://github.com/will-s-hart/rsv-seasonality/issues/34) cutoff rule | Closed 14 Dec; caveat and rule are in [decisions](decisions.md#settled) |
+| [#50](https://github.com/will-s-hart/rsv-seasonality/issues/50) Region 2 and [#107](https://github.com/will-s-hart/rsv-seasonality/issues/107) Canada | Parked (label `parked`) |
