@@ -7,9 +7,9 @@ description: Prepare, verify and clean up a scheduled RSV seasonality run. Use w
 
 ## Start from live GitHub
 
-- Read [AGENTS.md](../../../AGENTS.md), [README.md](../../../README.md), [WORKFLOWS.md](../../../WORKFLOWS.md), and the [analysis plan](../../../notes/analysis-plan.md). The runtime request supplies the role, identity, and write authorization. Check access to GitHub and the required inputs from the scheduled identity. A successful read establishes read access. Verify write access through the authorized deliverable and its readback.
-- Resolve and record live `main` before reading current instructions or editing. Use an isolated checkout if the mounted copy is stale. If shell setup is blocked, use an available GitHub read path to load the files at the verified commit, advance work that remains feasible, and record the local limits.
-- Read the relevant issues and replies, recent [reports](../../../Reports/), PRs and topic branches. Check prior blockers for changes and reuse evidence that already covers the task. Follow the role’s priorities and confirm ownership before duplicating active work.
+1. Resolve and record live `main`. Read the role and shared skill at that commit. If the mount lags, use an isolated checkout or pinned GitHub reads. Record access limits and continue feasible work. The runtime supplies identity and authority. Verify writes through the authorized deliverable and readback.
+2. Read [AGENTS](../../../AGENTS.md), [README](../../../README.md), [WORKFLOWS](../../../WORKFLOWS.md) and the analysis plan’s [aim](../../../notes/analysis-plan.md#scientific-aim-and-initial-country-pair), [current milestones](../../../notes/analysis-plan.md#current-milestones) and [stage criteria](../../../notes/analysis-plan.md#stages-deliverables-and-ownership). Read deeper sections for the chosen task. Check the latest steering priorities and relevant role handoff for changes since the plan update.
+3. Start with live queue metadata, the selected issue body, current decision and newer replies. Follow relevant links to the PR, branch report, methods or evidence. Expand history to resolve gaps, objections or conflicts. Confirm ownership. Act on routine work within remit. Escalate only decisions that need another owner or exceed authority.
 
 ## Scratch and retained artifacts
 
@@ -20,7 +20,8 @@ description: Prepare, verify and clean up a scheduled RSV seasonality run. Use w
 
 ## Verify delivery
 
-- Validate the result in the run environment. Distinguish the supplied snapshot, checks on directly accessible inputs, and current GitHub evidence. Treat a missing snapshot entry as a limit on what the snapshot establishes. Say which metadata or hashes matched, which checks ran, and which limits remain. Distinguish synthetic checks from empirical findings.
+- Validate the claim at risk. Preserve mandatory setup, CI, integration, numerical, independent reproduction and scientific gates. For prose, check the changed facts, links and instructions. For changed behavior, test the affected path and relevant failures. Widen testing for shared effects, discrepancies or uncertain coverage.
+- Reuse applicable pinned evidence and say what ran here. Repeat an optional audit or replay only for a changed input, method or dependency, a concrete gap or discrepancy, or a decision that the result can change. An unchanged absence of producer records waits for a new lead. Distinguish snapshot limits from live evidence and synthetic checks from empirical findings.
 - Follow [the publication and fallback workflow](../../../WORKFLOWS.md#daily-reports-and-issue-replies). Read back exact PR heads, bases and changed files, or published branches and report permalinks. For a requested comment, verify its text and permalink in the thread. Check the destination before retrying an uncertain write.
 - Record the starting commit or snapshot, verified links and refs, checks and limits, and the next action and owner. Mark unverified delivery as pending with the exact reason and any partial result. Include any missing tracking issue and who will supply it. For runner or configuration problems, record impact, remediation tried, what was verified, and any approval or change still needed.
 - Report what was retained, what was removed, pending cleanup, and available bytes and inodes. Keep private paths, credentials, restricted inputs and private transcripts out of public reports and comments. Reference the private index in private handoffs.

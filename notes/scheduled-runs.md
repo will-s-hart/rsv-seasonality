@@ -10,6 +10,8 @@ Load the role skill from verified live `main`. Start from the scheduled promptâ€
 
 Each role uses the [shared scheduled-run skill](../.agents/skills/rsv-scheduled-run/SKILL.md) for access, storage, publication verification, and cleanup. Follow the [agent instructions](../AGENTS.md), [repository workflow](../WORKFLOWS.md), and [analysis plan](analysis-plan.md).
 
+For the next research decision use [current milestones](analysis-plan.md#current-milestones). For a branch or issue reply from Torkel use [Torkelâ€™s handoff](../WORKFLOWS.md#torkels-handoff). For completed or blocked issues use [issue decisions](../WORKFLOWS.md#issue-decisions).
+
 The saved prompts supply the runner and artifact locations, invocation model and task naming, role authorization, and any email account, recipients and subject. Use the exact destinations authorized in each run.
 
 ## Scratch space and Julia

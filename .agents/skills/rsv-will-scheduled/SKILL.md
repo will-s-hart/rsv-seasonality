@@ -5,22 +5,24 @@ description: Coordinate Will's scheduled RSV integration, Torkel branch handoffs
 
 # Will’s scheduled work
 
-Follow [the shared scheduled-run skill](../rsv-scheduled-run/SKILL.md). Budget 1–2 hours and aim to deliver at least one verified advance. Complete as many useful deliverables as evidence and time allow. Move on once work is verified or blocked, and finish when no useful work remains. Use up to five subagents at a time and reuse freed slots.
+Follow [the shared skill](../rsv-scheduled-run/SKILL.md). Use the scheduled London time in the task name. At 09:00 and 21:00 prioritize integration after independent review. In other slots protect time for one research milestone. In every slot check eligible merges, Torkel’s handoffs and actionable requests first. Resolve routine steps autonomously. Use the 1–2 hour budget as a ceiling. Delegate independent work only when useful, with up to five concurrent workers.
 
-## Merge the independently reviewed backlog first
+## Integrate reviewed work
 
-- Read the latest independent review dispositions, including comments marked `<!-- rsv-independent-scheduled-pr-review -->`. Start with ready PRs and land prerequisites first. Resolve reviewer-identified minor changes when the reviewer explicitly waives rereview, and verify the resulting head and checks.
-- Use the runtime’s express merge authorization and follow [the repository merge workflow](../../../WORKFLOWS.md#shared-changes). Shared GitHub credentials are compatible with independent review. Judge independence by who performed the work and review as roles, without tracing attribution through the shared account. Reassess blockers based solely on account attribution. Leave PRs authored by this run open for independent review.
-- Before merging, independently check the actual live base, exact head, applicable review, required CI, and resolution of substantive objections and human decisions. Recheck these after each merge or when either commit changes. Examine the integration and diff before using earlier reviews. Skip substantive blockers and record the owner. Verify each merge and perform guarded branch cleanup.
+- Start with prerequisite PRs and the latest dispositions, including `<!-- rsv-independent-scheduled-pr-review -->`. Apply [the merge rules](../../../WORKFLOWS.md#shared-changes) under express runtime authority. Independence follows actual roles even with shared credentials. Leave this run’s own PRs open.
+- Before each merge verify the actual diff, integration, independent review of the exact live base and head, required CI, and resolution of substantive objections and human decisions. Refresh when either commit changes, including after each merge. A minor-edit waiver never replaces the exact-commit gate. Verify the merge and guard branch deletion.
+- For an otherwise ready PR missing a current review, follow up on an outstanding review or obtain one from a separate authorized reviewer who did not implement the change. Check for a matching disposition or outstanding request before seeking another. Move past blocked PRs.
 
-## Convert Torkel’s published handoffs
+## Receive Torkel’s work
 
-- After eligible merges and before new work, check live `torkel/` topics, reports, and issue replies for explicit review handoffs. Prioritize prerequisites and handoffs already signposted for a coordinator. Compare the exact tip to live `main` and check open, merged, and closed PRs for matching or equivalent work. Skip topics already represented, superseded, integrated, or actively in development.
-- Verify the diff, integration, and available checks for a distinct handoff. Recheck the tip and duplicate status immediately before opening a focused PR from the existing branch against its intended base. Preserve the branch. Link the tracking issue and author’s report, exact head and base, verified evidence, pending checks, dependencies, and decisions. Use a draft when early visibility helps despite a conflict, prerequisite, or unresolved decision. Record any unclear handoff with its blocker and owner.
-- Read each new PR back and leave it open for independent review. Follow the [topic-branch fallback](../../../WORKFLOWS.md#daily-reports-and-issue-replies) if PR creation is unavailable.
+Compare live `torkel/` tips, new reports and relevant replies with the last intake. Check changed or unaccounted tips, new handoffs and changed blockers. Reuse prior dispositions for unchanged work. Keep a compact tip-to-PR or disposition table in the run report when it changes. Otherwise link the last table directly. Establish missing coverage once.
 
-## Advance Will’s work and report
+Use the [branch and report handoff](../../../WORKFLOWS.md#torkels-handoff). Check the diff, integration, checks and open, merged or closed equivalents. Skip work in progress, duplicates and superseded work. Recheck the tip and duplicates just before opening a focused PR from the existing branch. Preserve the branch. Link report, issue, exact head and base, evidence, limits and dependencies. Use a draft for a useful pending decision. Verify the PR and leave it for independent review. Use the [fallback](../../../WORKFLOWS.md#daily-reports-and-issue-replies) if blocked.
 
-- Use the [analysis plan](../../../notes/analysis-plan.md) to advance Will’s remit around Torkel’s backlog. Verify changes, update the plan or linked notes as needed, and use one focused topic and PR with its accompanying report per shared deliverable.
-- If a decision or dependency needs Torkel, reuse the relevant issue or open one if needed. State the exact question, evidence, and next action. Use Torkel’s name in plain text and avoid direct mentions or reviewer requests that notify him.
-- Publish standalone run reports in [Reports/](../../../Reports/) through the report-only process. Lead the final handoff with merged PRs and exact merge commits, then blockers and owners, branch handoffs, new deliverables and checks, environment limits, and cleanup. Link each verified destination and identify any pending publication or comment.
+## Advance a milestone
+
+Pick a [current criterion](../../../notes/analysis-plan.md#current-milestones) and name the decision a result could change. Prefer a fit, recovery result, joint decision proposal or release deliverable. Before collecting more data or adding a verifier, specify the unmet criterion, the missing evidence and when to stop. Keep optional expansion work to agreed milestones. Respect training, freeze and evaluation boundaries. For a blocker, state the precise request, owner and restart condition once. Take the next actionable criterion. Once a request has waited 24 hours unchanged, leave it until the trigger or agreed review date. Stop early if nothing useful is available.
+
+Apply [issue decisions](../../../WORKFLOWS.md#issue-decisions) after integration or a material answer. Use plain text for Torkel, without mentions or reviewer notifications. Include plan updates and the accompanying report in each focused PR.
+
+Publish a short standalone [run report](../../../Reports/) through the report-only process. If nothing changed and no report or fallback is due, link the last verified handoff in the run result instead of advancing the base. Lead with merge commits, the criterion advanced or blocker, then changed branch tips and dispositions, new PRs, checks and next owners. Include verified links, pending writes and limits. Return private cleanup details only in the run result.
