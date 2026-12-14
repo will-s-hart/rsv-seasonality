@@ -33,6 +33,30 @@ of every start after its initial polish, the selected fit's gradient and converg
 at `1e-4`, the input digests and the run settings. Optimization uses the same seeded
 L-BFGS, BFGS and selected-fit Newton polish as the historical profile.
 
+## Score saved training fits on 2017
+
+Pass one or more directories produced by `pilot_training_fit.jl`. Each must
+contain `parameters.toml` and `run.toml` from a complete training fit. The
+combined table requires the same retained locations and eligible tuning weeks
+for every fit.
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile \
+  scripts/pilot_tuning_score.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
+  results/pilot_tuning_score/comparators \
+  results/pilot_training_fit/harmonic-baseline results/pilot_training_fit/linear-baseline
+```
+
+The scorer propagates each fixed fitted state from the native opening to
+31 December 2017 using its original lag, training weather scaling and
+observation laws. Daily propagation includes weeks that cross a split.
+Scores cover eligible complete training or tuning weeks within their
+respective periods. The scorer reproduces the saved training log likelihood
+before reporting the summed 2017 predictive log mass and number of weeks for
+each location in `locations.csv`. The table also records the selected fit's
+gradient and convergence. `weeks.csv` gives each contributing tuning score,
+and `run.toml` records the fit identities, input digests and settings.
+
 ## Historical profile reproduction
 
 ```sh

@@ -20,6 +20,7 @@ const LOCAL_UPPER = [log(6.0), 0.95, log(HISTORY_MAX), 0.0]
 const KAPPA_BOUNDS = (0.05, 1e6)
 const CLIMATE_GUARD = 10.0
 const SEED = 20261209
+const TUNING_PERIOD = Date(2017, 1, 1):Day(1):Date(2017, 12, 31)
 
 erlang_cdf(shape, mean) = x -> x <= 0 ? 0.0 :
     1 - exp(-shape * x / mean) * sum((shape * x / mean)^n / factorial(n) for n in 0:shape-1)
@@ -49,7 +50,7 @@ function plain_csv(text)
     end
 end
 
-function load_panel(bundle, weather_file, screen, lag; locations=IDS)
+function load_panel(bundle, weather_file, screen, lag; locations=IDS, tuning=false)
     pins = TOML.parsefile(joinpath(ROOT, "data", "analysis-inputs.toml"))["unresolved"]["climate"]
     digest(joinpath(bundle, "weekly.csv")) == pins["weekly_panel_sha256"] || error("Weekly digest mismatch")
     weather = Geo.read_weather(weather_file)
@@ -57,15 +58,28 @@ function load_panel(bundle, weather_file, screen, lag; locations=IDS)
     command = `python3 -B $exporter $bundle --target none --purpose training --screen $screen`
     exported = read(command, String)
     rows = plain_csv(exported)
+    if tuning
+        tuning_command = `python3 -B $exporter $bundle --target none --purpose tuning --screen $screen`
+        append!(rows, plain_csv(read(tuning_command, String)))
+    end
     ref = Geo.weather_reference(weather, locations)
     panel = map(locations) do id
         selected = filter(r -> r["location_id"] == id, rows)
         isempty(selected) && error("No training observations for $id")
         weeks = [parse(Int, r["first_model_day"]):parse(Int, r["last_model_day"]) for r in selected]
-        days = Geo.opening(id):Day(1):Date(last(selected)["week_end"])
-        all(r -> r["strict_period"] == "train" &&
-            Date(2013, 1, 1) <= Date(r["week_start"]) <= Date(r["week_end"]) <= Date(2016, 12, 31),
-            selected) || error("Export contains a nontraining week")
+        through = tuning ? last(TUNING_PERIOD) : Date(last(selected)["week_end"])
+        days = Geo.opening(id):Day(1):through
+        for r in selected
+            period = if r["strict_period"] == "train"
+                Geo.REFERENCE
+            elseif tuning && r["strict_period"] == "tune"
+                TUNING_PERIOD
+            else
+                error("Export contains an ineligible period for $id")
+            end
+            first(period) <= Date(r["week_start"]) <= Date(r["week_end"]) <= last(period) ||
+                error("Export contains a week outside its complete-interval period for $id")
+        end
         predicted_days = days .- Day(lag)
         z = (Geo.weather_matrix(weather[id], predicted_days) .- ref.centre) ./ ref.scale
         x = climate_response([1 0 0 1], z, ref.standardised)
