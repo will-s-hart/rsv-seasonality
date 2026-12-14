@@ -57,3 +57,28 @@ Use these defaults for M1–M3 unless the milestone says otherwise. Will and Tor
 Agents add an entry here, once, when a choice is needed. Give its owner, default, evidence, what it blocks and the date proposed. The steering meeting or the owner moves it to Settled, or rejects it.
 
 - **M2 shared-neural sensitivity candidate (14 Dec 2026, proposed by Will research).** Torkel owns the width and penalty choice. Use four units with L2 coefficient 0.1 for the matched M2 sensitivities. It led the tested neural settings in Hokkaido and both US regions in 2017. Four units with L2 coefficient 1 led Okinawa and had a smaller best-three start spread (0.049 versus 8.11). Linear weather led overall in Okinawa and both US regions. This is the working candidate pending Torkel’s decision and M3 recovery. [Grid and sensitivities](https://github.com/will-s-hart/rsv-seasonality/pull/408)
+
+### Pilot freeze (M4 proposal, 14 December 2026)
+
+Will and Torkel approve this proposal before M5. Use the pinned panel, weather and flat-extrapolation demography. Fit on complete native 2013–2016 weeks, select on 2017 and score 2018–2019 with fixed parameters. Propagate the daily state across crossing weeks and omit them from the likelihoods. [Freeze packet](pilot/pilot-freeze-packet.md) · [Input pins](../data/README.md#pilot-release-receipt-index)
+
+**Models.** Compare annual and semiannual harmonics with zero-lag linear weather. Keep the four-unit shared neural fit with L2 0.1 secondary pending M3, the country-mixed readout in M2, and lag seven and binomial PCR as sensitivities. Weight retained locations equally for training-only weather scaling. Fit the native opening susceptible fraction and constant prehistory rate, capped at 0.02 per resident per day. Use eight or more seeded L-BFGS starts with BFGS polish. Require a selected maximum absolute gradient of `1e-4` or less and report the best-start spread. [M2 results](../Reports/2026-12-14_will_pilot_comparator_scores.md)
+
+**Observations.** Keep all complete Japan weeks with reports and sentinel exposure and all complete US weeks with positive PCR test totals. Japan NB2 uses the log sentinel-site offset and one training-fitted shape. US beta-binomial conditions on reported PCR totals, also the positivity background proxy, with one training-fitted concentration. [Fitting implementation](../scripts/pilot_training_fit.jl)
+
+**Proposed fold eligibility.** Use the saved temporal training fits. Same-country targets inherit the donor's intercept, per-resident opening, reporting scale and dispersion. Carry donor harmonics on the fitted calendar phase and apply climate on the retained training reference. Use target demography, weather and outcome-free exposure. Give predictors only retained outcome exports. [Donor rules](modelling-methodology.md#proposed-target-transmission-intercept-and-opening-state) · [Geographic protocol](pilot/pilot-geographic-holdouts.md#predictions-and-calibration)
+
+| Held target | Dynamics donor | Blind | Calibrated |
+| --- | --- | --- | --- |
+| Hokkaido | Okinawa | Eligible | Eligible |
+| Okinawa | Hokkaido | Eligible | Eligible |
+| HHS Region 1 | HHS Region 5 | Eligible | Eligible |
+| HHS Region 5 | HHS Region 1 | Eligible | Eligible |
+| Japan from the US | Equal weight on Regions 1 and 5 | Pending Japan ascertainment and shape | Pending fixed Japan observation rule |
+| US from Japan | Equal weight on Hokkaido and Okinawa | Pending US positivity mapping and concentration | Pending fixed US observation rule |
+
+Fit one multiplier per calibrated target and model on complete target 2013–2016 weeks. Scale expected Japan reports or US PCR odds, holding other parameters fixed. Propose log bounds −4 to +4, an interior NB2 root and bounded beta-binomial score tolerance `1e-6`. Record boundary results or unavailable fits. [NB2 calibration](../src/observation_link.jl) · [Beta-binomial calibration](../src/beta_binomial_calibration.jl)
+
+**Scoring and promotion.** Sum weekly log predictive mass on identical native keys. Report totals, paired differences and week counts by fold, location, stream and calibration role. Prefer linear to harmonics locally above a 2017 gain of 6.14 log units per 52 weeks. This provisional threshold rounds up the largest gain across 19 converged null and reporting-shift pairs. False-promotion rates remain uncertain. Hokkaido and both US regions clear it. For neural promotion over linear, repeat width and penalty selection within each null replicate and use the larger upper-tail cutoff across the two scenarios, based on each replicate's largest location gain. Require a gain above it at one or more locations in each country and recovery on supported weather. The neural cutoff and matched recovery remain pending. [Synthetic null and shift](https://github.com/will-s-hart/rsv-seasonality/pull/407) · [Neural recovery](https://github.com/will-s-hart/rsv-seasonality/pull/409)
+
+**Outcome access.** After joint approval, Torkel pins outcome-free predictions, code, inputs and dated records. Release eligible target calibration outcomes to the separate calibration run. Pin calibrated multipliers and all predictive distributions before releasing 2018–2019 outcomes. Will scores common observations and an independent reviewer recomputes weekly masses and location totals. [Joint approval and release](https://github.com/will-s-hart/rsv-seasonality/issues/108)
