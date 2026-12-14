@@ -218,6 +218,7 @@ end
 end
 
 include("renewal.jl")
+include("observation_calibration.jl")
 include("demography_inputs.jl")
 include("build_daily_demography.jl")
 include("climate_pooling.jl")

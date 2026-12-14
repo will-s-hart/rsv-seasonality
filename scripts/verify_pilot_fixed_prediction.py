@@ -25,7 +25,22 @@ def read_pinned(path, expected):
     return content.decode("utf-8")
 
 
-def verify_score_runs(calendar, calendar_pin, prediction_pin, run_files, run_pins, inventory):
+def verify_score_run(path, role, run_pin, calendar, common):
+    run = tomllib.loads(read_pinned(path, run_pin))
+    key_pin = calendar["evaluation_keys_sha256"][role]
+    if not SHA256.fullmatch(key_pin):
+        raise ValueError(f"paired calendar: invalid {role} evaluation key SHA-256")
+    for field, expected in {**common, "role": role, "evaluation_keys_sha256": key_pin}.items():
+        if run.get(field) != expected:
+            raise ValueError(f"{path.name}: {field} disagrees with the verified comparison")
+    commit = run["commit"]
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError(f"{path.name}: expected a full Git commit")
+    return {"commit": commit, "run_sha256": run_pin, "evaluation_keys_sha256": key_pin}
+
+
+def verify_score_runs(calendar, calendar_pin, prediction_pin, run_files, run_pins, inventory, *,
+                      observation_pin=None):
     target, screen = calendar["target"], calendar["screen"]
     if target not in FOLDS or screen not in SCREEN_NAMES:
         raise ValueError("paired calendar: unknown target or scoring screen")
@@ -42,22 +57,12 @@ def verify_score_runs(calendar, calendar_pin, prediction_pin, run_files, run_pin
         "evaluation_exposure_sha256": exposure_pin,
         "prediction_sha256": prediction_pin,
     }
-    verified_runs = {}
-    for role in ("baseline", "comparison"):
-        path = run_files[role]
-        run = tomllib.loads(read_pinned(path, run_pins[role]))
-        key_pin = calendar["evaluation_keys_sha256"][role]
-        if not SHA256.fullmatch(key_pin):
-            raise ValueError(f"paired calendar: invalid {role} evaluation key SHA-256")
-        for field, expected in {**common, "role": role, "evaluation_keys_sha256": key_pin}.items():
-            if run.get(field) != expected:
-                raise ValueError(f"{path.name}: {field} disagrees with the verified comparison")
-        commit = run["commit"]
-        if not re.fullmatch(r"[0-9a-f]{40}", commit):
-            raise ValueError(f"{path.name}: expected a full Git commit")
-        verified_runs[role] = {
-            "commit": commit, "run_sha256": run_pins[role], "evaluation_keys_sha256": key_pin,
-        }
+    if observation_pin is not None:
+        common["evaluation_observations_sha256"] = observation_pin
+    verified_runs = {
+        role: verify_score_run(run_files[role], role, run_pins[role], calendar, common)
+        for role in ("baseline", "comparison")
+    }
     return {
         **common, "calendar_receipt_sha256": calendar_pin, "score_runs": verified_runs,
     }

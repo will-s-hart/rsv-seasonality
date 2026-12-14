@@ -9,9 +9,6 @@ from pathlib import Path
 import subprocess
 import sys
 
-from lxml import html
-
-from check_canada_rvdss_early_regions import normalized
 from check_canada_rvdss_quebec_assays import DATA, FIELDS, phac_table_counts, reconcile
 from check_weekly_cutoffs import RETROSPECTIVE_CUTOFFS, compare_interval, define_periods
 
@@ -45,6 +42,10 @@ def rows(inspq_directory, phac_directory):
 
 
 def cumulative_counts(phac_directory, week):
+    from lxml import html
+
+    from check_canada_rvdss_early_regions import normalized
+
     path = phac_directory / f"{week}.html"
     document = html.fromstring(path.read_bytes(), parser=html.HTMLParser(encoding="utf-8"))
     details, = document.xpath('//details[starts-with(normalize-space(summary), "Table 2 -")]')

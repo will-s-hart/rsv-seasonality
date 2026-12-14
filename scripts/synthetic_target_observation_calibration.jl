@@ -20,44 +20,6 @@ function contained_weeks(weeks, start, stop)
     end
 end
 
-scaled_model(model::NB2, scale) = NB2(scale * model.mu, model.phi)
-function scaled_model(model::BinomialPositivity, scale)
-    p = conditional_test_positivity(scale * model.p, 1 - model.p)
-    return BinomialPositivity(p)
-end
-
-function log_scale_score(obs::JapanObservation, model::NB2, scale)
-    mean = scale * model.mu
-    return (obs.cases - mean) / (1 + mean / model.phi)
-end
-
-function log_scale_score(obs::USObservation, model::BinomialPositivity, scale)
-    p = scaled_model(model, scale).p
-    return obs.positives - obs.denominator.tests * p
-end
-
-# The selected synthetic weeks are all observed and have positive model means.
-# Both scores decrease in log scale, so bisection finds the unique interior fit
-# when the two endpoint scores bracket zero.
-function calibration_fit(observations, models, train)
-    function score(log_scale)
-        scale = exp(log_scale)
-        return sum(w -> log_scale_score(observations[w], models[w], scale), train)
-    end
-    lower, upper = -4.0, 4.0
-    score(lower) > 0 > score(upper) ||
-        error("the synthetic calibration fit is outside the diagnostic bracket")
-    while upper - lower > 1e-10
-        mid = (lower + upper) / 2
-        if score(mid) > 0
-            lower = mid
-        else
-            upper = mid
-        end
-    end
-    return exp((lower + upper) / 2)
-end
-
 function shifted_observation(rng, obs::JapanObservation, blind_model::NB2)
     return JapanObservation(sample_reports(rng, blind_model), obs.sites)
 end
@@ -102,7 +64,7 @@ function run_seed!(summary, detail, seed)
         end
 
         fits = map((constant, shifted)) do data
-            calibration_fit(data, models, train)
+            fit_observation_scale(view(data, train), view(models, train); log_bounds=(-4.0, 4.0))
         end
         fits[1] == fits[2] || error("evaluation outcomes changed the calibration fit")
         for (scenario, observations, scale) in
@@ -110,7 +72,7 @@ function run_seed!(summary, detail, seed)
             blind_score = sum(observation_loglikelihood(observations[w], models[w])
                               for w in evaluation)
             calibrated_score = sum(observation_loglikelihood(observations[w],
-                                   scaled_model(models[w], scale)) for w in evaluation)
+                                   scale_observation(models[w], scale)) for w in evaluation)
             push!(summary, (seed, location.id, scenario, length(train), length(evaluation),
                             scale, blind_score, calibrated_score,
                             (calibrated_score - blind_score) / length(evaluation)))

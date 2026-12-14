@@ -45,13 +45,16 @@ def check_pcr_projection(weekly, reports, locations, name):
             raise ValueError(f"{name}: reported-test probability disagrees with the saved mean at {key}")
 
 
-def verify_joint_profile_scores(bundle, directory, run_sha, weekly_pin, *, target="none", paths=REFERENCES):
-    provenance = check_score_provenance(directory, run_sha, paths=paths)
+def verify_joint_profile_scores(bundle, directory, run_sha, weekly_pin, *, target="none",
+                                paths=REFERENCES, all_points=False):
+    provenance = check_score_provenance(directory, run_sha, paths=paths, all_points=all_points)
     if provenance["target"] != target:
         raise ValueError(f"run.toml: expected target {target}")
     if provenance["pcr_background"] != "reported_tests":
         raise ValueError("run.toml: expected the reported-test background")
-    japan = verify_japan_profile_scores(bundle, directory, run_sha, weekly_pin, target=target, paths=paths)
+    japan = verify_japan_profile_scores(
+        bundle, directory, run_sha, weekly_pin, target=target, paths=paths, all_points=all_points,
+    )
     japan_pairs = {(pair["path"], pair["index"]): pair["fits"] for pair in japan["selected_pairs"]}
 
     for pair in provenance["selected_pairs"]:
