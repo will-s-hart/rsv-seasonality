@@ -54,6 +54,6 @@ Add dependencies and substantive modelling code as the design becomes concrete. 
 
 Reports on unmerged `torkel/` branches are available before they appear on `main`. On GitHub, find the relevant branch in the branch list or its pull request, select that branch, and open `Reports/`.
 
-The [repository workflow](WORKFLOWS.md) covers report publication, pull requests, and review. The [scheduled Codex checklist](notes/scheduled-runs.md) describes what each run checks, delivers, and verifies.
+The [repository workflow](WORKFLOWS.md) covers report publication, pull requests, and review. The [scheduled Codex checklist](notes/scheduled-runs.md) links the role skills and scratch setup.
 
 For each downloaded dataset, record provenance, access date, source version, licence, units, and a checksum before using it. Data redistribution remains subject to the original provider's terms; the repository licence covers original project material only.
