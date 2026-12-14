@@ -49,7 +49,7 @@ function plain_csv(text)
     end
 end
 
-function load_panel(bundle, weather_file, screen, lag)
+function load_panel(bundle, weather_file, screen, lag; locations=IDS)
     pins = TOML.parsefile(joinpath(ROOT, "data", "analysis-inputs.toml"))["unresolved"]["climate"]
     digest(joinpath(bundle, "weekly.csv")) == pins["weekly_panel_sha256"] || error("Weekly digest mismatch")
     weather = Geo.read_weather(weather_file)
@@ -57,8 +57,8 @@ function load_panel(bundle, weather_file, screen, lag)
     command = `python3 -B $exporter $bundle --target none --purpose training --screen $screen`
     exported = read(command, String)
     rows = plain_csv(exported)
-    ref = Geo.weather_reference(weather, IDS)
-    panel = map(IDS) do id
+    ref = Geo.weather_reference(weather, locations)
+    panel = map(locations) do id
         selected = filter(r -> r["location_id"] == id, rows)
         isempty(selected) && error("No training observations for $id")
         weeks = [parse(Int, r["first_model_day"]):parse(Int, r["last_model_day"]) for r in selected]
@@ -101,7 +101,7 @@ function load_panel(bundle, weather_file, screen, lag)
             [observation_loglikelihood(obs, BinomialPositivity(0.5)) + obs.denominator.tests * log(2)
              for obs in observations]
         end
-        (; id, days, weeks, features, demo, observations, constants, rows=selected,
+        (; id, days, weeks, features, standardised_weather=z, demo, observations, constants, rows=selected,
            demography_sha256=digest(demography_path))
     end
     return panel, ref, exported
@@ -109,8 +109,12 @@ end
 
 function local_predictions(row, weights, nuisance)
     coefficients = Geo.is_japan(row.id) ? weights[[1, 2]] : weights[[1, 3]]
+    return local_predictions(row, coefficients, nuisance, row.features)
+end
+
+function local_predictions(row, coefficients, nuisance, features)
     delay = Geo.is_japan(row.id) ? DELAYS.japan : DELAYS.us
-    result = training_reports(coefficients, row.features, row.demo, MODEL, delay;
+    result = training_reports(coefficients, features, row.demo, MODEL, delay;
                               intercept=nuisance[1], susceptible_fraction=opening_susceptible_fraction(nuisance),
                               prehistory_daily_fraction=exp(nuisance[3]), log_reporting=nuisance[4],
                               waning=WANING, importation_fraction=IMPORTATION_FRACTION,
@@ -165,7 +169,7 @@ function encode_fit(fit, affine, beta; concentration=350.0)
     return z
 end
 
-function optimize_start(f, start, affine, beta, iterations)
+function optimize_start(f, start, decode, iterations)
         config = ForwardDiff.GradientConfig(f, start, ForwardDiff.Chunk{4}())
         gradient!(storage, z) = ForwardDiff.gradient!(storage, f, z, config)
         result = Optim.optimize(f, gradient!, start, Optim.LBFGS(),
@@ -178,7 +182,7 @@ function optimize_start(f, start, affine, beta, iterations)
                                                     f_reltol=1e-12, allow_f_increases=false))
             Optim.minimum(polished) <= Optim.minimum(result) && (result = polished)
         end
-        parameters = parameter_map(Optim.minimizer(result), affine, beta)
+        parameters = decode(Optim.minimizer(result))
         g = gradient!(similar(start), Optim.minimizer(result))
         (; parameters..., score=-Optim.minimum(result), z=Optim.minimizer(result),
            converged=Optim.converged(result), iterations=Optim.iterations(result),
@@ -186,10 +190,15 @@ function optimize_start(f, start, affine, beta, iterations)
 end
 
 function fit_model(panel, affine, beta, starts; iterations=500)
-    f(z) = (p = parameter_map(z, affine, beta); objective(panel, p.weights, p.locals, p.concentration))
+    decode(z) = parameter_map(z, affine, beta)
+    f(z) = (p = decode(z); objective(panel, p.weights, p.locals, p.concentration))
+    return fit_model(f, decode, starts; iterations)
+end
+
+function fit_model(f, decode, starts; iterations)
     # This top-level worker owns its AD workspace. A nested function assigning
     # names also used by the polish below would capture shared mutable bindings.
-    runs = fetch.([Threads.@spawn optimize_start(f, start, affine, beta, iterations) for start in starts])
+    runs = fetch.([Threads.@spawn optimize_start(f, start, decode, iterations) for start in starts])
     best = argmax(r -> r.score, runs)
     # A tiny relative objective change can precede gradient convergence on a
     # correlated opening/reporting ridge. Require the selected fit to pass the
@@ -203,7 +212,7 @@ function fit_model(panel, affine, beta, starts; iterations=500)
                                                 allow_f_increases=false))
         if Optim.minimum(polished) <= -best.score + 1e-8
             z = Optim.minimizer(polished)
-            parameters = parameter_map(z, affine, beta)
+            parameters = decode(z)
             g = maximum(abs, gradient!(similar(z), z))
             best = (; parameters..., score=-Optim.minimum(polished), z,
                      converged=g <= 1e-4, iterations=best.iterations + Optim.iterations(polished),
@@ -222,7 +231,7 @@ function fit_model(panel, affine, beta, starts; iterations=500)
                                               f_reltol=0.0, f_abstol=0.0))
         if Optim.minimum(result) <= -best.score + 1e-8
             z = Optim.minimizer(result)
-            parameters = parameter_map(z, affine, beta)
+            parameters = decode(z)
             g = maximum(abs, newton_gradient!(similar(z), z))
             best = (; parameters..., score=-Optim.minimum(result), z,
                      converged=g <= 1e-4, iterations=best.iterations + Optim.iterations(result),

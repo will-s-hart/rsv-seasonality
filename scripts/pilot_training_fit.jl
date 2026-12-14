@@ -1,0 +1,199 @@
+#!/usr/bin/env julia
+# Run with --project=environments/pilot-profile on complete training weeks.
+include("pilot_training_profile.jl")
+
+const TRAINING_VARIANTS = ("no_climate", "linear", "fixed_mixed")
+const JAPAN_LAWS = ("nb2_offset", "nb2_legacy")
+const PCR_LAWS = ("beta_binomial", "binomial")
+const JAPAN_SHAPE_BOUNDS = (0.05, 1e6)
+const SEASONAL_ORIGIN = Date(2013, 1, 1)
+
+function training_fit_panel(panel, variant)
+    map(enumerate(panel)) do (i, row)
+        if variant == "no_climate"
+            phase = [2π * Dates.value(day - SEASONAL_ORIGIN) / 365.25 for day in row.days]
+            features = permutedims(hcat(sin.(phase), cos.(phase), sin.(2 .* phase), cos.(2 .* phase)))
+            weights = (4i - 3):4i
+        elseif variant == "linear"
+            features = row.standardised_weather
+            weights = 1:2
+        else
+            features = row.features
+            weights = Geo.is_japan(row.id) ? [1, 2] : [1, 3]
+        end
+        return (; row..., features, weights)
+    end
+end
+
+function fit_expected_reports(row, weights, nuisance, japan_offset)
+    means, trajectory = local_predictions(row, view(weights, row.weights), nuisance, row.features)
+    if japan_offset && Geo.is_japan(row.id)
+        means = [mean * obs.sites.network_sites for (mean, obs) in zip(means, row.observations)]
+    end
+    return means, trajectory
+end
+
+function training_logmass(obs::JapanObservation, mean, constant, shape, concentration)
+    shape === nothing && return fast_mass(obs, mean, constant, nothing)
+    cases = obs.cases
+    log_combinations = loggamma(shape + cases) - loggamma(shape) - loggamma(cases + 1.0)
+    return log_combinations + cases * log(mean / shape) - (cases + shape) * log1p(mean / shape)
+end
+
+training_logmass(obs::USObservation, mean, constant, shape, concentration) =
+    fast_mass(obs, mean, constant, concentration)
+
+function training_objective(panel, fit, japan_offset)
+    maximum(abs, fit.weights) > CLIMATE_GUARD && return 1e12 + sum(abs2, fit.weights)
+    score = zero(first(fit.weights))
+    for (row, nuisance) in zip(panel, fit.locals)
+        means, _ = fit_expected_reports(row, fit.weights, nuisance, japan_offset)
+        score += sum(training_logmass(obs, mean, constant, fit.shape, fit.concentration)
+                     for (obs, mean, constant) in zip(row.observations, means, row.constants))
+    end
+    return -score
+end
+
+function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations)
+    nweights = maximum(row -> maximum(row.weights), panel)
+    nlocations = length(panel)
+    offset = japan_law == "nb2_offset" && any(row -> Geo.is_japan(row.id), panel)
+    beta = pcr_law == "beta_binomial" && any(row -> !Geo.is_japan(row.id), panel)
+    shape_bounds = log.(JAPAN_SHAPE_BOUNDS)
+    concentration_bounds = log.(KAPPA_BOUNDS)
+    function decode(z)
+        locals = [decode_local(view(z, nweights + 4i - 3:nweights + 4i)) for i in 1:nlocations]
+        shape = offset ? exp(bounded(z[nweights + 4nlocations + 1], shape_bounds...)) : nothing
+        concentration = beta ? exp(bounded(z[end], concentration_bounds...)) : nothing
+        return (; weights=z[1:nweights], locals, shape, concentration)
+    end
+
+    rng = Xoshiro(SEED)
+    initial = map(1:starts) do i
+        weights = i == 1 ? zeros(nweights) : 0.2 .* randn(rng, nweights)
+        susceptible = (0.3, 0.6, 0.8)[mod1(i, 3)]
+        history = (1e-5, 1e-4, 1e-3)[mod1(i, 3)]
+        z = copy(weights)
+        for row in panel
+            nuisance = [log(1.8), susceptible, log(history), -5.0]
+            means, _ = fit_expected_reports(row, weights, nuisance, offset)
+            observed = sum(Geo.is_japan(row.id) ? obs.cases : obs.positives for obs in row.observations)
+            nuisance[4] = clamp(nuisance[4] + log(observed / sum(means)), -18, -0.1)
+            append!(z, encode_local(nuisance))
+        end
+        offset && push!(z, unbound(log((15.0, 5.0, 40.0)[mod1(i, 3)]), shape_bounds...))
+        beta && push!(z, unbound(log((350.0, 20.0, 5000.0)[mod1(i, 3)]), concentration_bounds...))
+        return z
+    end
+
+    f(z) = training_objective(panel, decode(z), offset)
+    return fit_model(f, decode, initial; iterations)
+end
+
+function exact_training_mass(obs::JapanObservation, mean, fit)
+    return observation_loglikelihood(obs, NB2(mean, something(fit.shape, JAPAN_SHAPE)))
+end
+
+function exact_training_mass(obs::USObservation, mean, fit)
+    p = conditional_test_positivity(mean, obs.denominator.tests)
+    law = fit.concentration === nothing ? BinomialPositivity(p) : BetaBinomialPositivity(p, fit.concentration)
+    return observation_loglikelihood(obs, law)
+end
+
+function write_training_fit(output, panel, fit, runs, record)
+    parameters = Dict{String,Any}("weights" => fit.weights, "locations" => Dict())
+    japan_offset = fit.shape !== nothing
+    any(row -> Geo.is_japan(row.id), panel) &&
+        (parameters["japan_nb2_shape"] = something(fit.shape, JAPAN_SHAPE))
+    fit.concentration !== nothing && (parameters["pcr_concentration"] = fit.concentration)
+
+    total = open(joinpath(output, "locations.csv"), "w") do io
+        csv(io, "location_id", "training_weeks", "log_likelihood")
+        sum(zip(panel, fit.locals)) do (row, nuisance)
+            means, trajectory = fit_expected_reports(row, fit.weights, nuisance, japan_offset)
+            population_balance_error(trajectory, row.demo) < 1e-10 || error("Population balance failed")
+            score = sum(exact_training_mass(obs, mean, fit) for (obs, mean) in zip(row.observations, means))
+            csv(io, row.id, length(row.weeks), score)
+            parameters["locations"][row.id] = Dict(
+                "weights" => fit.weights[row.weights], "log_intercept" => nuisance[1],
+                "opening_susceptible_fraction" => opening_susceptible_fraction(nuisance),
+                "daily_prehistory_fraction" => exp(nuisance[3]), "reporting_scale" => exp(nuisance[4]),
+            )
+            return score
+        end
+    end
+
+    open(joinpath(output, "multistarts.csv"), "w") do io
+        csv(io, "start", "objective", "gradient_maximum", "converged", "iterations")
+        for (i, result) in enumerate(runs)
+            csv(io, i, -result.score, result.gradient_maximum, result.gradient_maximum <= 1e-4, result.iterations)
+        end
+    end
+    open(io -> TOML.print(io, parameters; sorted=true), joinpath(output, "parameters.toml"), "w")
+    record["selected_fit"] = Dict(
+        "log_likelihood" => total, "objective" => -fit.score, "gradient_maximum" => fit.gradient_maximum,
+        "converged" => fit.gradient_maximum <= 1e-4, "iterations" => fit.iterations,
+        "start_objective_spread" => maximum(r -> r.score, runs) - minimum(r -> r.score, runs),
+    )
+    open(io -> TOML.print(io, record; sorted=true), joinpath(output, "run.toml"), "w")
+    return total
+end
+
+function run_training_fit(bundle, weather, output; variant, japan_law, pcr_law, lag, locations,
+                          starts=8, iterations=1000)
+    variant in TRAINING_VARIANTS || throw(ArgumentError("unknown model variant: $variant"))
+    japan_law in JAPAN_LAWS || throw(ArgumentError("unknown Japan observation law: $japan_law"))
+    pcr_law in PCR_LAWS || throw(ArgumentError("unknown US PCR observation law: $pcr_law"))
+    0 <= lag <= 7 || throw(ArgumentError("lag must be between zero and seven days"))
+    !isempty(locations) && all(in(IDS), locations) && allunique(locations) ||
+        throw(ArgumentError("locations must be a nonempty, distinct subset of $(join(IDS, ','))"))
+    starts > 0 && iterations > 0 || throw(ArgumentError("starts and iterations must be positive"))
+    ispath(output) && throw(ArgumentError("choose a new output directory"))
+    started_at = now(UTC)
+    requested = filter(in(locations), IDS)
+    panel, ref, _ = load_panel(bundle, weather, "baseline", lag; locations=requested)
+    panel = training_fit_panel(panel, variant)
+    fit, runs = unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations)
+
+    record = Dict{String,Any}(
+        "commit" => readchomp(`git -C $ROOT rev-parse HEAD`), "julia" => string(VERSION),
+        "tracked_changes" => !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`)),
+        "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
+        "weekly_sha256" => digest(joinpath(bundle, "weekly.csv")), "weather_sha256" => digest(weather),
+        "demography_sha256" => Dict(row.id => row.demography_sha256 for row in panel),
+        "started_at_utc" => started_at, "finished_at_utc" => now(UTC),
+        "variant" => variant, "japan_law" => japan_law, "pcr_law" => pcr_law, "lag_days" => lag,
+        "locations" => collect(requested), "screen" => "baseline", "training_only" => true,
+        "training_bounds" => [string(first(Geo.REFERENCE)), string(last(Geo.REFERENCE))],
+        "synthetic" => false, "seed" => SEED, "starts" => starts, "maximum_iterations" => iterations,
+        "threads" => Threads.nthreads(), "weather_mean" => vec(ref.centre), "weather_sd" => vec(ref.scale),
+        "local_lower_bounds" => LOCAL_LOWER, "local_upper_bounds" => LOCAL_UPPER,
+        "history_max" => HISTORY_MAX, "japan_shape_bounds" => collect(JAPAN_SHAPE_BOUNDS),
+        "pcr_concentration_bounds" => collect(KAPPA_BOUNDS), "pcr_background" => "reported_tests",
+        "generation_mass" => MODEL.generation.mass, "recovery_mass" => MODEL.recovery.mass,
+        "japan_delay_mass" => DELAYS.japan.mass, "us_delay_mass" => DELAYS.us.mass,
+        "daily_waning" => WANING, "daily_importation_fraction" => IMPORTATION_FRACTION,
+        "prehistory_days" => HISTORY_DAYS, "gradient_tolerance" => 1e-4,
+        "optimizer" => "L-BFGS, BFGS and Newton trust-region polish with ForwardDiff",
+    )
+
+    destination = abspath(output)
+    parent = mkpath(dirname(destination))
+    return mktempdir(parent) do scratch
+        result = mkdir(joinpath(scratch, "fit"))
+        total = write_training_fit(result, panel, fit, runs, record)
+        mv(result, destination)
+        println("Training log likelihood = ", total, ", maximum gradient = ", fit.gradient_maximum)
+        return fit, runs
+    end
+end
+
+if abspath(PROGRAM_FILE) == @__FILE__
+    BLAS.set_num_threads(1)
+    8 <= length(ARGS) <= 10 ||
+        error("usage: pilot_training_fit.jl BUNDLE WEATHER NEW_OUTPUT VARIANT JAPAN_LAW PCR_LAW LAG LOCATIONS [STARTS ITERATIONS]")
+    run_training_fit(ARGS[1:3]...; variant=ARGS[4], japan_law=ARGS[5], pcr_law=ARGS[6],
+                     lag=parse(Int, ARGS[7]), locations=split(ARGS[8], ','),
+                     starts=length(ARGS) >= 9 ? parse(Int, ARGS[9]) : 8,
+                     iterations=length(ARGS) == 10 ? parse(Int, ARGS[10]) : 1000)
+end

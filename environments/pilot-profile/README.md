@@ -6,10 +6,40 @@ relative `../..` development path in `Manifest.toml` resolves to this checkout.
 
 ```sh
 julia --startup-file=no --project=environments/pilot-profile -e 'using Pkg; Pkg.instantiate()'
-julia --startup-file=no --project=environments/pilot-profile test/pilot_training_profile.jl
-julia --startup-file=no --threads=8 --project=environments/pilot-profile \
+julia --startup-file=no --threads=4 --project=environments/pilot-profile test/pilot_training_profile.jl
+julia --startup-file=no --threads=4 --project=environments/pilot-profile \
+  scripts/pilot_training_fit.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
+  results/pilot_training_fit/linear-baseline linear nb2_offset beta_binomial 0 JP-01,JP-47,hhs1,hhs5 8 1000
+```
+
+The unrestricted fit uses only baseline complete native weeks in 2013–2016.
+Select `linear` for one shared linear temperature–humidity response, `no_climate`
+for annual and semiannual harmonics fitted per location, or `fixed_mixed` for
+the historical two-feature weather response with a joint-feature weight per
+country. Weather scaling uses 2013–2016 days from the retained locations only.
+
+Select `nb2_offset` to fit a common Japan NB2 shape and multiply the case mean by
+the weekly sentinel-site count. `nb2_legacy` uses shape 15 without a site offset.
+`beta_binomial` fits one concentration across retained US locations. `binomial`
+uses the same conditional positivity link and reported-test background. The
+remaining arguments are the weather lag (zero to seven days), the comma-separated
+retained location IDs, and the optional start count and iteration budget (eight
+and 1000 by default). Use a new output directory for each run.
+
+`locations.csv` gives the normalized training log likelihood and number of weeks
+by location. `parameters.toml` records the fitted weights and observation and
+opening parameters. `multistarts.csv` records the objective and maximum absolute
+gradient of every start after its initial polish. `run.toml` also records the
+selected fit's gradient and convergence at `1e-4`, the input digests and the run
+settings. Optimization uses the same seeded L-BFGS, BFGS and selected-fit Newton
+polish as the historical profile. These outputs concern the training objective.
+
+## Historical profile reproduction
+
+```sh
+julia --startup-file=no --threads=4 --project=environments/pilot-profile \
   scripts/pilot_training_profile.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
-  results/pilot-training-profile baseline 0 8 1000
+  results/pilot_training_profile/legacy-baseline baseline 0 8 1000
 ```
 
 The final four arguments are the observation screen, fixed weather lag, number

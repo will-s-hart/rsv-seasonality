@@ -1,6 +1,6 @@
 # Optional analysis-environment tests, separate from the dependency-free package.
 using Test
-include("../scripts/pilot_training_profile.jl")
+include("../scripts/pilot_training_fit.jl")
 
 @testset "Fast and recurrence likelihoods, AD and profile geometry" begin
     for count in (0, 1, 20, 500)
@@ -30,6 +30,58 @@ include("../scripts/pilot_training_profile.jl")
     @test dot(constraint, parameters.weights) ≈ 0.1
     @test all(all(LOCAL_LOWER .< values .< LOCAL_UPPER) for values in parameters.locals)
     @test KAPPA_BOUNDS[1] < parameters.concentration < KAPPA_BOUNDS[2]
+end
+
+@testset "Unrestricted fit with training observation laws" begin
+    days = Date(2013, 1, 1):Day(1):Date(2013, 3, 11)
+    demo = constant_demography(100_000.0, length(days); births_per_day=5)
+    weather = [sin(t / (8 + 2k)) for k in 1:2, t in eachindex(days)]
+    weeks = [i:i+6 for i in 1:7:length(days)]
+    japan = [JapanObservation(3i, SentinelSites(25 + 4i, ReportingUnknown)) for i in eachindex(weeks)]
+    pcr = [USObservation(PCR, 2i, ReportedTests(PCR, 100 + i)) for i in eachindex(weeks)]
+    local_parameters = [log(1.8), 0.55, log(1e-4), -6.0]
+    raw = map(zip(("JP-47", "hhs5"), (japan, pcr))) do (id, observations)
+        constants = Geo.is_japan(id) ? zeros(length(weeks)) :
+            [observation_loglikelihood(o, BinomialPositivity(0.5)) + o.denominator.tests * log(2) for o in pcr]
+        (; id, days, weeks, demo, features=weather, standardised_weather=weather, observations, constants)
+    end
+    harmonic = training_fit_panel(raw, "no_climate")
+    @test harmonic[1].weights == 1:4 && harmonic[2].weights == 5:8
+    @test harmonic[1].features[:, 1] == [0, 1, 0, 1]
+    @test training_fit_panel(raw[2:2], "fixed_mixed")[1].weights == [1, 3]
+
+    panel = training_fit_panel(raw, "linear")
+    initial = [0.2, -0.1, log(10.0), log(200.0)]
+    parameters(z) = (; weights=z[1:2], locals=[local_parameters, local_parameters],
+                     shape=exp(z[3]), concentration=exp(z[4]))
+    fit = parameters(initial)
+    means, _ = fit_expected_reports(panel[1], fit.weights, local_parameters, true)
+    per_site, _ = fit_expected_reports(panel[1], fit.weights, local_parameters, false)
+    @test means ≈ per_site .* [o.sites.network_sites for o in japan]
+    exact = sum(zip(panel, fit.locals)) do (row, nuisance)
+        means, _ = fit_expected_reports(row, fit.weights, nuisance, true)
+        sum(exact_training_mass(obs, mean, fit) for (obs, mean) in zip(row.observations, means))
+    end
+    f(z) = training_objective(panel, parameters(z), true)
+    @test f(initial) ≈ -exact atol=1e-9
+    fd = map(eachindex(initial)) do k
+        step = zeros(length(initial))
+        step[k] = 1e-5
+        (f(initial + step) - f(initial - step)) / 2e-5
+    end
+    @test ForwardDiff.gradient(f, initial) ≈ fd atol=1e-6 rtol=1e-5
+
+    selected, starts = unrestricted_training_fit(panel, "nb2_offset", "beta_binomial"; starts=2, iterations=100)
+    @test length(starts) == 2
+    @test isfinite(selected.score) && selected.score >= maximum(r -> r.score, starts) - 1e-8
+    @test selected.shape > 0 && selected.concentration > 0
+    mktempdir() do output
+        record = Dict{String,Any}()
+        total = write_training_fit(output, panel, selected, starts, record)
+        @test total ≈ selected.score atol=1e-6
+        @test length(readlines(joinpath(output, "multistarts.csv"))) == 3
+        @test TOML.parsefile(joinpath(output, "run.toml"))["selected_fit"]["gradient_maximum"] == selected.gradient_maximum
+    end
 end
 
 @testset "Seeded likelihood recovery with nuisance refits" begin
