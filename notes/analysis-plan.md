@@ -98,7 +98,7 @@ Work in this order. Prepare later milestones in parallel where nothing blocks th
   **Frozen run configurations.** The fitting, scoring and recovery entry points read a run configuration file (`configs/<milestone>/<name>.toml`) instead of long positional argument lists, and each run record embeds its configuration. Will's agents build this, and Torkel's agents review the optimiser settings. The freeze is then concrete: the approved `configs/frozen/` set, tagged at approval, which M5 runs unchanged.
 - **Done when:**
   1. The freeze proposal is merged into [decisions](decisions.md).
-  2. The frozen configurations are committed and tagged.
+  2. The frozen configurations are committed, and Will tags them at approval.
   3. Will and Torkel record their approval, by approving the PR or in [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108).
 - **Tracking:** [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 

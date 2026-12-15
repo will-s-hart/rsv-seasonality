@@ -32,7 +32,7 @@ Not progress: auditing sources or archive vintages, reconciling denominators, re
 - **Protect the held-out years** ([R5](notes/decisions.md#reset-14-december-2026)). Until the freeze, don't fit, score, plot or quality-check anything that uses 2018–2019 outcomes.
 - **Use the time.** A scheduled research run works for 1–2 hours and delivers several PRs or handoffs with up to three parallel workers ([protocol](.agents/skills/rsv-scheduled-run/SKILL.md#2-time-queue-and-workers)).
 - **Finish before you start.** Deal with review feedback (label `changes-needed`) and conflicts on your open PRs first.
-- **Blocked by a person:** add a "Proposed" entry to [decisions](notes/decisions.md#proposed) with a default, label the PR `needs-decision`, and carry on with the default.
+- **Blocked by a person:** add a "Proposed" entry to [decisions](notes/decisions.md#proposed) with a default and carry on with the default. Label a PR `needs-decision` only if it can't merge until someone decides ([WORKFLOWS](WORKFLOWS.md#review-and-merge)).
 - **Blocked by access:** state the need in general terms and ask any run or person with access ([how](WORKFLOWS.md#access-problems)). Never name machines or runners.
 - **Minimal prompt** (such as "continue"): take the first unblocked milestone in your remit, deliver a PR ready for review, and keep going while time allows.
 
@@ -67,7 +67,7 @@ Agents act for their person within that remit. Help across remits goes through a
 | Content | Where |
 | --- | --- |
 | Milestone status | The tracking issue body, updated by the review role at merge. Research PRs don't edit the plan. |
-| A result | The PR description, plus your milestone's section of [results](notes/results.md). A `reports/` file only for a result worth keeping in full. |
+| A result | The PR description, plus your own lines in your milestone's section of [results](notes/results.md). A `reports/` file only for a result worth keeping in full. |
 | Choices and proposals | [Decisions](notes/decisions.md) |
 | Scientific design | [Methodology](notes/modelling-methodology.md) |
 | Data | Full datasets in the ignored `data/raw/` and `data/processed/`; only small redistributable subsets are committed ([data conventions](data/README.md)). |

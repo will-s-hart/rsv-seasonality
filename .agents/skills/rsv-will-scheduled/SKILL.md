@@ -24,7 +24,7 @@ You also take any milestone the [plan](../../../notes/analysis-plan.md#current-m
 Rank 3–8 deliverables from these sources, in this order:
 
 1. **Your open PRs** (`will/` branches, and `codex/` or `claude/` branches started for Will).
-   - **Changes needed:** `gh pr list --author @me --label changes-needed`. Each one is a deliverable. Push the fix; the reviewer clears the label on re-review.
+   - **Changes needed:** `gh pr list --label changes-needed --label "owner: will" --search "-label:torkel-handoff -label:guidance"`. Each one is a deliverable. Push the fix; the reviewer clears the label on re-review.
    - **Conflicted:** rebase; you can do this yourself.
    - **Parked or superseded:** close it yourself, saying why in one line, and keep the branch.
 2. **Unticked *done when* items** in the tracking issues of milestones Will owns or shares, in plan order, starting with the first unblocked milestone. Split a large item into steps a worker can finish in one run.
@@ -38,7 +38,7 @@ Prefer deliverables that produce a fit, a score or a recovery result, or the cod
 - Keep up to three workers busy. Refill from the queue as they finish, until 60 minutes have passed. Wrap up by 120 minutes (common protocol, section 2).
 - **Questions for Will.** Torkel's handoffs, and the PRs opened from them, may put questions to Will.
   - If the question is within the remit and an agent can answer it, answer in that PR, in plain text.
-  - If it needs Will himself, add a "Proposed" entry to [decisions](../../../notes/decisions.md#proposed) with a default, label the PR `needs-decision` and `owner: will`, and carry on with the default.
+  - If it needs Will himself, add a "Proposed" entry to [decisions](../../../notes/decisions.md#proposed) with a default and carry on with the default. Label the PR `needs-decision` only if it can't merge until Will decides.
 - **Open-PR limit.** If six or more of your PRs are waiting for review, open no new PRs. Point the workers at review feedback, consolidation, or a stacked branch on the critical path. Push the stacked branch now and open its PR in a later run, once you're under the limit.
 
 ## 3. Deliverables
@@ -48,7 +48,7 @@ Each worker delivers one PR on `will/<topic>`, or on a stacked base, following [
 - the code, tests and command;
 - the milestone, `owner: will`, and `result` or `held-out` where they apply;
 - the result in the description, which names the *done when* item and ends with the `Run:` line;
-- for a headline result, an update to the milestone's section of [results](../../../notes/results.md);
+- for a headline result, its own lines in the milestone's section of [results](../../../notes/results.md);
 - a "Proposed" entry in [decisions](../../../notes/decisions.md) if a choice is needed.
 
 Don't edit the plan or the tracking issues; the review role updates status at merge.

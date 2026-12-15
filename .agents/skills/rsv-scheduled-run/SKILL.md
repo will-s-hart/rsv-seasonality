@@ -7,7 +7,7 @@ description: Common protocol for every scheduled RSV seasonality run (setup, run
 
 ## 1. Start
 
-1. **Note the start time** (`date -u +%FT%TZ`). Every decision about time in section 2 counts from here.
+1. **Note the start time** (`date -u +%FT%TZ`) and the run's `Run:` stamp for PR descriptions (`TZ=Europe/London date '+%F %H:%M'`). Every decision about time in section 2 counts from here.
 2. **Work from live `main`.** If the checkout you were given is behind `origin/main`, clone afresh into scratch (section 4) and leave the old checkout alone. Note the commit you start from.
 3. **Required reading.** Read [AGENTS.md](../../../AGENTS.md), the [plan](../../../notes/analysis-plan.md), the milestone tracking issues (`gh issue list --label tracking --json number,title,body`), the [decisions](../../../notes/decisions.md), the [results](../../../notes/results.md) and your role skill, and nothing else to begin with. Read more only for the deliverables you pick.
 

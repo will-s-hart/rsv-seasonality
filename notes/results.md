@@ -2,7 +2,7 @@
 
 The headline results so far, one section per milestone. Each figure links to the report or PR that produced it, which gives the command to reproduce it. Everything here uses training (2013–2016) and tuning (2017) data only, until the freeze.
 
-**Updating.** A result PR updates only its own milestone's section: it replaces numbers that it supersedes and keeps the section short. The weekly steering meeting checks that each section is still current. Live status is in the [milestone tracking issues](https://github.com/will-s-hart/rsv-seasonality/issues?q=is%3Aopen+label%3Atracking); definitions are in the [plan](analysis-plan.md#current-milestones).
+**Updating.** A result PR adds its own lines to its milestone's section, citing the PR, and removes lines it supersedes; keep each section short. The weekly steering meeting checks that each section is still current. Live status is in the [milestone tracking issues](https://github.com/will-s-hart/rsv-seasonality/issues?q=is%3Aopen+label%3Atracking); definitions are in the [plan](analysis-plan.md#current-milestones).
 
 ## M1. Fitting pipeline
 
@@ -10,7 +10,7 @@ The headline results so far, one section per milestone. Each figure links to the
 
 ## M2. Comparator ladder
 
-Empirical. 2017 log predictive score on 52 complete weeks per location; higher is better. Japan uses NB2 with the sentinel-site offset; the US uses beta-binomial PCR positives; lag 0; all fits met the gradient criterion. [Comparator report](../reports/2026-12-14_will_pilot_comparator_scores.md) (#410)
+Empirical. 2017 log predictive score on 52 complete weeks per location; higher is better. Japan uses NB2 with the sentinel-site offset; the US uses beta-binomial PCR positives; lag 0; all four fits shown met the gradient criterion. [Comparator report](../reports/2026-12-14_will_pilot_comparator_scores.md) (#410)
 
 | Fit | Hokkaido | Okinawa | HHS Region 1 | HHS Region 5 |
 | --- | ---: | ---: | ---: | ---: |

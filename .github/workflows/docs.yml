@@ -24,11 +24,11 @@ jobs:
         run: make docs
       - name: No new audit-style Python scripts without Will's approval
         if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'guidance')
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+        # HEAD is the PR merge commit, so HEAD^1 is the base it was built on. The event's
+        # base.sha goes stale on label events, so it isn't used.
         run: |
-          added=$(git diff --name-only --diff-filter=A "$BASE" HEAD -- 'python/*.py' \
-            | grep -E '^python/(test_)?(audit|verify|check|compare|summarize)_' || true)
+          added=$(git diff --name-only --no-renames --diff-filter=A HEAD^1 HEAD -- python/ \
+            | grep -E '(^|/)(test_)?(audit|verify|check|compare|summarize)_[^/]*\.py$' || true)
           if [ -n "$added" ]; then
             echo "New audit-style Python scripts (R1, R3). Will approves exceptions with the guidance label:"
             echo "$added"

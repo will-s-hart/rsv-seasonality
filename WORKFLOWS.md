@@ -25,7 +25,7 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
   - what comes next.
 
   Scheduled runs end the description with `Run: YYYY-MM-DD HH:MM` (the run's start, London time), so steering can count deliverables per run.
-- **Results.** A result PR also updates its milestone's section of [results](notes/results.md), replacing what it supersedes. Add a `reports/` file only for a result worth keeping in full.
+- **Results.** A result PR also adds its own lines to its milestone's section of [results](notes/results.md), citing the PR, and removes lines it supersedes. Add a `reports/` file only for a result worth keeping in full.
 - **The plan is not a status board.** Research PRs don't edit [the plan](notes/analysis-plan.md). Status lives in the milestone's tracking issue, which the review role updates at merge.
 - **Drafts are not ready for review.** Mark a PR ready when it is done.
 
@@ -36,6 +36,7 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
   - Is it correct?
   - Does it tick or advance a *done when* item, and avoid the parked list?
   - Is it in proportion, with no unneeded verification machinery?
+  - Does it leave [the plan](notes/analysis-plan.md) alone, unless it is a steering or guidance PR?
   - Is it consistent with [decisions](notes/decisions.md)?
   - Does it keep 2018–2019 outcomes out before the freeze?
 - **Dispositions.** Post one comment per review, opening with one of these, and set the matching label:
@@ -48,12 +49,14 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
   | **Waiting on decision**: name the decision and its owner | add `needs-decision` and the owner label |
 
   On a re-review, check the new commits and how they integrate. Don't repeat the whole review.
+- **`needs-decision`** means the PR can't merge until a person decides: either merging would itself make the decision (the freeze, the "Settled" or "Reset" sections, scope), or the work depends on the answer. A PR that only adds a "Proposed" entry with a default merges normally, without the label. The owner or steering removes the label once the decision is recorded.
 - **Merging.** The review role merges approved PRs when it is authorised to, provided CI passes on the reviewed head, the PR merges cleanly and no human decision is outstanding. Merge with a merge commit, then delete the branch if its tip is the merged head. Merge stacks from the bottom up, retargeting the next PR to `main`. People can merge anything.
 - **Status at merge.** After each merge, the review role edits the milestone's tracking issue body: tick the *done when* items the PR completes, rewrite the dated status line, and add the PR to the list. Merges happen one at a time, so these edits don't collide.
 - **Changes only Will or the steering meeting merge** (label them `guidance`). The reviewer reviews these but doesn't merge them:
   - the aim, scope or held-out protocol;
   - the "Settled" or "Reset" sections of [decisions](notes/decisions.md);
-  - agent guidance and its enforcement: `AGENTS.md`, `WORKFLOWS.md`, `CLAUDE.md`, `.agents/`, `.github/`, `Makefile`.
+  - [the plan](notes/analysis-plan.md): definitions, order and the parked list;
+  - agent guidance and its enforcement: `AGENTS.md`, `WORKFLOWS.md`, `CLAUDE.md`, `.agents/` and `.github/`. Any PR may add a test to a `Makefile` target; changing or removing a target's commands is a guidance change.
 
 ## Torkel's handoff
 
@@ -76,7 +79,7 @@ Each GitHub milestone M1–M6 has one **tracking issue** (label `tracking`) whos
 | `result` | Delivers a fit, score or recovery number | author |
 | `held-out` | Touches M5 machinery or 2018–2019 data; check R5 | author or review |
 | `guidance` | Only Will or steering merges | author or review |
-| `needs-decision` | Waiting on a named person | anyone |
+| `needs-decision` | Can't merge or proceed until a named person decides; the owner or steering removes it | anyone |
 | `needs-access` | Blocked on access; the body states the need in general terms | anyone |
 | `changes-needed` | Review asked for changes | review |
 | `torkel-handoff` | Opened by the review role from a `torkel/` branch | review |
@@ -92,7 +95,7 @@ Each GitHub milestone M1–M6 has one **tracking issue** (label `tracking`) whos
 
 ## Decisions
 
-Settled choices, reset rules and pre-freeze defaults are in [decisions](notes/decisions.md). Will owns aims, scope and the held-out protocol. Torkel owns methods in his remit, and Will and Torkel own the freeze together. Agents propose under "Proposed" with a default, label the PR `needs-decision`, and carry on with the default ([R4](notes/decisions.md#reset-14-december-2026)).
+Settled choices, reset rules and pre-freeze defaults are in [decisions](notes/decisions.md). Will owns aims, scope and the held-out protocol. Torkel owns methods in his remit, and Will and Torkel own the freeze together. Agents propose under "Proposed" with a default and carry on with the default ([R4](notes/decisions.md#reset-14-december-2026)); the PR merges normally. Use `needs-decision` only as [review](#review-and-merge) defines it.
 
 ## Reports
 

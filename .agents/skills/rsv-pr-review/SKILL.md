@@ -10,7 +10,7 @@ Load [the common protocol](../rsv-scheduled-run/SKILL.md) first. You are indepen
 **You coordinate the run** (common protocol, [section 2](../rsv-scheduled-run/SKILL.md#2-time-queue-and-workers)):
 
 - Use up to three review workers in parallel, each reviewing one PR and returning its disposition.
-- You alone post merges, and only one at a time, and you alone edit tracking issues.
+- You alone post merges, one at a time. Within the run, only you edit tracking issues; steering edits them too, so read a body just before editing it and change only the lines you need.
 - There's no time target. The run is done when Torkel's branches are taken in, the queue is triaged, every eligible PR has a disposition on its current head, the merges are complete and the tracking issues are current.
 - Don't stop while an eligible PR is still unreviewed and you are inside 120 minutes.
 
@@ -23,7 +23,7 @@ Load [the common protocol](../rsv-scheduled-run/SKILL.md) first. You are indepen
 ## 2. Triage
 
 - **Close** any PR that is parked (see the [plan](../../../notes/analysis-plan.md#parked-work)), superseded by merged work, or a draft untouched for seven days that serves no current milestone. Give one line of reason and keep the branch.
-- **Label hygiene.** Give any open PR without a milestone or owner label the right ones, from its branch name and description.
+- **Label hygiene.** Give any open PR that advances a milestone its milestone and owner label, from its branch name and description. Guidance and housekeeping PRs get no milestone.
 
 ## 3. Review
 
@@ -47,11 +47,11 @@ Do this only if the runtime authorises merging. Otherwise leave approved PRs for
   - add the PR to the list.
 
   If a merge meets a milestone's whole *done when*, say so in the status line; steering closes the issue.
-- **Then check the remaining PRs for conflicts.** On a `will/` branch, resolve trivial conflicts yourself. On a `torkel/` branch, don't push; note the conflict in your disposition so Torkel's agents rebase.
+- **Then check the remaining PRs for conflicts.** On a `will/` branch, resolve trivial conflicts yourself: in [results](../../../notes/results.md), keep both PRs' lines; in the plan, take `main`'s version and drop the PR's plan edits. On a `torkel/` branch, don't push; note the conflict in your disposition so Torkel's agents rebase.
 
 ## 5. Branch hygiene
 
-At the end of the run, delete remote branches whose PR was merged, and branches of PRs closed more than 14 days ago. Leave `main`, branches with an open PR, and `torkel/` branches without a PR.
+At the end of the run, delete the remote branch of each merged PR whose branch tip still equals the merged head. Never delete `main`, a branch that is the head or base of an open PR, a branch whose tip has moved on since its PR, a branch of a closed PR (closing keeps the branch), or a `torkel/` branch without a PR.
 
 ## 6. Run result
 

@@ -15,12 +15,26 @@ ROOT = subprocess.run(
 os.chdir(ROOT)
 
 BUDGETS = {"notes/analysis-plan.md": 15_000, "AGENTS.md": 8_000}
-LINK = re.compile(r"\]\(<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\)")
+LINK = re.compile(r"\]\(<?([^)\s>]+)>?(?:\s+(?:\"[^\"]*\"|'[^']*'))?\)")
+FENCE = re.compile(r"^(```|~~~)")
+CODE_BLOCK = re.compile(r"^(```|~~~).*?^\1[^\n]*$", re.S | re.M)
+CODE_SPAN = re.compile(r"`[^`\n]*`")
 
 
 def tracked():
     out = subprocess.run(["git", "ls-files", "-z"], capture_output=True, text=True, check=True).stdout
     return [path for path in out.split("\0") if path and os.path.exists(path)]
+
+
+def tracked_paths(files):
+    """Tracked files and their directories, compared case-sensitively as on Linux CI."""
+    paths = set(files)
+    for path in files:
+        parent = os.path.dirname(path)
+        while parent:
+            paths.add(parent)
+            parent = os.path.dirname(parent)
+    return paths
 
 
 def slug(text):
@@ -43,7 +57,7 @@ def anchors(path):
         found, counts, fenced = set(), {}, False
         with open(path, encoding="utf-8") as handle:
             for line in handle:
-                if line.lstrip().startswith("```"):
+                if FENCE.match(line.lstrip()):
                     fenced = not fenced
                 if fenced:
                     continue
@@ -59,17 +73,18 @@ def anchors(path):
 
 
 def check_links(files, problems):
+    known = tracked_paths(files)
     for path in (f for f in files if f.endswith(".md")):
         base = os.path.dirname(path)
         with open(path, encoding="utf-8") as handle:
             text = handle.read()
-        text = re.sub(r"```.*?```", "", text, flags=re.S)
+        text = CODE_SPAN.sub("", CODE_BLOCK.sub("", text))
         for target in LINK.findall(text):
             if re.match(r"^[a-z][a-z0-9+.-]*:", target):
                 continue
             file_part, _, anchor = target.partition("#")
             resolved = os.path.normpath(os.path.join(base, file_part)) if file_part else path
-            if not os.path.exists(resolved):
+            if resolved not in known and resolved != ".":
                 problems.append(f"{path}: broken link {target}")
             elif anchor and resolved.endswith(".md") and not re.match(r"^L\d+", anchor):
                 if anchor not in anchors(resolved):
