@@ -1,14 +1,15 @@
 # Analysis plan
 
-Living plan, reset 14 December 2026. It says what we do next, who owns it and what we are not doing. Keep it under about 15 KB:
+Stable plan, reset 14 December 2026. It defines the milestones, who owns them and what we are not doing. Keep it under 15 KB (CI checks).
 
-- Settled choices and pre-freeze defaults go in [decisions](decisions.md).
-- Scientific design goes in [methodology](modelling-methodology.md).
-- Evidence goes in pull requests and [Reports](../Reports/).
+- **Live status** is in each milestone's tracking issue ([all tracking issues](https://github.com/will-s-hart/rsv-seasonality/issues/?q=is%3Aopen+label%3Atracking)). The review role updates it when a PR merges.
+- **Current results** are in [results](results.md).
+- **Settled choices, pre-freeze defaults and proposals** are in [decisions](decisions.md).
+- **Scientific design** is in [methodology](modelling-methodology.md).
 
-The full evidence log up to the reset is [archived](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/archive/analysis-plan-2026-12-14.md).
+The evidence log up to the reset is [archived](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/archive/analysis-plan-2026-12-14.md).
 
-**How to use it.** Take the first unblocked milestone in your remit. Deliver against its *done when*. In the same PR, update only that milestone's **Status** line. Don't paste evidence or narrative here. The weekly steering meeting prunes the plan.
+**How to use it.** Take the first unblocked milestone in your remit, read its tracking issue, and deliver against an unticked *done when* item. Research PRs don't edit this file. Only the steering meeting, or Will, changes a milestone's definition, the parked list or the order.
 
 ## Scientific aim and initial country pair
 
@@ -20,31 +21,14 @@ Fit Japan and winter-seasonal US regions jointly with a daily renewal model. Tra
 
 The model treats climate-dependent behaviour (indoor crowding, ventilation, heating and cooling) as a hypothesis, not an assumption. The first paper-sized result is the **four-location retrospective pilot**: Hokkaido, Okinawa, and US HHS Regions 1 and 5. It trains on 2013–2016, tunes on 2017 and keeps 2018–2019 as the held-out years. [Design decisions](decisions.md#settled)
 
-## Where the project stands
-
-- **Done.** The pilot inputs are staged, pinned and verified:
-  - weekly observations;
-  - daily demography;
-  - resident-weighted ERA5 temperature and humidity.
-
-  The renewal model, weekly observation likelihoods, climate response function and synthetic recovery experiments are on `main` and tested. [Pilot inputs](../data/README.md#receiving-check-for-the-four-location-pilot) · [Methodology](modelling-methodology.md)
-- **Not done.** `main` has no entry point that fits the renewal model to the pilot data. So far there are no comparator fits, no 2017 tuning scores, no freeze and no held-out result. Exploratory training fits of a fixed-feature climate model exist only in draft [#212](https://github.com/will-s-hart/rsv-seasonality/pull/212) and its follow-ups.
-- **Course correction.** From late November to mid-December most agent effort went into four kinds of work:
-  - source provenance and archive vintages;
-  - expansion candidates (Canada, Region 2 and the territories, RSV-NET, school calendars);
-  - verification of verification;
-  - searching for the original records of archived runs.
-
-  None of it moved the pilot towards a result. That work is now [parked](#parked-work), and the [reset decisions](decisions.md#reset-14-december-2026) apply.
-
 ## Stages, deliverables, and ownership
 
-| Stage | Status |
+| Stage | Covered by |
 | --- | --- |
 | 0. Hypotheses and observation assumptions | Done for the pilot ([methodology](modelling-methodology.md)) |
 | 1. Two-country pilot panel | Done; inputs are final |
-| 2. One renewal implementation with interchangeable climate responses | Partial: see M1 and M2 |
-| 3. Recovery and complexity rules | Synthetic sequence done; recovery on pilot weather is M3 |
+| 2. One renewal implementation with interchangeable climate responses | M1, M2 |
+| 3. Recovery and complexity rules | Synthetic sequence done ([records](synthetic/)); M3 on the pilot weather |
 | 4. Joint fit and held-out validation | M4 (freeze) and M5 (held-out scores) |
 | 5. Explain contrasts | M6; country expansion is parked |
 | 6. Synthesis and manuscript | After M6 |
@@ -57,10 +41,7 @@ The owners' remits are as follows. Agents act within their person's remit. Help 
 
 ## Current milestones
 
-Work in this order. Two pieces of work can start in parallel with M1:
-
-- Torkel's agents can build the M2 response families.
-- Will's agents can build the M2 tuning scorer and the M3 scenario generator.
+Work in this order. Prepare later milestones in parallel where nothing blocks them, using the [provisional defaults](decisions.md#provisional-defaults-before-the-freeze).
 
 ### M1. Fitting pipeline on main
 
@@ -77,7 +58,7 @@ Work in this order. Two pieces of work can start in parallel with M1:
   4. A rerun from `main` reproduces the #212 baseline training log-likelihoods, or the PR explains the difference.
 
   The rerun supersedes the archived runs ([R2](decisions.md#reset-14-december-2026)).
-- **Status (14 Dec):** fitting integration candidate and training command available for review. #212 remains a draft. Fold in or close #284, #351, #388 and #396 once M1 lands.
+- **Tracking:** [#423](https://github.com/will-s-hart/rsv-seasonality/issues/423)
 
 ### M2. Comparator ladder on training and tuning years
 
@@ -89,7 +70,7 @@ Work in this order. Two pieces of work can start in parallel with M1:
   - the convergence status.
 
   One command, recorded in the report, reproduces the table.
-- **Status (15 Dec):** comparator ladder and matched sensitivities scored on 2017. Torkel’s handoff selects four units and L2 0.1 for the shared neural sensitivities and M3 recovery. Independent review is pending.
+- **Tracking:** [#424](https://github.com/will-s-hart/rsv-seasonality/issues/424)
 
 ### M3. Recovery on the pilot weather
 
@@ -101,7 +82,7 @@ Work in this order. Two pieces of work can start in parallel with M1:
 
   Refit the M2 ladder to each replicate.
 - **Done when:** a report shows how often each comparator wins on the 2017-equivalent score, and how well f(T, q) is recovered on supported weather. It also proposes a promotion rule as a "Proposed" entry in [decisions](decisions.md): the minimum gain in tuning score before a more flexible response is preferred.
-- **Status (15 Dec):** Shared-neural null calibration and the ten-draw four-unit positive control are complete. A promotion rule was proposed. Country-mixed null refits remain partial.
+- **Tracking:** [#425](https://github.com/will-s-hart/rsv-seasonality/issues/425)
 
 ### M4. Pilot freeze (decision by Will and Torkel)
 
@@ -113,8 +94,13 @@ Work in this order. Two pieces of work can start in parallel with M1:
   - the order in which held-out outcomes are accessed.
 
   It replaces the open items in the [freeze packet](pilot/pilot-freeze-packet.md). Add no further verification to that packet.
-- **Done when:** Will and Torkel record their approval, either by approving the PR or in [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108).
-- **Status (14 Dec):** waiting for M2.
+
+  **Frozen run configurations.** The fitting, scoring and recovery entry points read a run configuration file (`configs/<milestone>/<name>.toml`) instead of long positional argument lists, and each run record embeds its configuration. Will's agents build this, and Torkel's agents review the optimiser settings. The freeze is then concrete: the approved `configs/frozen/` set, tagged at approval, which M5 runs unchanged.
+- **Done when:**
+  1. The freeze proposal is merged into [decisions](decisions.md).
+  2. The frozen configurations are committed, and Will tags them at approval.
+  3. Will or Torkel confirms in [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108) that they have conferred and both approve.
+- **Tracking:** [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ### M5. Held-out evaluation (only after M4)
 
@@ -125,7 +111,7 @@ Work in this order. Two pieces of work can start in parallel with M1:
 
   Score them with the existing scoring tools on `main`.
 - **Done when:** the results report is merged with scores per location and per fold, and the independent recomputation matches.
-- **Status (14 Dec):** blocked by M4.
+- **Tracking:** [#426](https://github.com/will-s-hart/rsv-seasonality/issues/426)
 
 ### M6. Interpretation (after M5)
 
@@ -136,11 +122,11 @@ Work in this order. Two pieces of work can start in parallel with M1:
   - timing scenarios and draft manuscript figures.
 
   Precipitation as a rival driver is considered here.
-- **Status (14 Dec):** later.
+- **Tracking:** [#427](https://github.com/will-s-hart/rsv-seasonality/issues/427)
 
 ## Parked work
 
-Don't work on these topics without a steering decision or Will's go-ahead. Close PRs on these topics, keeping their branches. Accepted outputs stay on `main` as reference.
+Don't work on these topics without a steering decision or Will's go-ahead. Close PRs on these topics, keeping their branches. Earlier outputs on these topics are at the [archive tag](archive.md).
 
 - Qualifying Canada's RVDSS surveillance ([#107](https://github.com/will-s-hart/rsv-seasonality/issues/107)): no further archive, vintage, revision or season-close reconciliation.
 - HHS Region 2, Puerto Rico, the US Virgin Islands and territorial demography ([#50](https://github.com/will-s-hart/rsv-seasonality/issues/50)).
@@ -152,19 +138,12 @@ Don't work on these topics without a steering decision or Will's go-ahead. Close
 - More verification tooling for scoring or delivery rehearsals. The tools on `main` are enough for M5.
 - Searching for the original records of archived exploratory runs. Rerun instead.
 
-## Decisions needed from Will and Torkel
-
-Each item gives the owner, the proposed default and what it blocks. Agents add an item once, with a default, then carry on with the default for work before the freeze.
-
-1. **Pilot freeze (M4).** Will and Torkel decide once M2 has results.
-
-Resolved on 14 December. Will approved the reset ([#400](https://github.com/will-s-hart/rsv-seasonality/pull/400)) and confirmed the Japan sentinel-site offset (P1). He also closed #22 and #34 and parked #50 and #107.
-
 ## Issue map
 
-| Issue | Milestones |
+| Issue | Role |
 | --- | --- |
-| [#65](https://github.com/will-s-hart/rsv-seasonality/issues/65) Climate-response contrasts and recovery | M1–M3, M6 |
-| [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108) Pilot freeze and held-out scoring | M4, M5 |
-| [#22](https://github.com/will-s-hart/rsv-seasonality/issues/22) ERA5 provenance and [#34](https://github.com/will-s-hart/rsv-seasonality/issues/34) cutoff rule | Closed 14 Dec; caveat and rule are in [decisions](decisions.md#settled) |
-| [#50](https://github.com/will-s-hart/rsv-seasonality/issues/50) Region 2 and [#107](https://github.com/will-s-hart/rsv-seasonality/issues/107) Canada | Parked (label `parked`) |
+| [#423](https://github.com/will-s-hart/rsv-seasonality/issues/423) M1, [#424](https://github.com/will-s-hart/rsv-seasonality/issues/424) M2, [#425](https://github.com/will-s-hart/rsv-seasonality/issues/425) M3, [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108) M4, [#426](https://github.com/will-s-hart/rsv-seasonality/issues/426) M5, [#427](https://github.com/will-s-hart/rsv-seasonality/issues/427) M6 | Milestone tracking issues (label `tracking`): live status and the *done when* checklist |
+| [#65](https://github.com/will-s-hart/rsv-seasonality/issues/65) Climate-response contrasts | M6 work item |
+| [#50](https://github.com/will-s-hart/rsv-seasonality/issues/50) Region 2, [#107](https://github.com/will-s-hart/rsv-seasonality/issues/107) Canada | Parked (label `parked`) |
+
+Decisions waiting on people are the "Proposed" entries in [decisions](decisions.md#proposed); the PR or issue that asks for one carries the `needs-decision` label. Labels and milestones are described in [WORKFLOWS.md](../WORKFLOWS.md#labels-and-milestones).
