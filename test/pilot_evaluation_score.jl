@@ -94,6 +94,12 @@ include(joinpath(@__DIR__, "..", "scripts", "pilot_evaluation_score.jl"))
             @test_throws ArgumentError score(invalid, score_digest(read(distributions)), observations_pin)
             @test !ispath(invalid)
         end
+        for dates in ("2017-01-01,2017-01-07", "2019-12-29,2020-01-04")
+            write(distributions, replace(distributions_text, "2018-01-07,2018-01-13" => dates))
+            write(observations, replace(observations_text, "2018-01-07,2018-01-13" => dates))
+            @test_throws ArgumentError score(invalid, score_digest(read(distributions)), score_digest(read(observations)))
+            @test !ispath(invalid)
+        end
         write(distributions, distributions_text)
         write(observations, observations_text * last(readlines(IOBuffer(observations_text))) * "\n")
         @test_throws ArgumentError score(invalid, distributions_pin, score_digest(read(observations)))

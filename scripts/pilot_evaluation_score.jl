@@ -35,6 +35,8 @@ function score_week_key(location, start_text, end_text, locations)
        stop != start + Day(6) || dayofweek(start) != weekday
         throw(ArgumentError("$location $start_text to $end_text is not a complete native week"))
     end
+    Date(2018, 1, 1) <= start <= stop <= Date(2019, 12, 31) ||
+        throw(ArgumentError("$location $start_text to $end_text is outside the evaluation years"))
     return (String(location), start, stop)
 end
 

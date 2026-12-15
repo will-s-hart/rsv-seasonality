@@ -300,7 +300,9 @@ julia --startup-file=no --project=. scripts/pilot_evaluation_score.jl \
     "$EVALUATION_OBSERVATIONS" "$EVALUATION_OBSERVATIONS_SHA256" results/baseline-score
 ```
 
-Run once per comparator on the same released observations, using the roles `baseline` and `comparison`. Each output directory contains `keys.csv`, `weekly-scores.csv` and `run.toml`. Pass the original pinned distribution CSV to the numerical replay. Keep blind and calibrated scores in separate directories and use the paired receiving commands to report totals by location. The run record timestamps this invocation’s observation read. The dated access declaration still records when the distributions were pinned and when scoring access first occurred. [Access order](#verify-the-declared-temporal-score-access-order)
+Run once per comparator on the same released observations, using the roles `baseline` and `comparison`. Each output directory contains `keys.csv`, `weekly-scores.csv` and `run.toml`. Pass the exact distribution CSV used by the scorer to the numerical replay. Use the original blind producer record with its blind distribution file for the blind score. For the calibrated score, use the same producer record and the separately pinned calibrated distribution file for that role, in a separate output directory. Use the paired receiving commands to report totals by location. [Calibration producer](https://github.com/will-s-hart/rsv-seasonality/pull/419)
+
+The run record timestamps this invocation’s observation read. The dated access declaration records when the distributions were pinned and when scoring access first occurred. [Access order](#verify-the-declared-temporal-score-access-order)
 
 ### Recompute individual weekly log masses
 
