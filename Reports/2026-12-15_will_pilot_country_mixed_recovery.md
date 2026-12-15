@@ -1,6 +1,6 @@
 # Paired synthetic recovery for the country-mixed comparator
 
-**Work in progress.** Country-mixed beat the stronger simple comparator by 9.14 and 16.84 log units in Hokkaido on the two reporting-shift draws, where the generating weather contribution was zero. Across five converged draws with a shared generating response, country-mixed won nine of 20 location scores. Shared neural recovered the generating response more closely in 16 of those comparisons.
+**Work in progress.** All ten shared-truth pairs are complete. On the seven draws where all four fits converged, country-mixed won 12 of 28 location scores and shared neural recovered the generating response more closely in 24 of 28 comparisons. In two reporting-shift draws with zero generating weather contribution, country-mixed beat the stronger simple comparator in Hokkaido by 9.14 and 16.84 log units.
 
 This advances M3’s per-location tuning win counts and recovery comparison for the country-mixed model. It ends with that secondary model’s synthetic evidence for the freeze decision. The design pairs harmonics, linear weather, a shared four-unit neural model with L2 0.1, and the country-mixed model with the same width and common penalty plus a deviation penalty of 0.4. [M3 plan](../notes/analysis-plan.md#m3-recovery-on-the-pilot-weather) · [Secondary model specification](https://github.com/will-s-hart/rsv-seasonality/pull/410)
 
@@ -8,14 +8,14 @@ This advances M3’s per-location tuning win counts and recovery comparison for 
 
 Each win is the highest log predictive mass summed over 52 common complete 2017-equivalent native weeks in one location. The primary comparison requires all four selected training fits to satisfy the maximum absolute gradient threshold of `1e-4`. Score changes are paired within draw and location.
 
-The shared-truth comparison completed seven of ten draws. The country-mixed fits on draws 5 and 7 exceeded the gradient threshold at `7.28e-4` and `1.10e-4`, respectively. The table uses draws 1–4 and 6. Both null comparisons completed draws 1–2 of ten and all of their fits passed. In total, 42 of 44 selected fits passed. The largest passing country-mixed gradient was `9.86e-5`. The spread between the best and third-best start objectives ranged from below `1e-7` to 27.21 log units for passing mixed fits and reached 73.76 on draw 5. Each score change in the table is country-mixed minus shared neural. The recovery error columns give the median for shared and country-mixed.
+The country-mixed fits on shared-truth draws 5 and 7 exceeded the gradient threshold at `7.28e-4` and `1.10e-4`, respectively. The shared fit on draw 9 reached `1.35e-4`. The table uses draws 1–4, 6, 8 and 10. Both null comparisons completed draws 1–2 of ten and all of their fits passed. In total, 53 of 56 selected fits passed. The largest passing country-mixed gradient was `9.86e-5`. The spread between the best and third-best start objectives ranged from below `1e-7` to 39.74 log units for passing mixed fits and reached 73.76 on draw 5. Each score change in the table is country-mixed minus shared neural. The recovery error columns give the median for shared and country-mixed.
 
 | Scenario | Location | Wins, harmonics / linear / shared / mixed | Paired log-score change, median [range] | Shared / mixed error |
 | --- | --- | ---: | ---: | ---: |
-| Shared truth | Hokkaido | 1 / 0 / 3 / 1 | −1.16 [−2.21, +14.53] | 0.0410 / 0.0449 |
-| Shared truth | Okinawa | 0 / 0 / 2 / 3 | +1.44 [−2.23, +17.13] | 0.0502 / 0.0510 |
-| Shared truth | HHS Region 1 | 0 / 0 / 3 / 2 | −0.14 [−0.94, +4.64] | 0.0490 / 0.0779 |
-| Shared truth | HHS Region 5 | 1 / 0 / 1 / 3 | +0.22 [−1.93, +2.35] | 0.0393 / 0.0661 |
+| Shared truth | Hokkaido | 1 / 0 / 5 / 1 | −1.24 [−22.28, +14.53] | 0.0410 / 0.0492 |
+| Shared truth | Okinawa | 0 / 0 / 3 / 4 | +0.38 [−14.10, +17.13] | 0.0415 / 0.0510 |
+| Shared truth | HHS Region 1 | 0 / 0 / 4 / 3 | −0.14 [−1.55, +4.64] | 0.0490 / 0.0779 |
+| Shared truth | HHS Region 5 | 1 / 0 / 2 / 4 | +0.22 [−1.93, +3.43] | 0.0393 / 0.0661 |
 | Harmonic null | Hokkaido | 2 / 0 / 0 / 0 | +27.82 [+21.23, +34.41] | 0.1162 / 0.1418 |
 | Harmonic null | Okinawa | 2 / 0 / 0 / 0 | −18.85 [−19.27, −18.43] | 0.2215 / 0.1135 |
 | Harmonic null | HHS Region 1 | 2 / 0 / 0 / 0 | −17.98 [−25.15, −10.81] | 0.2062 / 0.3243 |
@@ -27,13 +27,13 @@ The shared-truth comparison completed seven of ten draws. The country-mixed fits
 
 The positive control has a shared generating response. It shows the behavior of a country-mixed fit when a shared response is sufficient. Recovery error is the RMSE between fitted and generating contributions after each is centered within location on 1,461 supported training days. The harmonic null and reporting-shift scenarios have zero generating weather contribution, so the same error is the standard deviation of the fitted contribution. [Scenario construction](https://github.com/will-s-hart/rsv-seasonality/pull/406) · [Shared positive control](https://github.com/will-s-hart/rsv-seasonality/pull/409)
 
-Country-mixed recovered the response more closely in all four locations on the second shared-truth draw, where it also led all four location scores. Shared neural recovered the response more closely in all four locations on the other four converged draws. On draw 6, the mixed gradient reached `4.31e-7`. Mixed led the Region 5 score while shared recovered the response more closely there. Harmonics led all eight location scores in the harmonic null. In the reporting-shift draws, harmonics led in Okinawa and both US regions. The two Hokkaido gains under zero weather contribution illustrate how a change in reporting can favor a more flexible model. These comparisons support keeping the country-mixed model secondary in the proposed freeze. The small sample gives descriptive win counts. The design leaves recovery under a genuinely country-specific generating response unmeasured. [Freeze proposal](https://github.com/will-s-hart/rsv-seasonality/pull/411)
+Country-mixed recovered the response more closely in all four locations on the second shared-truth draw, where it also led all four location scores. Shared neural recovered the response more closely in all four locations on the other six converged draws. Mixed led the Region 5 score on draws 6 and 8 while shared recovered the response more closely there. Harmonics led all eight location scores in the harmonic null. In the reporting-shift draws, harmonics led in Okinawa and both US regions. The two Hokkaido gains under zero weather contribution illustrate how a change in reporting can favor a more flexible model. These comparisons support keeping the country-mixed model secondary in the proposed freeze. The small null sample gives descriptive win counts. The design leaves recovery under a genuinely country-specific generating response unmeasured. [Freeze proposal](https://github.com/will-s-hart/rsv-seasonality/pull/411)
 
-Including both flagged standard fits gives country-mixed 13 of 28 shared-truth location wins and lower recovery error in ten of 28 comparisons.
+Including the three flagged draws gives country-mixed 20 of 40 shared-truth location wins and lower recovery error in 14 of 40 comparisons. Mixed led all four scores and had lower error at all four locations on draw 9, where the shared comparator missed the gradient criterion.
 
 ### Draw 5 numerical guard sensitivity
 
-Widening the numerical weight guard from 10 to 12 with the same eight seeded starts brought the maximum gradient from `7.28e-4` to `2.91e-9`. The selected maximum absolute weight was 7.38, where both objective definitions coincide locally. The selected penalized objectives agreed within `8e-12`, and each 2017-equivalent location score changed by at most `1.4e-6` log units. Adding the converged sensitivity fit to the primary sample gives country-mixed 13 of 24 wins and lower error in eight of 24 comparisons. The primary table uses the guard of 10.
+Widening the numerical weight guard from 10 to 12 with the same eight seeded starts brought the maximum gradient from `7.28e-4` to `2.91e-9`. The selected maximum absolute weight was 7.38, where both objective definitions coincide locally. The selected penalized objectives agreed within `8e-12`, and each 2017-equivalent location score changed by at most `1.4e-6` log units. Adding the converged sensitivity fit to the primary sample gives country-mixed 16 of 32 wins and lower error in eight of 32 comparisons. The primary table uses the guard of 10.
 
 ## Reproduction
 
