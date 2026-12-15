@@ -50,18 +50,92 @@ function plain_csv(text)
     end
 end
 
-function load_panel(bundle, weather_file, screen, lag; locations=IDS, tuning=false)
+function observation_export_target(locations)
+    held = setdiff(IDS, locations)
+    length(held) == 1 && return only(held)
+    Set(held) == Set(("JP-01", "JP-47")) && return "japan"
+    Set(held) == Set(("hhs1", "hhs5")) && return "us"
+    return "none"
+end
+
+struct RetainedObservationFiles
+    demography::String
+    training::String
+    tuning::Union{String,Nothing}
+end
+
+function fit_observation_args(args; tuning=false)
+    isempty(args) && throw(ArgumentError("supply a bundle or --retained-observations"))
+    first(args) == "--retained-observations" || return first(args), args[2:end]
+    last_file = tuning ? 4 : 3
+    length(args) >= last_file ||
+        throw(ArgumentError("--retained-observations requires a demography directory and retained observation CSVs"))
+    files = RetainedObservationFiles(args[2], args[3], tuning ? args[4] : nothing)
+    return files, args[last_file+1:end]
+end
+
+function fit_observations(bundle::AbstractString, screen, locations; tuning=false)
     pins = TOML.parsefile(joinpath(ROOT, "data", "analysis-inputs.toml"))["unresolved"]["climate"]
-    digest(joinpath(bundle, "weekly.csv")) == pins["weekly_panel_sha256"] || error("Weekly digest mismatch")
-    weather = Geo.read_weather(weather_file)
+    weekly_sha = pins["weekly_panel_sha256"]
+    digest(joinpath(bundle, "weekly.csv")) == weekly_sha || error("Weekly digest mismatch")
     exporter = joinpath(@__DIR__, "export_pilot_fit_observations.py")
-    command = `python3 -B $exporter $bundle --target none --purpose training --screen $screen`
-    exported = read(command, String)
-    rows = plain_csv(exported)
+    target = observation_export_target(locations)
+    command = `python3 -B $exporter $bundle --target $target --purpose training --screen $screen`
+    training = read(command, String)
+    rows = plain_csv(training)
+    digests = Dict("weekly_sha256" => weekly_sha, "training_observations_sha256" => bytes2hex(sha256(training)))
     if tuning
-        tuning_command = `python3 -B $exporter $bundle --target none --purpose tuning --screen $screen`
-        append!(rows, plain_csv(read(tuning_command, String)))
+        tuning_command = `python3 -B $exporter $bundle --target $target --purpose tuning --screen $screen`
+        tuning_text = read(tuning_command, String)
+        append!(rows, plain_csv(tuning_text))
+        digests["tuning_observations_sha256"] = bytes2hex(sha256(tuning_text))
     end
+    return (; rows, training, digests, demography=joinpath(bundle, "demography"))
+end
+
+function retained_observation_rows(text, locations, role, period)
+    rows = plain_csv(text)
+    seen = Set{Tuple{String,Date}}()
+    for row in rows
+        id = row["location_id"]
+        id in locations || throw(ArgumentError("unexpected location $id in retained $role observations"))
+        start, finish = Date(row["week_start"]), Date(row["week_end"])
+        row["strict_period"] == role && first(period) <= start <= finish <= last(period) ||
+            throw(ArgumentError("ineligible $role week for $id on $start"))
+        first_day = Dates.value(start - Geo.opening(id)) + 1
+        mod(first_day - 1, 7) == 0 && finish == start + Day(6) &&
+            parse(Int, row["first_model_day"]) == first_day && parse(Int, row["last_model_day"]) == first_day + 6 ||
+            throw(ArgumentError("invalid native week or model days for $id on $start"))
+        (id, start) in seen && throw(ArgumentError("duplicate retained week for $id on $start"))
+        push!(seen, (id, start))
+        source, denominator = Geo.is_japan(id) ? ("NESID", "paediatric_sentinel_sites") :
+                                                ("NREVSS:52kb-ccu2", "reported_tests")
+        row["source_id"] == source && row["denominator_kind"] == denominator ||
+            throw(ArgumentError("unexpected observation stream for $id on $start"))
+        parse(Int, row["denominator"]) > 0 ||
+            throw(ArgumentError("retained baseline observation for $id on $start needs a positive exposure"))
+    end
+    Set(row["location_id"] for row in rows) == Set(locations) ||
+        throw(ArgumentError("retained $role observations must cover every fitted location"))
+    return sort!(rows; by=row -> (row["location_id"], Date(row["week_start"])))
+end
+
+function fit_observations(files::RetainedObservationFiles, screen, locations; tuning=false)
+    screen == "baseline" || throw(ArgumentError("retained observation files require the baseline screen"))
+    training = read(files.training, String)
+    rows = retained_observation_rows(training, locations, "train", Geo.REFERENCE)
+    digests = Dict("training_observations_sha256" => bytes2hex(sha256(training)))
+    if tuning
+        files.tuning === nothing && throw(ArgumentError("retained tuning observations are required"))
+        tuning_text = read(files.tuning, String)
+        append!(rows, retained_observation_rows(tuning_text, locations, "tune", TUNING_PERIOD))
+        digests["tuning_observations_sha256"] = bytes2hex(sha256(tuning_text))
+    end
+    return (; rows, training, digests, demography=files.demography)
+end
+
+function build_pilot_panel(inputs, weather, lag, locations; tuning=false)
+    (; rows, demography) = inputs
     ref = Geo.weather_reference(weather, locations)
     panel = map(locations) do id
         selected = filter(r -> r["location_id"] == id, rows)
@@ -85,7 +159,7 @@ function load_panel(bundle, weather_file, screen, lag; locations=IDS, tuning=fal
         x = climate_response([1 0 0 1], z, ref.standardised)
         joint = climate_response([0.5 0.5 0 1], z, ref.standardised)
         features = permutedims(hcat(x, joint))
-        demography_path = joinpath(bundle, "demography", "$id.csv")
+        demography_path = joinpath(demography, "$id.csv")
         demography_rows = plain_csv(read(demography_path, String))
         # Rebuild the deterministic demographic output from its committed pins.
         sidecar = TOML.parsefile(demography_path * ".toml")
@@ -118,7 +192,13 @@ function load_panel(bundle, weather_file, screen, lag; locations=IDS, tuning=fal
         (; id, days, weeks, features, standardised_weather=z, demo, observations, constants, rows=selected,
            demography_sha256=digest(demography_path))
     end
-    return panel, ref, exported
+    return panel, ref
+end
+
+function load_panel(bundle, weather_file, screen, lag; locations=IDS, tuning=false)
+    inputs = fit_observations(bundle, screen, locations; tuning)
+    panel, ref = build_pilot_panel(inputs, Geo.read_weather(weather_file), lag, locations; tuning)
+    return panel, ref, inputs.training
 end
 
 function local_predictions(row, weights, nuisance)

@@ -20,7 +20,24 @@ function fixed_fit_predictions(row, parameters, fit_record)
     return (; result..., means)
 end
 
-function load_pilot_tuning_fit(bundle, weather, fit_directory)
+function check_tuning_training_input(fit_record, input_digests)
+    fit_export = get(fit_record, "training_observations_sha256", nothing)
+    fit_weekly = get(fit_record, "weekly_sha256", nothing)
+    input_weekly = get(input_digests, "weekly_sha256", nothing)
+    if input_weekly !== nothing
+        fit_weekly == input_weekly || throw(ArgumentError("training and tuning weekly panel digests disagree"))
+    end
+    if fit_export === nothing
+        input_weekly !== nothing ||
+            throw(ArgumentError("a fit without a retained training digest needs its original pinned bundle"))
+    else
+        fit_export == input_digests["training_observations_sha256"] ||
+            throw(ArgumentError("tuning must use the exact training observations recorded by the fit"))
+    end
+    return nothing
+end
+
+function load_pilot_tuning_fit(observations, weather, fit_directory)
     fit_record = TOML.parsefile(joinpath(fit_directory, "run.toml"))
     parameters = TOML.parsefile(joinpath(fit_directory, "parameters.toml"))
     fit_record["training_only"] && !fit_record["synthetic"] ||
@@ -50,16 +67,16 @@ function load_pilot_tuning_fit(bundle, weather, fit_directory)
         (pcr_law != "beta_binomial" || all(Geo.is_japan, locations) || haskey(parameters, "pcr_concentration")) ||
         throw(ArgumentError("missing fitted observation dispersion"))
 
-    panel, ref, _ = load_panel(bundle, weather, screen, lag; locations, tuning=true)
+    inputs = fit_observations(observations, screen, locations; tuning=true)
+    check_tuning_training_input(fit_record, inputs.digests)
+    panel, ref = build_pilot_panel(inputs, Geo.read_weather(weather), lag, locations; tuning=true)
     panel = training_fit_panel(panel, variant; hidden_units, reference=ref.standardised)
-    inventory = TOML.parsefile(joinpath(ROOT, "data", "analysis-inputs.toml"))
-    weekly_pin = inventory["unresolved"]["climate"]["weekly_panel_sha256"]
-    (fit_record["weekly_sha256"] == weekly_pin && fit_record["weather_sha256"] == Geo.REGIONAL_SHA &&
+    (fit_record["weather_sha256"] == Geo.REGIONAL_SHA &&
      all(row -> fit_record["demography_sha256"][row.id] == row.demography_sha256, panel)) ||
         throw(ArgumentError("training fit and tuning input digests disagree"))
     (vec(ref.centre) ≈ fit_record["weather_mean"] && vec(ref.scale) ≈ fit_record["weather_sd"]) ||
         throw(ArgumentError("training fit and scorer use different weather scaling"))
-    return (; panel, parameters, fit_record)
+    return (; panel, parameters, fit_record, observation_digests=inputs.digests)
 end
 
 function tuning_score_rows(panel, parameters, fit_record)
@@ -84,12 +101,12 @@ function tuning_score_rows(panel, parameters, fit_record)
     end
 end
 
-function run_tuning_score(bundle, weather, output, fit_directories)
+function run_tuning_score(observations, weather, output, fit_directories)
     isempty(fit_directories) && throw(ArgumentError("supply at least one training fit directory"))
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started_at = now(UTC)
     fits = map(fit_directories) do directory
-        loaded = load_pilot_tuning_fit(bundle, weather, directory)
+        loaded = load_pilot_tuning_fit(observations, weather, directory)
         record = loaded.fit_record
         scores = tuning_score_rows(loaded.panel, loaded.parameters, record)
         isapprox(sum(row.training_log_likelihood for row in scores), record["selected_fit"]["log_likelihood"];
@@ -103,9 +120,11 @@ function run_tuning_score(bundle, weather, output, fit_directories)
         end
         settings["run_sha256"] = digest(joinpath(directory, "run.toml"))
         settings["parameters_sha256"] = digest(joinpath(directory, "parameters.toml"))
-        (; scores, keys, settings, record)
+        (; scores, keys, settings, record, loaded.observation_digests)
     end
     all(fit -> fit.keys == fits[1].keys, fits) || error("Training fits must share the same tuning weeks")
+    all(fit -> fit.observation_digests == fits[1].observation_digests, fits) ||
+        error("Compared fits must use the same observation exports")
 
     dest = abspath(output)
     mktempdir(mkpath(dirname(dest))) do scratch
@@ -133,7 +152,7 @@ function run_tuning_score(bundle, weather, output, fit_directories)
             "commit" => readchomp(`git -C $ROOT rev-parse HEAD`), "julia" => string(VERSION),
             "tracked_changes" => !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`)),
             "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
-            "weekly_sha256" => input["weekly_sha256"], "weather_sha256" => input["weather_sha256"],
+            fits[1].observation_digests..., "weather_sha256" => input["weather_sha256"],
             "demography_sha256" => input["demography_sha256"], "synthetic" => false,
             "training_bounds" => input["training_bounds"],
             "tuning_bounds" => [string(first(TUNING_PERIOD)), string(last(TUNING_PERIOD))],
@@ -147,6 +166,8 @@ function run_tuning_score(bundle, weather, output, fit_directories)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
-    length(ARGS) >= 4 || error("usage: pilot_tuning_score.jl BUNDLE WEATHER NEW_OUTPUT TRAINING_FIT [TRAINING_FIT ...]")
-    run_tuning_score(ARGS[1:3]..., ARGS[4:end])
+    input, args = fit_observation_args(ARGS; tuning=true)
+    length(args) >= 3 ||
+        error("usage: pilot_tuning_score.jl {BUNDLE | --retained-observations DEMOGRAPHY TRAINING_CSV TUNING_CSV} WEATHER NEW_OUTPUT TRAINING_FIT [TRAINING_FIT ...]")
+    run_tuning_score(input, args[1:2]..., args[3:end])
 end

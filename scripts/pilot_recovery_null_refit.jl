@@ -126,8 +126,13 @@ function recovery_scores(panel, fit, variant; teacher_responses=nothing)
     end
 end
 
-function run_null_refit(bundle, weather, scenarios, output, replicates; teacher_directory=nothing)
+function run_null_refit(bundle, weather, scenarios, output, replicates;
+                        teacher_directory=nothing, shared_null=nothing)
     ispath(output) && throw(ArgumentError("choose a new output directory"))
+    if shared_null !== nothing
+        teacher_directory === nothing || throw(ArgumentError("choose either a neural teacher or a shared-neural null refit"))
+        check_neural_settings("shared_neural", shared_null.hidden_units, shared_null.l2_penalty)
+    end
     started_at = now(UTC)
     commit = readchomp(`git -C $ROOT rev-parse HEAD`)
     tracked_changes = !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`))
@@ -140,7 +145,14 @@ function run_null_refit(bundle, weather, scenarios, output, replicates; teacher_
         error("Scenario and refit do not use the same pilot inputs")
 
     teacher = teacher_directory === nothing ? nothing : recovery_teacher(teacher_directory, scenario, panel, ref)
-    variants = teacher === nothing ? NULL_REFIT_VARIANTS : (NULL_REFIT_VARIANTS..., "shared_neural")
+    neural_settings = teacher === nothing ? shared_null : teacher
+    variants = if shared_null !== nothing
+        ("shared_neural",)
+    elseif teacher !== nothing
+        (NULL_REFIT_VARIANTS..., "shared_neural")
+    else
+        NULL_REFIT_VARIANTS
+    end
     metric = teacher === nothing ? "null_response_sd" : "weather_response_rmse"
     teacher_responses = teacher === nothing ? nothing : teacher.responses
     dest = abspath(output)
@@ -156,8 +168,8 @@ function run_null_refit(bundle, weather, scenarios, output, replicates; teacher_
                 training_rows = recovery_training_row.(synthetic)
                 for variant in variants
                     neural = variant == "shared_neural"
-                    hidden_units = neural ? teacher.hidden_units : nothing
-                    l2_penalty = neural ? teacher.l2_penalty : 0
+                    hidden_units = neural ? neural_settings.hidden_units : nothing
+                    l2_penalty = neural ? neural_settings.l2_penalty : 0
                     complete = training_fit_panel(synthetic, variant; hidden_units, reference=ref.standardised)
                     training = training_fit_panel(training_rows, variant; hidden_units, reference=ref.standardised)
                     fit, runs = unrestricted_training_fit(training, "nb2_offset", "beta_binomial";
@@ -180,7 +192,7 @@ function run_null_refit(bundle, weather, scenarios, output, replicates; teacher_
                                           "gradient_maximum" => run.gradient_maximum, "iterations" => run.iterations)
                                      for (i, run) in enumerate(runs)],
                     )
-                    teacher === nothing || (diagnostic["penalty"] = penalty)
+                    neural_settings === nothing || (diagnostic["penalty"] = penalty)
                     push!(diagnostics, diagnostic)
                     println("Replicate $replicate $variant: training log likelihood $total, maximum gradient $(fit.gradient_maximum)")
                     flush(stdout)
@@ -207,8 +219,10 @@ function run_null_refit(bundle, weather, scenarios, output, replicates; teacher_
         if teacher !== nothing
             record["scenario_commit"] = scenario["commit"]
             record["teacher_fit"] = scenario["source_fit"]
-            record["hidden_units"] = teacher.hidden_units
-            record["l2_penalty"] = teacher.l2_penalty
+        end
+        if neural_settings !== nothing
+            record["hidden_units"] = neural_settings.hidden_units
+            record["l2_penalty"] = neural_settings.l2_penalty
         end
         open(io -> TOML.print(io, record; sorted=true), joinpath(result, "run.toml"), "w")
         mv(result, dest)
@@ -216,13 +230,25 @@ function run_null_refit(bundle, weather, scenarios, output, replicates; teacher_
     return dest
 end
 
-if abspath(PROGRAM_FILE) == @__FILE__
-    BLAS.set_num_threads(1)
-    has_teacher = length(ARGS) in 7:8 && ARGS[end-1] == "--teacher"
-    args = has_teacher ? ARGS[1:end-2] : ARGS
-    length(args) in 5:6 || error("usage: pilot_recovery_null_refit.jl BUNDLE WEATHER SCENARIO_DIR NEW_OUTPUT FIRST_REPLICATE [LAST_REPLICATE] [--teacher FIT_DIR]")
+function recovery_refit_arguments(args)
+    teacher_directory = nothing
+    shared_null = nothing
+    if length(args) in 7:8 && args[end-1] == "--teacher"
+        teacher_directory = args[end]
+        args = args[1:end-2]
+    elseif length(args) in 8:9 && args[end-2] == "--shared-null"
+        shared_null = (; hidden_units=parse(Int, args[end-1]), l2_penalty=parse(Float64, args[end]))
+        args = args[1:end-3]
+    end
+    length(args) in 5:6 || error("usage: pilot_recovery_null_refit.jl BUNDLE WEATHER SCENARIO_DIR NEW_OUTPUT FIRST_REPLICATE [LAST_REPLICATE] [--teacher FIT_DIR | --shared-null HIDDEN_UNITS L2_PENALTY]")
     first_replicate = parse(Int, args[5])
     last_replicate = length(args) == 6 ? parse(Int, args[6]) : first_replicate
-    teacher_directory = has_teacher ? ARGS[end] : nothing
-    run_null_refit(args[1:4]..., first_replicate:last_replicate; teacher_directory)
+    return (; paths=args[1:4], replicates=first_replicate:last_replicate, teacher_directory, shared_null)
+end
+
+if abspath(PROGRAM_FILE) == @__FILE__
+    BLAS.set_num_threads(1)
+    options = recovery_refit_arguments(ARGS)
+    run_null_refit(options.paths..., options.replicates;
+                   options.teacher_directory, options.shared_null)
 end
