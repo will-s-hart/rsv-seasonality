@@ -1,6 +1,82 @@
 using Test
 include("../scripts/pilot_tuning_score.jl")
 
+@testset "Tuning binds the fit to its training observations" begin
+    retained = Dict("training_observations_sha256" => "export-digest",
+                    "tuning_observations_sha256" => "tuning-digest")
+    changed_training = merge(retained, Dict("training_observations_sha256" => "different-export"))
+    bundled = merge(retained, Dict("weekly_sha256" => "weekly-digest"))
+    changed_weekly = merge(bundled, Dict("weekly_sha256" => "different-release"))
+    legacy_fit = Dict("weekly_sha256" => "weekly-digest")
+    isolated_fit = Dict("training_observations_sha256" => "export-digest")
+    @test check_tuning_training_input(legacy_fit, bundled) === nothing
+    @test check_tuning_training_input(isolated_fit, retained) === nothing
+    @test check_tuning_training_input(bundled, retained) === nothing
+    @test_throws ArgumentError check_tuning_training_input(legacy_fit, retained)
+    @test_throws ArgumentError check_tuning_training_input(isolated_fit, changed_training)
+    @test_throws ArgumentError check_tuning_training_input(isolated_fit, bundled)
+    @test_throws ArgumentError check_tuning_training_input(bundled, changed_weekly)
+end
+
+struct FixtureWeather
+    series::Dict{String,Dict{Date,NTuple{2,Float64}}}
+end
+
+Geo.read_weather(weather::FixtureWeather) = weather.series
+
+@testset "Fit and tune from retained files without a weekly panel" begin
+    id = "JP-01"
+    opening = Geo.opening(id)
+    days = opening:Day(1):last(TUNING_PERIOD)
+    weather = FixtureWeather(Dict(id => Dict(day => (sin(i / 30), cos(i / 37)) for (i, day) in enumerate(days))))
+
+    function write_fixture_weeks(path, starts, role)
+        open(path, "w") do io
+            csv(io, "location_id", "source_id", "source_version", "source_week_code", "week_start", "week_end",
+                "first_model_day", "last_model_day", "strict_period", "denominator_kind", "denominator", "count")
+            for (i, start) in enumerate(starts)
+                first_day = Dates.value(start - opening) + 1
+                csv(io, id, "NESID", "fixture", "fixture", start, start + Day(6), first_day,
+                    first_day + 6, role, "paediatric_sentinel_sites", 30, i + 2)
+            end
+        end
+    end
+
+    mktempdir() do directory
+        demo = joinpath(directory, "$id.csv")
+        open(demo, "w") do io
+            csv(io, "date", "population", "births")
+            for day in opening:Day(1):(last(days) + Day(1))
+                csv(io, day, 100_000, 0)
+            end
+        end
+        sidecar = Dict("output_sha256" => digest(demo))
+        for kind in ("population", "births")
+            sidecar[kind * "_sha256"] = digest(joinpath(ROOT, "data", "pilots", "demography", "jp-$kind.csv"))
+        end
+        open(io -> TOML.print(io, sidecar), demo * ".toml", "w")
+        training, tuning = joinpath.(directory, ("training.csv", "tuning.csv"))
+        write_fixture_weeks(training, Date(2013, 1, 7):Week(1):Date(2013, 2, 25), "train")
+        write_fixture_weeks(tuning, (Date(2017, 1, 2), Date(2017, 1, 9)), "tune")
+        fit, score = joinpath.(directory, ("fit", "score"))
+        run_training_fit(RetainedObservationFiles(directory, training, nothing), weather, fit;
+                         variant="no_climate", japan_law="nb2_offset", pcr_law="beta_binomial",
+                         lag=0, locations=[id], starts=1, iterations=5)
+        fit_record = TOML.parsefile(joinpath(fit, "run.toml"))
+        @test fit_record["training_observations_sha256"] == digest(training)
+        @test !haskey(fit_record, "weekly_sha256")
+        observations = RetainedObservationFiles(directory, training, tuning)
+        run_tuning_score(observations, weather, score, [fit])
+        score_record = TOML.parsefile(joinpath(score, "run.toml"))
+        @test score_record["training_observations_sha256"] == digest(training)
+        @test score_record["tuning_observations_sha256"] == digest(tuning)
+        @test length(readlines(joinpath(score, "weeks.csv"))) == 3
+
+        write_fixture_weeks(training, Date(2013, 1, 7):Week(1):Date(2013, 2, 18), "train")
+        @test_throws ArgumentError run_tuning_score(observations, weather, score * "-changed", [fit])
+    end
+end
+
 @testset "Fixed-fit native tuning scores" begin
     id = "JP-01"
     days = Geo.opening(id):Day(1):last(TUNING_PERIOD)

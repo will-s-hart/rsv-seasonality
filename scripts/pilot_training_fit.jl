@@ -211,7 +211,7 @@ function write_training_fit(output, panel, fit, runs, record)
     return total
 end
 
-function run_training_fit(bundle, weather, output; variant, japan_law, pcr_law, lag, locations,
+function run_training_fit(observations, weather, output; variant, japan_law, pcr_law, lag, locations,
                           starts=8, iterations=1000, hidden_units=nothing, l2_penalty=nothing,
                           deviation_l2_penalty=nothing)
     variant in TRAINING_VARIANTS || throw(ArgumentError("unknown model variant: $variant"))
@@ -227,7 +227,8 @@ function run_training_fit(bundle, weather, output; variant, japan_law, pcr_law, 
     commit = readchomp(`git -C $ROOT rev-parse HEAD`)
     tracked_changes = !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`))
     requested = filter(in(locations), IDS)
-    panel, ref, _ = load_panel(bundle, weather, "baseline", lag; locations=requested)
+    inputs = fit_observations(observations, "baseline", requested)
+    panel, ref = build_pilot_panel(inputs, Geo.read_weather(weather), lag, requested)
     panel = training_fit_panel(panel, variant; hidden_units, reference=ref.standardised)
     fit, runs = unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations,
                                           l2_penalty=something(l2_penalty, 0),
@@ -236,7 +237,7 @@ function run_training_fit(bundle, weather, output; variant, japan_law, pcr_law, 
     record = Dict{String,Any}(
         "commit" => commit, "julia" => string(VERSION), "tracked_changes" => tracked_changes,
         "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
-        "weekly_sha256" => digest(joinpath(bundle, "weekly.csv")), "weather_sha256" => digest(weather),
+        inputs.digests..., "weather_sha256" => Geo.REGIONAL_SHA,
         "demography_sha256" => Dict(row.id => row.demography_sha256 for row in panel),
         "started_at_utc" => started_at, "finished_at_utc" => now(UTC),
         "variant" => variant, "japan_law" => japan_law, "pcr_law" => pcr_law, "lag_days" => lag,
@@ -274,13 +275,14 @@ end
 
 if abspath(PROGRAM_FILE) == @__FILE__
     BLAS.set_num_threads(1)
-    length(ARGS) in (8, 9, 10, 12, 13) ||
-        error("usage: pilot_training_fit.jl BUNDLE WEATHER NEW_OUTPUT VARIANT JAPAN_LAW PCR_LAW LAG LOCATIONS [STARTS ITERATIONS [HIDDEN_UNITS L2_PENALTY [DEVIATION_L2_PENALTY]]]")
-    run_training_fit(ARGS[1:3]...; variant=ARGS[4], japan_law=ARGS[5], pcr_law=ARGS[6],
-                     lag=parse(Int, ARGS[7]), locations=split(ARGS[8], ','),
-                     starts=length(ARGS) >= 9 ? parse(Int, ARGS[9]) : 8,
-                     iterations=length(ARGS) >= 10 ? parse(Int, ARGS[10]) : 1000,
-                     hidden_units=length(ARGS) >= 12 ? parse(Int, ARGS[11]) : nothing,
-                     l2_penalty=length(ARGS) >= 12 ? parse(Float64, ARGS[12]) : nothing,
-                     deviation_l2_penalty=length(ARGS) == 13 ? parse(Float64, ARGS[13]) : nothing)
+    input, args = fit_observation_args(ARGS)
+    length(args) in (7, 8, 9, 11, 12) ||
+        error("usage: pilot_training_fit.jl {BUNDLE | --retained-observations DEMOGRAPHY TRAINING_CSV} WEATHER NEW_OUTPUT VARIANT JAPAN_LAW PCR_LAW LAG LOCATIONS [STARTS ITERATIONS [HIDDEN_UNITS L2_PENALTY [DEVIATION_L2_PENALTY]]]")
+    run_training_fit(input, args[1:2]...; variant=args[3], japan_law=args[4], pcr_law=args[5],
+                     lag=parse(Int, args[6]), locations=split(args[7], ','),
+                     starts=length(args) >= 8 ? parse(Int, args[8]) : 8,
+                     iterations=length(args) >= 9 ? parse(Int, args[9]) : 1000,
+                     hidden_units=length(args) >= 11 ? parse(Int, args[10]) : nothing,
+                     l2_penalty=length(args) >= 11 ? parse(Float64, args[11]) : nothing,
+                     deviation_l2_penalty=length(args) == 12 ? parse(Float64, args[12]) : nothing)
 end

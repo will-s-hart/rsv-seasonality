@@ -57,8 +57,29 @@ include(joinpath(@__DIR__, "..", "scripts", "pilot_recovery_null_refit.jl"))
     neural = training_fit_panel([original], "shared_neural"; hidden_units=2, reference=weather[:, 1:7])
     known = climate_response(reshape(neural_fit.weights, 2, 4), weather[:, 1:7], weather[:, 1:7])
     truth = Dict("hhs1" => known .+ 1.0)
+    @test only(recovery_scores(neural, neural_fit, "shared_neural")).null_response_sd ≈ std(known; corrected=false)
     @test only(recovery_scores(neural, neural_fit, "shared_neural"; teacher_responses=truth)).weather_response_rmse ≈ 0 atol=1e-12
     @test only(recovery_scores(panel, fit, "no_climate"; teacher_responses=truth)).weather_response_rmse ≈ std(known; corrected=false)
+end
+
+@testset "Shared-neural null refit arguments" begin
+    paths = ["bundle", "weather", "scenario", "output"]
+    original = recovery_refit_arguments([paths; "1"])
+    @test original.replicates == 1:1 && original.shared_null === nothing && original.teacher_directory === nothing
+    teacher = recovery_refit_arguments([paths; "2"; "3"; "--teacher"; "fit"])
+    @test teacher.replicates == 2:3 && teacher.shared_null === nothing && teacher.teacher_directory == "fit"
+    candidate = recovery_refit_arguments([paths; "1"; "3"; "--shared-null"; "4"; "0.1"])
+    @test candidate.paths == paths && candidate.replicates == 1:3 && candidate.teacher_directory === nothing
+    @test candidate.shared_null == (; hidden_units=4, l2_penalty=0.1)
+    @test_throws ErrorException recovery_refit_arguments([paths; "1"; "--teacher"; "fit"; "--shared-null"; "4"; "0.1"])
+
+    mktempdir() do scratch
+        output = joinpath(scratch, "new-output")
+        @test_throws ArgumentError run_null_refit("bundle", "weather", "scenario", output, 1:1;
+                                                  teacher_directory="fit", shared_null=candidate.shared_null)
+        @test_throws ArgumentError run_null_refit("bundle", "weather", "scenario", output, 1:1;
+                                                  shared_null=(; hidden_units=1, l2_penalty=0.1))
+    end
 end
 
 @testset "Harmonic null and reporting-shift scenario inputs" begin

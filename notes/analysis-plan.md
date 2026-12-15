@@ -89,7 +89,7 @@ Work in this order. Two pieces of work can start in parallel with M1:
   - the convergence status.
 
   One command, recorded in the report, reproduces the table.
-- **Status (14 Dec):** provisional comparator ladder and matched sensitivities scored on 2017. Neural settings and independent review are pending.
+- **Status (15 Dec):** comparator ladder and matched sensitivities scored on 2017. Torkel’s handoff selects four units and L2 0.1 for the shared neural sensitivities and M3 recovery. Independent review is pending.
 
 ### M3. Recovery on the pilot weather
 
@@ -101,7 +101,7 @@ Work in this order. Two pieces of work can start in parallel with M1:
 
   Refit the M2 ladder to each replicate.
 - **Done when:** a report shows how often each comparator wins on the 2017-equivalent score, and how well f(T, q) is recovered on supported weather. It also proposes a promotion rule as a "Proposed" entry in [decisions](decisions.md): the minimum gain in tuning score before a more flexible response is preferred.
-- **Status (14 Dec):** pilot-weather scenarios and initial recovery scores available. Full comparator refits and a promotion rule are pending.
+- **Status (15 Dec):** Shared-neural null calibration and the ten-draw four-unit positive control are complete. A promotion rule was proposed. Country-mixed null refits remain partial.
 
 ### M4. Pilot freeze (decision by Will and Torkel)
 
