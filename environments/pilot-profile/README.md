@@ -96,6 +96,34 @@ each location in `locations.csv`. The table also records the selected fit's
 gradient and convergence. `weeks.csv` gives each contributing tuning score,
 and `run.toml` records the fit identities, input digests and settings.
 
+## Use isolated retained observations
+
+For a named fold, supply the baseline training and tuning CSVs from
+`export_pilot_fit_observations.py` and the retained locations' daily demography
+CSV files and sidecars. Supply the same pinned regional weather as for a staged
+bundle. Both commands read the retained observation exports directly from the
+paths given. Use the same training CSV for fitting and tuning.
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile \
+  scripts/pilot_training_fit.jl --retained-observations \
+  "$DEMOGRAPHY_DIR" "$RETAINED_TRAINING_CSV" "$REGIONAL_WEATHER" \
+  results/pilot_training_fit/without-hokkaido no_climate nb2_offset beta_binomial \
+  0 JP-47,hhs1,hhs5 8 1000
+
+julia --startup-file=no --project=environments/pilot-profile \
+  scripts/pilot_tuning_score.jl --retained-observations \
+  "$DEMOGRAPHY_DIR" "$RETAINED_TRAINING_CSV" "$RETAINED_TUNING_CSV" "$REGIONAL_WEATHER" \
+  results/pilot_tuning_score/without-hokkaido results/pilot_training_fit/without-hokkaido
+```
+
+Both CSVs must cover exactly the fitted locations on their native weeks.
+The training file supplies complete 2013–2016 weeks and the tuning file
+supplies complete 2017 weeks. The training run records
+`training_observations_sha256`. Tuning verifies that digest against the fit
+and records both observation digests. Historical fits produced before the
+training digest was recorded can be scored with their original pinned bundle.
+
 ## Historical profile reproduction
 
 ```sh
