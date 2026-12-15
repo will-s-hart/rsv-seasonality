@@ -38,8 +38,11 @@ function write_recovery_weeks(path, draws)
     end
 end
 
-function run_pilot_recovery_scenario(bundle, weather, fit_directory, output, scenario, seed; replicates=10)
+function run_pilot_recovery_scenario(bundle, weather, fit_directory, output, scenario, seed;
+                                     replicates=10, configuration=nothing)
     scenario in ("fitted", "japan_reporting_shift") || throw(ArgumentError("unknown recovery scenario: $scenario"))
+    seed >= 0 || throw(ArgumentError("seed must be nonnegative"))
+    replicates > 0 || throw(ArgumentError("replicates must be positive"))
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started_at = now(UTC)
     (; panel, parameters, fit_record) = load_pilot_tuning_fit(bundle, weather, fit_directory)
@@ -74,6 +77,12 @@ function run_pilot_recovery_scenario(bundle, weather, fit_directory, output, sce
         run["japan_reporting_shift"] = Dict("first_week_start" => string(REPORTING_SHIFT_START),
                                            "mean_multiplier" => REPORTING_SHIFT_MULTIPLIER)
     end
+    if configuration === nothing
+        run["run_configuration"] = Dict("scenario" => scenario, "seed" => seed, "replicates" => replicates)
+    else
+        run["run_configuration"] = configuration.config
+        run["run_configuration_sha256"] = configuration.sha256
+    end
     dest = abspath(output)
     mktempdir(mkpath(dirname(dest))) do scratch
         result = mkdir(joinpath(scratch, "recovery"))
@@ -87,9 +96,21 @@ function run_pilot_recovery_scenario(bundle, weather, fit_directory, output, sce
     return dest
 end
 
+function run_configured_recovery_scenario(bundle, weather, fit_directory, output, path)
+    configuration = read_pilot_run_config(path, (scenario=String, seed=Int, replicates=Int))
+    config = configuration.config
+    return run_pilot_recovery_scenario(bundle, weather, fit_directory, output, config["scenario"], config["seed"];
+                                       replicates=config["replicates"], configuration)
+end
+
 if abspath(PROGRAM_FILE) == @__FILE__
-    length(ARGS) in 6:7 || error(
-        "usage: pilot_recovery_scenarios.jl BUNDLE WEATHER FIT_DIR NEW_OUTPUT SCENARIO SEED [REPLICATES]")
-    replicates = length(ARGS) == 7 ? parse(Int, ARGS[7]) : 10
-    run_pilot_recovery_scenario(ARGS[1:5]..., parse(Int, ARGS[6]); replicates)
+    if length(ARGS) == 6 && ARGS[5] == "--config"
+        run_configured_recovery_scenario(ARGS[1:4]..., ARGS[6])
+    else
+        length(ARGS) in 6:7 && ARGS[5] != "--config" || error(
+            "usage: pilot_recovery_scenarios.jl BUNDLE WEATHER FIT_DIR NEW_OUTPUT " *
+            "{--config RUN.toml | SCENARIO SEED [REPLICATES]}")
+        replicates = length(ARGS) == 7 ? parse(Int, ARGS[7]) : 10
+        run_pilot_recovery_scenario(ARGS[1:5]..., parse(Int, ARGS[6]); replicates)
+    end
 end

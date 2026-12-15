@@ -135,6 +135,34 @@ supplies complete 2017 weeks. The training run records
 and records both observation digests. Historical fits produced before the
 training digest was recorded can be scored with their original pinned bundle.
 
+## Generate and refit synthetic recovery draws
+
+The [scenario configuration](../../configs/m4/recovery-harmonic-scenario.toml)
+selects `fitted` or `japan_reporting_shift`, the simulation seed, and the
+number of draws. Supply the generating training fit as an input. The example
+uses the harmonic training fit and the M3 harmonic-null seed.
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile \
+  scripts/pilot_recovery_scenarios.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
+  "$HARMONIC_FIT" "$SCENARIO_DIR" --config configs/m4/recovery-harmonic-scenario.toml
+
+julia --startup-file=no --project=environments/pilot-profile \
+  scripts/pilot_recovery_null_refit.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
+  "$SCENARIO_DIR" "$REFIT_DIR" --config configs/m4/recovery-simple-refits.toml
+```
+
+The [refit configuration](../../configs/m4/recovery-simple-refits.toml) sets
+the inclusive draw range, starts, optimizer seed, iteration budget and
+opening cap. Use `simple` for harmonics and linear weather. Use
+`shared_neural` with `hidden_units` and `l2_penalty` for one neural null
+candidate. Use `teacher_ladder` and append `--teacher "$TEACHER_FIT"` to the
+command for harmonics, linear and the shared-neural teacher settings.
+
+Both commands embed their supplied settings as `run_configuration` and
+the file digest as `run_configuration_sha256` in `run.toml`. Earlier
+positional commands still work. These configurations are provisional.
+
 ## Historical profile reproduction
 
 ```sh

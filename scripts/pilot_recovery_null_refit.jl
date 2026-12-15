@@ -126,13 +126,22 @@ function recovery_scores(panel, fit, variant; teacher_responses=nothing)
     end
 end
 
-function run_null_refit(bundle, weather, scenarios, output, replicates;
+function run_null_refit(bundle, weather, scenarios, output, replicates; configuration=nothing,
                         teacher_directory=nothing, shared_null=nothing)
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     if shared_null !== nothing
         teacher_directory === nothing || throw(ArgumentError("choose either a neural teacher or a shared-neural null refit"))
         check_neural_settings("shared_neural", shared_null.hidden_units, shared_null.l2_penalty)
     end
+    config = configuration === nothing ? Dict{String,Any}() : configuration.config
+    starts = get(config, "starts", NULL_REFIT_STARTS)
+    iterations = get(config, "maximum_iterations", NULL_REFIT_ITERATIONS)
+    seed = get(config, "optimizer_seed", SEED)
+    history_max = get(config, "history_max", HISTORY_MAX)
+    starts > 0 && iterations > 0 || throw(ArgumentError("starts and iterations must be positive"))
+    seed >= 0 || throw(ArgumentError("optimizer_seed must be nonnegative"))
+    history_max == HISTORY_MAX ||
+        throw(ArgumentError("history_max must match the active opening cap ($HISTORY_MAX); check RSV_PROFILE_HISTORY_MAX"))
     started_at = now(UTC)
     commit = readchomp(`git -C $ROOT rev-parse HEAD`)
     tracked_changes = !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`))
@@ -173,7 +182,7 @@ function run_null_refit(bundle, weather, scenarios, output, replicates;
                     complete = training_fit_panel(synthetic, variant; hidden_units, reference=ref.standardised)
                     training = training_fit_panel(training_rows, variant; hidden_units, reference=ref.standardised)
                     fit, runs = unrestricted_training_fit(training, "nb2_offset", "beta_binomial";
-                                                         starts=NULL_REFIT_STARTS, iterations=NULL_REFIT_ITERATIONS,
+                                                         starts, iterations, seed,
                                                          l2_penalty)
                     scores = recovery_scores(complete, fit, variant; teacher_responses)
                     converged = fit.gradient_maximum <= NULL_REFIT_GRADIENT
@@ -212,7 +221,8 @@ function run_null_refit(bundle, weather, scenarios, output, replicates;
             "training_bounds" => string.([first(Geo.REFERENCE), last(Geo.REFERENCE)]),
             "tuning_bounds" => string.([first(TUNING_PERIOD), last(TUNING_PERIOD)]),
             "weather_mean" => vec(ref.centre), "weather_sd" => vec(ref.scale),
-            "starts" => NULL_REFIT_STARTS, "optimizer_seed" => SEED, "maximum_iterations" => NULL_REFIT_ITERATIONS,
+            "starts" => starts, "optimizer_seed" => seed, "maximum_iterations" => iterations,
+            "history_max" => history_max,
             "gradient_tolerance" => NULL_REFIT_GRADIENT, "replicates" => collect(replicates),
             "started_at_utc" => started_at, "finished_at_utc" => now(UTC), "fit_diagnostics" => diagnostics,
         )
@@ -223,6 +233,27 @@ function run_null_refit(bundle, weather, scenarios, output, replicates;
         if neural_settings !== nothing
             record["hidden_units"] = neural_settings.hidden_units
             record["l2_penalty"] = neural_settings.l2_penalty
+        end
+        if configuration === nothing
+            mode = if length(variants) == 1
+                only(variants)
+            elseif teacher !== nothing
+                "teacher_ladder"
+            else
+                "simple"
+            end
+            record["run_configuration"] = Dict{String,Any}("mode" => mode,
+                "first_replicate" => first(replicates), "last_replicate" => last(replicates),
+                "starts" => starts, "optimizer_seed" => seed, "maximum_iterations" => iterations,
+                "history_max" => history_max)
+            if length(variants) == 1
+                for key in ("hidden_units", "l2_penalty", "deviation_l2_penalty")
+                    haskey(record, key) && (record["run_configuration"][key] = record[key])
+                end
+            end
+        else
+            record["run_configuration"] = config
+            record["run_configuration_sha256"] = configuration.sha256
         end
         open(io -> TOML.print(io, record; sorted=true), joinpath(result, "run.toml"), "w")
         mv(result, dest)
@@ -246,9 +277,39 @@ function recovery_refit_arguments(args)
     return (; paths=args[1:4], replicates=first_replicate:last_replicate, teacher_directory, shared_null)
 end
 
+function run_configured_null_refit(bundle, weather, scenarios, output, path; teacher_directory=nothing)
+    required = (mode=String, first_replicate=Int, last_replicate=Int, starts=Int,
+                maximum_iterations=Int, optimizer_seed=Int, history_max=Real)
+    optional = (hidden_units=Int, l2_penalty=Real)
+    configuration = read_pilot_run_config(path, required; optional)
+    config = configuration.config
+    mode = config["mode"]
+    mode in ("simple", "shared_neural", "teacher_ladder") ||
+        throw(ArgumentError("unknown recovery refit mode: $mode"))
+    (mode == "teacher_ladder") == (teacher_directory !== nothing) ||
+        throw(ArgumentError("--teacher FIT_DIR is required for teacher_ladder mode only"))
+    hidden_units, l2_penalty = (get(config, key, nothing) for key in ("hidden_units", "l2_penalty"))
+    if mode != "shared_neural" && (hidden_units !== nothing || l2_penalty !== nothing)
+        throw(ArgumentError("hidden_units and l2_penalty are only configurable in shared_neural mode"))
+    end
+    shared_null = mode == "shared_neural" ? (; hidden_units, l2_penalty) : nothing
+    first_replicate, last_replicate = config["first_replicate"], config["last_replicate"]
+    1 <= first_replicate <= last_replicate || throw(ArgumentError("invalid configured replicate range"))
+    return run_null_refit(bundle, weather, scenarios, output, first_replicate:last_replicate;
+                          configuration, teacher_directory, shared_null)
+end
+
 if abspath(PROGRAM_FILE) == @__FILE__
     BLAS.set_num_threads(1)
-    options = recovery_refit_arguments(ARGS)
-    run_null_refit(options.paths..., options.replicates;
-                   options.teacher_directory, options.shared_null)
+    if length(ARGS) >= 5 && ARGS[5] == "--config"
+        length(ARGS) == 6 || (length(ARGS) == 8 && ARGS[7] == "--teacher") ||
+            error("usage: pilot_recovery_null_refit.jl BUNDLE WEATHER SCENARIO_DIR NEW_OUTPUT " *
+                  "--config RUN.toml [--teacher FIT_DIR]")
+        teacher_directory = length(ARGS) == 8 ? ARGS[8] : nothing
+        run_configured_null_refit(ARGS[1:4]..., ARGS[6]; teacher_directory)
+    else
+        options = recovery_refit_arguments(ARGS)
+        run_null_refit(options.paths..., options.replicates;
+                       options.teacher_directory, options.shared_null)
+    end
 end

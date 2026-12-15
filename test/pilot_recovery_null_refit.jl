@@ -110,3 +110,74 @@ end
         @test source["source_fit"]["variant"] == "shared_neural"
     end
 end
+
+struct RecoveryConfigFixture{P,R}
+    directory::String
+    panel::P
+    reference::R
+end
+
+Base.joinpath(fixture::RecoveryConfigFixture, file) = joinpath(fixture.directory, file)
+load_panel(fixture::RecoveryConfigFixture, weather, screen, lag; tuning) =
+    (fixture.panel, fixture.reference, nothing)
+
+@testset "Configured synthetic recovery refit" begin
+    days = Date(2016, 12, 18):Day(1):Date(2017, 1, 15)
+    weather = [sin(i * day / 10) for i in 1:2, day in eachindex(days)]
+    reference = (; standardised=weather[:, days .<= last(Geo.REFERENCE)], centre=[0.0, 0.0], scale=[1.0, 1.0])
+    panel = map(IDS) do id
+        japan = Geo.is_japan(id)
+        obs = japan ? JapanObservation(7, SentinelSites(30, ReportingUnknown)) :
+              USObservation(PCR, 7, ReportedTests(PCR, 100))
+        weeks = japan ? (2:8, 16:22) : (8:14, 15:21)
+        denominator_kind = japan ? "paediatric_sentinel_sites" : "reported_tests"
+        denominator = japan ? 30 : 100
+        rows = [Dict("location_id" => id, "week_start" => string(days[first(week)]),
+                     "week_end" => string(days[last(week)]), "strict_period" => period,
+                     "denominator_kind" => denominator_kind, "denominator" => string(denominator), "count" => "7")
+                for (week, period) in zip(weeks, ("train", "tune"))]
+        (; id, days, rows, weeks=collect(weeks), features=weather, standardised_weather=weather,
+           demo=constant_demography(100_000, length(days)), observations=fill(obs, 2),
+           constants=fill(synthetic_mass_constant(obs), 2), demography_sha256="fixture-demography")
+    end
+    mktempdir() do directory
+        fixture = RecoveryConfigFixture(directory, panel, reference)
+        weekly_file = joinpath(directory, "weekly.csv")
+        write(weekly_file, "synthetic fixture")
+        weeks = joinpath(directory, "weeks.csv")
+        open(weeks, "w") do io
+            fields = ("location_id", "week_start", "week_end", "strict_period", "denominator_kind", "denominator", "count")
+            csv(io, "replicate", fields...)
+            for row in panel, week in row.rows
+                csv(io, 1, (week[field] for field in fields)...)
+            end
+        end
+        source = Dict("synthetic" => true, "source_fit" => Dict("variant" => "no_climate"),
+                      "scenario" => "fitted", "seed" => 202612141, "replicates" => 1,
+                      "japan_law" => "nb2_offset", "pcr_law" => "beta_binomial", "screen" => "baseline",
+                      "lag_days" => 0, "locations" => collect(IDS), "weeks_sha256" => digest(weeks),
+                      "weekly_sha256" => digest(weekly_file), "weather_sha256" => Geo.REGIONAL_SHA,
+                      "demography_sha256" => Dict(id => "fixture-demography" for id in IDS))
+        open(io -> TOML.print(io, source), joinpath(directory, "run.toml"), "w")
+        config = Dict("mode" => "shared_neural", "hidden_units" => 2, "l2_penalty" => 1,
+                      "first_replicate" => 1, "last_replicate" => 1, "optimizer_seed" => 707,
+                      "starts" => 1, "maximum_iterations" => 5, "history_max" => HISTORY_MAX)
+        path, output = joinpath.(directory, ("refit.toml", "configured"))
+        open(io -> TOML.print(io, config), path, "w")
+        run_configured_null_refit(fixture, nothing, directory, output, path)
+        record = TOML.parsefile(joinpath(output, "run.toml"))
+        @test record["run_configuration"] == config
+        @test record["run_configuration_sha256"] == digest(path)
+        @test record["optimizer_seed"] == 707 && record["maximum_iterations"] == 5
+        @test record["replicates"] == [1] && record["starts"] == 1
+        @test length(only(record["fit_diagnostics"])["starts"]) == 1
+        @test length(readlines(joinpath(output, "locations.csv"))) == 5
+
+        for changed in (Dict("mode" => "teacher_ladder"), Dict("last_replicate" => 0), Dict("starts" => true),
+                        Dict("history_max" => 0.005), Dict("l2_penalty" => -1), Dict("extra" => "value"))
+            open(io -> TOML.print(io, merge(config, changed)), path, "w")
+            @test_throws ArgumentError run_configured_null_refit(fixture, nothing, directory, output * "-invalid", path)
+            @test !ispath(output * "-invalid")
+        end
+    end
+end
