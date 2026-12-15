@@ -24,13 +24,15 @@ After joint approval, supply a baseline-screened `--purpose calibration` export 
 
 ```sh
 julia --startup-file=no --project=. scripts/pilot_target_calibration.jl \
-    "$TARGET" "$CALIBRATION_CSV" \
+    "$CALIBRATION_CSV" \
     "$BASELINE_BLIND_CSV" "$BASELINE_BLIND_SHA256" \
     "$BASELINE_BLIND_PRODUCER" "$BASELINE_BLIND_PRODUCER_SHA256" \
     "$COMPARISON_BLIND_CSV" "$COMPARISON_BLIND_SHA256" \
     "$COMPARISON_BLIND_PRODUCER" "$COMPARISON_BLIND_PRODUCER_SHA256" \
-    results/pilot_target_calibration/"$RUN_ID"
+    results/pilot_target_calibration/"$RUN_ID" --config "$CALIBRATION_CONFIG"
 ```
+
+The [provisional HHS Region 1 configuration](../configs/m4/calibration-hhs1.toml) sets the target, baseline screen, log multiplier bounds and US beta-binomial objective tolerance. Japan NB2 uses the configured bounds and still requires an interior score root. The run record embeds the settings in `run_configuration` and the supplied TOML's SHA-256 in `run_configuration_sha256`. The positional command also accepts the target as the first argument with no `--config` and records the resolved defaults.
 
 The command checks both producer records and distribution pins before opening the calibration outcomes. The blind producer records must contain `target`, `weekly_sha256`, `prediction_exposure_sha256` and `prediction_sha256`. The last field pins the supplied blind CSV. Use `--synthetic` with synthetic inputs and mark both blind producer records with `synthetic = true`.
 
