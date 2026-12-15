@@ -1,0 +1,82 @@
+# Paired synthetic recovery for the country-mixed comparator
+
+**Work in progress.** On the first two draws with a shared generating response, country-mixed won five of eight location scores. Shared and country-mixed each had the lower recovery error in four comparisons. Country-mixed also won one location in the reporting-shift scenario, where the true weather contribution was zero.
+
+This advances M3’s per-location tuning win counts and recovery comparison for the country-mixed model. It ends with that secondary model’s synthetic evidence for the freeze decision. The design pairs harmonics, linear weather, a shared four-unit neural model with L2 0.1, and the country-mixed model with the same width and common penalty plus a deviation penalty of 0.4. [M3 plan](../notes/analysis-plan.md#m3-recovery-on-the-pilot-weather) · [Secondary model specification](https://github.com/will-s-hart/rsv-seasonality/pull/410)
+
+## Synthetic results
+
+Each win is the highest log predictive mass summed over 52 common complete 2017-equivalent native weeks in one location. A draw counts in the primary comparison when all four selected training fits satisfy the maximum absolute gradient threshold of `1e-4`. Score changes are paired within draw and location.
+
+The shared-truth comparison covers draws 1–2 of ten. The harmonic and reporting-shift comparisons each cover draw 1 of ten. All 16 selected fits passed the gradient threshold. Each score change in the table is country-mixed minus shared neural. The recovery error columns give the median for shared and country-mixed.
+
+| Scenario | Location | Wins, harmonics / linear / shared / mixed | Paired log-score change, median [range] | Shared / mixed error |
+| --- | --- | ---: | ---: | ---: |
+| Shared truth | Hokkaido | 0 / 0 / 1 / 1 | +6.68 [−1.16, +14.53] | 0.0754 / 0.0441 |
+| Shared truth | Okinawa | 0 / 0 / 0 / 2 | +9.28 [+1.44, +17.13] | 0.0674 / 0.0439 |
+| Shared truth | HHS Region 1 | 0 / 0 / 1 / 1 | +1.85 [−0.94, +4.64] | 0.0888 / 0.0685 |
+| Shared truth | HHS Region 5 | 1 / 0 / 0 / 1 | +1.08 [−0.19, +2.35] | 0.0804 / 0.0611 |
+| Harmonic null | Hokkaido | 1 / 0 / 0 / 0 | +34.41 | 0.1225 / 0.1543 |
+| Harmonic null | Okinawa | 1 / 0 / 0 / 0 | −19.27 | 0.2236 / 0.1104 |
+| Harmonic null | HHS Region 1 | 1 / 0 / 0 / 0 | −10.81 | 0.2293 / 0.2515 |
+| Harmonic null | HHS Region 5 | 1 / 0 / 0 / 0 | +1.24 | 0.1762 / 0.1859 |
+| Reporting shift | Hokkaido | 0 / 0 / 0 / 1 | +11.42 | 0.1010 / 0.1584 |
+| Reporting shift | Okinawa | 1 / 0 / 0 / 0 | −61.47 | 0.1587 / 0.1282 |
+| Reporting shift | HHS Region 1 | 1 / 0 / 0 / 0 | −12.31 | 0.1531 / 0.2562 |
+| Reporting shift | HHS Region 5 | 1 / 0 / 0 / 0 | −4.33 | 0.1213 / 0.1986 |
+
+The positive control has a shared generating response. It shows the behavior of a country-mixed fit when a shared response is sufficient. Recovery error is the RMSE between fitted and generating contributions after each is centered within location on 1,461 supported training days. The harmonic null and reporting-shift scenarios have zero generating weather contribution, so the same error is the standard deviation of the fitted contribution. [Scenario construction](https://github.com/will-s-hart/rsv-seasonality/pull/406) · [Shared positive control](https://github.com/will-s-hart/rsv-seasonality/pull/409)
+
+The shared model recovered the response more closely in all four locations on the first shared-truth draw. Country-mixed recovered it more closely in all four on the second draw, where it also led all four location scores. In the reporting-shift draw, country-mixed beat the better simple comparator by 9.14 log units in Hokkaido. The apparent gain under zero weather contribution illustrates how a change in reporting can favor a more flexible model. The small sample gives descriptive win counts. The design leaves recovery under a genuinely country-specific generating response unmeasured.
+
+## Reproduction
+
+Use the pinned Julia 1.12.6 environment at [the producing revision](https://github.com/will-s-hart/rsv-seasonality/commit/bd86a00d13fc05151900dcda39ee3ed828726b9f), with the staged panel and regional weather. The mixed refits use eight seeded starts, the Japan NB2 sentinel-site offset, US beta-binomial PCR and zero weather lag. Set `SCENARIOS` to a directory containing the two null scenarios from #406 and the shared four-unit teacher scenario. For the positive control use the fit with width 4 and L2 0.1 and generate the ten draws with seed `202612144`. The producing command checks matching exposures, population balance and the training objective after penalty for each refit. [Shared teacher and scenario reproduction](https://github.com/will-s-hart/rsv-seasonality/blob/5500e897fea6a14f0444b8c85971d4a254ed245f/Reports/2026-12-15_will_pilot_four_unit_recovery.md#reproduce)
+
+```sh
+# SCENARIO is harmonic-null, japan-reporting-shift, or shared-teacher.
+# For shared-teacher, also append --teacher "$FOUR_UNIT_TEACHER".
+julia --startup-file=no --threads=1 --project=environments/pilot-profile \
+  scripts/pilot_recovery_null_refit.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
+  "$SCENARIOS/$SCENARIO" "$OUT/$SCENARIO/$REPLICATE" "$REPLICATE" \
+  --country-mixed 4 0.1 0.4
+```
+
+The matched simple null fits come from #407. Use the width-4, L2-0.1 shard for the shared neural null comparator, with the same draws. The positive control’s three baseline models come from the shared-teacher run above. [Simple null refits](https://github.com/will-s-hart/rsv-seasonality/pull/407) · [Fixed shared neural null refit](https://github.com/will-s-hart/rsv-seasonality/blob/901a613d3f73793ad136af45cfaa53d80fbf9120/Reports/2026-12-14_will_pilot_shared_neural_null.md)
+
+For the table, make `$PAIRS/<scenario>/<replicate>/{simple,shared,mixed}` point to the complete refit directories. If the simple and shared results are in one directory, give both links the same destination. Run this calculation from the repository root. The four win counts follow the order in `models`. The error columns give the shared and mixed medians.
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile - "$PAIRS" <<'JULIA'
+include(joinpath(pwd(), "scripts", "pilot_training_profile.jl"))
+using Statistics
+models = ("no_climate", "linear", "shared_neural", "country_mixed_neural")
+for scenario in readdir(only(ARGS); join=true)
+    metric = basename(scenario) == "shared-teacher" ? "weather_response_rmse" : "null_response_sd"
+    draws = map(readdir(scenario; join=true)) do draw
+        directories = unique(realpath(joinpath(draw, role)) for role in ("simple", "shared", "mixed"))
+        records = [TOML.parsefile(joinpath(d, "run.toml")) for d in directories]
+        @assert all(r -> r["synthetic"] && r["scenario_weeks_sha256"] == first(records)["scenario_weeks_sha256"], records)
+        rows = [r for d in directories for r in plain_csv(read(joinpath(d, "locations.csv"), String))
+                if r["replicate"] == basename(draw)]
+        @assert length(rows) == length(Set((r["location_id"], r["variant"]) for r in rows)) == 16
+        @assert all(r -> r["tuning_weeks"] == "52", rows)
+        if any(r -> !parse(Bool, r["training_converged"]) || parse(Float64, r["training_gradient_maximum"]) > 1e-4, rows)
+            return nothing
+        end
+        return Dict((r["location_id"], r["variant"]) => r for r in rows)
+    end
+    eligible = filter(!isnothing, draws)
+    for id in IDS
+        scores = [parse(Float64, d[(id, model)]["tuning_log_score"]) for d in eligible, model in models]
+        winners = [findall(==(maximum(row)), row) for row in eachrow(scores)]
+        gain = scores[:, 4] .- scores[:, 3]
+        errors = [median(parse(Float64, d[(id, model)][metric]) for d in eligible) for model in models[3:4]]
+        println((basename(scenario), id, length(eligible), [count(==([m]), winners) for m in 1:4],
+                 median(gain), extrema(gain), errors))
+    end
+end
+JULIA
+```
+
+The pairing also matched the run records’ scenario seeds, observation laws, training and tuning bounds, and regional weather and demography inputs. Julia 1.11.2 package setup and the root suite passed. The producing revision passed 51 focused Julia 1.12.6 recovery assertions. A deliberately mismatched synthetic draw was rejected by the pairing check.
