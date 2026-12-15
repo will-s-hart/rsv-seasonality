@@ -101,7 +101,7 @@ Work in this order. Two pieces of work can start in parallel with M1:
 
   Refit the M2 ladder to each replicate.
 - **Done when:** a report shows how often each comparator wins on the 2017-equivalent score, and how well f(T, q) is recovered on supported weather. It also proposes a promotion rule as a "Proposed" entry in [decisions](decisions.md): the minimum gain in tuning score before a more flexible response is preferred.
-- **Status (14 Dec):** pilot-weather scenarios and initial recovery scores available. Full comparator refits and a promotion rule are pending.
+- **Status (15 Dec):** ten-draw four-unit positive control complete. Shared-neural null calibration and country-mixed refits are in progress.
 
 ### M4. Pilot freeze (decision by Will and Torkel)
 
