@@ -77,7 +77,7 @@ Work in this order. Two pieces of work can start in parallel with M1:
   4. A rerun from `main` reproduces the #212 baseline training log-likelihoods, or the PR explains the difference.
 
   The rerun supersedes the archived runs ([R2](decisions.md#reset-14-december-2026)).
-- **Status (14 Dec):** fitting integration candidate and training command available for review. #212 remains a draft. Fold in or close #284, #351, #388 and #396 once M1 lands.
+- **Status (15 Dec):** Complete. The named fitting entry point is on main, and a rerun from main reproduced the published #212 training baseline.
 
 ### M2. Comparator ladder on training and tuning years
 
