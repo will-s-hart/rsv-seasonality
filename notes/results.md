@@ -6,7 +6,7 @@ The headline results so far, one section per milestone. Each figure links to the
 
 ## M1. Fitting pipeline
 
-`scripts/pilot_training_fit.jl` fits a named variant to the staged training weeks with seeded multiple starts and writes a run record (#402). Reproduction of the #212 baseline from `main` is in #418.
+`scripts/pilot_training_fit.jl` fits a named variant to the staged training weeks with seeded multiple starts and writes a run record (#402). The rerun from `main` reproduced all four published #212 grid maxima to two decimals on the same 830 complete native training weeks. The only gradient flag was the binomial PCR fit at country equality (`3.62e-3`), matching #402 (#418).
 
 ## M2. Comparator ladder
 
