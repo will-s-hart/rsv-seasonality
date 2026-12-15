@@ -1,0 +1,102 @@
+using Test
+
+include(joinpath(@__DIR__, "..", "scripts", "pilot_evaluation_score.jl"))
+
+@testset "Primary pilot evaluation score on synthetic observations" begin
+    mktempdir() do folder
+        observations = joinpath(folder, "observations.csv")
+        distributions = joinpath(folder, "distributions.csv")
+        producer_path = joinpath(folder, "producer.toml")
+        output = joinpath(folder, "score")
+        prediction_pin = repeat("1", 64)
+        inventory = TOML.parsefile(joinpath(SCORE_ROOT, "data", "analysis-inputs.toml"))
+        weekly_pin = inventory["unresolved"]["climate"]["weekly_panel_sha256"]
+        exposure_pin = inventory["pilot_release_receipts"]["sha256"]["evaluation_exposure"]
+        prediction_exposure_pin = inventory["pilot_prediction_exposure"]["sha256"]["none"]
+        producer = Dict("synthetic" => true, "target" => "none", "weekly_sha256" => weekly_pin,
+                        "prediction_exposure_sha256" => prediction_exposure_pin, "prediction_sha256" => prediction_pin)
+        open(io -> TOML.print(io, producer; sorted=true), producer_path, "w")
+        observations_text = """
+            location_id,source_id,source_version,source_week_code,week_start,week_end,first_model_day,last_model_day,strict_period,denominator_kind,denominator,count
+            JP-47,NESID,synthetic,201801,2018-01-01,2018-01-07,1828,1834,holdout,paediatric_sentinel_sites,20,1
+            JP-01,NESID,synthetic,201801,2018-01-01,2018-01-07,1828,1834,holdout,paediatric_sentinel_sites,3,2
+            hhs5,NREVSS:52kb-ccu2,synthetic,201802,2018-01-07,2018-01-13,1835,1841,holdout,reported_tests,4,2
+            hhs5,NREVSS:52kb-ccu2,synthetic,201803,2018-01-14,2018-01-20,1842,1848,holdout,reported_tests,4,0
+            hhs1,NREVSS:52kb-ccu2,synthetic,201802,2018-01-07,2018-01-13,1835,1841,holdout,reported_tests,4,2
+            """
+        distributions_text = """
+            target,location_id,week_start,week_end,family,expected_reports,nb2_shape,probability,concentration
+            none,hhs5,2018-01-14,2018-01-20,beta_binomial,,,0,2
+            none,hhs1,2018-01-07,2018-01-13,beta_binomial,,,0.5,2
+            none,JP-01,2018-01-01,2018-01-07,nb2,4,2,,
+            none,JP-47,2018-01-01,2018-01-07,nb2,0,2,,
+            none,hhs5,2018-01-07,2018-01-13,binomial,,,0.5,
+            """
+        write(observations, observations_text)
+        write(distributions, distributions_text)
+        producer_pin = score_digest(read(producer_path))
+        observations_pin = score_digest(read(observations))
+        distributions_pin = score_digest(read(distributions))
+        cli = `$(Base.julia_cmd()) --startup-file=no --project=$SCORE_ROOT $(joinpath(SCORE_ROOT, "scripts", "pilot_evaluation_score.jl"))`
+        run(`$cli none baseline baseline $producer_path $producer_pin $distributions $distributions_pin $observations $observations_pin $output`)
+
+        keys_path = joinpath(output, "keys.csv")
+        score_path = joinpath(output, "weekly-scores.csv")
+        keys_lines, score_lines = readlines(keys_path), readlines(score_path)
+        @test keys_lines == [
+            "target,location_id,week_start,week_end",
+            "none,JP-01,2018-01-01,2018-01-07", "none,JP-47,2018-01-01,2018-01-07",
+            "none,hhs1,2018-01-07,2018-01-13", "none,hhs5,2018-01-07,2018-01-13",
+            "none,hhs5,2018-01-14,2018-01-20",
+        ]
+        @test first(score_lines) == "target,location_id,week_start,week_end,log_mass"
+        @test [first(rsplit(line, ','; limit=2)) for line in score_lines[2:end]] == keys_lines[2:end]
+        masses = [parse(Float64, last(rsplit(line, ','; limit=2))) for line in score_lines[2:end]]
+        @test masses[1] ≈ log(4 / 27)
+        @test masses[2] == -Inf
+        @test masses[3] ≈ log(1 / 5)
+        @test masses[4] ≈ log(3 / 8)
+        @test masses[5] == 0
+        record = TOML.parsefile(joinpath(output, "run.toml"))
+        expected = Dict(
+            "target" => "none", "screen" => "baseline", "role" => "baseline", "synthetic" => true,
+            "weekly_sha256" => weekly_pin, "evaluation_exposure_sha256" => exposure_pin,
+            "prediction_exposure_sha256" => prediction_exposure_pin, "prediction_sha256" => prediction_pin,
+            "prediction_run_sha256" => producer_pin, "evaluation_observations_sha256" => observations_pin,
+            "evaluation_score_inputs_sha256" => distributions_pin,
+            "evaluation_keys_sha256" => score_digest(read(keys_path)),
+            "evaluation_scores_sha256" => score_digest(read(score_path)),
+        )
+        @test all(record[key] == value for (key, value) in expected)
+        @test occursin(r"^[a-f0-9]{40}$", record["commit"])
+        @test record["started_at_utc"] <= record["observations_accessed_at_utc"] <= record["finished_at_utc"]
+
+        invalid = joinpath(folder, "invalid")
+        score(output, distribution_pin, observation_pin) = run_evaluation_score(
+            "none", "baseline", "comparison", producer_path, producer_pin, distributions, distribution_pin,
+            observations, observation_pin, output; inventory,
+        )
+        @test_throws ArgumentError score(output, distributions_pin, observations_pin)
+        @test_throws ArgumentError score(invalid, repeat("0", 64), observations_pin)
+        @test_throws ArgumentError score(invalid, distributions_pin, repeat("0", 64))
+        @test !ispath(invalid)
+
+        for (old, new) in (
+            "none,hhs5,2018-01-07,2018-01-13,binomial,,,0.5,\n" => "",
+            "2018-01-14,2018-01-20" => "2018-01-21,2018-01-27",
+            "2018-01-14,2018-01-20" => "2018-01-07,2018-01-13",
+            "2018-01-14,2018-01-20" => "2018-01-15,2018-01-21",
+            "none,JP-01" => "JP-01,JP-01",
+            "nb2,4,2,," => "nb2,4,2,0.5,",
+            "binomial,,,0.5," => "binomial,,,0.99999999999999999,",
+        )
+            write(distributions, replace(distributions_text, old => new))
+            @test_throws ArgumentError score(invalid, score_digest(read(distributions)), observations_pin)
+            @test !ispath(invalid)
+        end
+        write(distributions, distributions_text)
+        write(observations, observations_text * last(readlines(IOBuffer(observations_text))) * "\n")
+        @test_throws ArgumentError score(invalid, distributions_pin, score_digest(read(observations)))
+        @test !ispath(invalid)
+    end
+end

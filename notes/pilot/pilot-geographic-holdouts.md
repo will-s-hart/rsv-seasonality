@@ -289,6 +289,19 @@ python3 -B scripts/verify_pilot_evaluation_score_totals.py \
 
 The verification rechecks the released evaluation calendar, the two exact scorer records and the weekly score files named in them. It pairs rows by native interval and reports each location's two totals, comparison minus baseline, and common weeks and exposure on the same support. The JSON uses `"-Inf"` for an impossible observation's location total, `"+Inf"` or `"-Inf"` for a one-sided infinite gap, and `null` when both totals are `"-Inf"`. Keep numerical results in the scoring workspace through the joint freeze. This step verifies delivered values and aggregation. The producing runs must establish the common scoring rule, actual evaluation sequence and calculation of each mass. [Synthetic verification](../../Reports/2026-12-13_will_pilot_evaluation_score_totals.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
+### Score pinned weekly distributions
+
+After the joint freeze and the prediction handoff, supply the scorer with the pinned producer record, weekly distributions and common-screen evaluation observations. Supply one distribution per released native interval using the schema in the next section. Obtain the three file digests through the handoff. [Observation exporter](../../scripts/export_pilot_evaluation_observations.py)
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_evaluation_score.jl \
+    hhs5 unflagged baseline "$BASELINE_PRODUCER" "$BASELINE_PRODUCER_SHA256" \
+    "$BASELINE_DISTRIBUTIONS" "$BASELINE_DISTRIBUTIONS_SHA256" \
+    "$EVALUATION_OBSERVATIONS" "$EVALUATION_OBSERVATIONS_SHA256" results/baseline-score
+```
+
+Run once per comparator on the same released observations, using the roles `baseline` and `comparison`. Each output directory contains `keys.csv`, `weekly-scores.csv` and `run.toml`. Pass the original pinned distribution CSV to the numerical replay. Keep blind and calibrated scores in separate directories and use the paired receiving commands to report totals by location. The run record timestamps this invocation’s observation read. The dated access declaration still records when the distributions were pinned and when scoring access first occurred. [Access order](#verify-the-declared-temporal-score-access-order)
+
 ### Recompute individual weekly log masses
 
 Ask each scorer to emit the distribution inputs it used, alongside its existing weekly score CSV. Use `target,location_id,week_start,week_end,family,expected_reports,nb2_shape,probability,concentration` as the input header. Record the input file digest as `evaluation_score_inputs_sha256` in the same independently pinned scorer record as `evaluation_observations_sha256` and `evaluation_scores_sha256`.
