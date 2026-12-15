@@ -35,7 +35,7 @@ reported subtotals reconcile where all cells are present.
 Rebuild from the repository root with the pinned workbook reader:
 
 ```sh
-python -m pip install -r scripts/requirements-demography.txt
+python -m pip install -r python/requirements-demography.txt
 python scripts/extract_ndb_rsv_antigen.py /tmp/ndb-rsv-antigen-counts.csv
 cmp /tmp/ndb-rsv-antigen-counts.csv data/pilots/ndb-rsv-antigen/counts.csv
 (cd data/pilots/ndb-rsv-antigen && sha256sum -c SHA256SUMS)

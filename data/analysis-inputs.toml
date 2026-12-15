@@ -4,9 +4,9 @@ scope = "Audited epidemiological source artifacts for baseline assembly"
 analysis_freeze_status = "pending"
 
 [surveillance]
-pins = "scripts/surveillance_sources.sha256"
+pins = "python/surveillance_sources.sha256"
 raw_directory = "surveillance-audit"
-audit = "notes/audits/surveillance-audit-2013-2019.md"
+audit = "https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/audits/surveillance-audit-2013-2019.md"
 
 [surveillance.jp]
 publisher = "Japan Institute for Health Security (JIHS), final NESID/IDWR annual archive"
@@ -18,7 +18,7 @@ archive_index_posted = 2026-03-02
 final_workbook_posting_date_status = "undocumented"
 workbook_snapshot_date_status = "undocumented"
 retrieval_date_status = "undocumented"
-release_timing = "notes/audits/surveillance-audit-2013-2019.md#japan-release-provenance"
+release_timing = "https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/audits/surveillance-audit-2013-2019.md#japan-release-provenance"
 geography = "47 prefectures, with national controls"
 calendar = "Monday–Sunday local diagnosis weeks, inclusive"
 first_period_start = 2012-12-31
@@ -108,7 +108,7 @@ missingness = "Three absent weeks in Region 2 and 78 in Region 8. Keep absent ro
 [natality]
 contract = "data/natality-sources.toml"
 raw_directory = "natality"
-audit = "notes/audits/natality-sources-2013-2019.md"
+audit = "https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/audits/natality-sources-2013-2019.md"
 role = "Ancillary live births by calendar month"
 
 [natality.jp]
@@ -124,7 +124,7 @@ wonder_terms_url = "https://wonder.cdc.gov/datause.html"
 [population]
 contract = "data/demographic-sources.toml"
 raw_directory = "demography"
-audit = "notes/audits/demographic-sources-2013-2019.md"
+audit = "https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/audits/demographic-sources-2013-2019.md"
 role = "Ancillary annual all-age and age 0–4 resident counts"
 local_control_pins = ["us-national-control", "us-county-control"]
 
@@ -149,7 +149,7 @@ sources = [
 coverage_note = "Puerto Rico commonwealth, separately reconciled to all 78 municipios for each July 1."
 sources = ["pr-commonwealth", "pr-municipios", "pr-municipio-codes"]
 
-# Default flat-extrapolation outputs from scripts/stage_first_panel.py.
+# Default flat-extrapolation outputs from python/stage_first_panel.py.
 [pilot_demography.sha256]
 "JP-01" = "19c57099da75843c9297be709144672f0e4df04eb9918f3e64e30561540b001f"
 "JP-47" = "4e6462dbd7f4293e0455982f7610ae000e848dc02374a087bd606483978064af"
@@ -161,7 +161,7 @@ hhs5 = "67b0f59c16e674efa97356d6a5c9cebf2ca7397809e9ff40b26c7f617a7c24d6"
 receiving = "60e89dbd835529d18cd3d9e52e445cd5d65ea44908e461c2a3e1344740921d46"
 evaluation_exposure = "0b89df2cd83048168ff9a35cd0b1cec9362940264aeee56fff5e2de0849e57a2"
 
-# Outcome-free CSV output from scripts/export_pilot_target_exposure.py, by fold target.
+# Outcome-free CSV output from python/export_pilot_target_exposure.py, by fold target.
 [pilot_prediction_exposure.sha256]
 none = "70e1489e62afde0baf4aee7a6488c707489d3a1325fab97bde1c2dfe1663559c"
 "JP-01" = "61fac472204b243c56def48463c057bad6e150ed87542ee889db8ad7ebf25dbb"
