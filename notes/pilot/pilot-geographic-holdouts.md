@@ -291,7 +291,7 @@ The verification rechecks the released evaluation calendar, the two exact scorer
 
 ### Score pinned weekly distributions
 
-After the joint freeze and the prediction handoff, supply the scorer with the pinned producer record, weekly distributions and common-screen evaluation observations. Supply one distribution per released native interval using the schema in the next section. Obtain the three file digests through the handoff. [Observation exporter](../../scripts/export_pilot_evaluation_observations.py)
+After the joint freeze and the prediction handoff, supply the scorer with the pinned producer record, weekly distributions and common-screen evaluation observations. Supply one distribution per released native interval using the schema in the next section. Obtain the three file digests through the handoff. [Observation exporter](../../python/export_pilot_evaluation_observations.py)
 
 ```sh
 julia --startup-file=no --project=. scripts/pilot_evaluation_score.jl \
@@ -302,7 +302,7 @@ julia --startup-file=no --project=. scripts/pilot_evaluation_score.jl \
 
 Run once per comparator on the same released observations, using the roles `baseline` and `comparison`. Each output directory contains `keys.csv`, `weekly-scores.csv` and `run.toml`. Pass the exact distribution CSV used by the scorer to the numerical replay. Use the original blind producer record with its blind distribution file for the blind score. For the calibrated score, use the same producer record and the separately pinned calibrated distribution file for that role, in a separate output directory. Use the paired receiving commands to report totals by location. [Calibration producer](https://github.com/will-s-hart/rsv-seasonality/pull/419)
 
-The run record timestamps this invocation’s observation read. The dated access declaration records when the distributions were pinned and when scoring access first occurred. [Access order](#verify-the-declared-temporal-score-access-order)
+The run record timestamps this invocation’s observation read. The dated access declaration records when the distributions were pinned and when scoring access first occurred. [Access order](pilot-freeze-packet.md#evaluation-access-order)
 
 ### Recompute individual weekly log masses
 
