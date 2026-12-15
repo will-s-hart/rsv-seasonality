@@ -113,6 +113,15 @@ function run_evaluation_score(target, screen, role, producer_file, producer_pin,
         throw(ArgumentError("producer record uses a different target, weekly panel or prediction exposure"))
     prediction_pin = producer["prediction_sha256"]
     occursin(r"^[a-f0-9]{64}$", prediction_pin) || throw(ArgumentError("invalid producer prediction SHA-256"))
+    calibration_pin = get(producer, "calibration_run_sha256", nothing)
+    if !isnothing(calibration_pin)
+        calibration_pin isa AbstractString && occursin(r"\A[a-f0-9]{64}\z", calibration_pin) ||
+            throw(ArgumentError("invalid producer calibration SHA-256"))
+        get(producer, "role", nothing) == role && get(producer, "screen", nothing) == screen ||
+            throw(ArgumentError("calibrated producer uses a different role or screen"))
+        prediction_pin == distributions_pin ||
+            throw(ArgumentError("calibrated distributions differ from the producer prediction SHA-256"))
+    end
 
     distributions = read_scoring_weeks(read_score_input(distributions_file, distributions_pin),
                                        SCORE_DISTRIBUTION_HEADER, "distributions") do row
@@ -159,6 +168,9 @@ function run_evaluation_score(target, screen, role, producer_file, producer_pin,
             "evaluation_observations_sha256" => observations_pin, "evaluation_score_inputs_sha256" => distributions_pin,
             "evaluation_keys_sha256" => score_digest(read(key_path)), "evaluation_scores_sha256" => score_digest(read(score_path)),
         )
+        if !isnothing(calibration_pin)
+            record["calibration_run_sha256"] = calibration_pin
+        end
         open(io -> TOML.print(io, record; sorted=true), joinpath(result, "run.toml"), "w")
         mv(result, destination)
     end

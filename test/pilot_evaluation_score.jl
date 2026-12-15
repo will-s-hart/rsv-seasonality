@@ -106,3 +106,53 @@ include(joinpath(@__DIR__, "..", "scripts", "pilot_evaluation_score.jl"))
         @test !ispath(invalid)
     end
 end
+
+@testset "Calibrated producer binds the score to the adjusted distributions" begin
+    mktempdir() do folder
+        producer_path = joinpath(folder, "producer.toml")
+        distributions = joinpath(folder, "calibrated.csv")
+        observations = joinpath(folder, "observations.csv")
+        calibration_pin = repeat("c", 64)
+        inventory = TOML.parsefile(joinpath(SCORE_ROOT, "data", "analysis-inputs.toml"))
+        write(distributions, """
+            target,location_id,week_start,week_end,family,expected_reports,nb2_shape,probability,concentration
+            hhs5,hhs5,2018-01-07,2018-01-13,beta_binomial,,,0.5,2
+            """)
+        write(observations, """
+            location_id,source_id,source_version,source_week_code,week_start,week_end,first_model_day,last_model_day,strict_period,denominator_kind,denominator,count
+            hhs5,NREVSS:52kb-ccu2,synthetic,201802,2018-01-07,2018-01-13,1835,1841,holdout,reported_tests,4,2
+            """)
+        distributions_pin = score_digest(read(distributions))
+        observations_pin = score_digest(read(observations))
+        producer = Dict(
+            "synthetic" => true, "target" => "hhs5", "screen" => "baseline", "role" => "baseline",
+            "weekly_sha256" => inventory["unresolved"]["climate"]["weekly_panel_sha256"],
+            "prediction_exposure_sha256" => inventory["pilot_prediction_exposure"]["sha256"]["hhs5"],
+            "prediction_sha256" => distributions_pin, "calibration_run_sha256" => calibration_pin,
+        )
+
+        function score(record, observation_path, output)
+            open(io -> TOML.print(io, record; sorted=true), producer_path, "w")
+            producer_pin = score_digest(read(producer_path))
+            return run_evaluation_score(
+                "hhs5", "baseline", "baseline", producer_path, producer_pin, distributions,
+                distributions_pin, observation_path, observations_pin, output; inventory,
+            )
+        end
+
+        output = score(producer, observations, joinpath(folder, "score"))
+        scores = readlines(joinpath(output, "weekly-scores.csv"))
+        @test parse(Float64, last(rsplit(last(scores), ','; limit=2))) ≈ log(1 / 5)
+        record = TOML.parsefile(joinpath(output, "run.toml"))
+        @test record["calibration_run_sha256"] == calibration_pin
+        @test record["prediction_sha256"] == record["evaluation_score_inputs_sha256"] == distributions_pin
+
+        invalid = joinpath(folder, "invalid")
+        unreleased = joinpath(folder, "unreleased.csv")
+        for mismatch in ("role" => "comparison", "screen" => "unflagged",
+                         "prediction_sha256" => repeat("0", 64), "calibration_run_sha256" => "invalid")
+            @test_throws ArgumentError score(merge(producer, Dict(mismatch)), unreleased, invalid)
+            @test !ispath(invalid)
+        end
+    end
+end
