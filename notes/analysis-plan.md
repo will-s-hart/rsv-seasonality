@@ -114,7 +114,7 @@ Work in this order. Two pieces of work can start in parallel with M1:
 
   It replaces the open items in the [freeze packet](pilot/pilot-freeze-packet.md). Add no further verification to that packet.
 - **Done when:** Will and Torkel record their approval, either by approving the PR or in [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108).
-- **Status (15 Dec):** two-model freeze proposal ready for joint approval. M3 benchmark refinement continues.
+- **Status (15 Dec):** two-model freeze proposal ready for joint approval.
 
 ### M5. Held-out evaluation (only after M4)
 
