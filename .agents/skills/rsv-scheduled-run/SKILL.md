@@ -7,9 +7,9 @@ description: Common protocol for every scheduled RSV seasonality run (setup, run
 
 ## 1. Start
 
-1. **Note the start time** (`date -u +%FT%TZ`). Every decision about time in section 2 counts from here.
+1. **Note the start time** (`date -u +%FT%TZ`) and the run's `Run:` stamp for PR descriptions (`TZ=Europe/London date '+%F %H:%M'`). Every decision about time in section 2 counts from here.
 2. **Work from live `main`.** If the checkout you were given is behind `origin/main`, clone afresh into scratch (section 4) and leave the old checkout alone. Note the commit you start from.
-3. **Required reading.** Read [AGENTS.md](../../../AGENTS.md), the [plan](../../../notes/analysis-plan.md), the [decisions](../../../notes/decisions.md) and your role skill, and nothing else to begin with. Read more only for the deliverables you pick.
+3. **Required reading.** Read [AGENTS.md](../../../AGENTS.md), the [plan](../../../notes/analysis-plan.md), the milestone tracking issues (`gh issue list --label tracking --json number,title,body`), the [decisions](../../../notes/decisions.md), the [results](../../../notes/results.md) and your role skill, and nothing else to begin with. Read more only for the deliverables you pick.
 
 ## 2. Time, queue and workers
 
@@ -21,10 +21,11 @@ The scheduled agent is the **run coordinator**. Research runs aim for **1–2 ho
   - between checks, it handles small items itself (closing a superseded PR, a rebase, answering a question);
   - it adds to the queue when a result opens new work.
 - **Launch window.** Keep starting new deliverables until **60 minutes** have passed. After that, start no new deliverable unless it will clearly finish before 100 minutes. At **100 minutes**, tell running workers to wrap up. By **120 minutes**, everything is pushed, and an incomplete deliverable becomes a draft PR or a **Work in progress** report that says what's left.
-- **Worker isolation.** Each worker gets its own clone or `git worktree` under the run's scratch root, and its own branch. Workers share the read-only pilot data and the Julia depot. They don't spawn further agents. They don't edit the plan, except for a milestone status line the coordinator assigns to them.
+- **Worker isolation.** Each worker gets its own clone or `git worktree` under the run's scratch root, and its own branch. Workers share the read-only pilot data and the Julia depot. They don't spawn further agents, and they don't edit the plan.
 - **Worker brief.** Give every worker:
   - the deliverable;
-  - its milestone and *done when*;
+  - its milestone, the *done when* item it advances, and its labels;
+  - the run's `Run:` line for the PR description;
   - the branch and base;
   - the files in scope;
   - the decisions and defaults to use;
@@ -79,9 +80,9 @@ If Julia isn't on `PATH`, look for an installed toolchain.
 
 | Change | Check |
 | --- | --- |
-| Code | `scripts/check_setup.jl` and `test/runtests.jl`. Add the Python fixtures (`python -B -m unittest discover -s scripts -p 'test_*.py'`) if Python changed. New numerical code needs tests; new differentiable code needs a gradient check against finite differences. |
+| Code | `make check`; add `make test-profile` for fitting, scoring or recovery code and `make test-python` for Python ([AGENTS.md](../../../AGENTS.md#code-and-checks)). New numerical code needs tests; new differentiable code needs a gradient check against finite differences. |
 | Results | The PR gives the command that produced them. Rerun once if in doubt. |
-| Docs | Check the changed links and facts. |
+| Docs | `make docs`, and check the changed facts. |
 
 Don't:
 
@@ -92,8 +93,8 @@ Don't:
 
 ## 6. Publish and hand off
 
-- Follow [WORKFLOWS.md](../../../WORKFLOWS.md). Check once that your branch or PR shows the commit you pushed.
-- **Access problems.** If you can't reach something you need (data, compute, credentials, network or a permission), say so in general terms. Give the resource, the operation, why it matters and the milestone it blocks. Ask for any run or person with that access to do it. Don't describe machines or runner environments in public outputs. Continue with work that doesn't need the access.
+- Follow [WORKFLOWS.md](../../../WORKFLOWS.md#branches-and-pull-requests): milestone and labels at creation, the description as the report ending with the `Run:` line, and your milestone's section of [results](../../../notes/results.md) for a headline result. Check once that your branch or PR shows the commit you pushed.
+- **Access problems:** follow [WORKFLOWS.md](../../../WORKFLOWS.md#access-problems), then continue with work that doesn't need the access.
 - **Run result.** The coordinator returns it to the scheduler; it is not committed. Keep it to about ten lines:
   - start and end times;
   - each deliverable, with its link and outcome;

@@ -1,6 +1,0 @@
-source,language,filename,url,bytes,sha256
-figure,en,closing-en.html,https://web.archive.org/web/20141018063443id_/http://www.phac-aspc.gc.ca/bid-bmi/dsd-dsm/rvdi-divr/2013-2014/34/assets/longdesc/ld-te_f2-eng.php,34714,95f2bd8c8a3ec18ab6a5f7e579dfe1b16232592248ba76c5c2047e2750a0892b
-figure,fr,closing-fr.html,https://web.archive.org/web/20141018091948id_/http://www.phac-aspc.gc.ca/bid-bmi/dsd-dsm/rvdi-divr/2013-2014/34/assets/longdesc/ld-te_f2-fra.php,35176,6662a1c5d34022a827f8b8926bdd25a07bdb2732d608ce9a12b287c09af343ce
-workbook,fr,closing-workbook-fr.xlsx,https://health.canada.ca/apps/open-information/idpc-pcmi/detection-201314-fra.xlsx,15278,151a61acd12e3ef7c7142eafdfbb9fd171056f258d916532438765d9adce2019
-csv,en,alternate-2013-en,https://health.canada.ca/apps/open-data/fluwatch/FluWatch2013-2014RespiratoryVirusDetectionsIsolations-en.csv,4665,21c33c140e759b6c9d47c6758b7fd6b823ba74c753b3b5a56e86291396e1ae49
-csv,fr,alternate-2013-fr,https://health.canada.ca/apps/open-data/fluwatch/FluWatch2013-2014RespiratoryVirusDetectionsIsolations-fr.csv,4884,5b01459365493a873b137df6c2a24c0961170be41e63472e67cce82a26ee38d4
