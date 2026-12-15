@@ -1,21 +1,21 @@
 # Paired synthetic recovery for the country-mixed comparator
 
-**Work in progress.** Country-mixed beat the stronger simple comparator by 9.14 and 16.84 log units in Hokkaido on the two reporting-shift draws, where the generating weather contribution was zero. Across four draws with a shared generating response, country-mixed won eight of 16 location scores. Shared neural recovered the generating response more closely in 12 of those comparisons.
+**Work in progress.** Country-mixed beat the stronger simple comparator by 9.14 and 16.84 log units in Hokkaido on the two reporting-shift draws, where the generating weather contribution was zero. Across five converged draws with a shared generating response, country-mixed won nine of 20 location scores. Shared neural recovered the generating response more closely in 16 of those comparisons.
 
 This advances M3’s per-location tuning win counts and recovery comparison for the country-mixed model. It ends with that secondary model’s synthetic evidence for the freeze decision. The design pairs harmonics, linear weather, a shared four-unit neural model with L2 0.1, and the country-mixed model with the same width and common penalty plus a deviation penalty of 0.4. [M3 plan](../notes/analysis-plan.md#m3-recovery-on-the-pilot-weather) · [Secondary model specification](https://github.com/will-s-hart/rsv-seasonality/pull/410)
 
 ## Synthetic results
 
-Each win is the highest log predictive mass summed over 52 common complete 2017-equivalent native weeks in one location. A draw counts in the primary comparison when all four selected training fits satisfy the maximum absolute gradient threshold of `1e-4`. Score changes are paired within draw and location.
+Each win is the highest log predictive mass summed over 52 common complete 2017-equivalent native weeks in one location. The primary comparison requires all four selected training fits to satisfy the maximum absolute gradient threshold of `1e-4`. Score changes are paired within draw and location.
 
-The shared-truth comparison completed five of ten draws. The country-mixed fit on draw 5 exceeded the gradient threshold at `7.28e-4`, so the table uses draws 1–4. Both null comparisons completed draws 1–2 of ten and all of their fits passed. In total, 35 of 36 selected fits passed. The largest passing country-mixed gradient was `9.86e-5`. The difference between the first and third best initial objectives ranged from 0.02 to 27.21 log units for the eight passing mixed fits and reached 73.76 for the excluded fit. Each score change in the table is country-mixed minus shared neural. The recovery error columns give the median for shared and country-mixed.
+The shared-truth comparison completed six of ten draws. The country-mixed fit on draw 5 exceeded the gradient threshold at `7.28e-4`, so the table uses draws 1–4 and 6. Both null comparisons completed draws 1–2 of ten and all of their fits passed. In total, 39 of 40 selected fits passed. The largest passing country-mixed gradient was `9.86e-5`. The spread between the best and third-best start objectives ranged from below `1e-7` to 27.21 log units for passing mixed fits and reached 73.76 for the excluded fit. Each score change in the table is country-mixed minus shared neural. The recovery error columns give the median for shared and country-mixed.
 
 | Scenario | Location | Wins, harmonics / linear / shared / mixed | Paired log-score change, median [range] | Shared / mixed error |
 | --- | --- | ---: | ---: | ---: |
-| Shared truth | Hokkaido | 1 / 0 / 2 / 1 | −1.54 [−2.21, +14.53] | 0.0727 / 0.0536 |
-| Shared truth | Okinawa | 0 / 0 / 1 / 3 | +1.79 [−2.23, +17.13] | 0.0674 / 0.0504 |
-| Shared truth | HHS Region 1 | 0 / 0 / 2 / 2 | +0.43 [−0.94, +4.64] | 0.0798 / 0.0827 |
-| Shared truth | HHS Region 5 | 1 / 0 / 1 / 2 | +0.01 [−1.93, +2.35] | 0.0696 / 0.0675 |
+| Shared truth | Hokkaido | 1 / 0 / 3 / 1 | −1.16 [−2.21, +14.53] | 0.0410 / 0.0449 |
+| Shared truth | Okinawa | 0 / 0 / 2 / 3 | +1.44 [−2.23, +17.13] | 0.0502 / 0.0510 |
+| Shared truth | HHS Region 1 | 0 / 0 / 3 / 2 | −0.14 [−0.94, +4.64] | 0.0490 / 0.0779 |
+| Shared truth | HHS Region 5 | 1 / 0 / 1 / 3 | +0.22 [−1.93, +2.35] | 0.0393 / 0.0661 |
 | Harmonic null | Hokkaido | 2 / 0 / 0 / 0 | +27.82 [+21.23, +34.41] | 0.1162 / 0.1418 |
 | Harmonic null | Okinawa | 2 / 0 / 0 / 0 | −18.85 [−19.27, −18.43] | 0.2215 / 0.1135 |
 | Harmonic null | HHS Region 1 | 2 / 0 / 0 / 0 | −17.98 [−25.15, −10.81] | 0.2062 / 0.3243 |
@@ -27,9 +27,9 @@ The shared-truth comparison completed five of ten draws. The country-mixed fit o
 
 The positive control has a shared generating response. It shows the behavior of a country-mixed fit when a shared response is sufficient. Recovery error is the RMSE between fitted and generating contributions after each is centered within location on 1,461 supported training days. The harmonic null and reporting-shift scenarios have zero generating weather contribution, so the same error is the standard deviation of the fitted contribution. [Scenario construction](https://github.com/will-s-hart/rsv-seasonality/pull/406) · [Shared positive control](https://github.com/will-s-hart/rsv-seasonality/pull/409)
 
-Country-mixed recovered the response more closely in all four locations on the second shared-truth draw, where it also led all four location scores. Shared neural recovered the response more closely in all four locations on the other three draws. On the third draw, country-mixed won both US location scores even though shared recovered the response more closely at both. Harmonics led all eight location scores in the harmonic null. At Hokkaido in that scenario, country-mixed improved on shared by 21.23 and 34.41 log units and still trailed harmonics by 4.25 and 5.09. In the reporting-shift draws, harmonics led in Okinawa and both US regions. The two Hokkaido gains under zero weather contribution illustrate how a change in reporting can favor a more flexible model. The small sample gives descriptive win counts. The design leaves recovery under a genuinely country-specific generating response unmeasured.
+Country-mixed recovered the response more closely in all four locations on the second shared-truth draw, where it also led all four location scores. Shared neural recovered the response more closely in all four locations on the other four converged draws. On draw 6, the mixed gradient reached `4.31e-7`. Mixed led the Region 5 score while shared recovered the response more closely there. Harmonics led all eight location scores in the harmonic null. In the reporting-shift draws, harmonics led in Okinawa and both US regions. The two Hokkaido gains under zero weather contribution illustrate how a change in reporting can favor a more flexible model. These comparisons support keeping the country-mixed model secondary in the proposed freeze. The small sample gives descriptive win counts. The design leaves recovery under a genuinely country-specific generating response unmeasured. [Freeze proposal](https://github.com/will-s-hart/rsv-seasonality/pull/411)
 
-Including the nonconverged fit as a sensitivity gives country-mixed 12 of 20 shared-truth location wins and lower recovery error in eight of 20 comparisons. The remaining paired draws and a converged refit of draw 5 are pending.
+Including the nonconverged fit as a sensitivity gives country-mixed 13 of 24 shared-truth location wins and lower recovery error in eight of 24 comparisons. The remaining paired draws and a converged refit of draw 5 are pending.
 
 ## Reproduction
 
@@ -54,16 +54,19 @@ include(joinpath(pwd(), "scripts", "pilot_training_profile.jl"))
 using Statistics
 models = ("no_climate", "linear", "shared_neural", "country_mixed_neural")
 keep_all = length(ARGS) == 2 && ARGS[2] == "all"
+pins = ("scenario_seed", "scenario_weeks_sha256", "weekly_sha256", "weather_sha256",
+        "demography_sha256", "japan_law", "pcr_law", "screen", "lag_days", "training_bounds", "tuning_bounds")
 for scenario in readdir(first(ARGS); join=true)
     metric = basename(scenario) == "shared-teacher" ? "weather_response_rmse" : "null_response_sd"
     draws = map(readdir(scenario; join=true)) do draw
         directories = unique(realpath(joinpath(draw, role)) for role in ("simple", "shared", "mixed"))
         records = [TOML.parsefile(joinpath(d, "run.toml")) for d in directories]
-        @assert all(r -> r["synthetic"] && r["scenario_weeks_sha256"] == first(records)["scenario_weeks_sha256"], records)
+        @assert all(r -> r["synthetic"] && all(pin -> r[pin] == first(records)[pin], pins), records)
         rows = [r for d in directories for r in plain_csv(read(joinpath(d, "locations.csv"), String))
                 if r["replicate"] == basename(draw)]
-        @assert length(rows) == length(Set((r["location_id"], r["variant"]) for r in rows)) == 16
-        @assert all(r -> r["tuning_weeks"] == "52", rows)
+        keys = Set((r["location_id"], r["variant"]) for r in rows)
+        @assert length(rows) == length(keys) && keys == Set((id, model) for id in IDS for model in models)
+        @assert all(r -> r["tuning_weeks"] == "52" && r["training_weather_days"] == "1461", rows)
         if !keep_all && any(r -> !parse(Bool, r["training_converged"]) ||
                                  parse(Float64, r["training_gradient_maximum"]) > 1e-4, rows)
             return nothing
@@ -75,9 +78,9 @@ for scenario in readdir(first(ARGS); join=true)
         scores = [parse(Float64, d[(id, model)]["tuning_log_score"]) for d in eligible, model in models]
         winners = [findall(==(maximum(row)), row) for row in eachrow(scores)]
         gain = scores[:, 4] .- scores[:, 3]
-        errors = [median(parse(Float64, d[(id, model)][metric]) for d in eligible) for model in models[3:4]]
+        errors = [parse(Float64, d[(id, model)][metric]) for d in eligible, model in models[3:4]]
         println((basename(scenario), id, length(eligible), [count(==([m]), winners) for m in 1:4],
-                 median(gain), extrema(gain), errors))
+                 median(gain), extrema(gain), median.(eachcol(errors)), count(errors[:, 2] .< errors[:, 1])))
     end
 end
 JULIA
