@@ -13,6 +13,55 @@ include("../scripts/pilot_training_fit.jl")
     @test observation_export_target(["JP-01"]) == "none"
 end
 
+@testset "Isolated retained observations use native role-specific weeks" begin
+    header = "location_id,source_id,source_version,source_week_code,week_start,week_end,first_model_day,last_model_day,strict_period,denominator_kind,denominator,count"
+    function week_row(id, start, role)
+        first_day = Dates.value(start - Geo.opening(id)) + 1
+        source, exposure = Geo.is_japan(id) ? ("NESID", "paediatric_sentinel_sites") :
+                                             ("NREVSS:52kb-ccu2", "reported_tests")
+        join((id, source, "fixture", "fixture", start, start + Day(6), first_day, first_day + 6,
+              role, exposure, 20, 5), ',')
+    end
+    japan, us = "JP-01", "hhs5"
+    locations = (japan, us)
+    japan_train = week_row(japan, Date(2016, 12, 19), "train")
+    us_train = week_row(us, Date(2016, 12, 18), "train")
+    japan_tune = week_row(japan, Date(2017, 1, 2), "tune")
+    us_tune = week_row(us, Date(2017, 1, 1), "tune")
+    table(rows...) = join((header, rows..., ""), '\n')
+    mktempdir() do directory
+        training, tuning = joinpath.(directory, ("training.csv", "tuning.csv"))
+        write(training, table(us_train, japan_train))
+        write(tuning, table(japan_tune, us_tune))
+        files, args = fit_observation_args(["--retained-observations", directory, training, tuning, "weather"]; tuning=true)
+        @test args == ["weather"]
+        @test fit_observation_args(["bundle", "weather"]) == ("bundle", ["weather"])
+        loaded = fit_observations(files, "baseline", locations; tuning=true)
+        @test loaded.digests == Dict("training_observations_sha256" => digest(training),
+                                     "tuning_observations_sha256" => digest(tuning))
+        @test loaded.demography == directory
+        @test [(r["location_id"], r["strict_period"]) for r in loaded.rows] ==
+              [(japan, "train"), (us, "train"), (japan, "tune"), (us, "tune")]
+        training_only, _ = fit_observation_args(["--retained-observations", directory, training, "weather"])
+        @test length(fit_observations(training_only, "baseline", locations).rows) == 2
+        @test_throws ArgumentError fit_observations(training_only, "baseline", locations; tuning=true)
+
+        for invalid in (table(japan_tune, us_tune),
+                        table(week_row(japan, Date(2016, 12, 26), "train"), us_train),
+                        table(week_row(japan, Date(2016, 12, 18), "train"), us_train),
+                        table(japan_train, japan_train, us_train),
+                        table(japan_train, week_row("hhs1", Date(2016, 12, 18), "train")),
+                        table(japan_train, replace(us_train, "reported_tests,20,5" => "reported_tests,0,0")),
+                        table(japan_train))
+            write(training, invalid)
+            @test_throws ArgumentError fit_observations(files, "baseline", locations)
+        end
+        write(training, table(us_train, japan_train))
+        write(tuning, table(japan_tune))
+        @test_throws ArgumentError fit_observations(files, "baseline", locations; tuning=true)
+    end
+end
+
 @testset "Fast and recurrence likelihoods, AD and profile geometry" begin
     for count in (0, 1, 20, 500)
         obs = JapanObservation(count, SentinelSites(100, ReportingUnknown))
