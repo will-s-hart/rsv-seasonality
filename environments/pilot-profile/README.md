@@ -93,9 +93,15 @@ for every fit.
 ```sh
 julia --startup-file=no --project=environments/pilot-profile \
   scripts/pilot_tuning_score.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
-  results/pilot_tuning_score/comparators \
+  results/pilot_tuning_score/comparators --config configs/m4/score-temporal.toml \
   results/pilot_training_fit/harmonic-baseline results/pilot_training_fit/linear-baseline
 ```
+
+The [provisional tuning configuration](../../configs/m4/score-temporal.toml)
+lists the expected training configurations relative to its own directory.
+Pass the fit directories in the listed order. The scorer checks each fit's
+recorded settings before scoring and embeds the tuning and training
+configurations and their digests in its run record.
 
 The scorer propagates each fixed fitted state from the native opening to
 31 December 2017 using its original lag, training weather scaling and

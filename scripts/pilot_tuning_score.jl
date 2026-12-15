@@ -37,8 +37,21 @@ function check_tuning_training_input(fit_record, input_digests)
     return nothing
 end
 
-function load_pilot_tuning_fit(observations, weather, fit_directory)
+function load_pilot_tuning_fit(observations, weather, fit_directory; expected_config=nothing)
     fit_record = TOML.parsefile(joinpath(fit_directory, "run.toml"))
+    if expected_config !== nothing
+        for (key, expected_value) in expected_config.config
+            actual_value = get(fit_record, key, nothing)
+            matches = key == "locations" && actual_value isa Vector ?
+                sort(actual_value) == sort(expected_value) : actual_value == expected_value
+            matches ||
+                throw(ArgumentError("$fit_directory does not match its tuning configuration: $key"))
+        end
+        for key in ("hidden_units", "l2_penalty", "deviation_l2_penalty")
+            haskey(fit_record, key) == haskey(expected_config.config, key) ||
+                throw(ArgumentError("$fit_directory does not match its tuning configuration: $key"))
+        end
+    end
     parameters = TOML.parsefile(joinpath(fit_directory, "parameters.toml"))
     fit_record["training_only"] && !fit_record["synthetic"] ||
         throw(ArgumentError("expected an empirical training-only fit"))
@@ -101,12 +114,13 @@ function tuning_score_rows(panel, parameters, fit_record)
     end
 end
 
-function run_tuning_score(observations, weather, output, fit_directories)
+function run_tuning_score(observations, weather, output, fit_directories; configuration=nothing)
     isempty(fit_directories) && throw(ArgumentError("supply at least one training fit directory"))
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started_at = now(UTC)
-    fits = map(fit_directories) do directory
-        loaded = load_pilot_tuning_fit(observations, weather, directory)
+    fits = map(enumerate(fit_directories)) do (i, directory)
+        expected_config = configuration === nothing ? nothing : configuration.training[i]
+        loaded = load_pilot_tuning_fit(observations, weather, directory; expected_config)
         record = loaded.fit_record
         scores = tuning_score_rows(loaded.panel, loaded.parameters, record)
         isapprox(sum(row.training_log_likelihood for row in scores), record["selected_fit"]["log_likelihood"];
@@ -120,6 +134,10 @@ function run_tuning_score(observations, weather, output, fit_directories)
         end
         settings["run_sha256"] = digest(joinpath(directory, "run.toml"))
         settings["parameters_sha256"] = digest(joinpath(directory, "parameters.toml"))
+        if expected_config !== nothing
+            settings["run_configuration"] = expected_config.config
+            settings["run_configuration_sha256"] = expected_config.sha256
+        end
         (; scores, keys, settings, record, loaded.observation_digests)
     end
     all(fit -> fit.keys == fits[1].keys, fits) || error("Training fits must share the same tuning weeks")
@@ -159,15 +177,36 @@ function run_tuning_score(observations, weather, output, fit_directories)
             "started_at_utc" => started_at, "finished_at_utc" => now(UTC),
             "fits" => [fit.settings for fit in fits],
         )
+        if configuration !== nothing
+            run["run_configuration"] = configuration.config
+            run["run_configuration_sha256"] = configuration.sha256
+        end
         open(io -> TOML.print(io, run; sorted=true), joinpath(result, "run.toml"), "w")
         mv(result, dest)
     end
     return dest
 end
 
+function run_configured_tuning_score(observations, weather, output, path, fit_directories)
+    configuration = read_pilot_run_config(path, (training_configurations=Vector,))
+    files = configuration.config["training_configurations"]
+    length(files) == length(fit_directories) && !isempty(files) ||
+        throw(ArgumentError("supply one fit directory for each configured training fit"))
+    all(file -> file isa String && !isempty(file) && !isabspath(file), files) ||
+        throw(ArgumentError("training configurations must be paths relative to the tuning configuration"))
+    training = [read_training_fit_configuration(joinpath(dirname(path), file)) for file in files]
+    return run_tuning_score(observations, weather, output, fit_directories;
+                            configuration=(; configuration..., training))
+end
+
 if abspath(PROGRAM_FILE) == @__FILE__
     input, args = fit_observation_args(ARGS; tuning=true)
     length(args) >= 3 ||
         error("usage: pilot_tuning_score.jl {BUNDLE | --retained-observations DEMOGRAPHY TRAINING_CSV TUNING_CSV} WEATHER NEW_OUTPUT TRAINING_FIT [TRAINING_FIT ...]")
-    run_tuning_score(input, args[1:2]..., args[3:end])
+    if args[3] == "--config"
+        length(args) >= 5 || error("--config needs a tuning TOML followed by fit directories in the configured order")
+        run_configured_tuning_score(input, args[1], args[2], args[4], args[5:end])
+    else
+        run_tuning_score(input, args[1:2]..., args[3:end])
+    end
 end
