@@ -1,0 +1,228 @@
+#!/usr/bin/env julia
+# Run with --project=environments/pilot-profile on the fitted pilot scenarios.
+include("pilot_tuning_score.jl")
+
+const NULL_REFIT_VARIANTS = ("no_climate", "linear")
+const NULL_REFIT_STARTS = 8
+const NULL_REFIT_ITERATIONS = 1000
+const NULL_REFIT_GRADIENT = 1e-4
+
+recovery_week_key(week) = (week["location_id"], Date(week["week_start"]),
+                           Date(week["week_end"]), week["strict_period"])
+
+function load_null_replicates(scenarios, replicates; teacher_variant="no_climate")
+    record = TOML.parsefile(joinpath(scenarios, "run.toml"))
+    labels = teacher_variant == "no_climate" ? ("fitted", "japan_reporting_shift") : ("fitted",)
+    record["synthetic"] && record["scenario"] in labels &&
+        record["source_fit"]["variant"] == teacher_variant ||
+        throw(ArgumentError("synthetic scenario does not match the requested generating model"))
+    record["japan_law"] == "nb2_offset" && record["pcr_law"] == "beta_binomial" &&
+        record["screen"] == "baseline" && record["lag_days"] == 0 &&
+        Set(record["locations"]) == Set(IDS) ||
+        throw(ArgumentError("expected the provisional four-location design"))
+    1 <= first(replicates) <= last(replicates) <= record["replicates"] ||
+        throw(ArgumentError("requested replicate numbers are outside the scenario run"))
+
+    content = read(joinpath(scenarios, "weeks.csv"), String)
+    bytes2hex(sha256(content)) == record["weeks_sha256"] || error("Synthetic weekly digest disagrees")
+    draws = Dict(id => Dict{Tuple{String,Date,Date,String},Tuple{String,Int,Int}}() for id in replicates)
+    for week in plain_csv(content)
+        id = parse(Int, week["replicate"])
+        id in replicates || continue
+        key = recovery_week_key(week)
+        haskey(draws[id], key) && error("Duplicate synthetic week $key for replicate $id")
+        draws[id][key] = (week["denominator_kind"], parse(Int, week["denominator"]),
+                          parse(Int, week["count"]))
+    end
+    return draws, record
+end
+
+synthetic_observation(obs::JapanObservation, count) = JapanObservation(count, obs.sites)
+synthetic_observation(obs::USObservation, count) = USObservation(PCR, count, obs.denominator)
+
+function synthetic_mass_constant(obs::JapanObservation)
+    y = obs.cases
+    return observation_loglikelihood(obs, NB2(1.0, JAPAN_SHAPE)) -
+        (y * log(1 / JAPAN_SHAPE) - (y + JAPAN_SHAPE) * log1p(1 / JAPAN_SHAPE))
+end
+
+synthetic_mass_constant(obs::USObservation) =
+    observation_loglikelihood(obs, BinomialPositivity(0.5)) + obs.denominator.tests * log(2)
+
+function substitute_null_observations(panel, draws)
+    length(draws) == sum(row -> length(row.rows), panel) || error("Synthetic week count disagrees with pilot design")
+    return map(panel) do row
+        synthetic_rows = map(row.rows) do week
+            key = recovery_week_key(week)
+            kind, denominator, count = draws[key]
+            kind == week["denominator_kind"] && denominator == parse(Int, week["denominator"]) ||
+                error("Synthetic exposure disagrees with pilot design for $key")
+            merge(week, Dict("count" => string(count)))
+        end
+        observations = map(row.observations, synthetic_rows) do obs, week
+            synthetic_observation(obs, parse(Int, week["count"]))
+        end
+        (; row..., rows=synthetic_rows, observations, constants=synthetic_mass_constant.(observations))
+    end
+end
+
+function recovery_training_row(row)
+    train = findall(week -> week["strict_period"] == "train", row.rows)
+    isempty(train) && error("Missing training weeks for $(row.id)")
+    last_day = maximum(last, row.weeks[train])
+    demo = Demography(row.demo.population[1:last_day + 1], row.demo.births[1:last_day])
+    return (; row..., days=row.days[1:last_day], demo, features=row.features[:, 1:last_day],
+            standardised_weather=row.standardised_weather[:, 1:last_day], rows=row.rows[train],
+            weeks=row.weeks[train], observations=row.observations[train], constants=row.constants[train])
+end
+
+function weather_contribution(row, variant, weights, indices)
+    variant == "no_climate" && return zeros(length(indices))
+    coefficients, features = model_features(weights, row.features)
+    return features[:, indices]' * coefficients
+end
+
+function centered_response_rmse(response, truth)
+    return sqrt(mean(abs2, (response .- mean(response)) .- (truth .- mean(truth))))
+end
+
+function recovery_teacher(fit_directory, scenario, panel, ref)
+    fit_file = joinpath(fit_directory, "run.toml")
+    parameter_file = joinpath(fit_directory, "parameters.toml")
+    source = scenario["source_fit"]
+    digest(fit_file) == source["run_sha256"] && digest(parameter_file) == source["parameters_sha256"] ||
+        throw(ArgumentError("teacher fit files do not match the synthetic scenario"))
+    fit = TOML.parsefile(fit_file)
+    fit["variant"] == "shared_neural" && fit["training_only"] && fit["selected_fit"]["converged"] ||
+        throw(ArgumentError("expected a converged training-only shared neural teacher"))
+    vec(ref.centre) ≈ fit["weather_mean"] && vec(ref.scale) ≈ fit["weather_sd"] ||
+        throw(ArgumentError("teacher and refit use different weather scaling"))
+    hidden_units, l2_penalty = fit["hidden_units"], fit["l2_penalty"]
+    check_neural_settings("shared_neural", hidden_units, l2_penalty)
+    weights = TOML.parsefile(parameter_file)["weights"]
+    length(weights) == 4hidden_units || throw(ArgumentError("teacher weights disagree with its architecture"))
+    design = training_fit_panel(panel, "shared_neural"; hidden_units, reference=ref.standardised)
+    responses = Dict(row.id => weather_contribution(row, "shared_neural", weights,
+                     findall(in(Geo.REFERENCE), row.days)) for row in design)
+    return (; responses, hidden_units, l2_penalty)
+end
+
+function recovery_scores(panel, fit, variant; teacher_responses=nothing)
+    return map(panel, fit.locals) do row, nuisance
+        means, trajectory = fit_expected_reports(row, fit.weights, nuisance, true)
+        population_balance_error(trajectory, row.demo) < 1e-10 || error("Population balance failed")
+        masses = [exact_training_mass(obs, mean, fit) for (obs, mean) in zip(row.observations, means)]
+        train = findall(week -> week["strict_period"] == "train", row.rows)
+        tune = findall(week -> week["strict_period"] == "tune", row.rows)
+        isempty(tune) && error("Missing tuning weeks for $(row.id)")
+        reference = findall(in(Geo.REFERENCE), row.days)
+        # Location intercepts can absorb a constant contribution to log transmission.
+        response = weather_contribution(row, variant, fit.weights[row.weights], reference)
+        metric = teacher_responses === nothing ? (; null_response_sd=std(response; corrected=false)) :
+                 (; weather_response_rmse=centered_response_rmse(response, teacher_responses[row.id]))
+        (; location_id=row.id, training_weeks=length(train), training_log_likelihood=sum(masses[train]),
+           tuning_weeks=length(tune), tuning_log_score=sum(masses[tune]),
+           training_weather_days=length(reference), metric...)
+    end
+end
+
+function run_null_refit(bundle, weather, scenarios, output, replicates; teacher_directory=nothing)
+    ispath(output) && throw(ArgumentError("choose a new output directory"))
+    started_at = now(UTC)
+    commit = readchomp(`git -C $ROOT rev-parse HEAD`)
+    tracked_changes = !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`))
+    teacher_variant = teacher_directory === nothing ? "no_climate" : "shared_neural"
+    draws, scenario = load_null_replicates(scenarios, replicates; teacher_variant)
+    panel, ref, _ = load_panel(bundle, weather, "baseline", 0; tuning=true)
+    (scenario["weekly_sha256"] == digest(joinpath(bundle, "weekly.csv")) &&
+     scenario["weather_sha256"] == Geo.REGIONAL_SHA &&
+     all(row -> scenario["demography_sha256"][row.id] == row.demography_sha256, panel)) ||
+        error("Scenario and refit do not use the same pilot inputs")
+
+    teacher = teacher_directory === nothing ? nothing : recovery_teacher(teacher_directory, scenario, panel, ref)
+    variants = teacher === nothing ? NULL_REFIT_VARIANTS : (NULL_REFIT_VARIANTS..., "shared_neural")
+    metric = teacher === nothing ? "null_response_sd" : "weather_response_rmse"
+    teacher_responses = teacher === nothing ? nothing : teacher.responses
+    dest = abspath(output)
+    mktempdir(mkpath(dirname(dest))) do scratch
+        result = mkdir(joinpath(scratch, "recovery"))
+        diagnostics = Dict{String,Any}[]
+        open(joinpath(result, "locations.csv"), "w") do locations
+            csv(locations, "replicate", "variant", "location_id", "training_weeks", "training_log_likelihood",
+                "tuning_weeks", "tuning_log_score", "training_weather_days", metric,
+                "training_converged", "training_gradient_maximum")
+            for replicate in replicates
+                synthetic = substitute_null_observations(panel, draws[replicate])
+                training_rows = recovery_training_row.(synthetic)
+                for variant in variants
+                    neural = variant == "shared_neural"
+                    hidden_units = neural ? teacher.hidden_units : nothing
+                    l2_penalty = neural ? teacher.l2_penalty : 0
+                    complete = training_fit_panel(synthetic, variant; hidden_units, reference=ref.standardised)
+                    training = training_fit_panel(training_rows, variant; hidden_units, reference=ref.standardised)
+                    fit, runs = unrestricted_training_fit(training, "nb2_offset", "beta_binomial";
+                                                         starts=NULL_REFIT_STARTS, iterations=NULL_REFIT_ITERATIONS,
+                                                         l2_penalty)
+                    scores = recovery_scores(complete, fit, variant; teacher_responses)
+                    converged = fit.gradient_maximum <= NULL_REFIT_GRADIENT
+                    for loc in scores
+                        csv(locations, replicate, variant, values(loc)..., converged, fit.gradient_maximum)
+                    end
+                    total = sum(loc -> loc.training_log_likelihood, scores)
+                    penalty = l2_penalty * sum(abs2, fit.weights)
+                    isapprox(total - penalty, fit.score; atol=1e-6, rtol=0) ||
+                        error("Fixed-fit replay disagrees with the training objective: $(penalty - total) versus $(-fit.score)")
+                    diagnostic = Dict(
+                        "replicate" => replicate, "variant" => variant, "objective" => -fit.score,
+                        "gradient_maximum" => fit.gradient_maximum, "converged" => converged,
+                        "iterations" => fit.iterations,
+                        "starts" => [Dict("start" => i, "objective" => -run.score,
+                                          "gradient_maximum" => run.gradient_maximum, "iterations" => run.iterations)
+                                     for (i, run) in enumerate(runs)],
+                    )
+                    teacher === nothing || (diagnostic["penalty"] = penalty)
+                    push!(diagnostics, diagnostic)
+                    println("Replicate $replicate $variant: training log likelihood $total, maximum gradient $(fit.gradient_maximum)")
+                    flush(stdout)
+                end
+            end
+        end
+        record = Dict{String,Any}(
+            "synthetic" => true, "scenario" => scenario["scenario"],
+            "commit" => commit, "tracked_changes" => tracked_changes,
+            "julia" => string(VERSION), "threads" => Threads.nthreads(),
+            "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
+            "scenario_run_sha256" => digest(joinpath(scenarios, "run.toml")),
+            "scenario_weeks_sha256" => scenario["weeks_sha256"], "scenario_seed" => scenario["seed"],
+            "weather_sha256" => scenario["weather_sha256"], "weekly_sha256" => scenario["weekly_sha256"],
+            "demography_sha256" => scenario["demography_sha256"], "locations" => collect(IDS),
+            "screen" => "baseline", "lag_days" => 0, "japan_law" => "nb2_offset", "pcr_law" => "beta_binomial",
+            "training_bounds" => string.([first(Geo.REFERENCE), last(Geo.REFERENCE)]),
+            "tuning_bounds" => string.([first(TUNING_PERIOD), last(TUNING_PERIOD)]),
+            "weather_mean" => vec(ref.centre), "weather_sd" => vec(ref.scale),
+            "starts" => NULL_REFIT_STARTS, "optimizer_seed" => SEED, "maximum_iterations" => NULL_REFIT_ITERATIONS,
+            "gradient_tolerance" => NULL_REFIT_GRADIENT, "replicates" => collect(replicates),
+            "started_at_utc" => started_at, "finished_at_utc" => now(UTC), "fit_diagnostics" => diagnostics,
+        )
+        if teacher !== nothing
+            record["scenario_commit"] = scenario["commit"]
+            record["teacher_fit"] = scenario["source_fit"]
+            record["hidden_units"] = teacher.hidden_units
+            record["l2_penalty"] = teacher.l2_penalty
+        end
+        open(io -> TOML.print(io, record; sorted=true), joinpath(result, "run.toml"), "w")
+        mv(result, dest)
+    end
+    return dest
+end
+
+if abspath(PROGRAM_FILE) == @__FILE__
+    BLAS.set_num_threads(1)
+    has_teacher = length(ARGS) in 7:8 && ARGS[end-1] == "--teacher"
+    args = has_teacher ? ARGS[1:end-2] : ARGS
+    length(args) in 5:6 || error("usage: pilot_recovery_null_refit.jl BUNDLE WEATHER SCENARIO_DIR NEW_OUTPUT FIRST_REPLICATE [LAST_REPLICATE] [--teacher FIT_DIR]")
+    first_replicate = parse(Int, args[5])
+    last_replicate = length(args) == 6 ? parse(Int, args[6]) : first_replicate
+    teacher_directory = has_teacher ? ARGS[end] : nothing
+    run_null_refit(args[1:4]..., first_replicate:last_replicate; teacher_directory)
+end

@@ -13,7 +13,7 @@ description: Common protocol for every scheduled RSV seasonality run (setup, run
 
 ## 2. Time, queue and workers
 
-The scheduled agent is the **run coordinator**. Research runs aim for **1–2 hours of real work and several deliverables**, not one quick fix. The project moves only if each run delivers. The review and steering skills set their own scope, but use the same workers and limits.
+The scheduled agent is the **run coordinator**. Research runs aim for **1–2 hours of real work and several deliverables**, not one quick fix. The project moves only if each run delivers. The time rules here apply to research runs. Review runs use the same limit of three workers but have no time target: they finish when the queue is done. Steering runs its own committee, as its skill describes, and isn't bound by these limits.
 
 - **Build a queue first,** within about ten minutes. Rank 3–8 deliverables from your role's sources. Each deliverable is one PR or handoff that a worker can finish within the run; split large milestone items into steps that fit. Deliverables must touch separate files on separate branches, or be explicitly stacked: branched from another deliverable's branch, with that branch as the PR base.
 - **Run up to three workers at once.** Use subagents for this; in Codex that's `collaboration.spawn_agent`. Each worker owns one deliverable for as long as it needs, so don't divide the time budget between them. When a worker finishes, start the next deliverable in the queue. The coordinator stays light:

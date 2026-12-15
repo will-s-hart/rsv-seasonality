@@ -1,0 +1,91 @@
+using Test
+
+include(joinpath(@__DIR__, "..", "scripts", "pilot_recovery_null_refit.jl"))
+
+@testset "Harmonic null observation replacement and tuning split" begin
+    days = Date(2016, 12, 25):Day(1):Date(2017, 1, 14)
+    weeks = [1:7, 8:14, 15:21]
+    tests = ReportedTests(PCR, 100)
+    weather = [sin(i * j / 20) for i in 1:2, j in eachindex(days)]
+    rows = [Dict("location_id" => "hhs1", "week_start" => string(days[first(week)]),
+                 "week_end" => string(days[last(week)]), "strict_period" => (i == 1 ? "train" : "tune"),
+                 "denominator_kind" => "reported_tests", "denominator" => "100", "count" => "80")
+            for (i, week) in enumerate(weeks)]
+    original = (; id="hhs1", days, weeks, rows, standardised_weather=weather,
+                 demo=constant_demography(1000, length(days)), observations=fill(USObservation(PCR, 80, tests), 3),
+                 constants=fill(-1.0, 3))
+    draws = Dict(recovery_week_key(row) => ("reported_tests", 100, n)
+                 for (row, n) in zip(rows, (2, 11, 20)))
+    panel = training_fit_panel(substitute_null_observations([original], draws), "linear")
+    training = recovery_training_row(only(panel))
+    @test only(training.observations).positives == 2
+    @test training.demo.population == fill(1000, 8)
+    @test length(training.days) == size(training.features, 2) == 7
+    @test training.constants ≈ [log(100 * 99 / 2)]
+    @test panel[1].rows[2]["count"] == "11"
+    @test original.rows[2]["count"] == "80"
+    @test original.observations[1].positives == 80
+
+    bad_draws = merge(draws, Dict(recovery_week_key(rows[1]) => ("reported_tests", 101, 2)))
+    @test_throws ErrorException substitute_null_observations([original], bad_draws)
+    bad_draws = merge(draws, Dict(recovery_week_key(rows[1]) => ("reported_tests", 100, 101)))
+    @test_throws ArgumentError substitute_null_observations([original], bad_draws)
+
+    fit = (; weights=[0.1, 0.2], locals=[[log(1.3), 0.5, log(1e-4), -3.0]], shape=nothing, concentration=100.0)
+    score = only(recovery_scores(panel, fit, "linear"))
+    fit_means, _ = fit_expected_reports(training, fit.weights, only(fit.locals), true)
+    @test score.training_weeks == 1 && score.tuning_weeks == 2
+    @test score.training_log_likelihood == exact_training_mass(only(training.observations), only(fit_means), fit)
+    @test score.training_weather_days == 7
+    @test score.null_response_sd ≈ std(vec(fit.weights' * weather[:, 1:7]); corrected=false)
+    @test only(recovery_scores(panel, fit, "no_climate")).null_response_sd == 0.0
+
+    # Change only tuning draws. The neural training panel and its loss are invariant.
+    changed_tuning = merge(draws, Dict(recovery_week_key(rows[2]) => ("reported_tests", 100, 21)))
+    refit_training = map((draws, changed_tuning)) do draw
+        synthetic = only(substitute_null_observations([merge(original, (; features=weather))], draw))
+        return only(training_fit_panel([recovery_training_row(synthetic)], "shared_neural";
+                                       hidden_units=2, reference=weather[:, 1:7]))
+    end
+    @test all(row -> length(row.observations) == 1 && length(row.days) == 7, refit_training)
+    @test all(row -> row.features.weather == weather[:, 1:7] && row.features.reference == weather[:, 1:7],
+              refit_training)
+    neural_fit = merge(fit, (; weights=[0.3, 0.2, 0.1, -0.2, 0.0, 0.2, 1.0, -0.4]))
+    @test training_objective([refit_training[1]], neural_fit, true; l2_penalty=1) ==
+          training_objective([refit_training[2]], neural_fit, true; l2_penalty=1)
+
+    neural = training_fit_panel([original], "shared_neural"; hidden_units=2, reference=weather[:, 1:7])
+    known = climate_response(reshape(neural_fit.weights, 2, 4), weather[:, 1:7], weather[:, 1:7])
+    truth = Dict("hhs1" => known .+ 1.0)
+    @test only(recovery_scores(neural, neural_fit, "shared_neural"; teacher_responses=truth)).weather_response_rmse ≈ 0 atol=1e-12
+    @test only(recovery_scores(panel, fit, "no_climate"; teacher_responses=truth)).weather_response_rmse ≈ std(known; corrected=false)
+end
+
+@testset "Harmonic null and reporting-shift scenario inputs" begin
+    mktempdir() do scenario_dir
+        weeks = joinpath(scenario_dir, "weeks.csv")
+        write(weeks, "replicate,location_id,week_start,week_end,strict_period,denominator_kind,denominator,count\n" *
+                     "1,hhs1,2017-01-01,2017-01-07,tune,reported_tests,100,10\n")
+        record = Dict{String,Any}(
+            "synthetic" => true, "source_fit" => Dict("variant" => "no_climate"),
+            "japan_law" => "nb2_offset", "pcr_law" => "beta_binomial", "screen" => "baseline",
+            "lag_days" => 0, "locations" => collect(IDS), "replicates" => 1, "weeks_sha256" => digest(weeks),
+        )
+        for label in ("fitted", "japan_reporting_shift")
+            record["scenario"] = label
+            open(io -> TOML.print(io, record), joinpath(scenario_dir, "run.toml"), "w")
+            draws, source = load_null_replicates(scenario_dir, 1:1)
+            @test source["scenario"] == label
+            @test draws[1][("hhs1", Date(2017, 1, 1), Date(2017, 1, 7), "tune")] ==
+                ("reported_tests", 100, 10)
+        end
+        record["source_fit"]["variant"] = "shared_neural"
+        open(io -> TOML.print(io, record), joinpath(scenario_dir, "run.toml"), "w")
+        @test_throws ArgumentError load_null_replicates(scenario_dir, 1:1; teacher_variant="shared_neural")
+        record["scenario"] = "fitted"
+        open(io -> TOML.print(io, record), joinpath(scenario_dir, "run.toml"), "w")
+        @test_throws ArgumentError load_null_replicates(scenario_dir, 1:1)
+        _, source = load_null_replicates(scenario_dir, 1:1; teacher_variant="shared_neural")
+        @test source["source_fit"]["variant"] == "shared_neural"
+    end
+end
