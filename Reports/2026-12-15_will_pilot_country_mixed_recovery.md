@@ -1,6 +1,6 @@
 # Paired synthetic recovery for the country-mixed comparator
 
-**Work in progress.** Country-mixed beat the stronger simple comparator by 9.14 and 16.84 log units in Hokkaido on the two reporting-shift draws, where the generating weather contribution was zero. On two draws with a shared generating response, country-mixed won five of eight location scores. Shared and country-mixed each had the lower recovery error in four comparisons.
+**Work in progress.** Country-mixed beat the stronger simple comparator by 9.14 and 16.84 log units in Hokkaido on the two reporting-shift draws, where the generating weather contribution was zero. Across four draws with a shared generating response, country-mixed won eight of 16 location scores. Shared neural recovered the generating response more closely in 12 of those comparisons.
 
 This advances M3’s per-location tuning win counts and recovery comparison for the country-mixed model. It ends with that secondary model’s synthetic evidence for the freeze decision. The design pairs harmonics, linear weather, a shared four-unit neural model with L2 0.1, and the country-mixed model with the same width and common penalty plus a deviation penalty of 0.4. [M3 plan](../notes/analysis-plan.md#m3-recovery-on-the-pilot-weather) · [Secondary model specification](https://github.com/will-s-hart/rsv-seasonality/pull/410)
 
@@ -8,14 +8,14 @@ This advances M3’s per-location tuning win counts and recovery comparison for 
 
 Each win is the highest log predictive mass summed over 52 common complete 2017-equivalent native weeks in one location. A draw counts in the primary comparison when all four selected training fits satisfy the maximum absolute gradient threshold of `1e-4`. Score changes are paired within draw and location.
 
-All three comparisons cover draws 1–2 of ten. All 24 selected fits passed the gradient threshold. The largest selected country-mixed gradient was `9.86e-5`. The difference between the first and third best initial objectives ranged from 0.37 to 27.21 log units across the six mixed fits. Each score change in the table is country-mixed minus shared neural. The recovery error columns give the median for shared and country-mixed.
+The shared-truth comparison covers draws 1–4 of ten. Both null comparisons cover draws 1–2 of ten. All 32 selected fits passed the gradient threshold. The largest selected country-mixed gradient was `9.86e-5`. The difference between the first and third best initial objectives ranged from 0.02 to 27.21 log units across the eight mixed fits. Each score change in the table is country-mixed minus shared neural. The recovery error columns give the median for shared and country-mixed.
 
 | Scenario | Location | Wins, harmonics / linear / shared / mixed | Paired log-score change, median [range] | Shared / mixed error |
 | --- | --- | ---: | ---: | ---: |
-| Shared truth | Hokkaido | 0 / 0 / 1 / 1 | +6.68 [−1.16, +14.53] | 0.0754 / 0.0441 |
-| Shared truth | Okinawa | 0 / 0 / 0 / 2 | +9.28 [+1.44, +17.13] | 0.0674 / 0.0439 |
-| Shared truth | HHS Region 1 | 0 / 0 / 1 / 1 | +1.85 [−0.94, +4.64] | 0.0888 / 0.0685 |
-| Shared truth | HHS Region 5 | 1 / 0 / 0 / 1 | +1.08 [−0.19, +2.35] | 0.0804 / 0.0611 |
+| Shared truth | Hokkaido | 1 / 0 / 2 / 1 | −1.54 [−2.21, +14.53] | 0.0727 / 0.0536 |
+| Shared truth | Okinawa | 0 / 0 / 1 / 3 | +1.79 [−2.23, +17.13] | 0.0674 / 0.0504 |
+| Shared truth | HHS Region 1 | 0 / 0 / 2 / 2 | +0.43 [−0.94, +4.64] | 0.0798 / 0.0827 |
+| Shared truth | HHS Region 5 | 1 / 0 / 1 / 2 | +0.01 [−1.93, +2.35] | 0.0696 / 0.0675 |
 | Harmonic null | Hokkaido | 2 / 0 / 0 / 0 | +27.82 [+21.23, +34.41] | 0.1162 / 0.1418 |
 | Harmonic null | Okinawa | 2 / 0 / 0 / 0 | −18.85 [−19.27, −18.43] | 0.2215 / 0.1135 |
 | Harmonic null | HHS Region 1 | 2 / 0 / 0 / 0 | −17.98 [−25.15, −10.81] | 0.2062 / 0.3243 |
@@ -27,7 +27,7 @@ All three comparisons cover draws 1–2 of ten. All 24 selected fits passed the 
 
 The positive control has a shared generating response. It shows the behavior of a country-mixed fit when a shared response is sufficient. Recovery error is the RMSE between fitted and generating contributions after each is centered within location on 1,461 supported training days. The harmonic null and reporting-shift scenarios have zero generating weather contribution, so the same error is the standard deviation of the fitted contribution. [Scenario construction](https://github.com/will-s-hart/rsv-seasonality/pull/406) · [Shared positive control](https://github.com/will-s-hart/rsv-seasonality/pull/409)
 
-The shared model recovered the response more closely in all four locations on the first shared-truth draw. Country-mixed recovered it more closely in all four on the second draw, where it also led all four location scores. Harmonics led all eight location scores in the harmonic null. At Hokkaido in that scenario, country-mixed improved on shared by 21.23 and 34.41 log units and still trailed harmonics by 4.25 and 5.09. In the reporting-shift draws, harmonics led in Okinawa and both US regions. The two Hokkaido gains under zero weather contribution illustrate how a change in reporting can favor a more flexible model. The small sample gives descriptive win counts. The design leaves recovery under a genuinely country-specific generating response unmeasured.
+Country-mixed recovered the response more closely in all four locations on the second shared-truth draw, where it also led all four location scores. Shared neural recovered the response more closely in all four locations on the other three draws. On the third draw, country-mixed won both US location scores even though shared recovered the response more closely at both. Harmonics led all eight location scores in the harmonic null. At Hokkaido in that scenario, country-mixed improved on shared by 21.23 and 34.41 log units and still trailed harmonics by 4.25 and 5.09. In the reporting-shift draws, harmonics led in Okinawa and both US regions. The two Hokkaido gains under zero weather contribution illustrate how a change in reporting can favor a more flexible model. The small sample gives descriptive win counts. The design leaves recovery under a genuinely country-specific generating response unmeasured.
 
 ## Reproduction
 
