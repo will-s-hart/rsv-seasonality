@@ -16,7 +16,7 @@ Each report is a snapshot and can be out of date. The [plan](../notes/analysis-p
 | Torkel's handoff | `YYYY-MM-DD_torkel_<topic>.md`, on its `torkel/` branch |
 | Result | `YYYY-MM-DD_<will or torkel>_<topic>.md`, in the PR that produces it |
 
-Since the reset on 14 December 2026, Will's runs and review runs don't write report files. Their summaries live in PR descriptions, review comments and the scheduler's run results. Earlier files include per-run logs (`*_HHMM_will_codex.md`, `*_torkel_codex.md`) and many audit reports that are now [parked](../notes/analysis-plan.md#parked-work).
+Since the reset on 14 December 2026, Will's runs and review runs don't write report files. Their summaries live in PR descriptions, review comments and the scheduler's run results. Reports from before the reset, including per-run logs and audit reports, are at the [archive tag](../notes/archive.md).
 
 ## Writing a report
 
