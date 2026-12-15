@@ -77,3 +77,52 @@ julia --startup-file=no --threads=1 --project=environments/pilot-profile \
   "$exports/demography" "$exports/training.csv" "$exports/tuning.csv" "$REGIONAL_WEATHER" \
   "$results/tuning-24-starts" "$results/no_climate-24-starts" "$results/linear"
 ```
+
+## Japan harmonic gradient diagnostic
+
+A single Newton step from the saved 24-start Japan harmonic parameters reduced the maximum absolute gradient from `2.80885e-4` to `3.38048e-10` on the training objective. The minimum Hessian eigenvalue was 24.13 and the largest coordinate change was `2.44e-8`. The reconstructed Float64 objective was `1710.1547490030785` before and after the step. The quadratic model predicted a decrease of `1.05e-12`, about 4.6 units in the last place at that objective. This result is consistent with an acceptance decision sensitive to objective roundoff. The standard fit's gradient flag remains the basis for fold eligibility.
+
+The command uses the retained Japan training export and the saved harmonic fit from the sensitivity above. It reconstructs the bounded optimizer coordinates and evaluates the original objective with ForwardDiff.
+
+```bash
+julia --startup-file=no --threads=1 --project=environments/pilot-profile - \
+  "$exports/demography" "$exports/training.csv" "$REGIONAL_WEATHER" \
+  "$results/no_climate-24-starts/parameters.toml" <<'JULIA'
+include(joinpath(pwd(), "scripts/pilot_training_fit.jl"))
+BLAS.set_num_threads(1)
+demography, training_csv, weather, parameter_file = ARGS
+locations = ["JP-01", "JP-47"]
+inputs = fit_observations(RetainedObservationFiles(demography, training_csv, nothing),
+                          "baseline", locations)
+panel, reference = build_pilot_panel(inputs, Geo.read_weather(weather), 0, locations)
+panel = training_fit_panel(panel, "no_climate"; reference=reference.standardised)
+parameters = TOML.parsefile(parameter_file)
+z = copy(parameters["weights"])
+nweights = length(z)
+shape_bounds = log.(JAPAN_SHAPE_BOUNDS)
+for row in panel
+    p = parameters["locations"][row.id]
+    history = p["daily_prehistory_fraction"]
+    available = 1 - history * mean_delay(MODEL.recovery)
+    local_parameters = [p["log_intercept"], p["opening_susceptible_fraction"] / available,
+                        log(history), log(p["reporting_scale"])]
+    append!(z, encode_local(local_parameters))
+end
+push!(z, unbound(log(parameters["japan_nb2_shape"]), shape_bounds...))
+
+function objective(x)
+    locals = [decode_local(view(x, nweights + 4i - 3:nweights + 4i)) for i in eachindex(panel)]
+    shape = exp(bounded(x[end], shape_bounds...))
+    fit = (; weights=x[1:nweights], locals, shape, concentration=nothing)
+    return training_objective(panel, fit, true)
+end
+
+gradient = ForwardDiff.gradient(objective, z)
+hessian = Symmetric(ForwardDiff.hessian(objective, z))
+step = -(cholesky(hessian) \ gradient)
+candidate = z + step
+@show objective(z) objective(candidate) eigmin(hessian)
+@show maximum(abs, gradient) maximum(abs, ForwardDiff.gradient(objective, candidate))
+@show maximum(abs, step) dot(gradient, step) + dot(step, hessian * step) / 2
+JULIA
+```
