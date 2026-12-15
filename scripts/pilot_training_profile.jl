@@ -50,16 +50,25 @@ function plain_csv(text)
     end
 end
 
+function observation_export_target(locations)
+    held = setdiff(IDS, locations)
+    length(held) == 1 && return only(held)
+    Set(held) == Set(("JP-01", "JP-47")) && return "japan"
+    Set(held) == Set(("hhs1", "hhs5")) && return "us"
+    return "none"
+end
+
 function load_panel(bundle, weather_file, screen, lag; locations=IDS, tuning=false)
     pins = TOML.parsefile(joinpath(ROOT, "data", "analysis-inputs.toml"))["unresolved"]["climate"]
     digest(joinpath(bundle, "weekly.csv")) == pins["weekly_panel_sha256"] || error("Weekly digest mismatch")
     weather = Geo.read_weather(weather_file)
     exporter = joinpath(@__DIR__, "export_pilot_fit_observations.py")
-    command = `python3 -B $exporter $bundle --target none --purpose training --screen $screen`
+    target = observation_export_target(locations)
+    command = `python3 -B $exporter $bundle --target $target --purpose training --screen $screen`
     exported = read(command, String)
     rows = plain_csv(exported)
     if tuning
-        tuning_command = `python3 -B $exporter $bundle --target none --purpose tuning --screen $screen`
+        tuning_command = `python3 -B $exporter $bundle --target $target --purpose tuning --screen $screen`
         append!(rows, plain_csv(read(tuning_command, String)))
     end
     ref = Geo.weather_reference(weather, locations)
