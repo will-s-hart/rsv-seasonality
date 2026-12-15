@@ -36,6 +36,6 @@ Documentation/data-only change. Public-path, text, and Git whitespace checks pas
 
 Published on branch `torkel/2026-12-15-m2-shared-neural-setting` for review; it is not merged into `main`. [Open a pull request](https://github.com/will-s-hart/rsv-seasonality/compare/main...torkel/2026-12-15-m2-shared-neural-setting?expand=1).
 
-- Added `Reports/2026-12-15_torkel_codex.md`
+- Added `reports/2026-12-15_torkel_codex.md`
 - Edited `notes/analysis-plan.md`
 - Edited `notes/decisions.md`

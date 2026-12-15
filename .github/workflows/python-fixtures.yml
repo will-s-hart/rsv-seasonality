@@ -20,5 +20,5 @@ jobs:
           python-version: '3.12'
       - name: Install demographic workbook readers
         run: python -m pip install -r python/requirements-demography.txt
-      - name: Run synthetic fixtures
-        run: python -B -m unittest discover -s python -p 'test_*.py'
+      - name: Run Python staging tests
+        run: make test-python PYTHON=python

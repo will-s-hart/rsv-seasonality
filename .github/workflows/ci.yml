@@ -21,10 +21,8 @@ jobs:
       - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3
         with:
           version: ${{ matrix.julia-version }}
-      - name: Load project
-        run: julia --startup-file=no --project=. scripts/check_setup.jl
-      - name: Test synthetic package fixtures
-        run: julia --startup-file=no --project=. test/runtests.jl
+      - name: Load project and run package tests
+        run: make check
 
   pilot-profile:
     runs-on: ubuntu-latest
@@ -35,13 +33,5 @@ jobs:
       - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3
         with:
           version: '1.12'
-      - name: Instantiate pinned profile environment
-        run: julia --startup-file=no --project=environments/pilot-profile -e 'using Pkg; Pkg.instantiate()'
-      - name: Test profile recovery and gradients
-        run: julia --startup-file=no --threads=4 --project=environments/pilot-profile test/pilot_training_profile.jl
-      - name: Test fixed-fit tuning scores
-        run: julia --startup-file=no --project=environments/pilot-profile test/pilot_tuning_score.jl
-      - name: Test pilot recovery refits
-        run: julia --startup-file=no --project=environments/pilot-profile test/pilot_recovery_null_refit.jl
-      - name: Test synthetic promotion summary
-        run: julia --startup-file=no --project=environments/pilot-profile test/pilot_recovery_grid_summary.jl
+      - name: Fitting-environment tests
+        run: make test-profile
