@@ -46,6 +46,9 @@ function run_pilot_recovery_scenario(bundle, weather, fit_directory, output, sce
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started_at = now(UTC)
     (; panel, parameters, fit_record) = load_pilot_tuning_fit(bundle, weather, fit_directory)
+    if configuration !== nothing && configuration.config["source_variant"] != fit_record["variant"]
+        throw(ArgumentError("configured source_variant does not match the generating fit"))
+    end
     fit_record["japan_law"] == "nb2_offset" && fit_record["pcr_law"] == "beta_binomial" ||
         throw(ArgumentError("recovery scenarios require a fit with the provisional observation laws"))
     design = fitted_recovery_design(panel, parameters, fit_record)
@@ -78,7 +81,8 @@ function run_pilot_recovery_scenario(bundle, weather, fit_directory, output, sce
                                            "mean_multiplier" => REPORTING_SHIFT_MULTIPLIER)
     end
     if configuration === nothing
-        run["run_configuration"] = Dict("scenario" => scenario, "seed" => seed, "replicates" => replicates)
+        run["run_configuration"] = Dict("scenario" => scenario, "source_variant" => fit_record["variant"],
+                                        "seed" => seed, "replicates" => replicates)
     else
         run["run_configuration"] = configuration.config
         run["run_configuration_sha256"] = configuration.sha256
@@ -97,7 +101,7 @@ function run_pilot_recovery_scenario(bundle, weather, fit_directory, output, sce
 end
 
 function run_configured_recovery_scenario(bundle, weather, fit_directory, output, path)
-    configuration = read_pilot_run_config(path, (scenario=String, seed=Int, replicates=Int))
+    configuration = read_pilot_run_config(path, (scenario=String, source_variant=String, seed=Int, replicates=Int))
     config = configuration.config
     return run_pilot_recovery_scenario(bundle, weather, fit_directory, output, config["scenario"], config["seed"];
                                        replicates=config["replicates"], configuration)

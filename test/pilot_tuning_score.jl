@@ -73,7 +73,7 @@ Geo.read_weather(weather::FixtureWeather) = weather.series
         source_record = merge(fit_record, Dict("weekly_sha256" => "fixture-panel-pin"))
         open(io -> TOML.print(io, source_record), joinpath(scenario_fit, "run.toml"), "w")
         configured, positional, config_path = joinpath.(directory, ("configured", "positional", "scenario.toml"))
-        config = Dict("scenario" => "fitted", "seed" => 202612141, "replicates" => 2)
+        config = Dict("scenario" => "fitted", "source_variant" => "no_climate", "seed" => 202612141, "replicates" => 2)
         open(io -> TOML.print(io, config), config_path, "w")
         run_configured_recovery_scenario(observations, weather, scenario_fit, configured, config_path)
         run_pilot_recovery_scenario(observations, weather, scenario_fit, positional, "fitted", 202612141; replicates=2)
@@ -84,7 +84,8 @@ Geo.read_weather(weather::FixtureWeather) = weather.series
         @test length(readlines(joinpath(configured, "weeks.csv"))) == 21
 
         for invalid in (merge(config, Dict("seed" => true)), merge(config, Dict("replicates" => 0)),
-                        merge(config, Dict("scenario" => "unknown")), merge(config, Dict("unexpected" => 7)))
+                        merge(config, Dict("scenario" => "unknown")), merge(config, Dict("unexpected" => 7)),
+                        merge(config, Dict("source_variant" => "linear")))
             open(io -> TOML.print(io, invalid), config_path, "w")
             @test_throws ArgumentError run_configured_recovery_scenario(observations, weather, scenario_fit,
                                                                          configured * "-invalid", config_path)

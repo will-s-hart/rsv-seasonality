@@ -138,9 +138,9 @@ training digest was recorded can be scored with their original pinned bundle.
 ## Generate and refit synthetic recovery draws
 
 The [scenario configuration](../../configs/m4/recovery-harmonic-scenario.toml)
-selects `fitted` or `japan_reporting_shift`, the simulation seed, and the
-number of draws. Supply the generating training fit as an input. The example
-uses the harmonic training fit and the M3 harmonic-null seed.
+selects `fitted` or `japan_reporting_shift`, the generating model variant,
+the simulation seed, and the number of draws. Supply a training fit of that
+variant. The example uses the harmonic training fit and the M3 harmonic-null seed.
 
 ```sh
 julia --startup-file=no --project=environments/pilot-profile \

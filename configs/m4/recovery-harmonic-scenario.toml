@@ -1,4 +1,5 @@
 # Provisional M3 harmonic-null draws, using a supplied harmonic training fit.
 scenario = "fitted"
+source_variant = "no_climate"
 seed = 202612141
 replicates = 10
