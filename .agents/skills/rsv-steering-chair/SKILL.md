@@ -33,7 +33,7 @@ gh pr list --label needs-decision --state open --json number,title,createdAt
 | --- | --- |
 | *Done when* items ticked | `- [x]` lines across the tracking issues, now versus last report |
 | Result PRs merged | merged PRs labelled `result` |
-| Merged PRs by milestone | merged PRs grouped by milestone; count those with none as off-plan |
+| Merged PRs by milestone | merged PRs grouped by milestone; those with neither a milestone nor `guidance` are off-plan |
 | Closed without merging | closed, unmerged PRs (wasted work) |
 | Review queue | open non-draft PRs: count and median age |
 | Waiting on people | open `needs-decision` items, each with its age |

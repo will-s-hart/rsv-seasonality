@@ -16,7 +16,7 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
   The one direct commit to `main` is the weekly steering report.
 - **One deliverable per PR.** A run can deliver several PRs. Extend your own open PR rather than opening a near-duplicate.
 - **Stacked PRs.** Work that builds on an unmerged PR goes on a branch from that PR's branch, and its PR uses that branch as its base. Say so in the description.
-- **Milestone and labels at creation.** Every PR gets its milestone and owner label, plus `result` if it delivers a fit, score or recovery number, and `held-out` if it touches M5 machinery or 2018–2019 data. For example: `gh pr create --milestone "M2 Comparator ladder" --label "owner: will" --label result`.
+- **Milestone and labels at creation.** Every PR that advances a milestone gets that milestone and its owner label, plus `result` if it delivers a fit, score or recovery number, and `held-out` if it touches M5 machinery or 2018–2019 data. For example: `gh pr create --milestone "M2 Comparator ladder" --label "owner: will" --label result`. Guidance and housekeeping PRs have no milestone; label guidance changes `guidance`.
 - **The PR description is the report.** It covers:
   - the milestone and the *done when* item it advances;
   - the result, as numbers or a table, labelled synthetic or empirical;
