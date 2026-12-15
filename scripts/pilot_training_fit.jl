@@ -289,14 +289,19 @@ function run_training_fit(observations, weather, output; variant, japan_law, pcr
     end
 end
 
-function run_configured_training_fit(observations, weather, output, path)
+function read_training_fit_configuration(path)
     required = (variant=String, japan_law=String, pcr_law=String, lag_days=Int, locations=Vector,
                 starts=Int, maximum_iterations=Int, seed=Int, screen=String, history_max=Real)
     optional = (hidden_units=Int, l2_penalty=Real, deviation_l2_penalty=Real)
     configuration = read_pilot_run_config(path, required; optional)
-    config = configuration.config
-    all(location -> location isa String, config["locations"]) ||
+    all(location -> location isa String, configuration.config["locations"]) ||
         throw(ArgumentError("configuration locations must be strings"))
+    return configuration
+end
+
+function run_configured_training_fit(observations, weather, output, path)
+    configuration = read_training_fit_configuration(path)
+    config = configuration.config
     return run_training_fit(observations, weather, output; configuration,
                             variant=config["variant"], japan_law=config["japan_law"], pcr_law=config["pcr_law"],
                             lag=config["lag_days"], locations=config["locations"], starts=config["starts"],
