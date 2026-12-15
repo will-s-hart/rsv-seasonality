@@ -1,5 +1,4 @@
 #!/usr/bin/env julia
-# Usage: pilot_target_calibration.jl TARGET CALIBRATION_CSV BASELINE_CSV BASELINE_SHA256 COMPARISON_CSV COMPARISON_SHA256 NEW_OUTPUT_DIR [--synthetic]
 module PilotTargetCalibration
 
 using Dates, SHA, TOML, RSVSeasonality
@@ -14,6 +13,10 @@ const DISTRIBUTION_FIELDS = (:target, :location_id, :week_start, :week_end, :fam
 const EVALUATION = Date(2018, 1, 1):Day(1):Date(2019, 12, 31)
 const LOG_BOUNDS = (-4.0, 4.0)
 const SCORE_TOLERANCE = 1e-6
+const USAGE = "usage: pilot_target_calibration.jl TARGET CALIBRATION_CSV " *
+    "BASELINE_CSV BASELINE_SHA256 BASELINE_PRODUCER BASELINE_PRODUCER_SHA256 " *
+    "COMPARISON_CSV COMPARISON_SHA256 COMPARISON_PRODUCER COMPARISON_PRODUCER_SHA256 " *
+    "NEW_OUTPUT_DIR [--synthetic]"
 
 function read_numeric_csv(path, fields; expected_sha256=nothing)
     bytes = read(path)
@@ -60,11 +63,25 @@ function calibration_observations(rows, target)
     return Dict(observations)
 end
 
+function distribution_parameter(text; probability=false)
+    occursin(r"^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$", text) ||
+        throw(ArgumentError("expected a decimal distribution parameter"))
+    value = tryparse(Float64, text)
+    value !== nothing && isfinite(value) ||
+        throw(ArgumentError("distribution parameter is outside the supported float range"))
+    if iszero(value) || (probability && isone(value))
+        exact = parse(BigFloat, text; precision=max(256, 4 * ncodeunits(text)))
+        exact == value || throw(ArgumentError("distribution parameter rounds to its boundary"))
+    end
+    return value
+end
+
 function distribution_model(row, japan)
     if japan && row.family == "nb2" && isempty(row.probability) && isempty(row.concentration)
-        return NB2(parse(Float64, row.expected_reports), parse(Float64, row.nb2_shape))
+        return NB2(distribution_parameter(row.expected_reports), distribution_parameter(row.nb2_shape))
     elseif !japan && row.family == "beta_binomial" && isempty(row.expected_reports) && isempty(row.nb2_shape)
-        return BetaBinomialPositivity(parse(Float64, row.probability), parse(Float64, row.concentration))
+        return BetaBinomialPositivity(distribution_parameter(row.probability; probability=true),
+                                      distribution_parameter(row.concentration))
     end
     throw(ArgumentError("unexpected distribution family or parameters on $(row.week_start)"))
 end
@@ -107,18 +124,43 @@ end
 
 function adjusted_row(row, model::BetaBinomialPositivity, log_multiplier)
     # A finite odds multiplier leaves exact zero and one probabilities on their boundary.
-    0 < model.p < 1 || return row
+    0 < model.p < 1 || return merge(row, (; probability=model.p))
     adjusted = scale_beta_binomial_odds(model, log_multiplier)
     return merge(row, (; probability=adjusted.p))
 end
 
+function read_blind_producer(path, pin, distribution_pin, target, synthetic, weekly_pin,
+                            prediction_exposure_pin)
+    bytes = read(path)
+    bytes2hex(sha256(bytes)) == pin ||
+        throw(ArgumentError("blind producer digest mismatch for $(basename(path))"))
+    producer = TOML.parse(String(bytes))
+    get(producer, "target", nothing) == target &&
+        get(producer, "weekly_sha256", nothing) == weekly_pin &&
+        get(producer, "prediction_exposure_sha256", nothing) == prediction_exposure_pin &&
+        get(producer, "synthetic", false) === synthetic ||
+        throw(ArgumentError("blind producer record uses a different target, release or synthetic setting"))
+    get(producer, "prediction_sha256", nothing) == distribution_pin ||
+        throw(ArgumentError("blind producer record does not pin its distribution CSV"))
+    return nothing
+end
+
 function calibrate_fixed_distributions(target, observation_path, baseline_path, comparison_path, output;
-                                       blind_sha256::Tuple{AbstractString,AbstractString}, synthetic=false)
+                                       blind_sha256::Tuple{AbstractString,AbstractString},
+                                       producer_files::Tuple{AbstractString,AbstractString},
+                                       producer_sha256::Tuple{AbstractString,AbstractString}, synthetic=false)
     target in LOCATIONS || throw(ArgumentError("expected one of the four same-country target locations"))
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started_at = now(UTC)
     blind_files = map((baseline_path, comparison_path), blind_sha256) do path, pin
         read_numeric_csv(path, DISTRIBUTION_FIELDS; expected_sha256=pin)
+    end
+    root = dirname(@__DIR__)
+    inventory = TOML.parsefile(joinpath(root, "data", "analysis-inputs.toml"))
+    weekly_pin = inventory["unresolved"]["climate"]["weekly_panel_sha256"]
+    prediction_exposure_pin = inventory["pilot_prediction_exposure"]["sha256"][target]
+    for (path, pin, file) in zip(producer_files, producer_sha256, blind_files)
+        read_blind_producer(path, pin, file.sha256, target, synthetic, weekly_pin, prediction_exposure_pin)
     end
     observations_file = read_numeric_csv(observation_path, CALIBRATION_FIELDS)
     observations = calibration_observations(observations_file.rows, target)
@@ -128,12 +170,12 @@ function calibrate_fixed_distributions(target, observation_path, baseline_path, 
     getproperty.(first(files).evaluation, :start) == getproperty.(last(files).evaluation, :start) ||
         throw(ArgumentError("baseline and comparison must share the same evaluation weeks"))
 
-    root = dirname(@__DIR__)
     record = Dict{String,Any}(
         "commit" => readchomp(`git -C $root rev-parse HEAD`),
         "tracked_changes" => !isempty(readchomp(`git -C $root status --porcelain --untracked-files=no`)),
         "julia_version" => string(VERSION), "synthetic" => synthetic, "role" => "calibration",
         "target" => target, "screen" => "baseline", "started_at_utc" => string(started_at),
+        "weekly_sha256" => weekly_pin, "prediction_exposure_sha256" => prediction_exposure_pin,
         "calibration_observations_sha256" => observations_file.sha256,
         "training_bounds" => string.([first(REFERENCE), last(REFERENCE)]),
         "evaluation_bounds" => string.([first(EVALUATION), last(EVALUATION)]),
@@ -147,7 +189,8 @@ function calibrate_fixed_distributions(target, observation_path, baseline_path, 
     destination = abspath(output)
     mktempdir(mkpath(dirname(destination))) do scratch
         staged = mkdir(joinpath(scratch, "calibration"))
-        for (role, file) in zip(("baseline", "comparison"), files)
+        roles = ("baseline", "comparison")
+        for (role, file, producer_pin) in zip(roles, files, producer_sha256)
             fit = fit_multiplier([observations[week.start] for week in file.training],
                                  [week.model for week in file.training])
             path = joinpath(staged, "$role-distributions.csv")
@@ -162,23 +205,36 @@ function calibrate_fixed_distributions(target, observation_path, baseline_path, 
                 (string(key) => value for (key, value) in pairs(fit))...,
                 "at_bound" => fit.log_multiplier in LOG_BOUNDS,
                 "blind_distributions_sha256" => file.sha256,
+                "blind_producer_run_sha256" => producer_pin,
                 "evaluation_score_inputs_sha256" => bytes2hex(open(sha256, path)),
             )
         end
         record["finished_at_utc"] = string(now(UTC))
-        open(io -> TOML.print(io, record; sorted=true), joinpath(staged, "run.toml"), "w")
+        pair_path = joinpath(staged, "run.toml")
+        open(io -> TOML.print(io, record; sorted=true), pair_path, "w")
+        pair_pin = bytes2hex(open(sha256, pair_path))
+        for role in roles
+            producer = Dict(
+                "target" => target, "screen" => record["screen"], "role" => role, "synthetic" => synthetic,
+                "weekly_sha256" => weekly_pin, "prediction_exposure_sha256" => prediction_exposure_pin,
+                "prediction_sha256" => record[role]["evaluation_score_inputs_sha256"],
+                "calibration_run_sha256" => pair_pin,
+            )
+            open(io -> TOML.print(io, producer; sorted=true), joinpath(staged, "$role-producer.toml"), "w")
+        end
         mv(staged, destination)
     end
     return record
 end
 
 function main(args)
-    synthetic = length(args) == 8 && last(args) == "--synthetic"
-    length(args) == 7 || synthetic ||
-        throw(ArgumentError("usage: pilot_target_calibration.jl TARGET CALIBRATION_CSV BASELINE_CSV BASELINE_SHA256 COMPARISON_CSV COMPARISON_SHA256 NEW_OUTPUT_DIR [--synthetic]"))
-    target, observations, baseline, baseline_pin, comparison, comparison_pin, output = args
+    synthetic = length(args) == 12 && last(args) == "--synthetic"
+    length(args) == 11 || synthetic || throw(ArgumentError(USAGE))
+    target, observations, baseline, baseline_pin, baseline_producer, baseline_producer_pin,
+        comparison, comparison_pin, comparison_producer, comparison_producer_pin, output = args
     calibrate_fixed_distributions(target, observations, baseline, comparison, output;
-                                  blind_sha256=(baseline_pin, comparison_pin), synthetic)
+        blind_sha256=(baseline_pin, comparison_pin), producer_files=(baseline_producer, comparison_producer),
+        producer_sha256=(baseline_producer_pin, comparison_producer_pin), synthetic)
 end
 
 end
