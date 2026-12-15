@@ -35,7 +35,8 @@ end
 function synthetic_grid_summary(io, simple_directory, grid_directory, replicates)
     csv(io, "scenario", "replicate", "simple_converged", "passing_neural_settings",
         "max_location_gain", "same_setting_both_countries_gain", "max_gain_location",
-        "max_gain_width", "max_gain_l2", ("gain_$id" for id in IDS)...)
+        "max_gain_width", "max_gain_l2", "converged_settings_max_location_gain",
+        "converged_settings_both_countries_gain", ("gain_$id" for id in IDS)...)
     for scenario in RECOVERY_NULL_SCENARIOS, replicate in replicates
         key = joinpath(scenario, "replicate-$replicate")
         grid_dirs = [joinpath(grid_directory, key, "width-$width-l2-$penalty")
@@ -58,9 +59,16 @@ function synthetic_grid_summary(io, simple_directory, grid_directory, replicates
                  for (row, id) in enumerate(IDS), fit in grid]
         summary = recovery_grid_gains(gains)
         location, configuration = Tuple(summary.index)
-        csv(io, scenario, replicate, all(values(simple.converged)),
-            count(fit -> fit.converged["shared_neural"], grid), summary.overall, summary.both_countries,
-            IDS[location], RECOVERY_GRID[configuration]..., summary.local_maxima...)
+        simple_converged = all(values(simple.converged))
+        eligible = [fit.converged["shared_neural"] for fit in grid]
+        screened = if simple_converged && any(eligible)
+            recovery_grid_gains(gains[:, eligible])
+        else
+            (; overall=missing, both_countries=missing)
+        end
+        csv(io, scenario, replicate, simple_converged, count(eligible), summary.overall,
+            summary.both_countries, IDS[location], RECOVERY_GRID[configuration]...,
+            screened.overall, screened.both_countries, summary.local_maxima...)
     end
 end
 

@@ -49,5 +49,7 @@ end
         @test row["max_location_gain"] == "1.0"
         @test row["same_setting_both_countries_gain"] == "1.0"
         @test row["simple_converged"] == "true" && row["passing_neural_settings"] == "3"
+        @test row["converged_settings_max_location_gain"] == "-2.0"
+        @test row["converged_settings_both_countries_gain"] == "-2.0"
     end
 end
