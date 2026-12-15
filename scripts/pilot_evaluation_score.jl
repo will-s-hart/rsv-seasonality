@@ -4,6 +4,8 @@ using SHA
 using TOML
 using RSVSeasonality
 
+include("pilot_run_config.jl")
+
 const SCORE_ROOT = dirname(@__DIR__)
 const SCORE_TARGETS = Dict(
     "none" => ("JP-01", "JP-47", "hhs1", "hhs5"),
@@ -97,7 +99,8 @@ end
 
 function run_evaluation_score(target, screen, role, producer_file, producer_pin, distributions_file,
                               distributions_pin, observations_file, observations_pin, output;
-                              inventory=TOML.parsefile(joinpath(SCORE_ROOT, "data", "analysis-inputs.toml")))
+                              inventory=TOML.parsefile(joinpath(SCORE_ROOT, "data", "analysis-inputs.toml")),
+                              configuration=nothing)
     haskey(SCORE_TARGETS, target) || throw(ArgumentError("unknown pilot target $target"))
     screen in SCORE_SCREENS || throw(ArgumentError("unknown pilot screen $screen"))
     role in ("baseline", "comparison") || throw(ArgumentError("expected baseline or comparison role"))
@@ -114,6 +117,10 @@ function run_evaluation_score(target, screen, role, producer_file, producer_pin,
     prediction_pin = producer["prediction_sha256"]
     occursin(r"^[a-f0-9]{64}$", prediction_pin) || throw(ArgumentError("invalid producer prediction SHA-256"))
     calibration_pin = get(producer, "calibration_run_sha256", nothing)
+    mode = isnothing(calibration_pin) ? "blind" : "calibrated"
+    if configuration !== nothing && configuration.config["mode"] != mode
+        throw(ArgumentError("configured score mode does not match the producer record"))
+    end
     if !isnothing(calibration_pin)
         calibration_pin isa AbstractString && occursin(r"\A[a-f0-9]{64}\z", calibration_pin) ||
             throw(ArgumentError("invalid producer calibration SHA-256"))
@@ -171,14 +178,35 @@ function run_evaluation_score(target, screen, role, producer_file, producer_pin,
         if !isnothing(calibration_pin)
             record["calibration_run_sha256"] = calibration_pin
         end
+        if configuration === nothing
+            record["run_configuration"] = Dict("target" => target, "screen" => screen, "role" => role, "mode" => mode)
+        else
+            record["run_configuration"] = configuration.config
+            record["run_configuration_sha256"] = configuration.sha256
+        end
         open(io -> TOML.print(io, record; sorted=true), joinpath(result, "run.toml"), "w")
         mv(result, destination)
     end
     return destination
 end
 
+function run_configured_evaluation_score(path, artifacts...)
+    configuration = read_pilot_run_config(path, (target=String, screen=String, role=String, mode=String))
+    config = configuration.config
+    config["mode"] in ("blind", "calibrated") || throw(ArgumentError("expected blind or calibrated score mode"))
+    return run_evaluation_score(config["target"], config["screen"], config["role"], artifacts...; configuration)
+end
+
 if abspath(PROGRAM_FILE) == @__FILE__
-    length(ARGS) == 10 || error("usage: pilot_evaluation_score.jl TARGET SCREEN ROLE " *
-        "PRODUCER_TOML PRODUCER_SHA256 DISTRIBUTIONS_CSV DISTRIBUTIONS_SHA256 OBSERVATIONS_CSV OBSERVATIONS_SHA256 NEW_OUTPUT")
-    run_evaluation_score(ARGS...)
+    artifacts = "PRODUCER_TOML PRODUCER_SHA256 DISTRIBUTIONS_CSV DISTRIBUTIONS_SHA256 " *
+                "OBSERVATIONS_CSV OBSERVATIONS_SHA256 NEW_OUTPUT"
+    usage = "usage: pilot_evaluation_score.jl --config RUN.toml $artifacts\n" *
+            "       pilot_evaluation_score.jl TARGET SCREEN ROLE $artifacts"
+    if !isempty(ARGS) && first(ARGS) == "--config"
+        length(ARGS) == 9 || error(usage)
+        run_configured_evaluation_score(ARGS[2], ARGS[3:end]...)
+    else
+        length(ARGS) == 10 || error(usage)
+        run_evaluation_score(ARGS...)
+    end
 end

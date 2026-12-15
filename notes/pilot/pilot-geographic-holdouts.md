@@ -293,12 +293,16 @@ The verification rechecks the released evaluation calendar, the two exact scorer
 
 After the joint freeze and the prediction handoff, supply the scorer with the pinned producer record, weekly distributions and common-screen evaluation observations. Supply one distribution per released native interval using the schema in the next section. Obtain the three file digests through the handoff. [Observation exporter](../../python/export_pilot_evaluation_observations.py)
 
+Use `--config RUN.toml` to set `target`, `screen`, `role` and `mode` together. Set `mode` to `blind` for an unadjusted producer record or `calibrated` for a producer record from target calibration. The scorer checks the configured mode before reading observations. Paths and published artifact digests are command arguments. Each score record embeds the settings, and a configured run also records the SHA-256 of its TOML. The example can be used with synthetic inputs before the freeze. [Provisional temporal baseline](../../configs/m4/score-temporal-baseline.toml)
+
 ```sh
 julia --startup-file=no --project=. scripts/pilot_evaluation_score.jl \
-    hhs5 unflagged baseline "$BASELINE_PRODUCER" "$BASELINE_PRODUCER_SHA256" \
+    --config "$RUN_CONFIG" "$BASELINE_PRODUCER" "$BASELINE_PRODUCER_SHA256" \
     "$BASELINE_DISTRIBUTIONS" "$BASELINE_DISTRIBUTIONS_SHA256" \
     "$EVALUATION_OBSERVATIONS" "$EVALUATION_OBSERVATIONS_SHA256" results/baseline-score
 ```
+
+For positional use, replace `--config "$RUN_CONFIG"` with `TARGET SCREEN ROLE`. The positional command derives the mode from the producer record.
 
 Run once per comparator on the same released observations, using the roles `baseline` and `comparison`. Each output directory contains `keys.csv`, `weekly-scores.csv` and `run.toml`. Pass the exact distribution CSV used by the scorer to the numerical replay. Use the original blind producer record with its blind distribution file for the blind score. For the calibrated score, supply the per-role producer TOML emitted by the calibration command and the calibrated distribution CSV it pins. Use a new scoring output directory. The scorer checks the calibrated pair's role, screen and distribution digest before reading the evaluation observations and carries the calibration run digest into the score run record. Use the paired receiving commands to report totals by location. [Calibration producer](https://github.com/will-s-hart/rsv-seasonality/pull/419)
 

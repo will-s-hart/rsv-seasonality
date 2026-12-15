@@ -71,6 +71,17 @@ include(joinpath(@__DIR__, "..", "scripts", "pilot_evaluation_score.jl"))
         @test occursin(r"^[a-f0-9]{40}$", record["commit"])
         @test record["started_at_utc"] <= record["observations_accessed_at_utc"] <= record["finished_at_utc"]
 
+        config_path = joinpath(SCORE_ROOT, "configs", "m4", "score-temporal-baseline.toml")
+        configured = joinpath(folder, "configured")
+        run(`$cli --config $config_path $producer_path $producer_pin $distributions $distributions_pin $observations $observations_pin $configured`)
+        @test read(joinpath(configured, "keys.csv")) == read(keys_path)
+        @test read(joinpath(configured, "weekly-scores.csv")) == read(score_path)
+        configured_record = TOML.parsefile(joinpath(configured, "run.toml"))
+        @test all(configured_record[key] == value for (key, value) in expected)
+        @test record["run_configuration"] == configured_record["run_configuration"] == TOML.parsefile(config_path)
+        @test configured_record["run_configuration_sha256"] == score_digest(read(config_path))
+        @test !haskey(record, "run_configuration_sha256")
+
         invalid = joinpath(folder, "invalid")
         score(output, distribution_pin, observation_pin) = run_evaluation_score(
             "none", "baseline", "comparison", producer_path, producer_pin, distributions, distribution_pin,
@@ -149,6 +160,20 @@ end
 
         invalid = joinpath(folder, "invalid")
         unreleased = joinpath(folder, "unreleased.csv")
+        config_path = joinpath(folder, "calibrated.toml")
+        config = Dict("target" => "hhs5", "screen" => "baseline", "role" => "baseline", "mode" => "calibrated")
+        open(io -> TOML.print(io, config; sorted=true), config_path, "w")
+        producer_pin = score_digest(read(producer_path))
+        configured = run_configured_evaluation_score(config_path, producer_path, producer_pin, distributions,
+            distributions_pin, observations, observations_pin, joinpath(folder, "configured"))
+        @test read(joinpath(configured, "weekly-scores.csv")) == read(joinpath(output, "weekly-scores.csv"))
+        @test TOML.parsefile(joinpath(configured, "run.toml"))["run_configuration"] == config
+        config["mode"] = "blind"
+        open(io -> TOML.print(io, config; sorted=true), config_path, "w")
+        @test_throws ArgumentError run_configured_evaluation_score(config_path, producer_path, producer_pin,
+            distributions, distributions_pin, unreleased, observations_pin, invalid)
+        @test !ispath(invalid)
+
         for mismatch in ("role" => "comparison", "screen" => "unflagged",
                          "prediction_sha256" => repeat("0", 64), "calibration_run_sha256" => "invalid")
             @test_throws ArgumentError score(merge(producer, Dict(mismatch)), unreleased, invalid)
