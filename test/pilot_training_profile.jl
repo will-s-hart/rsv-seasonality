@@ -2,6 +2,17 @@
 using Test
 include("../scripts/pilot_training_fit.jl")
 
+@testset "Observation export for a named pilot fold" begin
+    @test observation_export_target(IDS) == "none"
+    for held in IDS
+        @test observation_export_target(filter(!=(held), IDS)) == held
+    end
+    @test observation_export_target(["hhs1", "hhs5"]) == "japan"
+    @test observation_export_target(["JP-47", "JP-01"]) == "us"
+    @test observation_export_target(["hhs1", "JP-01"]) == "none"
+    @test observation_export_target(["JP-01"]) == "none"
+end
+
 @testset "Fast and recurrence likelihoods, AD and profile geometry" begin
     for count in (0, 1, 20, 500)
         obs = JapanObservation(count, SentinelSites(100, ReportingUnknown))
