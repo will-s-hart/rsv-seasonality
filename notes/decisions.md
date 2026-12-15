@@ -56,4 +56,4 @@ Use these defaults for M1–M3 unless the milestone says otherwise. Will and Tor
 
 Agents add an entry here, once, when a choice is needed. Give its owner, default, evidence, what it blocks and the date proposed. The steering meeting or the owner moves it to Settled, or rejects it.
 
-*None yet.*
+- **M2 shared-neural sensitivity candidate (14 Dec 2026, proposed by Will research).** Torkel owns the width and penalty choice. Use four units with L2 coefficient 0.1 for the matched M2 sensitivities. It led the tested neural settings in Hokkaido and both US regions in 2017. Four units with L2 coefficient 1 led Okinawa and had a smaller best-three start spread (0.049 versus 8.11). Linear weather led overall in Okinawa and both US regions. This is the working candidate pending Torkel’s decision and M3 recovery. [Grid and sensitivities](https://github.com/will-s-hart/rsv-seasonality/pull/408)
