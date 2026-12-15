@@ -205,7 +205,7 @@ publisher = "CDC/NCHS National Vital Statistics System"
 catalogue_url = "https://www.cdc.gov/nchs/data_access/VitalStatsOnline.htm"
 archive_url_template = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/DVS/natality/Nat{year}ps.zip"
 universe = "Births registered in the reporting territories, classified by maternal residence"
-coverage_audit = "notes/audits/territorial-natality-2013-2019.md"
+coverage_audit = "https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/audits/territorial-natality-2013-2019.md"
 
 [territories.years.2013]
 member = "Nat2013PublicPS.r20150408"

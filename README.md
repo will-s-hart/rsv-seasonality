@@ -48,7 +48,7 @@ The package entry point is `src/RSVSeasonality.jl`. The methodology documents th
 julia --startup-file=no --project=. scripts/synthetic_two_country.jl
 ```
 
-To build the four-location pilot bundle from the pinned surveillance files and the committed demography subset, use `scripts/stage_first_panel.py` ([pilot inputs](notes/modelling-methodology.md#first-pilot-inputs)). The [scripts index](scripts/README.md) lists the other entry points.
+To build the four-location pilot bundle from the pinned surveillance files and the committed demography subset, use `python/stage_first_panel.py` ([pilot inputs](notes/modelling-methodology.md#first-pilot-inputs)). The [scripts index](scripts/README.md) lists the other entry points.
 
 Fitting dependencies, such as an optimiser and automatic differentiation, go in a separate pinned environment under `environments/`. The package itself stays dependency-free. Record exact versions and random seeds for every reported result ([results conventions](results/README.md)).
 
@@ -57,11 +57,13 @@ Fitting dependencies, such as an optimiser and automatic differentiation, go in 
 | Path | Purpose |
 | --- | --- |
 | `src/` | Reusable Julia model, observation and climate-response components |
-| `scripts/` | Command-line entry points, input staging and audit records |
-| `test/` | Julia tests (Python fixtures sit beside their scripts) |
+| [scripts/](scripts/README.md) | Julia entry points: fitting, scoring, recovery and diagnostics |
+| [python/](python/README.md) | Input staging and the independent M5 score check, with their tests |
+| `test/` | Julia tests |
 | `notes/` | Plan, decisions, methodology and reference records |
 | [Reports/](Reports/) | Dated steering reports, Torkel's handoffs and results worth keeping |
 | `data/` | Data conventions, source manifests and small redistributable subsets. Full datasets stay local. |
+| `environments/` | Pinned fitting environments, separate from the dependency-free package |
 | `results/` | Generated outputs, excluded from Git |
 | `.agents/skills/` | Skills for the scheduled agent roles |
 | `.github/workflows/` | CI: Julia package and tests, Python fixtures |

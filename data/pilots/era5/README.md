@@ -56,7 +56,7 @@ To rebuild in a Python 3.12 environment, run:
 ```sh
 python -m pip install 'icechunk==2.4.1' 'xarray==2026.12.0' 'zarr==3.4.2' \
   'numcodecs[pcodec]==0.17.1' 'h5netcdf==1.8.3' 'h5py==3.16.0'
-python scripts/fetch_era5_pilot.py data/processed/era5-pilot
+python python/fetch_era5_pilot.py data/processed/era5-pilot
 ```
 
 The subset is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
