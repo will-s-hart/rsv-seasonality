@@ -67,19 +67,17 @@ Geo.read_weather(weather::FixtureWeather) = weather.series
         @test !haskey(fit_record, "weekly_sha256")
         observations = RetainedObservationFiles(directory, training, tuning)
 
-        # Give the synthetic fixture a panel pin for the recovery scenario record.
-        scenario_fit = mkdir(joinpath(directory, "scenario-fit"))
-        cp(joinpath(fit, "parameters.toml"), joinpath(scenario_fit, "parameters.toml"))
-        source_record = merge(fit_record, Dict("weekly_sha256" => "fixture-panel-pin"))
-        open(io -> TOML.print(io, source_record), joinpath(scenario_fit, "run.toml"), "w")
         configured, positional, config_path = joinpath.(directory, ("configured", "positional", "scenario.toml"))
         config = Dict("scenario" => "fitted", "source_variant" => "no_climate", "seed" => 202612141, "replicates" => 2)
         open(io -> TOML.print(io, config), config_path, "w")
-        run_configured_recovery_scenario(observations, weather, scenario_fit, configured, config_path)
-        run_pilot_recovery_scenario(observations, weather, scenario_fit, positional, "fitted", 202612141; replicates=2)
+        run_configured_recovery_scenario(observations, weather, fit, configured, config_path)
+        run_pilot_recovery_scenario(observations, weather, fit, positional, "fitted", 202612141; replicates=2)
         configured_record = TOML.parsefile(joinpath(configured, "run.toml"))
         @test configured_record["run_configuration"] == config
         @test configured_record["run_configuration_sha256"] == digest(config_path)
+        @test configured_record["training_observations_sha256"] == digest(training)
+        @test configured_record["tuning_observations_sha256"] == digest(tuning)
+        @test !haskey(configured_record, "weekly_sha256")
         @test configured_record["weeks_sha256"] == digest(joinpath(positional, "weeks.csv"))
         @test length(readlines(joinpath(configured, "weeks.csv"))) == 21
 
@@ -87,7 +85,7 @@ Geo.read_weather(weather::FixtureWeather) = weather.series
                         merge(config, Dict("scenario" => "unknown")), merge(config, Dict("unexpected" => 7)),
                         merge(config, Dict("source_variant" => "linear")))
             open(io -> TOML.print(io, invalid), config_path, "w")
-            @test_throws ArgumentError run_configured_recovery_scenario(observations, weather, scenario_fit,
+            @test_throws ArgumentError run_configured_recovery_scenario(observations, weather, fit,
                                                                          configured * "-invalid", config_path)
             @test !ispath(configured * "-invalid")
         end

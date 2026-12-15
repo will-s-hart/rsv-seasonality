@@ -153,9 +153,16 @@ function run_null_refit(observations, weather, scenarios, output, replicates; co
     teacher_variant = teacher_directory === nothing ? "no_climate" : "shared_neural"
     draws, scenario = load_null_replicates(scenarios, replicates; teacher_variant)
     pins = TOML.parsefile(joinpath(ROOT, "data", "analysis-inputs.toml"))["unresolved"]["climate"]
-    scenario["weekly_sha256"] == pins["weekly_panel_sha256"] && scenario["weather_sha256"] == Geo.REGIONAL_SHA ||
+    weekly_pin = get(scenario, "weekly_sha256", nothing)
+    (weekly_pin === nothing || weekly_pin == pins["weekly_panel_sha256"]) && scenario["weather_sha256"] == Geo.REGIONAL_SHA ||
         throw(ArgumentError("scenario does not match the pinned pilot panel and weather"))
     inputs = fit_observations(observations, "baseline", IDS; tuning=true)
+    if weekly_pin === nothing
+        for key in ("training_observations_sha256", "tuning_observations_sha256")
+            get(scenario, key, nothing) == inputs.digests[key] ||
+                throw(ArgumentError("scenario and refit $key digests disagree"))
+        end
+    end
     panel, ref = build_pilot_panel(inputs, Geo.read_weather(weather), 0, IDS; tuning=true)
     all(row -> scenario["demography_sha256"][row.id] == row.demography_sha256, panel) ||
         throw(ArgumentError("scenario and refit demography digests disagree"))
@@ -225,7 +232,7 @@ function run_null_refit(observations, weather, scenarios, output, replicates; co
             "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
             "scenario_run_sha256" => digest(joinpath(scenarios, "run.toml")),
             "scenario_weeks_sha256" => scenario["weeks_sha256"], "scenario_seed" => scenario["seed"],
-            "weather_sha256" => scenario["weather_sha256"], "weekly_sha256" => scenario["weekly_sha256"],
+            "weather_sha256" => scenario["weather_sha256"],
             "observation_input" => observations isa RetainedObservationFiles ? "retained" : "staged_panel",
             "demography_sha256" => scenario["demography_sha256"], "locations" => collect(IDS),
             "screen" => "baseline", "lag_days" => 0, "japan_law" => "nb2_offset", "pcr_law" => "beta_binomial",
@@ -237,6 +244,9 @@ function run_null_refit(observations, weather, scenarios, output, replicates; co
             "gradient_tolerance" => NULL_REFIT_GRADIENT, "replicates" => collect(replicates),
             "started_at_utc" => started_at, "finished_at_utc" => now(UTC), "fit_diagnostics" => diagnostics,
         )
+        if weekly_pin !== nothing
+            record["weekly_sha256"] = weekly_pin
+        end
         if teacher !== nothing
             record["scenario_commit"] = scenario["commit"]
             record["teacher_fit"] = scenario["source_fit"]

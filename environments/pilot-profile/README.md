@@ -166,6 +166,11 @@ Both commands embed their supplied settings as `run_configuration` and
 the file digest as `run_configuration_sha256` in `run.toml`. Earlier
 positional commands still work. These configurations are provisional.
 
+For a fit made from retained exports, replace `"$PILOT_BUNDLE"` in both
+commands with `--retained-observations "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV"`.
+Use the fit's exact training export. The scenario records the training and
+tuning export digests, and the refit requires both exports to match them.
+
 ## Refit the country-mixed model on synthetic recovery draws
 
 Use a fitted harmonic null, a Japan reporting-shift scenario, or a fitted
@@ -185,12 +190,14 @@ and seeded-start diagnostics. The location table gives scores on complete
 
 To refit without opening the staged weekly panel, replace `"$PILOT_BUNDLE"` with
 `--retained-observations "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV"`. Supply
-baseline exports covering all four locations. The exports can also use the
-synthetic counts from the matched scenario in the retained observation schema.
-The command checks the scenario's panel origin against the inventory pin and
-matches each refit draw to the supplied native weeks and exposures. The fit
-uses the draw's synthetic counts. The run records the two export digests and
-the scenario's original panel digest.
+baseline exports covering all four locations. For a scenario generated from
+the staged panel, the refit checks the original panel digest against the
+inventory pin. Its retained exports can also carry synthetic counts in the
+same native weeks. For a scenario generated from retained exports, supply
+the exact exports used to generate it. In both cases the refit matches each
+draw to the supplied native weeks and exposures and fits the draw's synthetic
+counts. The run records the export digests and includes the original panel
+digest for scenarios generated from the staged panel.
 
 ## Historical profile reproduction
 
