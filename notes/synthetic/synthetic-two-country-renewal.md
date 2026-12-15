@@ -4,7 +4,7 @@
 
 ## Design
 
-`scripts/synthetic_two_country.jl` simulates two Japan-like and two US-like locations from 1 December 2008. This gives four years of burn-in before 2013. Each location is observed on its source calendar: Japan Monday–Sunday diagnosis weeks from 31 December 2012, and US Sunday–Saturday MMWR weeks from 30 December 2012. Both calendars have 365 weeks to 2019 W52, matching the [weekly export](../audits/weekly-observations-2013-2019.md#week-boundaries-and-release-timing).
+`scripts/synthetic_two_country.jl` simulates two Japan-like and two US-like locations from 1 December 2008. This gives four years of burn-in before 2013. Each location is observed on its source calendar: Japan Monday–Sunday diagnosis weeks from 31 December 2012, and US Sunday–Saturday MMWR weeks from 30 December 2012. Both calendars have 365 weeks to 2019 W52, matching the [weekly export](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/audits/weekly-observations-2013-2019.md#week-boundaries-and-release-timing).
 
 | Element | Synthetic choice |
 | --- | --- |
@@ -164,9 +164,9 @@ The ignored output under `results/synthetic-opening-nuisance-profile/` records t
 
 ## Fit one PCR concentration with the opening and reporting parameters
 
-Use the two synthetic US locations and the three exactly equal-sum coefficient pairs from the [joint fixed-concentration grid](../../Reports/2026-12-08_will_synthetic_opening_joint_grid.md). Compare the long generating history and the fitted native history. For each coefficient pair and opening rule, fit one concentration shared by both locations. At a fixed concentration, maximize the training likelihood separately in each location over its opening grid, log-intercept grid and reporting odds multiplier. Sum those two maxima to select the shared concentration. Apply each candidate's fitted concentration and local parameters to the identical tuning weeks.
+Use the two synthetic US locations and the three exactly equal-sum coefficient pairs from the [joint fixed-concentration grid](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-08_will_synthetic_opening_joint_grid.md). Compare the long generating history and the fitted native history. For each coefficient pair and opening rule, fit one concentration shared by both locations. At a fixed concentration, maximize the training likelihood separately in each location over its opening grid, log-intercept grid and reporting odds multiplier. Sum those two maxima to select the shared concentration. Apply each candidate's fitted concentration and local parameters to the identical tuning weeks.
 
-The default comparison searches 21 log-spaced concentrations from 20 to 1,000,000, the earlier fixed value of 350 and the exact binomial limit. A pooled training gain of at most `1e-6` log units favors the exact limit. This rule protects the comparison against finite-precision likelihood differences near the limit. A selected finite endpoint or grid point gives the optimum on the tested mesh. The full weak-direction comparison and the empirical observation choice remain open. [Synthetic replay and numerical checks](../../Reports/2026-12-08_will_synthetic_opening_free_concentration.md)
+The default comparison searches 21 log-spaced concentrations from 20 to 1,000,000, the earlier fixed value of 350 and the exact binomial limit. A pooled training gain of at most `1e-6` log units favors the exact limit. This rule protects the comparison against finite-precision likelihood differences near the limit. A selected finite endpoint or grid point gives the optimum on the tested mesh. The full weak-direction comparison and the empirical observation choice remain open. [Synthetic replay and numerical checks](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-08_will_synthetic_opening_free_concentration.md)
 
 ## Sampled reporting-step sensitivity
 

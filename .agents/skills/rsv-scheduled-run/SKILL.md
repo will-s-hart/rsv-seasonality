@@ -79,7 +79,7 @@ If Julia isn't on `PATH`, look for an installed toolchain.
 
 | Change | Check |
 | --- | --- |
-| Code | `scripts/check_setup.jl` and `test/runtests.jl`. Add the Python fixtures (`python -B -m unittest discover -s scripts -p 'test_*.py'`) if Python changed. New numerical code needs tests; new differentiable code needs a gradient check against finite differences. |
+| Code | `scripts/check_setup.jl` and `test/runtests.jl`. Add the Python fixtures (`python -B -m unittest discover -s python -p 'test_*.py'`) if Python changed. New numerical code needs tests; new differentiable code needs a gradient check against finite differences. |
 | Results | The PR gives the command that produced them. Rerun once if in doubt. |
 | Docs | Check the changed links and facts. |
 

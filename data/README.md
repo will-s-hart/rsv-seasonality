@@ -27,17 +27,16 @@ The following limited, redistribution-eligible subsets have source attribution a
 - [Demography pilot](pilots/demography/) includes monthly births and annual population anchors for Hokkaido, Okinawa and the states in HHS Regions 1 and 5.
 - [US clock controls](pilots/us-clock-controls/) give 2010 county resident counts and Eastern/Central strata for reconciling the Regions 1 and 5 weather weights.
 - [Japan NDB RSV antigen billing extract](pilots/ndb-rsv-antigen/) includes one billing code and its published suppression markers.
-- [Early Canadian RVDSS archive](pilots/canada-rvdss-early/) includes published weekly regional and national RSV test counts, detection counts and source receipts through August 2017.
 - [Japan statutory holidays](pilots/japan-holidays/) gives dated national holidays for the native NESID diagnosis weeks.
 
-See [annual demographic sources, 2013–2019](../notes/audits/demographic-sources-2013-2019.md) for the source contract, staging commands, US state/DC build, and remaining official-file checks.
+See [annual demographic sources, 2013–2019](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/audits/demographic-sources-2013-2019.md) for the source contract, staging commands, US state/DC build, and remaining official-file checks.
 
 ## Audited analysis inputs, 2013–2019
 
 The [analysis input manifest](analysis-inputs.toml) describes the epidemiological source artifacts already covered by the surveillance, natality and population audits. Print the public coverage, provenance, source filenames and referenced SHA-256 pins without local inputs. The command uses Python 3.11 or later.
 
 ```sh
-python3 -B scripts/check_analysis_inputs.py inventory
+python3 -B python/check_analysis_inputs.py inventory
 ```
 
 On a machine that holds the original source files, put them under `data/raw/` using the relative paths reported by `inventory`. Use `--raw-root PATH` for an alternate cache. The pinned NCHS report and supplement PDFs use the basenames of their official URLs. The two WONDER TSVs must match the dated original exports, including their query notes. Population sources use the existing `demography/<source-id>/source` and `manifest.json` pairs.
@@ -47,7 +46,7 @@ Take the US Census national and county population control pins from the original
 To replay the audit with existing files, use a private temporary cache outside the checkout. Link or copy the originals and unchanged population receipts into the inventory layout. Map the NCHS PDFs from their acquisition receipt filenames to the basenames of their recorded official URLs. Keep the cache, pins and acquisition receipts outside Git.
 
 ```sh
-python3 -B scripts/check_analysis_inputs.py verify \
+python3 -B python/check_analysis_inputs.py verify \
   --raw-root "$VALIDATION_RAW_ROOT" \
   --population-control-pins "$VALIDATION_CONTROL_PINS"
 ```
@@ -59,11 +58,11 @@ python3 -B scripts/check_analysis_inputs.py verify \
 Run the receiving check on a bundle produced by [the first panel staging command](../notes/modelling-methodology.md#first-pilot-inputs) and the measured weather delivery. The analysis manifest pins the native weekly file, the four daily demography files built with flat extrapolation, and all six weather artifacts.
 
 ```sh
-python3 -B scripts/check_analysis_inputs.py verify-pilot \
+python3 -B python/check_analysis_inputs.py verify-pilot \
   "$PILOT_BUNDLE" "$WEATHER_BUNDLE"
 ```
 
-The command reports the committed hashes, weather and interval counts, and the replayed native join. It streams the compressed cell table, checks both HHS Region 5 clocks, and requires an exact match to the pinned join receipt. It reconciles the staged weekly and demography metadata with the source pin lists. Every daily demography file must match the native dates, its staging receipt and the corresponding committed output pin. Verification is read-only and leaves `analysis_ready` false while the joint freeze is pending. The separate `verify` command checks the 79 original sources. [Receiving replay](../Reports/2026-12-08_will_pilot_bundle_receiving.md) · [Weather inventory](../Reports/2026-12-08_will_pilot_weather_inventory.md) · [Pilot folds](../notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot)
+The command reports the committed hashes, weather and interval counts, and the replayed native join. It streams the compressed cell table, checks both HHS Region 5 clocks, and requires an exact match to the pinned join receipt. It reconciles the staged weekly and demography metadata with the source pin lists. Every daily demography file must match the native dates, its staging receipt and the corresponding committed output pin. Verification is read-only and leaves `analysis_ready` false while the joint freeze is pending. The separate `verify` command checks the 79 original sources. [Receiving replay](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-08_will_pilot_bundle_receiving.md) · [Weather inventory](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-08_will_pilot_weather_inventory.md) · [Pilot folds](../notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot)
 
 The first US pilot uses Regions 1 and 5. Puerto Rico's annual population has a separate validation. State/DC covers only part of Region 2, and the US Virgin Islands annual population and monthly territorial residence births remain outside the manifest's verified inputs. [Primary geography decision](https://github.com/will-s-hart/rsv-seasonality/issues/50#issuecomment-7373237792)
 
@@ -72,8 +71,8 @@ The first US pilot uses Regions 1 and 5. Puerto Rico's annual population has a s
 Replay the receiving receipt and the [common evaluation exposure receipt](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-on-common-evaluation-weeks) from one staged panel.
 
 ```sh
-python3 -B scripts/check_analysis_inputs.py verify-pilot \
+python3 -B python/check_analysis_inputs.py verify-pilot \
   "$PILOT_BUNDLE" "$WEATHER_BUNDLE" --receipt-index
 ```
 
-The index gives the weekly digest, both verified receipt digests and the analysis freeze status. The command checks both complete receipts against their committed SHA-256 pins and rejects a different weekly digest or receipt. Run it within the scoring environment, where the original weekly file is available. The index contains only digest and status fields. Keep the full exposure receipt with scoring because it uses held-out outcome availability and retrospective flags. [Verification report](../Reports/2026-12-08_will_pilot_release_receipt_index.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+The index gives the weekly digest, both verified receipt digests and the analysis freeze status. The command checks both complete receipts against their committed SHA-256 pins and rejects a different weekly digest or receipt. Run it within the scoring environment, where the original weekly file is available. The index contains only digest and status fields. Keep the full exposure receipt with scoring because it uses held-out outcome availability and retrospective flags. [Verification report](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-08_will_pilot_release_receipt_index.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
