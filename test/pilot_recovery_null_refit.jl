@@ -82,6 +82,18 @@ end
     end
 end
 
+@testset "Retained recovery refit inputs" begin
+    option = recovery_refit_arguments(["--retained-observations", "demo", "training", "tuning",
+        "weather", "scenario", "output", "10", "--country-mixed", "4", "0.1", "0.4"])
+    observations = first(option.paths)
+    @test observations isa RetainedObservationFiles
+    @test (observations.demography, observations.training, observations.tuning) == ("demo", "training", "tuning")
+    @test option.paths[2:end] == ["weather", "scenario", "output"]
+    @test option.replicates == 10:10
+    @test option.country_mixed == (; hidden_units=4, l2_penalty=0.1, deviation_l2_penalty=0.4)
+    @test_throws ArgumentError recovery_refit_arguments(["--retained-observations", "demo", "training"])
+end
+
 @testset "Country-mixed recovery" begin
     paths = ["bundle", "weather", "scenario", "output"]
     flags = ["--country-mixed", "2", "0.25", "0.75"]
@@ -168,5 +180,15 @@ end
         @test_throws ArgumentError load_null_replicates(scenario_dir, 1:1)
         _, source = load_null_replicates(scenario_dir, 1:1; teacher_variant="shared_neural")
         @test source["source_fit"]["variant"] == "shared_neural"
+
+        record["source_fit"]["variant"] = "no_climate"
+        record["weekly_sha256"] = "wrong-panel-pin"
+        record["weather_sha256"] = Geo.REGIONAL_SHA
+        open(io -> TOML.print(io, record), joinpath(scenario_dir, "run.toml"), "w")
+        retained = RetainedObservationFiles("unopened-demo", "unopened-training", "unopened-tuning")
+        output = joinpath(scenario_dir, "new-output")
+        @test_throws ArgumentError("scenario does not match the pinned pilot panel and weather") run_null_refit(
+            retained, "unopened-weather", scenario_dir, output, 1:1)
+        @test !ispath(output)
     end
 end

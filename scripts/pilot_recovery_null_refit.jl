@@ -126,7 +126,7 @@ function recovery_scores(panel, fit, variant; teacher_responses=nothing)
     end
 end
 
-function run_null_refit(bundle, weather, scenarios, output, replicates;
+function run_null_refit(observations, weather, scenarios, output, replicates;
                         teacher_directory=nothing, shared_null=nothing, country_mixed=nothing)
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     if shared_null !== nothing
@@ -143,11 +143,13 @@ function run_null_refit(bundle, weather, scenarios, output, replicates;
     tracked_changes = !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`))
     teacher_variant = teacher_directory === nothing ? "no_climate" : "shared_neural"
     draws, scenario = load_null_replicates(scenarios, replicates; teacher_variant)
-    panel, ref, _ = load_panel(bundle, weather, "baseline", 0; tuning=true)
-    (scenario["weekly_sha256"] == digest(joinpath(bundle, "weekly.csv")) &&
-     scenario["weather_sha256"] == Geo.REGIONAL_SHA &&
-     all(row -> scenario["demography_sha256"][row.id] == row.demography_sha256, panel)) ||
-        error("Scenario and refit do not use the same pilot inputs")
+    pins = TOML.parsefile(joinpath(ROOT, "data", "analysis-inputs.toml"))["unresolved"]["climate"]
+    scenario["weekly_sha256"] == pins["weekly_panel_sha256"] && scenario["weather_sha256"] == Geo.REGIONAL_SHA ||
+        throw(ArgumentError("scenario does not match the pinned pilot panel and weather"))
+    inputs = fit_observations(observations, "baseline", IDS; tuning=true)
+    panel, ref = build_pilot_panel(inputs, Geo.read_weather(weather), 0, IDS; tuning=true)
+    all(row -> scenario["demography_sha256"][row.id] == row.demography_sha256, panel) ||
+        throw(ArgumentError("scenario and refit demography digests disagree"))
 
     teacher = teacher_directory === nothing ? nothing : recovery_teacher(teacher_directory, scenario, panel, ref)
     variants, neural_settings = if country_mixed !== nothing
@@ -207,6 +209,7 @@ function run_null_refit(bundle, weather, scenarios, output, replicates;
             end
         end
         record = Dict{String,Any}(
+            inputs.digests...,
             "synthetic" => true, "scenario" => scenario["scenario"],
             "commit" => commit, "tracked_changes" => tracked_changes,
             "julia" => string(VERSION), "threads" => Threads.nthreads(),
@@ -214,6 +217,7 @@ function run_null_refit(bundle, weather, scenarios, output, replicates;
             "scenario_run_sha256" => digest(joinpath(scenarios, "run.toml")),
             "scenario_weeks_sha256" => scenario["weeks_sha256"], "scenario_seed" => scenario["seed"],
             "weather_sha256" => scenario["weather_sha256"], "weekly_sha256" => scenario["weekly_sha256"],
+            "observation_input" => observations isa RetainedObservationFiles ? "retained" : "staged_panel",
             "demography_sha256" => scenario["demography_sha256"], "locations" => collect(IDS),
             "screen" => "baseline", "lag_days" => 0, "japan_law" => "nb2_offset", "pcr_law" => "beta_binomial",
             "training_bounds" => string.([first(Geo.REFERENCE), last(Geo.REFERENCE)]),
@@ -241,6 +245,8 @@ function run_null_refit(bundle, weather, scenarios, output, replicates;
 end
 
 function recovery_refit_arguments(args)
+    observations, remaining = fit_observation_args(args; tuning=true)
+    args = [observations; remaining]
     teacher_directory = nothing
     shared_null = nothing
     country_mixed = nothing
@@ -257,7 +263,8 @@ function recovery_refit_arguments(args)
         args = args[1:end-4]
     end
     length(args) in 5:6 ||
-        error("usage: pilot_recovery_null_refit.jl BUNDLE WEATHER SCENARIO_DIR NEW_OUTPUT " *
+        error("usage: pilot_recovery_null_refit.jl {BUNDLE | --retained-observations DEMOGRAPHY TRAINING_CSV TUNING_CSV} " *
+              "WEATHER SCENARIO_DIR NEW_OUTPUT " *
               "FIRST_REPLICATE [LAST_REPLICATE] [--teacher FIT_DIR | --shared-null HIDDEN_UNITS L2_PENALTY | " *
               "--country-mixed HIDDEN_UNITS L2_PENALTY DEVIATION_L2_PENALTY [--teacher FIT_DIR]]")
     first_replicate = parse(Int, args[5])

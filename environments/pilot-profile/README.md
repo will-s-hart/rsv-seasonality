@@ -141,6 +141,15 @@ training fit that generated the scenario. The run records the two penalties
 and seeded-start diagnostics. The location table gives scores on complete
 2017-equivalent weeks and centered response error on supported training weather.
 
+To refit without opening the staged weekly panel, replace `"$PILOT_BUNDLE"` with
+`--retained-observations "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV"`. Supply
+baseline exports covering all four locations. The exports can also use the
+synthetic counts from the matched scenario in the retained observation schema.
+The command checks the scenario's panel origin against the inventory pin and
+matches each refit draw to the supplied native weeks and exposures. The fit
+uses the draw's synthetic counts. The run records the two export digests and
+the scenario's original panel digest.
+
 ## Historical profile reproduction
 
 ```sh
