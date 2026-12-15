@@ -8,7 +8,7 @@ This advances M3’s per-location tuning win counts and recovery comparison for 
 
 Each win is the highest log predictive mass summed over 52 common complete 2017-equivalent native weeks in one location. The primary comparison requires all four selected training fits to satisfy the maximum absolute gradient threshold of `1e-4`. Score changes are paired within draw and location.
 
-The shared-truth comparison completed six of ten draws. The country-mixed fit on draw 5 exceeded the gradient threshold at `7.28e-4`, so the table uses draws 1–4 and 6. Both null comparisons completed draws 1–2 of ten and all of their fits passed. In total, 39 of 40 selected fits passed. The largest passing country-mixed gradient was `9.86e-5`. The spread between the best and third-best start objectives ranged from below `1e-7` to 27.21 log units for passing mixed fits and reached 73.76 for the excluded fit. Each score change in the table is country-mixed minus shared neural. The recovery error columns give the median for shared and country-mixed.
+The shared-truth comparison completed seven of ten draws. The country-mixed fits on draws 5 and 7 exceeded the gradient threshold at `7.28e-4` and `1.10e-4`, respectively. The table uses draws 1–4 and 6. Both null comparisons completed draws 1–2 of ten and all of their fits passed. In total, 42 of 44 selected fits passed. The largest passing country-mixed gradient was `9.86e-5`. The spread between the best and third-best start objectives ranged from below `1e-7` to 27.21 log units for passing mixed fits and reached 73.76 on draw 5. Each score change in the table is country-mixed minus shared neural. The recovery error columns give the median for shared and country-mixed.
 
 | Scenario | Location | Wins, harmonics / linear / shared / mixed | Paired log-score change, median [range] | Shared / mixed error |
 | --- | --- | ---: | ---: | ---: |
@@ -29,7 +29,11 @@ The positive control has a shared generating response. It shows the behavior of 
 
 Country-mixed recovered the response more closely in all four locations on the second shared-truth draw, where it also led all four location scores. Shared neural recovered the response more closely in all four locations on the other four converged draws. On draw 6, the mixed gradient reached `4.31e-7`. Mixed led the Region 5 score while shared recovered the response more closely there. Harmonics led all eight location scores in the harmonic null. In the reporting-shift draws, harmonics led in Okinawa and both US regions. The two Hokkaido gains under zero weather contribution illustrate how a change in reporting can favor a more flexible model. These comparisons support keeping the country-mixed model secondary in the proposed freeze. The small sample gives descriptive win counts. The design leaves recovery under a genuinely country-specific generating response unmeasured. [Freeze proposal](https://github.com/will-s-hart/rsv-seasonality/pull/411)
 
-Including the nonconverged fit as a sensitivity gives country-mixed 13 of 24 shared-truth location wins and lower recovery error in eight of 24 comparisons. The remaining paired draws and a converged refit of draw 5 are pending.
+Including both flagged standard fits gives country-mixed 13 of 28 shared-truth location wins and lower recovery error in ten of 28 comparisons.
+
+### Draw 5 numerical guard sensitivity
+
+Widening the numerical weight guard from 10 to 12 with the same eight seeded starts brought the maximum gradient from `7.28e-4` to `2.91e-9`. The selected maximum absolute weight was 7.38, where both objective definitions coincide locally. The selected penalized objectives agreed within `8e-12`, and each 2017-equivalent location score changed by at most `1.4e-6` log units. Adding the converged sensitivity fit to the primary sample gives country-mixed 13 of 24 wins and lower error in eight of 24 comparisons. The primary table uses the guard of 10.
 
 ## Reproduction
 
@@ -46,7 +50,15 @@ julia --startup-file=no --threads=1 --project=environments/pilot-profile \
 
 The matched simple null fits come from #407. Use the width-4, L2-0.1 shard for the shared neural null comparator, with the same draws. The positive control’s three baseline models come from the shared-teacher run above. [Simple null refits](https://github.com/will-s-hart/rsv-seasonality/pull/407) · [Fixed shared neural null refit](https://github.com/will-s-hart/rsv-seasonality/blob/901a613d3f73793ad136af45cfaa53d80fbf9120/Reports/2026-12-14_will_pilot_shared_neural_null.md)
 
-For the table, make `$PAIRS/<scenario>/<replicate>/{simple,shared,mixed}` point to the complete refit directories. If the simple and shared results are in one directory, give both links the same destination. Run this calculation from the repository root. The four win counts follow the order in `models`. The error columns give the shared and mixed medians. Append `all` after `"$PAIRS"` for the sensitivity that includes every returned fit.
+For the draw 5 guard sensitivity, make these edits in a disposable checkout of the producing revision. Run the same command with `SCENARIO=shared-teacher`, `REPLICATE=5`, `--teacher "$FOUR_UNIT_TEACHER"` and a separate output directory. The output records the guard and the selected maximum absolute weight.
+
+```sh
+sed -i 's/^const CLIMATE_GUARD = 10\.0$/const CLIMATE_GUARD = 12.0/' scripts/pilot_training_profile.jl
+sed -i '/"iterations" => fit.iterations,/a\                        "maximum_absolute_weight" => maximum(abs, fit.weights),' scripts/pilot_recovery_null_refit.jl
+sed -i '/"gradient_tolerance" => NULL_REFIT_GRADIENT,/s/$/ "climate_guard" => CLIMATE_GUARD,/' scripts/pilot_recovery_null_refit.jl
+```
+
+For the table, make `$PAIRS/<scenario>/<replicate>/{simple,shared,mixed}` point to the complete refit directories. If the simple and shared results are in one directory, give both links the same destination. Run this calculation from the repository root. The four win counts follow the order in `models`. The error columns give the shared and mixed medians and the count of lower mixed errors. Append `all` after `"$PAIRS"` to include every returned fit. To calculate the wider-guard sensitivity, point `$PAIRS/shared-teacher/5/mixed` to its separate refit directory and use the default convergence filter.
 
 ```sh
 julia --startup-file=no --project=environments/pilot-profile - "$PAIRS" <<'JULIA'
