@@ -78,4 +78,21 @@ end
     @test mean(response[1:13]) ≈ 0 atol=1e-14
     expected, _ = local_predictions(row, [1], nuisance, reshape(response, 1, :))
     @test fixed.means ≈ expected .* [obs.sites.network_sites for obs in observations]
+
+    pcr = [USObservation(PCR, 2i, ReportedTests(PCR, 100 + i)) for i in 1:3]
+    us_raw = (; raw..., id="hhs5", observations=pcr)
+    mixed = training_fit_panel([raw, us_raw], "country_mixed_neural"; hidden_units=2, reference)
+    deviation = [0.2, -0.3]
+    mixed_fit = merge(local_fit, Dict("weights" => vcat(weights, deviation)))
+    parameters["locations"] = Dict(row.id => mixed_fit for row in mixed)
+    for (mixed_row, sign) in zip(mixed, (1, -1))
+        country_weights = vcat(weights[1:6], weights[7:8] .+ sign .* deviation)
+        country_response = climate_response(reshape(country_weights, 2, 4), weather, reference)
+        @test mean(country_response[1:13]) ≈ 0 atol=1e-14
+        expected, _ = local_predictions(mixed_row, [1], nuisance, reshape(country_response, 1, :))
+        if sign == 1
+            expected .*= [obs.sites.network_sites for obs in observations]
+        end
+        @test fixed_fit_predictions(mixed_row, parameters, record).means ≈ expected
+    end
 end
