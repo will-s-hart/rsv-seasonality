@@ -66,20 +66,17 @@ Geo.read_weather(weather::FixtureWeather) = weather.series
         @test fit_record["training_observations_sha256"] == digest(training)
         @test !haskey(fit_record, "weekly_sha256")
         observations = RetainedObservationFiles(directory, training, tuning)
-        run_tuning_score(observations, weather, score, [fit])
-        score_record = TOML.parsefile(joinpath(score, "run.toml"))
-        @test score_record["training_observations_sha256"] == digest(training)
-        @test score_record["tuning_observations_sha256"] == digest(tuning)
-        @test length(readlines(joinpath(score, "weeks.csv"))) == 3
 
         # Give the synthetic fixture a panel pin for the recovery scenario record.
-        fit_record["weekly_sha256"] = "fixture-panel-pin"
-        open(io -> TOML.print(io, fit_record), joinpath(fit, "run.toml"), "w")
+        scenario_fit = mkdir(joinpath(directory, "scenario-fit"))
+        cp(joinpath(fit, "parameters.toml"), joinpath(scenario_fit, "parameters.toml"))
+        source_record = merge(fit_record, Dict("weekly_sha256" => "fixture-panel-pin"))
+        open(io -> TOML.print(io, source_record), joinpath(scenario_fit, "run.toml"), "w")
         configured, positional, config_path = joinpath.(directory, ("configured", "positional", "scenario.toml"))
         config = Dict("scenario" => "fitted", "seed" => 202612141, "replicates" => 2)
         open(io -> TOML.print(io, config), config_path, "w")
-        run_configured_recovery_scenario(observations, weather, fit, configured, config_path)
-        run_pilot_recovery_scenario(observations, weather, fit, positional, "fitted", 202612141; replicates=2)
+        run_configured_recovery_scenario(observations, weather, scenario_fit, configured, config_path)
+        run_pilot_recovery_scenario(observations, weather, scenario_fit, positional, "fitted", 202612141; replicates=2)
         configured_record = TOML.parsefile(joinpath(configured, "run.toml"))
         @test configured_record["run_configuration"] == config
         @test configured_record["run_configuration_sha256"] == digest(config_path)
@@ -89,10 +86,16 @@ Geo.read_weather(weather::FixtureWeather) = weather.series
         for invalid in (merge(config, Dict("seed" => true)), merge(config, Dict("replicates" => 0)),
                         merge(config, Dict("scenario" => "unknown")), merge(config, Dict("unexpected" => 7)))
             open(io -> TOML.print(io, invalid), config_path, "w")
-            @test_throws ArgumentError run_configured_recovery_scenario(observations, weather, fit,
+            @test_throws ArgumentError run_configured_recovery_scenario(observations, weather, scenario_fit,
                                                                          configured * "-invalid", config_path)
             @test !ispath(configured * "-invalid")
         end
+
+        run_tuning_score(observations, weather, score, [fit])
+        score_record = TOML.parsefile(joinpath(score, "run.toml"))
+        @test score_record["training_observations_sha256"] == digest(training)
+        @test score_record["tuning_observations_sha256"] == digest(tuning)
+        @test length(readlines(joinpath(score, "weeks.csv"))) == 3
 
         write_fixture_weeks(training, Date(2013, 1, 7):Week(1):Date(2013, 2, 18), "train")
         @test_throws ArgumentError run_tuning_score(observations, weather, score * "-changed", [fit])
