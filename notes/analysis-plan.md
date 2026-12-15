@@ -89,7 +89,7 @@ Work in this order. Two pieces of work can start in parallel with M1:
   - the convergence status.
 
   One command, recorded in the report, reproduces the table.
-- **Status (14 Dec):** provisional comparator ladder and matched sensitivities scored on 2017. Neural settings and independent review are pending.
+- **Status (15 Dec):** comparator ladder and matched sensitivities scored on 2017. Torkel’s handoff selects four units and L2 0.1 for the shared neural sensitivities and M3 recovery. Independent review is pending.
 
 ### M3. Recovery on the pilot weather
 
