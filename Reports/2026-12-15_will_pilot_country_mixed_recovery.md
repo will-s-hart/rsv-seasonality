@@ -2,9 +2,9 @@
 
 # Country-mixed recovery on pilot weather
 
-On the first four-unit shared-neural synthetic draw, the country-mixed refit won in Okinawa by 1.44 log units over the shared fit. The shared fit won in Hokkaido and HHS Region 1, and harmonics won in HHS Region 5. The shared model recovered the generating response more closely at all four locations. In the first harmonic-null draw, harmonics won at all four locations and the mixed fit produced a spurious centered response SD of 0.1104–0.2515 log transmission units. [Four-unit positive control](https://github.com/will-s-hart/rsv-seasonality/blob/9aa1aff6a1c91dee2bb0125d67095f3c1e87d3ce/Reports/2026-12-15_will_pilot_four_unit_recovery.md)
+The country-mixed refit beat harmonics by 9.14 tuning log units in Hokkaido on the first Japan reporting-shift draw, even though the generating weather response was zero. Harmonics still won at the other three locations and all four harmonic-null comparisons. On the shared-teacher draw, the mixed fit won in Okinawa by 1.44 log units over shared neural, while shared neural recovered the generating weather response more closely at all four locations. [Four-unit positive control](https://github.com/will-s-hart/rsv-seasonality/blob/9aa1aff6a1c91dee2bb0125d67095f3c1e87d3ce/Reports/2026-12-15_will_pilot_four_unit_recovery.md)
 
-This advances M3's per-location tuning win counts and supported-weather response comparisons. The secondary country-mixed model uses four hidden units, common L2 of 0.1, and deviation L2 of 0.4. The handoff stops at the completed paired refits. The first positive-control and harmonic-null draws are complete. The first Japan reporting-shift draw and additional matched replicates remain in progress. [M3 plan](../notes/analysis-plan.md#m3-recovery-on-the-pilot-weather) · [Country-mixed specification](https://github.com/will-s-hart/rsv-seasonality/pull/410)
+This advances M3's per-location tuning win counts and supported-weather response comparisons. The secondary country-mixed model uses four hidden units, common L2 of 0.1, and deviation L2 of 0.4. The handoff stops at the completed paired refits. The first matched draw from each scenario is complete, and all 12 selected fits pass the gradient criterion. More draws are needed to estimate win frequencies and the size of false weather gains with useful precision. [M3 plan](../notes/analysis-plan.md#m3-recovery-on-the-pilot-weather) · [Country-mixed specification](https://github.com/will-s-hart/rsv-seasonality/pull/410)
 
 ## Synthetic shared-teacher draw 1
 
@@ -28,11 +28,22 @@ All four selected fits met the gradient threshold. The country-mixed maximum abs
 | HHS Region 1 | Harmonics | −144.696 | −16.93 | −10.81 | 0.2515 | 0.2293 |
 | HHS Region 5 | Harmonics | −240.728 | −5.70 | +1.24 | 0.1859 | 0.1762 |
 
+## Synthetic Japan reporting-shift draw 1
+
+The generator uses harmonic forcing and multiplies expected Japanese reports by 1.5 for weeks starting on or after 1 July 2016. The mixed fit's Hokkaido gain occurred without any generating weather effect and did not extend to either US region. The country-mixed maximum absolute gradient was `3.45e-7`. None of its eight initial starts met the threshold before selected-fit polish. The three best initial objectives spanned 3.43 units. [Scenario construction](https://github.com/will-s-hart/rsv-seasonality/pull/406)
+
+| Location | Tuning winner | Mixed log score | Mixed gain vs best simple | Mixed gain vs shared | Mixed response SD | Shared response SD |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Hokkaido | Country-mixed | −278.090 | +9.14 | +11.42 | 0.1584 | 0.1010 |
+| Okinawa | Harmonics | −291.298 | −71.43 | −61.47 | 0.1282 | 0.1587 |
+| HHS Region 1 | Harmonics | −161.312 | −20.03 | −12.31 | 0.2562 | 0.1531 |
+| HHS Region 5 | Harmonics | −246.422 | −11.65 | −4.33 | 0.1986 | 0.1213 |
+
 ## Methods and reproduction
 
 Refits use the provisional pilot design with eight seeded starts and zero weather lag. Japan uses NB2 with the sentinel-site offset and the US uses beta-binomial PCR. The score sums fixed-parameter log predictive mass on the same 52 complete synthetic 2017 weeks per location after fitting to complete 2013–2016 weeks. RMSE compares the fitted and generating log transmission responses after centering each response within location on 1,461 observed training-weather days. The null response SD equals the centered error against zero.
 
-Use Julia 1.12.6 with the pinned pilot environment and pre-staged panel and regional weather. Set `FOUR_UNIT_TEACHER` to the saved shared four-unit fit at L2 0.1 and `POSITIVE_SCENARIOS` to the scenario generated from that fit with seed `202612144`. Set `HARMONIC_NULL_SCENARIOS` to the harmonic-null scenario generated with seed `202612141`. Run the refit at [`0333101`](https://github.com/will-s-hart/rsv-seasonality/commit/03331018151e39266276489fa55631f4bb6cfc8d) or on this branch. [Scenario generation](https://github.com/will-s-hart/rsv-seasonality/pull/409)
+Use Julia 1.12.6 with the pinned pilot environment and pre-staged panel and regional weather. Set `FOUR_UNIT_TEACHER` to the saved shared four-unit fit at L2 0.1 and `POSITIVE_SCENARIOS` to the scenario generated from that fit with seed `202612144`. Set `HARMONIC_NULL_SCENARIOS` and `REPORTING_SHIFT_SCENARIOS` to the directories generated with seeds `202612141` and `202612142`, respectively. Run the refit at [`0333101`](https://github.com/will-s-hart/rsv-seasonality/commit/03331018151e39266276489fa55631f4bb6cfc8d) or on this branch. [Scenario generation](https://github.com/will-s-hart/rsv-seasonality/pull/409)
 
 ```sh
 julia --startup-file=no --threads=1 --project=environments/pilot-profile \
@@ -42,6 +53,9 @@ julia --startup-file=no --threads=1 --project=environments/pilot-profile \
 julia --startup-file=no --threads=1 --project=environments/pilot-profile \
   scripts/pilot_recovery_null_refit.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
   "$HARMONIC_NULL_SCENARIOS" "$OUT/harmonic-null-1" 1 --country-mixed 4 0.1 0.4
+julia --startup-file=no --threads=1 --project=environments/pilot-profile \
+  scripts/pilot_recovery_null_refit.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
+  "$REPORTING_SHIFT_SCENARIOS" "$OUT/reporting-shift-1" 1 --country-mixed 4 0.1 0.4
 ```
 
 Compare `locations.csv` with the other three fits by replicate and location. The run records agree on the scenario seed and weekly synthetic digest, native training and tuning periods, exposures, and weather scaling. The runner checks synthetic exposure identity, population balance, and agreement between the refit objective and the fixed-parameter training score after penalty. [Harmonic and linear null refits](https://github.com/will-s-hart/rsv-seasonality/pull/407) · [Shared null refits](2026-12-14_will_pilot_shared_neural_null.md) · [Positive-control fit commands](https://github.com/will-s-hart/rsv-seasonality/blob/9aa1aff6a1c91dee2bb0125d67095f3c1e87d3ce/Reports/2026-12-15_will_pilot_four_unit_recovery.md)
