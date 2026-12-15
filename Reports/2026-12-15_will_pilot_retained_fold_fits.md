@@ -22,6 +22,15 @@ The best-three spread is the largest minus the smallest objective among the thre
 | HHS Region 1 | `1.90e-7` | `1.30e-6` | `4.39e-8` | `1.14e-7` |
 | HHS Region 5 | `2.81e-5` | `8.08e+0` | `1.39e-7` | `5.82e-8` |
 
+## Harmonic start-count sensitivity
+
+Only one of eight starts reached the selected harmonic objective when Hokkaido or HHS Region 5 was omitted. A 24-start run kept the seed and training inputs fixed and selected the fit on training likelihood. The Region 5 omission found a new best solution, improving training log likelihood by 4.72. Its 2017 harmonic score fell by 23.76 log units in Hokkaido, by 0.49 in Okinawa and by less than 0.000003 in Region 1. Linear still led at each retained location. With Hokkaido omitted, each paired 2017 score changed by less than `1e-6` log units.
+
+| Omitted location | 24-start harmonic training log likelihood | Max gradient | Starts within `1e-4` of selected objective | Retained 2017 log-score gain, linear over harmonics |
+| --- | ---: | ---: | ---: | --- |
+| Hokkaido | −2078.17585 | `2.22e-7` | 2 / 24 | Okinawa +16.04, HHS Region 1 +38.20, HHS Region 5 +4.27 |
+| HHS Region 5 | −2182.25262 | `1.59e-7` | 3 / 24 | Hokkaido +127.47, Okinawa +9.14, HHS Region 1 +63.88 |
+
 ## Reproduction
 
 The runs used Julia 1.12.6 at clean commit `9ac576c` with the pinned panel and regional weather. The fitting entry point requests the named fold from the existing Python exporter before the retained rows reach Julia. The exporter still runs against the staged bundle to select role-specific rows. The production prediction run will receive isolated retained exports under the proposed freeze procedure. [Fold export contract](../notes/pilot/pilot-geographic-holdouts.md#observation-files-for-fitting-and-tuning)
@@ -47,3 +56,5 @@ JULIA
 ```
 
 The scorer replayed the saved training likelihoods and required identical tuning keys for both models in each fold. The run records give the input digests, settings, and objective and maximum gradient for every start. Julia 1.11.2 passed package setup and the root suite. Julia 1.12.6 passed 335 profile assertions, including the named-fold export tests and the existing finite differences, and 12 tuning assertions.
+
+For the start-count sensitivity, use the same command at `96db8f0` in a fresh output directory. Limit `target` to `("JP-01", "hhs5")` and fit only `"no_climate"` with `starts=24`. Append the corresponding eight-start harmonic and linear fit directories to `fits` before calling `run_tuning_score`. The selected-fit objectives come from `run.toml`. Each location's comparison used 52 common 2017 weeks.
