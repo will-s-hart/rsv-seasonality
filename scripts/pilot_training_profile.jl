@@ -78,7 +78,7 @@ function fit_observations(bundle::AbstractString, screen, locations; tuning=fals
     pins = TOML.parsefile(joinpath(ROOT, "data", "analysis-inputs.toml"))["unresolved"]["climate"]
     weekly_sha = pins["weekly_panel_sha256"]
     digest(joinpath(bundle, "weekly.csv")) == weekly_sha || error("Weekly digest mismatch")
-    exporter = joinpath(@__DIR__, "export_pilot_fit_observations.py")
+    exporter = joinpath(ROOT, "python", "export_pilot_fit_observations.py")
     target = observation_export_target(locations)
     command = `python3 -B $exporter $bundle --target $target --purpose training --screen $screen`
     training = read(command, String)

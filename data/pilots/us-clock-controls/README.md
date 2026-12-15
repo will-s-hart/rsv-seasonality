@@ -36,7 +36,7 @@ The Census Bureau's Gazetteer and count tables are U.S. government public data. 
 Pass the unchanged Gazetteer ZIP and county CSV to the script from the repository root. It verifies both source hashes before reading and reconciles all selected county and state totals before writing.
 
 ```sh
-python3 -B scripts/build_us_clock_controls.py "$GAZETTEER_ZIP" "$COUNTY_CONTROL_CSV" > /tmp/us-clock-controls.csv
+python3 -B python/build_us_clock_controls.py "$GAZETTEER_ZIP" "$COUNTY_CONTROL_CSV" > /tmp/us-clock-controls.csv
 cmp /tmp/us-clock-controls.csv data/pilots/us-clock-controls/counties.csv
 (cd data/pilots/us-clock-controls && sha256sum -c SHA256SUMS)
 ```
