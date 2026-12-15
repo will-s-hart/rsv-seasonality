@@ -1,31 +1,40 @@
 # Shared-neural promotion on synthetic pilot nulls
 
-**Work in progress.** Both reporting-shift replicates favored a neural setting in Hokkaido, with gains up to 11.613 log units under zero true weather response. Every completed grid had a negative both-country gain.
-
-The M3 recovery comparison applies the empirical 2×2 shared-neural grid to synthetic 2013–2017 observations from the fitted harmonic null and Japan reporting-shift scenarios. Both have zero generating weather response. The shift increases expected Japan reports by 50% from July 2016. Its latent trajectory and native observation exposures come from the harmonic scenario. The comparison advances the tuning win counts and promotion rule. Its scope is the two null scenarios and the shared-neural rung. [Scenarios](https://github.com/will-s-hart/rsv-seasonality/pull/406) · [Simple refits](https://github.com/will-s-hart/rsv-seasonality/pull/407) · [M2 grid](https://github.com/will-s-hart/rsv-seasonality/pull/408)
+In the first two reporting-shift draws, the best shared-neural score improved over the stronger simple comparator in Hokkaido by 5.44 and 11.61 log units under a zero weather effect. Every completed grid gave a negative gain when a single setting had to improve both countries. [M3 recovery plan](../notes/analysis-plan.md#m3-recovery-on-the-pilot-weather)
 
 ## Synthetic results
 
-For each setting and location, subtract the better harmonic or linear log score from the neural log score on the same 52 complete 2017-equivalent weeks. The largest of these gains measures the opportunity for apparent improvement from both setting and location selection. The both-country gain takes the best gain in each country for one setting, then takes the smaller of those two gains. Maximizing that quantity across settings requires one setting to improve both countries. The primary comparison requires the two simpler fits and all four neural fits to meet the selected gradient threshold of `1e-4`. A secondary comparison requires both simple fits and uses only neural settings that meet the threshold. Scores from all returned fits give a sensitivity to this convergence screen.
+The two null scenarios use harmonic forcing. One also changes the expected Japan reports by a factor of 1.5 from July 2016. The refits reuse the pilot observation design and the four width and L2 penalty settings in the empirical grid. This experiment advances M3's tuning win counts and promotion rule for the shared-neural comparator. It stops at matched synthetic null refits and does not set the freeze. [Scenario generation](https://github.com/will-s-hart/rsv-seasonality/pull/406) · [Simple refits](https://github.com/will-s-hart/rsv-seasonality/pull/407) · [Empirical grid](https://github.com/will-s-hart/rsv-seasonality/pull/408)
+
+For each neural setting and location, subtract the better harmonic or linear log score on the same 52 complete 2017-equivalent weeks. For each setting, take the best location gain in each country and use the smaller of those two gains. The selection statistic is the largest such value over the four settings. The primary summary requires the selected fits for both simple models and every neural setting to meet the maximum absolute gradient threshold of `1e-4`. A sensitivity uses only the passing neural settings when both simple fits pass. The all-returned gains show what happens without the gradient filter.
 
 <!-- Results start -->
-Two of ten grids have returned for each scenario. Both simple fits passed in all four. The reported gains match the convergence-screened gains in all four replicates. The harmonic-null replicate 1 fit with two units and L2 1 exceeded the gradient cutoff at `2.45e-4`. The other 15 neural fits passed. Neither harmonic-null replicate produced a positive local gain. The two reporting-shift gains in Hokkaido came from four units with L2 1. In the second replicate, the fitted Hokkaido log-weather contribution had an SD of 0.0910 on 1,461 training weather days against the generating value of zero.
 
-| Scenario | Replicate | Converged neural fits | Largest location gain | Location and setting | Both-country gain |
-| --- | ---: | ---: | ---: | --- | ---: |
-| Harmonic null | 1 | 3/4 | −5.312 | Okinawa, 4 units, L2 1 | −8.173 |
-| Harmonic null | 2 | 4/4 | −3.792 | Hokkaido, 4 units, L2 1 | −8.538 |
-| Japan reporting shift | 1 | 4/4 | +5.438 | Hokkaido, 4 units, L2 1 | −7.316 |
-| Japan reporting shift | 2 | 4/4 | +11.613 | Hokkaido, 4 units, L2 1 | −9.647 |
+| Scenario | Completed grids | All six fits pass | Largest local gain, all returned | Largest selection statistic, all returned | Largest selection statistic, all six pass |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Harmonic null | 2 of 10 | 1 | −3.792 | −8.173 | −8.538 |
+| Japan reporting shift | 2 of 10 | 2 | +11.613 | −7.316 | −7.316 |
 
-These replicates give a descriptive benchmark. Estimating an upper-tail cutoff still requires the remaining grids. The work is stacked on the [fixed-width null comparisons](https://github.com/will-s-hart/rsv-seasonality/blob/901a613d3f73793ad136af45cfaa53d80fbf9120/Reports/2026-12-14_will_pilot_shared_neural_null.md).
+The convergence sensitivity agrees with the all-returned selection statistic for all four grids. The only selected fit above the cutoff was harmonic-null draw 1, two units with L2 1, at `2.45e-4`. Every completed grid has the same number of comparable weeks per location. Per-location winners among fully converged grids are below. The best neural setting can vary across locations in this table.
+
+| Scenario | Location | Harmonic wins | Linear wins | Shared-neural wins |
+| --- | --- | ---: | ---: | ---: |
+| Harmonic null | Hokkaido | 1 | 0 | 0 |
+| Harmonic null | Okinawa | 1 | 0 | 0 |
+| Harmonic null | HHS Region 1 | 1 | 0 | 0 |
+| Harmonic null | HHS Region 5 | 1 | 0 | 0 |
+| Japan reporting shift | Hokkaido | 0 | 0 | 2 |
+| Japan reporting shift | Okinawa | 2 | 0 | 0 |
+| Japan reporting shift | HHS Region 1 | 2 | 0 | 0 |
+| Japan reporting shift | HHS Region 5 | 2 | 0 | 0 |
+
 <!-- Results end -->
 
-In the empirical M2 comparison, the largest local gain was 62.606 log units in Hokkaido. The both-country gain was −2.556 log units, with the US gain coming from HHS Region 5. Both were attained by four units with L2 0.1. The empirical comparison therefore fails the proposed both-country promotion condition for any nonnegative gain threshold. [Empirical paired deltas](https://github.com/will-s-hart/rsv-seasonality/pull/408) · [Freeze proposal](https://github.com/will-s-hart/rsv-seasonality/pull/411)
+The provisional benchmark takes the larger of zero and the highest selection statistic across both null scenarios. The available draws support a descriptive benchmark of zero log units. The empirical statistic was −2.556 log units, below any nonnegative benchmark. More null draws are needed to characterize the upper tail. A positive empirical result would also require the positive-control recovery check before promotion. Will and Torkel own the choice in the freeze. [Empirical paired deltas](https://github.com/will-s-hart/rsv-seasonality/pull/408) · [Positive-control recovery](https://github.com/will-s-hart/rsv-seasonality/pull/409) · [Freeze proposal](https://github.com/will-s-hart/rsv-seasonality/pull/411)
 
-## Reproduction and checks
+## Reproduction
 
-Use Julia 1.12.6 and the pinned pilot-profile environment. Set `PILOT_BUNDLE` and `REGIONAL_WEATHER` to the staged panel and daily regional weather. Set `SCENARIOS` to the parent of the `harmonic-null` and `japan-reporting-shift` scenario directories from #406. Place or link the corresponding #407 refits at `$SIMPLE_REFITS/harmonic-null/replicate-N` and `$SIMPLE_REFITS/japan-reporting-shift/replicate-N`, where `N` is the replicate ID. Set `GRID_REFITS` to the grid result directory and `FIRST_REPLICATE` and `LAST_REPLICATE` to the chosen inclusive range. The run writes separate shards so completed fits carry over when the command resumes.
+Use Julia 1.12.6 and the pinned pilot-profile environment. Set `PILOT_BUNDLE` and `REGIONAL_WEATHER` to the staged panel and daily regional weather. Set `SCENARIOS` to the directory containing the `harmonic-null` and `japan-reporting-shift` scenarios from #406. Place or link the corresponding #407 refits at `$SIMPLE_REFITS/harmonic-null/replicate-N` and `$SIMPLE_REFITS/japan-reporting-shift/replicate-N`, with `N` the replicate ID. Set `GRID_REFITS` to the grid result directory and set the inclusive replicate range. The commands skip completed refit shards when resuming.
 
 ```sh
 julia --startup-file=no --threads=1 --project=environments/pilot-profile - \
@@ -48,4 +57,4 @@ julia --startup-file=no --project=environments/pilot-profile \
   "$FIRST_REPLICATE" "$LAST_REPLICATE"
 ```
 
-The refits use the Japan NB2 site offset, the US beta-binomial observation law, zero-day weather lag, and eight seeded starts. The runner checks daily population balance and recovers the fitted objective from the penalized training likelihood. Every shard records the generating draw hash, settings, source commit, objective and gradient for each start. The summary pairs only complete grids on the same synthetic draws and reports convergence alongside their returned scores. Julia 1.11.2 passed package setup and the root suite. Julia 1.12.6 passed 13 focused checks covering score pairing, convergence screening and the use of one neural setting for both countries. [Summary command](../scripts/pilot_recovery_grid_summary.jl) · [Summary tests](../test/pilot_recovery_grid_summary.jl)
+The refits use the Japan NB2 site offset, the US beta-binomial observation law, zero-day weather lag, and eight seeded starts. The runner compares the penalized training likelihood with the selected objective. Each run record gives the synthetic draw digest and settings, code commit, objective and maximum absolute gradient for each start. To reproduce the primary win counts from the summary, select rows with both simple fits and all four neural fits passing and count the winner columns within each scenario and location. [Summary command](../scripts/pilot_recovery_grid_summary.jl) · [Summary tests](../test/pilot_recovery_grid_summary.jl)

@@ -36,7 +36,8 @@ function synthetic_grid_summary(io, simple_directory, grid_directory, replicates
     csv(io, "scenario", "replicate", "simple_converged", "passing_neural_settings",
         "max_location_gain", "same_setting_both_countries_gain", "max_gain_location",
         "max_gain_width", "max_gain_l2", "converged_settings_max_location_gain",
-        "converged_settings_both_countries_gain", ("gain_$id" for id in IDS)...)
+        "converged_settings_both_countries_gain", ("gain_$id" for id in IDS)...,
+        ("winner_$id" for id in IDS)...)
     for scenario in RECOVERY_NULL_SCENARIOS, replicate in replicates
         key = joinpath(scenario, "replicate-$replicate")
         grid_dirs = [joinpath(grid_directory, key, "width-$width-l2-$penalty")
@@ -46,7 +47,8 @@ function synthetic_grid_summary(io, simple_directory, grid_directory, replicates
         simple_dir = joinpath(simple_directory, key)
         simple_record = TOML.parsefile(joinpath(simple_dir, "run.toml"))
         simple = recovery_grid_scores(simple_dir, replicate, NULL_REFIT_VARIANTS)
-        best_simple = [maximum(simple.scores[(variant, id)] for variant in NULL_REFIT_VARIANTS) for id in IDS]
+        simple_scores = [simple.scores[(variant, id)] for id in IDS, variant in NULL_REFIT_VARIANTS]
+        best_simple = vec(maximum(simple_scores; dims=2))
         grid = map(zip(grid_dirs, RECOVERY_GRID)) do (directory, (width, penalty))
             record = TOML.parsefile(joinpath(directory, "run.toml"))
             record["synthetic"] && simple_record["synthetic"] &&
@@ -55,8 +57,8 @@ function synthetic_grid_summary(io, simple_directory, grid_directory, replicates
                 error("Grid and simple forecasts disagree on the scenario or settings for $key")
             recovery_grid_scores(directory, replicate, ("shared_neural",))
         end
-        gains = [fit.scores[("shared_neural", id)] - best_simple[row]
-                 for (row, id) in enumerate(IDS), fit in grid]
+        neural_scores = [fit.scores[("shared_neural", id)] for id in IDS, fit in grid]
+        gains = neural_scores .- best_simple
         summary = recovery_grid_gains(gains)
         location, configuration = Tuple(summary.index)
         simple_converged = all(values(simple.converged))
@@ -66,9 +68,15 @@ function synthetic_grid_summary(io, simple_directory, grid_directory, replicates
         else
             (; overall=missing, both_countries=missing)
         end
+        variants = (NULL_REFIT_VARIANTS..., "shared_neural")
+        winners = map(eachindex(IDS)) do row
+            scores = (simple_scores[row, :]..., maximum(neural_scores[row, :]))
+            score, candidate = findmax(scores)
+            count(==(score), scores) == 1 ? variants[candidate] : "tie"
+        end
         csv(io, scenario, replicate, simple_converged, count(eligible), summary.overall,
             summary.both_countries, IDS[location], RECOVERY_GRID[configuration]...,
-            screened.overall, screened.both_countries, summary.local_maxima...)
+            screened.overall, screened.both_countries, summary.local_maxima..., winners...)
     end
 end
 

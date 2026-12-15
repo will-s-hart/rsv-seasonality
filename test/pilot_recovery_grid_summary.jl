@@ -51,5 +51,11 @@ end
         @test row["simple_converged"] == "true" && row["passing_neural_settings"] == "3"
         @test row["converged_settings_max_location_gain"] == "-2.0"
         @test row["converged_settings_both_countries_gain"] == "-2.0"
+        @test all(id -> row["winner_$id"] == "shared_neural", IDS)
+
+        write_fixture(joinpath(simple, key), zip(NULL_REFIT_VARIANTS, (-98, -99)))
+        synthetic_grid_summary(io, simple, grid, 1:1)
+        tied_row = only(plain_csv(String(take!(io))))
+        @test all(id -> tied_row["winner_$id"] == "tie", IDS)
     end
 end

@@ -43,3 +43,5 @@ jobs:
         run: julia --startup-file=no --project=environments/pilot-profile test/pilot_tuning_score.jl
       - name: Test pilot recovery refits
         run: julia --startup-file=no --project=environments/pilot-profile test/pilot_recovery_null_refit.jl
+      - name: Test synthetic promotion summary
+        run: julia --startup-file=no --project=environments/pilot-profile test/pilot_recovery_grid_summary.jl
