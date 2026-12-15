@@ -88,6 +88,20 @@ end
         (penalized(neural_initial + step) - penalized(neural_initial - step)) / 2e-5
     end
     @test ForwardDiff.gradient(penalized, neural_initial) ≈ neural_fd atol=1e-6 rtol=1e-5
+
+    wider(z) = training_objective(neural, neural_parameters(z), true; l2_penalty=l2, climate_guard=12)
+    @test wider(neural_initial) == penalized(neural_initial)
+    near_guard = copy(neural_initial)
+    near_guard[1] = -10.5
+    @test penalized(near_guard) > 1e12
+    @test wider(near_guard) < 1e12
+    wider_fd = map(eachindex(near_guard)) do k
+        step = zeros(length(near_guard))
+        step[k] = 1e-5
+        (wider(near_guard + step) - wider(near_guard - step)) / 2e-5
+    end
+    @test ForwardDiff.gradient(wider, near_guard) ≈ wider_fd atol=1e-6 rtol=1e-5
+
     @test isnothing(check_neural_settings("shared_neural", 2, l2))
     @test_throws ArgumentError check_neural_settings("shared_neural", 1, l2)
     @test_throws ArgumentError check_neural_settings("shared_neural", 2, Inf)

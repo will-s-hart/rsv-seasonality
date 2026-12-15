@@ -72,8 +72,8 @@ end
 training_logmass(obs::USObservation, mean, constant, shape, concentration) =
     fast_mass(obs, mean, constant, concentration)
 
-function training_objective(panel, fit, japan_offset; l2_penalty=0)
-    maximum(abs, fit.weights) > CLIMATE_GUARD && return 1e12 + sum(abs2, fit.weights)
+function training_objective(panel, fit, japan_offset; l2_penalty=0, climate_guard=CLIMATE_GUARD)
+    maximum(abs, fit.weights) > climate_guard && return 1e12 + sum(abs2, fit.weights)
     score = zero(first(fit.weights))
     for (row, nuisance) in zip(panel, fit.locals)
         means, _ = fit_expected_reports(row, fit.weights, nuisance, japan_offset)
@@ -83,7 +83,8 @@ function training_objective(panel, fit, japan_offset; l2_penalty=0)
     return -score + l2_penalty * sum(abs2, fit.weights)
 end
 
-function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations, l2_penalty=0)
+function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations, l2_penalty=0,
+                                   climate_guard=CLIMATE_GUARD)
     nweights = maximum(row -> maximum(row.weights), panel)
     nlocations = length(panel)
     offset = japan_law == "nb2_offset" && any(row -> Geo.is_japan(row.id), panel)
@@ -117,7 +118,7 @@ function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations
         return z
     end
 
-    f(z) = training_objective(panel, decode(z), offset; l2_penalty)
+    f(z) = training_objective(panel, decode(z), offset; l2_penalty, climate_guard)
     return fit_model(f, decode, initial; iterations)
 end
 
@@ -172,7 +173,8 @@ function write_training_fit(output, panel, fit, runs, record)
 end
 
 function run_training_fit(bundle, weather, output; variant, japan_law, pcr_law, lag, locations,
-                          starts=8, iterations=1000, hidden_units=nothing, l2_penalty=nothing)
+                          starts=8, iterations=1000, hidden_units=nothing, l2_penalty=nothing,
+                          climate_guard=CLIMATE_GUARD)
     variant in TRAINING_VARIANTS || throw(ArgumentError("unknown model variant: $variant"))
     japan_law in JAPAN_LAWS || throw(ArgumentError("unknown Japan observation law: $japan_law"))
     pcr_law in PCR_LAWS || throw(ArgumentError("unknown US PCR observation law: $pcr_law"))
@@ -180,6 +182,7 @@ function run_training_fit(bundle, weather, output; variant, japan_law, pcr_law, 
     !isempty(locations) && all(in(IDS), locations) && allunique(locations) ||
         throw(ArgumentError("locations must be a nonempty, distinct subset of $(join(IDS, ','))"))
     starts > 0 && iterations > 0 || throw(ArgumentError("starts and iterations must be positive"))
+    isfinite(climate_guard) && climate_guard > 0 || throw(ArgumentError("climate guard must be finite and positive"))
     check_neural_settings(variant, hidden_units, l2_penalty)
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started_at = now(UTC)
@@ -189,7 +192,7 @@ function run_training_fit(bundle, weather, output; variant, japan_law, pcr_law, 
     panel, ref, _ = load_panel(bundle, weather, "baseline", lag; locations=requested)
     panel = training_fit_panel(panel, variant; hidden_units, reference=ref.standardised)
     fit, runs = unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations,
-                                          l2_penalty=something(l2_penalty, 0))
+                                          l2_penalty=something(l2_penalty, 0), climate_guard)
 
     record = Dict{String,Any}(
         "commit" => commit, "julia" => string(VERSION), "tracked_changes" => tracked_changes,
@@ -204,6 +207,7 @@ function run_training_fit(bundle, weather, output; variant, japan_law, pcr_law, 
         "threads" => Threads.nthreads(), "weather_mean" => vec(ref.centre), "weather_sd" => vec(ref.scale),
         "local_lower_bounds" => LOCAL_LOWER, "local_upper_bounds" => LOCAL_UPPER,
         "history_max" => HISTORY_MAX, "japan_shape_bounds" => collect(JAPAN_SHAPE_BOUNDS),
+        "climate_guard" => climate_guard,
         "pcr_concentration_bounds" => collect(KAPPA_BOUNDS), "pcr_background" => "reported_tests",
         "generation_mass" => MODEL.generation.mass, "recovery_mass" => MODEL.recovery.mass,
         "japan_delay_mass" => DELAYS.japan.mass, "us_delay_mass" => DELAYS.us.mass,
