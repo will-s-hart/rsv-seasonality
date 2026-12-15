@@ -4,7 +4,7 @@ Status for the 20 December 2026 review. The staged inputs and retrospective cuto
 
 ## Inputs and observation support
 
-Japan uses the final JIHS NESID/IDWR annual archive, with RSV case reports from Table 8-1 and same-edition paediatric sentinel-site counts from Table 14-1. The US uses PCR detections and reported PCR tests from the CDC historical public-use file `52kb-ccu2`, with SHA-256 `157893051636c43a29b7a881e6d031dc2381ce157c553b33c3586f992e7348cc`. The source list pins all 28 audited Japanese workbooks and the CDC file. The exact first publication and revision times remain incomplete for both streams. [Source checksums](../../scripts/surveillance_sources.sha256) · [Source inventory](../../data/analysis-inputs.toml)
+Japan uses the final JIHS NESID/IDWR annual archive, with RSV case reports from Table 8-1 and same-edition paediatric sentinel-site counts from Table 14-1. The US uses PCR detections and reported PCR tests from the CDC historical public-use file `52kb-ccu2`, with SHA-256 `157893051636c43a29b7a881e6d031dc2381ce157c553b33c3586f992e7348cc`. The source list pins all 28 audited Japanese workbooks and the CDC file. The exact first publication and revision times remain incomplete for both streams. [Source checksums](../../python/surveillance_sources.sha256) · [Source inventory](../../data/analysis-inputs.toml)
 
 | Released item | Verified identifier |
 | --- | --- |
@@ -28,7 +28,7 @@ Each cell gives **native weeks / reported outcomes / recorded exposure**. Exposu
 | HHS Region 1 | 208 / 3,091 / 53,365 | 52 / 1,866 / 29,409 | 103 / 6,139 / 82,779 |
 | HHS Region 5 | 208 / 24,548 / 344,733 | 52 / 9,959 / 171,356 | 103 / 30,104 / 405,646 |
 
-The primary comparison uses every eligible tested PCR interval. The 25- and 100-test floors retain 813 and 794 of the 830 baseline training intervals across the four locations, and all 414 baseline evaluation intervals. All three flag-based sensitivities omit the same Region 5 week, 30 December 2018–5 January 2019, leaving 102 weeks with 28,861 detections and 398,888 tests there. That exclusion also affects the temporal and Japan-to-US common calendars. Compare both models on identical native keys for each sensitivity. Keep CDC flags scoring-side for target weeks. The season-wide source flag can depend on detections and later weeks, including across the training cutoff. Japan retains its baseline support under each of these PCR screens. [Existing screen support](../audits/weekly-reporting-qa-2013-2019.md#pcr-screen-support-in-the-two-us-pilot-regions) · [Flag reconstruction](../audits/surveillance-audit-2013-2019.md#historical-outlier-flag-reconstruction) · [Common evaluation keys](pilot-geographic-holdouts.md#recorded-exposure-on-common-evaluation-weeks)
+The primary comparison uses every eligible tested PCR interval. The 25- and 100-test floors retain 813 and 794 of the 830 baseline training intervals across the four locations, and all 414 baseline evaluation intervals. All three flag-based sensitivities omit the same Region 5 week, 30 December 2018–5 January 2019, leaving 102 weeks with 28,861 detections and 398,888 tests there. That exclusion also affects the temporal and Japan-to-US common calendars. Compare both models on identical native keys for each sensitivity. Keep CDC flags scoring-side for target weeks. The season-wide source flag can depend on detections and later weeks, including across the training cutoff. Japan retains its baseline support under each of these PCR screens. [Existing screen support](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/audits/weekly-reporting-qa-2013-2019.md#pcr-screen-support-in-the-two-us-pilot-regions) · [Flag reconstruction](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/audits/surveillance-audit-2013-2019.md#historical-outlier-flag-reconstruction) · [Common evaluation keys](pilot-geographic-holdouts.md#recorded-exposure-on-common-evaluation-weeks)
 
 ## Fold support and eligibility decisions
 
@@ -60,4 +60,4 @@ The pilot freeze proposal gives the model pair, observation laws, fit settings, 
 
 For each comparison, retain the agreed freeze reference, fold and roles, exact code and settings, three screen choices, data and producer pins, and UTC timestamps with actors for prediction publication, calibration if applicable, observation export and access, and scoring. Record missing evidence against the relevant eligibility requirement.
 
-[Input validation and reproduction](../../Reports/2026-12-13_will_pilot_freeze_packet.md)
+[Input validation and reproduction](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-13_will_pilot_freeze_packet.md)

@@ -1,5 +1,5 @@
 #!/usr/bin/env julia
-# Baseline retained-training weather geometry. See Reports/2026-12-08_2_torkel_codex.md.
+# Baseline retained-training weather geometry. See Reports/2026-12-08_2_torkel_codex.md at the pre-reset-archive tag.
 using Dates
 using LinearAlgebra
 using SHA

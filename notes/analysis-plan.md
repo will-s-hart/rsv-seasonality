@@ -6,7 +6,7 @@ Living plan, reset 14 December 2026. It says what we do next, who owns it and wh
 - Scientific design goes in [methodology](modelling-methodology.md).
 - Evidence goes in pull requests and [Reports](../Reports/).
 
-The full evidence log up to the reset is [archived](archive/analysis-plan-2026-12-14.md).
+The full evidence log up to the reset is [archived](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/archive/analysis-plan-2026-12-14.md).
 
 **How to use it.** Take the first unblocked milestone in your remit. Deliver against its *done when*. In the same PR, update only that milestone's **Status** line. Don't paste evidence or narrative here. The weekly steering meeting prunes the plan.
 
