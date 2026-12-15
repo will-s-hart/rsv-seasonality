@@ -39,6 +39,26 @@ include(joinpath(@__DIR__, "..", "scripts", "pilot_recovery_null_refit.jl"))
     @test score.training_weather_days == 7
     @test score.null_response_sd ≈ std(vec(fit.weights' * weather[:, 1:7]); corrected=false)
     @test only(recovery_scores(panel, fit, "no_climate")).null_response_sd == 0.0
+
+    # Change only tuning draws. The neural training panel and its loss are invariant.
+    changed_tuning = merge(draws, Dict(recovery_week_key(rows[2]) => ("reported_tests", 100, 21)))
+    refit_training = map((draws, changed_tuning)) do draw
+        synthetic = only(substitute_null_observations([merge(original, (; features=weather))], draw))
+        return only(training_fit_panel([recovery_training_row(synthetic)], "shared_neural";
+                                       hidden_units=2, reference=weather[:, 1:7]))
+    end
+    @test all(row -> length(row.observations) == 1 && length(row.days) == 7, refit_training)
+    @test all(row -> row.features.weather == weather[:, 1:7] && row.features.reference == weather[:, 1:7],
+              refit_training)
+    neural_fit = merge(fit, (; weights=[0.3, 0.2, 0.1, -0.2, 0.0, 0.2, 1.0, -0.4]))
+    @test training_objective([refit_training[1]], neural_fit, true; l2_penalty=1) ==
+          training_objective([refit_training[2]], neural_fit, true; l2_penalty=1)
+
+    neural = training_fit_panel([original], "shared_neural"; hidden_units=2, reference=weather[:, 1:7])
+    known = climate_response(reshape(neural_fit.weights, 2, 4), weather[:, 1:7], weather[:, 1:7])
+    truth = Dict("hhs1" => known .+ 1.0)
+    @test only(recovery_scores(neural, neural_fit, "shared_neural"; teacher_responses=truth)).weather_response_rmse ≈ 0 atol=1e-12
+    @test only(recovery_scores(panel, fit, "no_climate"; teacher_responses=truth)).weather_response_rmse ≈ std(known; corrected=false)
 end
 
 @testset "Harmonic null and reporting-shift scenario inputs" begin
@@ -59,5 +79,13 @@ end
             @test draws[1][("hhs1", Date(2017, 1, 1), Date(2017, 1, 7), "tune")] ==
                 ("reported_tests", 100, 10)
         end
+        record["source_fit"]["variant"] = "shared_neural"
+        open(io -> TOML.print(io, record), joinpath(scenario_dir, "run.toml"), "w")
+        @test_throws ArgumentError load_null_replicates(scenario_dir, 1:1; teacher_variant="shared_neural")
+        record["scenario"] = "fitted"
+        open(io -> TOML.print(io, record), joinpath(scenario_dir, "run.toml"), "w")
+        @test_throws ArgumentError load_null_replicates(scenario_dir, 1:1)
+        _, source = load_null_replicates(scenario_dir, 1:1; teacher_variant="shared_neural")
+        @test source["source_fit"]["variant"] == "shared_neural"
     end
 end
