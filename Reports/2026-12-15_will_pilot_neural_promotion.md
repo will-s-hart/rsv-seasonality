@@ -1,6 +1,6 @@
 # Shared-neural promotion on synthetic pilot nulls
 
-Shared neural improved on the better simple model in at least one location in 7 of 15 complete synthetic null grids. One setting cleared zero in both countries in 0 of 15 grids. [M3 recovery plan](../notes/analysis-plan.md#m3-recovery-on-the-pilot-weather)
+Shared neural improved on the better simple model in at least one location in 8 of 20 complete synthetic null grids. One setting cleared zero in both countries in 0 of 20 grids. [M3 recovery plan](../notes/analysis-plan.md#m3-recovery-on-the-pilot-weather)
 
 ## Synthetic results
 
@@ -12,36 +12,34 @@ For each neural setting and location, subtract the better harmonic or linear log
 
 | Scenario | Completed grids | All six fits pass | Largest local gain, all returned | Largest selection statistic, all returned | Largest selection statistic, all six pass |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Harmonic null | 7 of 10 | 5 | +2.715 | −1.305 | −1.305 |
-| Japan reporting shift | 8 of 10 | 6 | +11.613 | −5.948 | −5.948 |
+| Harmonic null | 10 of 10 | 7 | +2.715 | −1.305 | −1.305 |
+| Japan reporting shift | 10 of 10 | 7 | +11.613 | −5.948 | −5.948 |
 
-Both simple models passed in 15 of 15 grids, and 56 of 60 selected neural fits met the gradient criterion. The selection statistic using only passing settings agreed with the all-returned statistic in 15 of 15 evaluable grids.
+Both simple models passed in 19 of 20 grids, and 75 of 80 selected neural fits met the gradient criterion. The selection statistic using only passing settings agreed with the all-returned statistic in 19 of 19 evaluable grids.
 
 | Scenario | Grids with a positive local gain | Grids above zero in both countries | Fully converged grids above zero in both countries |
 | --- | ---: | ---: | ---: |
-| Harmonic null | 2 of 7 | 0 of 7 | 0 of 5 |
-| Japan reporting shift | 5 of 8 | 0 of 8 | 0 of 6 |
+| Harmonic null | 2 of 10 | 0 of 10 | 0 of 7 |
+| Japan reporting shift | 6 of 10 | 0 of 10 | 0 of 7 |
 
 Per-location winners among fully converged grids are below. The best neural setting can vary across locations in this table.
 
 | Scenario | Location | Harmonic wins | Linear wins | Shared-neural wins | Ties |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Harmonic null | Hokkaido | 5 | 0 | 0 | 0 |
-| Harmonic null | Okinawa | 5 | 0 | 0 | 0 |
-| Harmonic null | HHS Region 1 | 3 | 0 | 2 | 0 |
-| Harmonic null | HHS Region 5 | 5 | 0 | 0 | 0 |
-| Japan reporting shift | Hokkaido | 1 | 1 | 4 | 0 |
-| Japan reporting shift | Okinawa | 5 | 0 | 1 | 0 |
-| Japan reporting shift | HHS Region 1 | 6 | 0 | 0 | 0 |
-| Japan reporting shift | HHS Region 5 | 6 | 0 | 0 | 0 |
+| Harmonic null | Hokkaido | 7 | 0 | 0 | 0 |
+| Harmonic null | Okinawa | 7 | 0 | 0 | 0 |
+| Harmonic null | HHS Region 1 | 5 | 0 | 2 | 0 |
+| Harmonic null | HHS Region 5 | 7 | 0 | 0 | 0 |
+| Japan reporting shift | Hokkaido | 2 | 1 | 4 | 0 |
+| Japan reporting shift | Okinawa | 6 | 0 | 1 | 0 |
+| Japan reporting shift | HHS Region 1 | 7 | 0 | 0 | 0 |
+| Japan reporting shift | HHS Region 5 | 7 | 0 | 0 | 0 |
 
-Across complete grids, 36 of 224 harmonic-null starts and 43 of 256 reporting-shift starts met the gradient threshold before the additional selected-fit polish. Median best-three objective spreads were 3.830 and 0.001 log units, with maxima of 40.676 and 38.072. For each fit, the spread is the third-lowest recorded objective minus the lowest among the eight starts.
+Across complete grids, 47 of 320 harmonic-null starts and 52 of 320 reporting-shift starts met the gradient threshold before the additional selected-fit polish. Median best-three objective spreads were 1.760 and 0.006 log units, with maxima of 40.676 and 39.389. For each fit, the spread is the third-lowest recorded objective minus the lowest among the eight starts. The harmonic comparator on harmonic-null draw 10 reached a maximum gradient of `2.79e-4`, so that draw contributes to the all-returned counts. [Simple refits](https://github.com/will-s-hart/rsv-seasonality/pull/407)
 
 <!-- Results end -->
 
-The provisional benchmark takes the larger of zero and the highest selection statistic across complete, fully converged grids in both null scenarios. It gives a descriptive benchmark of 0 log units. The empirical statistic was −2.556 log units. These draws leave the upper tail and prospective false-promotion rate uncertain. A positive empirical result would also require the positive-control recovery check before promotion. Will and Torkel own the choice in the freeze. [Empirical paired deltas](https://github.com/will-s-hart/rsv-seasonality/pull/408) · [Positive-control recovery](https://github.com/will-s-hart/rsv-seasonality/pull/416) · [Freeze proposal](https://github.com/will-s-hart/rsv-seasonality/pull/411)
-
-Harmonic-null draw 8 still needs all four settings. Harmonic-null draw 9 still needs all four settings. Harmonic-null draw 10 still needs all four settings. Japan reporting-shift draw 9 still needs all four settings. Japan reporting-shift draw 10 still needs all four settings. Completed settings can be reused.
+The provisional benchmark takes the larger of zero and the highest selection statistic across complete, fully converged grids in both null scenarios. It gives a descriptive benchmark of 0 log units. The empirical statistic was −2.556 log units. These draws leave the upper tail and prospective false-promotion rate uncertain. An empirical result above the benchmark would still require the positive-control recovery check before promotion. Will and Torkel own the choice in the freeze. [Empirical paired deltas](https://github.com/will-s-hart/rsv-seasonality/pull/408) · [Positive-control recovery](https://github.com/will-s-hart/rsv-seasonality/pull/416) · [Freeze proposal](https://github.com/will-s-hart/rsv-seasonality/pull/411)
 
 ## Reproduction
 
@@ -49,7 +47,7 @@ Use Julia 1.12.6 and the pinned pilot-profile environment. Set `PILOT_BUNDLE` an
 
 <!-- Replicates start -->
 
-The table uses harmonic-null draws `1,2,3,4,5,6,7` and reporting-shift draws `1,2,3,4,5,6,7,8`.
+The table uses harmonic-null draws `1,2,3,4,5,6,7,8,9,10` and reporting-shift draws `1,2,3,4,5,6,7,8,9,10`.
 
 <!-- Replicates end -->
 
