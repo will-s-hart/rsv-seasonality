@@ -1,0 +1,42 @@
+# Current results
+
+The headline results so far, one section per milestone. Each figure links to the report or PR that produced it, which gives the command to reproduce it. Everything here uses training (2013–2016) and tuning (2017) data only, until the freeze.
+
+**Updating.** A result PR adds its own lines to its milestone's section, citing the PR, and removes lines it supersedes; keep each section short. The weekly steering meeting checks that each section is still current. Live status is in the [milestone tracking issues](https://github.com/will-s-hart/rsv-seasonality/issues?q=is%3Aopen+label%3Atracking); definitions are in the [plan](analysis-plan.md#current-milestones).
+
+## M1. Fitting pipeline
+
+`scripts/pilot_training_fit.jl` fits a named variant to the staged training weeks with seeded multiple starts and writes a run record (#402). The rerun from `main` reproduced all four published #212 grid maxima to two decimals on the same 830 complete native training weeks. The only gradient flag was the binomial PCR fit at country equality (`3.62e-3`), matching #402 (#418).
+
+## M2. Comparator ladder
+
+Empirical. 2017 log predictive score on 52 complete weeks per location; higher is better. Japan uses NB2 with the sentinel-site offset; the US uses beta-binomial PCR positives; lag 0; all four fits shown met the gradient criterion. [Comparator report](../reports/2026-12-14_will_pilot_comparator_scores.md) (#410)
+
+| Fit | Hokkaido | Okinawa | HHS Region 1 | HHS Region 5 |
+| --- | ---: | ---: | ---: | ---: |
+| Harmonics (no climate) | −528.86 | −222.46 | −253.60 | −276.56 |
+| Linear weather | −396.33 | −216.52 | −215.35 | −269.28 |
+| Shared neural, 4 units, L2 0.1 | −333.72 | −284.27 | −226.39 | −271.84 |
+| Country-mixed neural, 4 units, L2 0.1, deviation L2 0.4 | −467.14 | −218.54 | −244.31 | −304.70 |
+
+- Linear weather beats harmonics in all four locations. Shared neural beats linear only in Hokkaido (+62.61).
+- A 7-day lag helps Hokkaido's linear score and Okinawa's neural score; lag 0 leads elsewhere. A binomial PCR law scores far below beta-binomial in both US regions.
+- With 24 harmonic starts instead of 8, the harmonic scores for Regions 1 and 5 fall, and linear's gain grows to +48.76 and +21.91 ([retained-fold report](../reports/2026-12-15_will_pilot_retained_fold_fits.md)).
+- Neural setting: Torkel's handoff proposes 4 units with L2 0.1 ([decisions, Proposed](decisions.md#proposed); [handoff](../reports/2026-12-15_torkel_codex.md)).
+
+## M3. Recovery on the pilot weather
+
+Synthetic, on the pilot weather, demography and observation design.
+
+- **Positive control** (four-unit shared neural teacher, nine draws where all fits converged): shared neural had the smallest response error in 36 of 36 location–draw comparisons, and the best 2017-equivalent score in 32 of 36. [Report](../reports/2026-12-15_will_pilot_four_unit_recovery.md) (#416)
+- **Nulls** (harmonic forcing, with and without a Japan reporting shift; 20 complete grids): shared neural beat the better simple model in at least one location in 8 of 20 grids, and in both countries at once in 0 of 20. [Report](../reports/2026-12-15_will_pilot_neural_promotion.md) (#413)
+- **Country-mixed recovery** (convergence-qualified draws): country-mixed led 12 of 28 location scores under shared truth and 5 of 8 Hokkaido scores under the reporting shift. It had no location wins under the harmonic null. [Report](../reports/2026-12-15_will_pilot_country_mixed_recovery.md) (#415)
+- **Open:** the country-mixed refit entry point (#421) and the promotion rule as a Proposed decision.
+
+## M4. Pilot freeze
+
+Retained-location folds: zero-lag linear weather beat harmonics on the 2017 score at all 12 retained location–fold pairs, and all eight fold fits met the gradient criterion. [Report](../reports/2026-12-15_will_pilot_retained_fold_fits.md) (#412). The freeze proposal is #411.
+
+## M5. Held-out evaluation
+
+None before the freeze ([R5](decisions.md#reset-14-december-2026)).

@@ -18,7 +18,7 @@ Write each run to `results/<entry-point>/<run-id>/`. Every empirical or syntheti
 
 Results reach other people and agents in two ways:
 
-- the summary table and the command that reproduces it go in the PR description, or in a `Reports/` file for a result worth keeping;
+- the summary table and the command that reproduces it go in the PR description, the headline numbers in the milestone's section of [results](../notes/results.md), and the full write-up in a `reports/` file only for a result worth keeping;
 - large outputs stay out of Git. Keep them in the runtime's persistent storage only if a later milestone needs them, and record their digest.
 
 Label every result as synthetic or empirical. Results on held-out years (2018–2019) exist only after the pilot freeze ([R5](../notes/decisions.md#reset-14-december-2026)).
