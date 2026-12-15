@@ -8,7 +8,7 @@ This advances M3’s per-location tuning win counts and recovery comparison for 
 
 Each win is the highest log predictive mass summed over 52 common complete 2017-equivalent native weeks in one location. A draw counts in the primary comparison when all four selected training fits satisfy the maximum absolute gradient threshold of `1e-4`. Score changes are paired within draw and location.
 
-The shared-truth comparison covers draws 1–4 of ten. Both null comparisons cover draws 1–2 of ten. All 32 selected fits passed the gradient threshold. The largest selected country-mixed gradient was `9.86e-5`. The difference between the first and third best initial objectives ranged from 0.02 to 27.21 log units across the eight mixed fits. Each score change in the table is country-mixed minus shared neural. The recovery error columns give the median for shared and country-mixed.
+The shared-truth comparison completed five of ten draws. The country-mixed fit on draw 5 exceeded the gradient threshold at `7.28e-4`, so the table uses draws 1–4. Both null comparisons completed draws 1–2 of ten and all of their fits passed. In total, 35 of 36 selected fits passed. The largest passing country-mixed gradient was `9.86e-5`. The difference between the first and third best initial objectives ranged from 0.02 to 27.21 log units for the eight passing mixed fits and reached 73.76 for the excluded fit. Each score change in the table is country-mixed minus shared neural. The recovery error columns give the median for shared and country-mixed.
 
 | Scenario | Location | Wins, harmonics / linear / shared / mixed | Paired log-score change, median [range] | Shared / mixed error |
 | --- | --- | ---: | ---: | ---: |
@@ -29,6 +29,8 @@ The positive control has a shared generating response. It shows the behavior of 
 
 Country-mixed recovered the response more closely in all four locations on the second shared-truth draw, where it also led all four location scores. Shared neural recovered the response more closely in all four locations on the other three draws. On the third draw, country-mixed won both US location scores even though shared recovered the response more closely at both. Harmonics led all eight location scores in the harmonic null. At Hokkaido in that scenario, country-mixed improved on shared by 21.23 and 34.41 log units and still trailed harmonics by 4.25 and 5.09. In the reporting-shift draws, harmonics led in Okinawa and both US regions. The two Hokkaido gains under zero weather contribution illustrate how a change in reporting can favor a more flexible model. The small sample gives descriptive win counts. The design leaves recovery under a genuinely country-specific generating response unmeasured.
 
+Including the nonconverged fit as a sensitivity gives country-mixed 12 of 20 shared-truth location wins and lower recovery error in eight of 20 comparisons. The remaining paired draws and a converged refit of draw 5 are pending.
+
 ## Reproduction
 
 Use the pinned Julia 1.12.6 environment at [the producing revision](https://github.com/will-s-hart/rsv-seasonality/commit/bd86a00d13fc05151900dcda39ee3ed828726b9f), with the staged panel and regional weather. The mixed refits use eight seeded starts, the Japan NB2 sentinel-site offset, US beta-binomial PCR and zero weather lag. Set `SCENARIOS` to a directory containing the two null scenarios from #406 and the shared four-unit teacher scenario. For the positive control use the fit with width 4 and L2 0.1 and generate the ten draws with seed `202612144`. The producing command checks matching exposures, population balance and the training objective after penalty for each refit. [Shared teacher and scenario reproduction](https://github.com/will-s-hart/rsv-seasonality/blob/5500e897fea6a14f0444b8c85971d4a254ed245f/Reports/2026-12-15_will_pilot_four_unit_recovery.md#reproduce)
@@ -44,14 +46,15 @@ julia --startup-file=no --threads=1 --project=environments/pilot-profile \
 
 The matched simple null fits come from #407. Use the width-4, L2-0.1 shard for the shared neural null comparator, with the same draws. The positive control’s three baseline models come from the shared-teacher run above. [Simple null refits](https://github.com/will-s-hart/rsv-seasonality/pull/407) · [Fixed shared neural null refit](https://github.com/will-s-hart/rsv-seasonality/blob/901a613d3f73793ad136af45cfaa53d80fbf9120/Reports/2026-12-14_will_pilot_shared_neural_null.md)
 
-For the table, make `$PAIRS/<scenario>/<replicate>/{simple,shared,mixed}` point to the complete refit directories. If the simple and shared results are in one directory, give both links the same destination. Run this calculation from the repository root. The four win counts follow the order in `models`. The error columns give the shared and mixed medians.
+For the table, make `$PAIRS/<scenario>/<replicate>/{simple,shared,mixed}` point to the complete refit directories. If the simple and shared results are in one directory, give both links the same destination. Run this calculation from the repository root. The four win counts follow the order in `models`. The error columns give the shared and mixed medians. Append `all` after `"$PAIRS"` for the sensitivity that includes every returned fit.
 
 ```sh
 julia --startup-file=no --project=environments/pilot-profile - "$PAIRS" <<'JULIA'
 include(joinpath(pwd(), "scripts", "pilot_training_profile.jl"))
 using Statistics
 models = ("no_climate", "linear", "shared_neural", "country_mixed_neural")
-for scenario in readdir(only(ARGS); join=true)
+keep_all = length(ARGS) == 2 && ARGS[2] == "all"
+for scenario in readdir(first(ARGS); join=true)
     metric = basename(scenario) == "shared-teacher" ? "weather_response_rmse" : "null_response_sd"
     draws = map(readdir(scenario; join=true)) do draw
         directories = unique(realpath(joinpath(draw, role)) for role in ("simple", "shared", "mixed"))
@@ -61,7 +64,8 @@ for scenario in readdir(only(ARGS); join=true)
                 if r["replicate"] == basename(draw)]
         @assert length(rows) == length(Set((r["location_id"], r["variant"]) for r in rows)) == 16
         @assert all(r -> r["tuning_weeks"] == "52", rows)
-        if any(r -> !parse(Bool, r["training_converged"]) || parse(Float64, r["training_gradient_maximum"]) > 1e-4, rows)
+        if !keep_all && any(r -> !parse(Bool, r["training_converged"]) ||
+                                 parse(Float64, r["training_gradient_maximum"]) > 1e-4, rows)
             return nothing
         end
         return Dict((r["location_id"], r["variant"]) => r for r in rows)
