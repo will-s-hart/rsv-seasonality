@@ -1,6 +1,6 @@
 # Shared-neural promotion on synthetic pilot nulls
 
-The shared-neural model produced local score gains under both synthetic nulls. Requiring one setting to clear the zero floor in both countries eliminated all promotions in these draws. [M3 recovery plan](../notes/analysis-plan.md#m3-recovery-on-the-pilot-weather)
+Shared neural improved on the better simple model in at least one location in 7 of 15 complete synthetic null grids. One setting cleared zero in both countries in 0 of 15 grids. [M3 recovery plan](../notes/analysis-plan.md#m3-recovery-on-the-pilot-weather)
 
 ## Synthetic results
 
@@ -12,29 +12,36 @@ For each neural setting and location, subtract the better harmonic or linear log
 
 | Scenario | Completed grids | All six fits pass | Largest local gain, all returned | Largest selection statistic, all returned | Largest selection statistic, all six pass |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Harmonic null | 5 of 10 | 3 | +2.715 | −1.305 | −1.305 |
-| Japan reporting shift | 6 of 10 | 4 | +11.613 | −5.974 | −5.974 |
+| Harmonic null | 7 of 10 | 5 | +2.715 | −1.305 | −1.305 |
+| Japan reporting shift | 8 of 10 | 6 | +11.613 | −5.948 | −5.948 |
 
-Both simple models passed in 11 of 11 grids, and 40 of 44 selected neural fits met the gradient criterion. The selection statistic using only passing settings agreed with the all-returned statistic in 11 of 11 evaluable grids. A positive local gain appeared in 2 of 5 harmonic-null grids and 4 of 6 reporting-shift grids. The all-returned statistic exceeded the fixed zero floor in 0 of 5 harmonic-null grids and 0 of 6 reporting-shift grids. Among the fully converged grids, the counts were 0 of 3 and 0 of 4, respectively.
+Both simple models passed in 15 of 15 grids, and 56 of 60 selected neural fits met the gradient criterion. The selection statistic using only passing settings agreed with the all-returned statistic in 15 of 15 evaluable grids.
+
+| Scenario | Grids with a positive local gain | Grids above zero in both countries | Fully converged grids above zero in both countries |
+| --- | ---: | ---: | ---: |
+| Harmonic null | 2 of 7 | 0 of 7 | 0 of 5 |
+| Japan reporting shift | 5 of 8 | 0 of 8 | 0 of 6 |
 
 Per-location winners among fully converged grids are below. The best neural setting can vary across locations in this table.
 
 | Scenario | Location | Harmonic wins | Linear wins | Shared-neural wins | Ties |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Harmonic null | Hokkaido | 3 | 0 | 0 | 0 |
-| Harmonic null | Okinawa | 3 | 0 | 0 | 0 |
-| Harmonic null | HHS Region 1 | 1 | 0 | 2 | 0 |
-| Harmonic null | HHS Region 5 | 3 | 0 | 0 | 0 |
-| Japan reporting shift | Hokkaido | 0 | 1 | 3 | 0 |
-| Japan reporting shift | Okinawa | 4 | 0 | 0 | 0 |
-| Japan reporting shift | HHS Region 1 | 4 | 0 | 0 | 0 |
-| Japan reporting shift | HHS Region 5 | 4 | 0 | 0 | 0 |
+| Harmonic null | Hokkaido | 5 | 0 | 0 | 0 |
+| Harmonic null | Okinawa | 5 | 0 | 0 | 0 |
+| Harmonic null | HHS Region 1 | 3 | 0 | 2 | 0 |
+| Harmonic null | HHS Region 5 | 5 | 0 | 0 | 0 |
+| Japan reporting shift | Hokkaido | 1 | 1 | 4 | 0 |
+| Japan reporting shift | Okinawa | 5 | 0 | 1 | 0 |
+| Japan reporting shift | HHS Region 1 | 6 | 0 | 0 | 0 |
+| Japan reporting shift | HHS Region 5 | 6 | 0 | 0 | 0 |
+
+Across complete grids, 36 of 224 harmonic-null starts and 43 of 256 reporting-shift starts met the gradient threshold before the additional selected-fit polish. Median best-three objective spreads were 3.830 and 0.001 log units, with maxima of 40.676 and 38.072. For each fit, the spread is the third-lowest recorded objective minus the lowest among the eight starts.
 
 <!-- Results end -->
 
-The provisional benchmark takes the larger of the fixed zero floor and the highest observed selection statistic across both null scenarios. The available draws give a descriptive benchmark of 0 log units. The empirical statistic was −2.556 log units, below any nonnegative benchmark. These draws leave the upper tail and prospective false-promotion rate uncertain. A positive empirical result would also require the positive-control recovery check before promotion. Will and Torkel own the choice in the freeze. [Empirical paired deltas](https://github.com/will-s-hart/rsv-seasonality/pull/408) · [Positive-control recovery](https://github.com/will-s-hart/rsv-seasonality/pull/409) · [Freeze proposal](https://github.com/will-s-hart/rsv-seasonality/pull/411)
+The provisional benchmark takes the larger of zero and the highest selection statistic across complete, fully converged grids in both null scenarios. It gives a descriptive benchmark of 0 log units. The empirical statistic was −2.556 log units. These draws leave the upper tail and prospective false-promotion rate uncertain. A positive empirical result would also require the positive-control recovery check before promotion. Will and Torkel own the choice in the freeze. [Empirical paired deltas](https://github.com/will-s-hart/rsv-seasonality/pull/408) · [Positive-control recovery](https://github.com/will-s-hart/rsv-seasonality/pull/416) · [Freeze proposal](https://github.com/will-s-hart/rsv-seasonality/pull/411)
 
-The harmonic-null draw 6 still needs 2 units with L2 1, 4 units with L2 0.1, 4 units with L2 1. The reporting-shift draw 7 still needs 2 units with L2 1, 4 units with L2 0.1, 4 units with L2 1. Completed settings can be reused when resuming the remaining grids.
+Harmonic-null draw 8 still needs all four settings. Harmonic-null draw 9 still needs all four settings. Harmonic-null draw 10 still needs all four settings. Japan reporting-shift draw 9 still needs all four settings. Japan reporting-shift draw 10 still needs all four settings. Completed settings can be reused.
 
 ## Reproduction
 
@@ -42,7 +49,7 @@ Use Julia 1.12.6 and the pinned pilot-profile environment. Set `PILOT_BUNDLE` an
 
 <!-- Replicates start -->
 
-The table uses harmonic-null draws `1,2,3,4,5` and reporting-shift draws `1,2,3,4,5,6`.
+The table uses harmonic-null draws `1,2,3,4,5,6,7` and reporting-shift draws `1,2,3,4,5,6,7,8`.
 
 <!-- Replicates end -->
 
