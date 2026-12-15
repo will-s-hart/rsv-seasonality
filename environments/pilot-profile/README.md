@@ -34,6 +34,25 @@ julia --startup-file=no --threads=4 --project=environments/pilot-profile \
   0 JP-01,JP-47,hhs1,hhs5 8 1000 2 1
 ```
 
+Select `country_mixed_neural` for the secondary comparator with shared hidden
+units and symmetric country readouts. Japan uses the common readout plus a
+deviation vector, and the US uses the common readout minus that deviation.
+Both responses use the same training reference for scaling and centering.
+Supply a deviation L2 coefficient greater than the common L2 coefficient.
+The additional coefficient penalizes only the squared deviation weights.
+The mixed fit requires a retained location from each country. Its starts use
+the same common initial weights as the shared model and zero deviations.
+For a provisional four-unit fit with common L2 of 0.1 and deviation L2 of 0.4,
+run the following command and pass its output alongside the matching
+`shared_neural` fit to the tuning scorer below.
+
+```sh
+julia --startup-file=no --threads=2 --project=environments/pilot-profile \
+  scripts/pilot_training_fit.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
+  results/pilot_training_fit/country-mixed-4-l2-0.1 country_mixed_neural nb2_offset beta_binomial \
+  0 JP-01,JP-47,hhs1,hhs5 8 1000 4 0.1 0.4
+```
+
 Select `nb2_offset` to fit a common Japan NB2 shape and multiply the case mean by
 the weekly sentinel-site count. `nb2_legacy` uses shape 15 without a site offset.
 `beta_binomial` fits one concentration across retained US locations. `binomial`
@@ -49,7 +68,8 @@ of every start after its initial polish, the selected fit's gradient and converg
 at `1e-4`, the input digests and the run settings. Optimization uses the same seeded
 L-BFGS, BFGS and selected-fit Newton polish as the historical profile.
 Neural run records include the hidden unit count, L2 coefficient and selected
-fit's penalty. Its published training log likelihood and tuning scores are
+fit's penalty. Mixed run records also include the deviation L2 coefficient.
+The published training log likelihood and tuning scores are
 unpenalized. The recorded optimization gradient includes the penalty.
 
 ## Score saved training fits on 2017
