@@ -5,7 +5,8 @@ include("pilot_training_fit.jl")
 function fixed_fit_predictions(row, parameters, fit_record)
     local_fit = parameters["locations"][row.id]
     delay = Geo.is_japan(row.id) ? DELAYS.japan : DELAYS.us
-    result = training_reports(local_fit["weights"], row.features, row.demo, MODEL, delay;
+    weights, features = model_features(local_fit["weights"], row.features)
+    result = training_reports(weights, features, row.demo, MODEL, delay;
                               intercept=local_fit["log_intercept"],
                               susceptible_fraction=local_fit["opening_susceptible_fraction"],
                               prehistory_daily_fraction=local_fit["daily_prehistory_fraction"],
@@ -29,18 +30,28 @@ function load_pilot_tuning_fit(bundle, weather, fit_directory)
     variant, japan_law, pcr_law = (fit_record[key] for key in ("variant", "japan_law", "pcr_law"))
     variant in TRAINING_VARIANTS && japan_law in JAPAN_LAWS && pcr_law in PCR_LAWS ||
         throw(ArgumentError("unsupported training model or observation law"))
+    hidden_units, l2_penalty, deviation_l2_penalty = (get(fit_record, key, nothing) for key in
+        ("hidden_units", "l2_penalty", "deviation_l2_penalty"))
+    check_neural_settings(variant, hidden_units, l2_penalty, deviation_l2_penalty)
     screen, lag, locations = (fit_record[key] for key in ("screen", "lag_days", "locations"))
     screen == "baseline" && lag in 0:7 || throw(ArgumentError("unsupported training screen or lag"))
     !isempty(locations) && all(in(IDS), locations) && allunique(locations) ||
         throw(ArgumentError("invalid fitted locations"))
     Set(keys(parameters["locations"])) == Set(locations) ||
         throw(ArgumentError("saved parameters disagree with the fitted locations"))
+    if variant in NEURAL_VARIANTS
+        weights = parameters["weights"]
+        weights_per_unit = variant == "country_mixed_neural" ? 5 : 4
+        length(weights) == weights_per_unit * hidden_units &&
+            all(local_fit -> local_fit["weights"] == weights, values(parameters["locations"])) ||
+            throw(ArgumentError("saved weights disagree with the fitted neural architecture"))
+    end
     (japan_law != "nb2_offset" || !any(Geo.is_japan, locations) || haskey(parameters, "japan_nb2_shape")) &&
         (pcr_law != "beta_binomial" || all(Geo.is_japan, locations) || haskey(parameters, "pcr_concentration")) ||
         throw(ArgumentError("missing fitted observation dispersion"))
 
     panel, ref, _ = load_panel(bundle, weather, screen, lag; locations, tuning=true)
-    panel = training_fit_panel(panel, variant)
+    panel = training_fit_panel(panel, variant; hidden_units, reference=ref.standardised)
     inventory = TOML.parsefile(joinpath(ROOT, "data", "analysis-inputs.toml"))
     weekly_pin = inventory["unresolved"]["climate"]["weekly_panel_sha256"]
     (fit_record["weekly_sha256"] == weekly_pin && fit_record["weather_sha256"] == Geo.REGIONAL_SHA &&
@@ -87,6 +98,9 @@ function run_tuning_score(bundle, weather, output, fit_directories)
         settings = Dict(key => record[key] for key in
                         ("commit", "variant", "japan_law", "pcr_law", "lag_days", "locations", "screen",
                          "seed", "starts", "selected_fit", "start_diagnostics"))
+        for key in ("hidden_units", "l2_penalty", "deviation_l2_penalty")
+            haskey(record, key) && (settings[key] = record[key])
+        end
         settings["run_sha256"] = digest(joinpath(directory, "run.toml"))
         settings["parameters_sha256"] = digest(joinpath(directory, "parameters.toml"))
         (; scores, keys, settings, record)

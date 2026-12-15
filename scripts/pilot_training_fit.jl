@@ -2,14 +2,59 @@
 # Run with --project=environments/pilot-profile on complete training weeks.
 include("pilot_training_profile.jl")
 
-const TRAINING_VARIANTS = ("no_climate", "linear", "fixed_mixed")
+const NEURAL_VARIANTS = ("shared_neural", "country_mixed_neural")
+const TRAINING_VARIANTS = ("no_climate", "linear", "fixed_mixed", NEURAL_VARIANTS...)
 const JAPAN_LAWS = ("nb2_offset", "nb2_legacy")
 const PCR_LAWS = ("beta_binomial", "binomial")
 const JAPAN_SHAPE_BOUNDS = (0.05, 1e6)
 const SEASONAL_ORIGIN = Date(2013, 1, 1)
 
-function training_fit_panel(panel, variant)
+struct SharedNeuralWeather{Weather,Reference}
+    weather::Weather
+    reference::Reference
+end
+
+struct CountryMixedNeuralWeather{Weather,Reference}
+    shared::SharedNeuralWeather{Weather,Reference}
+    country_sign::Int
+end
+
+model_features(weights, features) = (weights, features)
+
+function model_features(weights, features::SharedNeuralWeather)
+    response = climate_response(reshape(weights, :, 4), features.weather, features.reference)
+    return ([1], reshape(response, 1, :))
+end
+
+function model_features(weights, features::CountryMixedNeuralWeather)
+    units = length(weights) ÷ 5
+    readout = weights[3units+1:4units] .+ features.country_sign .* weights[4units+1:5units]
+    return model_features(vcat(weights[1:3units], readout), features.shared)
+end
+
+function check_neural_settings(variant, hidden_units, l2_penalty, deviation_l2_penalty=nothing)
+    if variant in NEURAL_VARIANTS
+        hidden_units isa Integer && hidden_units in 2:8 ||
+            throw(ArgumentError("$variant needs between 2 and 8 hidden units"))
+        l2_penalty isa Real && !(l2_penalty isa Bool) && isfinite(l2_penalty) && l2_penalty > 0 ||
+            throw(ArgumentError("$variant needs a finite positive L2 penalty"))
+    elseif hidden_units !== nothing || l2_penalty !== nothing
+        throw(ArgumentError("hidden units and L2 penalty apply only to neural variants"))
+    end
+    if variant == "country_mixed_neural"
+        deviation_l2_penalty isa Real && !(deviation_l2_penalty isa Bool) &&
+            isfinite(deviation_l2_penalty) && deviation_l2_penalty > l2_penalty ||
+            throw(ArgumentError("country_mixed_neural needs a finite deviation L2 penalty above the common L2 penalty"))
+    elseif deviation_l2_penalty !== nothing
+        throw(ArgumentError("the deviation L2 penalty applies only to country_mixed_neural"))
+    end
+    return nothing
+end
+
+function training_fit_panel(panel, variant; hidden_units=nothing, reference=nothing)
     mixed_countries = any(row -> Geo.is_japan(row.id), panel) && any(row -> !Geo.is_japan(row.id), panel)
+    variant == "country_mixed_neural" && !mixed_countries &&
+        throw(ArgumentError("country_mixed_neural needs fitted locations from both countries"))
     map(enumerate(panel)) do (i, row)
         if variant == "no_climate"
             phase = [2π * Dates.value(day - SEASONAL_ORIGIN) / 365.25 for day in row.days]
@@ -18,6 +63,15 @@ function training_fit_panel(panel, variant)
         elseif variant == "linear"
             features = row.standardised_weather
             weights = 1:2
+        elseif variant in NEURAL_VARIANTS
+            shared = SharedNeuralWeather(row.standardised_weather, reference)
+            if variant == "country_mixed_neural"
+                features = CountryMixedNeuralWeather(shared, Geo.is_japan(row.id) ? 1 : -1)
+                weights = 1:5hidden_units
+            else
+                features = shared
+                weights = 1:4hidden_units
+            end
         else
             features = row.features
             weights = mixed_countries && !Geo.is_japan(row.id) ? [1, 3] : (1:2)
@@ -27,7 +81,8 @@ function training_fit_panel(panel, variant)
 end
 
 function fit_expected_reports(row, weights, nuisance, japan_offset)
-    means, trajectory = local_predictions(row, view(weights, row.weights), nuisance, row.features)
+    local_weights, features = model_features(view(weights, row.weights), row.features)
+    means, trajectory = local_predictions(row, local_weights, nuisance, features)
     if japan_offset && Geo.is_japan(row.id)
         means = [mean * obs.sites.network_sites for (mean, obs) in zip(means, row.observations)]
     end
@@ -44,7 +99,15 @@ end
 training_logmass(obs::USObservation, mean, constant, shape, concentration) =
     fast_mass(obs, mean, constant, concentration)
 
-function training_objective(panel, fit, japan_offset)
+fit_penalty(weights, features, l2, deviation_l2) = l2 * sum(abs2, weights)
+
+function fit_penalty(weights, features::CountryMixedNeuralWeather, l2, deviation_l2)
+    common = 4 * (length(weights) ÷ 5)
+    return l2 * sum(abs2, view(weights, 1:common)) +
+           deviation_l2 * sum(abs2, view(weights, common+1:length(weights)))
+end
+
+function training_objective(panel, fit, japan_offset; l2_penalty=0, deviation_l2_penalty=0)
     maximum(abs, fit.weights) > CLIMATE_GUARD && return 1e12 + sum(abs2, fit.weights)
     score = zero(first(fit.weights))
     for (row, nuisance) in zip(panel, fit.locals)
@@ -52,10 +115,10 @@ function training_objective(panel, fit, japan_offset)
         score += sum(training_logmass(obs, mean, constant, fit.shape, fit.concentration)
                      for (obs, mean, constant) in zip(row.observations, means, row.constants))
     end
-    return -score
+    return -score + fit_penalty(fit.weights, first(panel).features, l2_penalty, deviation_l2_penalty)
 end
 
-function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations)
+function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations, l2_penalty=0, deviation_l2_penalty=0)
     nweights = maximum(row -> maximum(row.weights), panel)
     nlocations = length(panel)
     offset = japan_law == "nb2_offset" && any(row -> Geo.is_japan(row.id), panel)
@@ -70,8 +133,14 @@ function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations
     end
 
     rng = Xoshiro(SEED)
+    mixed_neural = first(panel).features isa CountryMixedNeuralWeather
+    neural = mixed_neural || first(panel).features isa SharedNeuralWeather
+    ndeviation = mixed_neural ? nweights ÷ 5 : 0
     initial = map(1:starts) do i
-        weights = i == 1 ? zeros(nweights) : 0.2 .* randn(rng, nweights)
+        # An all-zero neural layer is stationary for all of its weights.
+        weights = !neural && i == 1 ? zeros(nweights) : 0.2 .* randn(rng, nweights - ndeviation)
+        # Start both countries at the same readout, matching the shared starts.
+        mixed_neural && append!(weights, zeros(ndeviation))
         susceptible = (0.3, 0.6, 0.8)[mod1(i, 3)]
         history = (1e-5, 1e-4, 1e-3)[mod1(i, 3)]
         z = copy(weights)
@@ -87,7 +156,7 @@ function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations
         return z
     end
 
-    f(z) = training_objective(panel, decode(z), offset)
+    f(z) = training_objective(panel, decode(z), offset; l2_penalty, deviation_l2_penalty)
     return fit_model(f, decode, initial; iterations)
 end
 
@@ -134,12 +203,17 @@ function write_training_fit(output, panel, fit, runs, record)
         "converged" => fit.gradient_maximum <= 1e-4, "iterations" => fit.iterations,
         "start_objective_spread" => maximum(r -> r.score, runs) - minimum(r -> r.score, runs),
     )
+    if haskey(record, "l2_penalty")
+        record["selected_fit"]["penalty"] = fit_penalty(fit.weights, first(panel).features,
+                                                       record["l2_penalty"], get(record, "deviation_l2_penalty", 0))
+    end
     open(io -> TOML.print(io, record; sorted=true), joinpath(output, "run.toml"), "w")
     return total
 end
 
 function run_training_fit(bundle, weather, output; variant, japan_law, pcr_law, lag, locations,
-                          starts=8, iterations=1000)
+                          starts=8, iterations=1000, hidden_units=nothing, l2_penalty=nothing,
+                          deviation_l2_penalty=nothing)
     variant in TRAINING_VARIANTS || throw(ArgumentError("unknown model variant: $variant"))
     japan_law in JAPAN_LAWS || throw(ArgumentError("unknown Japan observation law: $japan_law"))
     pcr_law in PCR_LAWS || throw(ArgumentError("unknown US PCR observation law: $pcr_law"))
@@ -147,14 +221,17 @@ function run_training_fit(bundle, weather, output; variant, japan_law, pcr_law, 
     !isempty(locations) && all(in(IDS), locations) && allunique(locations) ||
         throw(ArgumentError("locations must be a nonempty, distinct subset of $(join(IDS, ','))"))
     starts > 0 && iterations > 0 || throw(ArgumentError("starts and iterations must be positive"))
+    check_neural_settings(variant, hidden_units, l2_penalty, deviation_l2_penalty)
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started_at = now(UTC)
     commit = readchomp(`git -C $ROOT rev-parse HEAD`)
     tracked_changes = !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`))
     requested = filter(in(locations), IDS)
     panel, ref, _ = load_panel(bundle, weather, "baseline", lag; locations=requested)
-    panel = training_fit_panel(panel, variant)
-    fit, runs = unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations)
+    panel = training_fit_panel(panel, variant; hidden_units, reference=ref.standardised)
+    fit, runs = unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations,
+                                          l2_penalty=something(l2_penalty, 0),
+                                          deviation_l2_penalty=something(deviation_l2_penalty, 0))
 
     record = Dict{String,Any}(
         "commit" => commit, "julia" => string(VERSION), "tracked_changes" => tracked_changes,
@@ -176,6 +253,13 @@ function run_training_fit(bundle, weather, output; variant, japan_law, pcr_law, 
         "prehistory_days" => HISTORY_DAYS, "gradient_tolerance" => 1e-4,
         "optimizer" => "L-BFGS, BFGS and Newton trust-region polish with ForwardDiff",
     )
+    if variant in NEURAL_VARIANTS
+        record["hidden_units"] = hidden_units
+        record["l2_penalty"] = l2_penalty
+    end
+    if variant == "country_mixed_neural"
+        record["deviation_l2_penalty"] = deviation_l2_penalty
+    end
 
     destination = abspath(output)
     parent = mkpath(dirname(destination))
@@ -190,10 +274,13 @@ end
 
 if abspath(PROGRAM_FILE) == @__FILE__
     BLAS.set_num_threads(1)
-    8 <= length(ARGS) <= 10 ||
-        error("usage: pilot_training_fit.jl BUNDLE WEATHER NEW_OUTPUT VARIANT JAPAN_LAW PCR_LAW LAG LOCATIONS [STARTS ITERATIONS]")
+    length(ARGS) in (8, 9, 10, 12, 13) ||
+        error("usage: pilot_training_fit.jl BUNDLE WEATHER NEW_OUTPUT VARIANT JAPAN_LAW PCR_LAW LAG LOCATIONS [STARTS ITERATIONS [HIDDEN_UNITS L2_PENALTY [DEVIATION_L2_PENALTY]]]")
     run_training_fit(ARGS[1:3]...; variant=ARGS[4], japan_law=ARGS[5], pcr_law=ARGS[6],
                      lag=parse(Int, ARGS[7]), locations=split(ARGS[8], ','),
                      starts=length(ARGS) >= 9 ? parse(Int, ARGS[9]) : 8,
-                     iterations=length(ARGS) == 10 ? parse(Int, ARGS[10]) : 1000)
+                     iterations=length(ARGS) >= 10 ? parse(Int, ARGS[10]) : 1000,
+                     hidden_units=length(ARGS) >= 12 ? parse(Int, ARGS[11]) : nothing,
+                     l2_penalty=length(ARGS) >= 12 ? parse(Float64, ARGS[12]) : nothing,
+                     deviation_l2_penalty=length(ARGS) == 13 ? parse(Float64, ARGS[13]) : nothing)
 end

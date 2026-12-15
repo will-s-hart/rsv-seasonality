@@ -83,6 +83,57 @@ end
     end
     @test ForwardDiff.gradient(f, initial) ≈ fd atol=1e-6 rtol=1e-5
 
+    reference = hcat(weather, weather .+ 0.1)
+    neural = training_fit_panel(raw, "shared_neural"; hidden_units=2, reference)
+    @test all(row -> row.weights == 1:8, neural)
+    neural_initial = [0.3, -0.4, 0.2, 0.5, -0.1, 0.2, 0.7, -0.2, log(10.0), log(200.0)]
+    neural_parameters(z) = (; weights=z[1:8], locals=[local_parameters, local_parameters],
+                            shape=exp(z[9]), concentration=exp(z[10]))
+    l2 = 1.5
+    penalized(z) = training_objective(neural, neural_parameters(z), true; l2_penalty=l2)
+    unpenalized = training_objective(neural, neural_parameters(neural_initial), true)
+    @test penalized(neural_initial) ≈ unpenalized + l2 * sum(abs2, neural_initial[1:8])
+    neural_fd = map(eachindex(neural_initial)) do k
+        step = zeros(length(neural_initial))
+        step[k] = 1e-5
+        (penalized(neural_initial + step) - penalized(neural_initial - step)) / 2e-5
+    end
+    @test ForwardDiff.gradient(penalized, neural_initial) ≈ neural_fd atol=1e-6 rtol=1e-5
+    @test isnothing(check_neural_settings("shared_neural", 2, l2))
+    @test_throws ArgumentError check_neural_settings("shared_neural", 1, l2)
+    @test_throws ArgumentError check_neural_settings("shared_neural", 2, Inf)
+    @test_throws ArgumentError check_neural_settings("linear", 2, l2)
+
+    mixed = training_fit_panel(raw, "country_mixed_neural"; hidden_units=2, reference)
+    @test all(row -> row.weights == 1:10, mixed)
+    @test_throws ArgumentError training_fit_panel(raw[1:1], "country_mixed_neural"; hidden_units=2, reference)
+    common = neural_initial[1:8]
+    for (shared_row, mixed_row) in zip(neural, mixed)
+        shared_means, _ = fit_expected_reports(shared_row, common, local_parameters, true)
+        mixed_means, _ = fit_expected_reports(mixed_row, vcat(common, zeros(2)), local_parameters, true)
+        @test mixed_means ≈ shared_means
+    end
+    deviation = [0.12, -0.08]
+    mixed_initial = vcat(common, deviation, neural_initial[9:10])
+    mixed_parameters(z) = (; weights=z[1:10], locals=[local_parameters, local_parameters],
+                            shape=exp(z[11]), concentration=exp(z[12]))
+    deviation_l2 = 4 * l2
+    mixed_loss(z) = training_objective(mixed, mixed_parameters(z), true;
+                                      l2_penalty=l2, deviation_l2_penalty=deviation_l2)
+    @test mixed_loss(mixed_initial) ≈ training_objective(mixed, mixed_parameters(mixed_initial), true) +
+                                    l2 * sum(abs2, common) + deviation_l2 * sum(abs2, deviation)
+    mixed_fd = map(eachindex(mixed_initial)) do k
+        step = zeros(length(mixed_initial))
+        step[k] = 1e-5
+        (mixed_loss(mixed_initial + step) - mixed_loss(mixed_initial - step)) / 2e-5
+    end
+    @test ForwardDiff.gradient(mixed_loss, mixed_initial) ≈ mixed_fd atol=1e-6 rtol=1e-5
+    @test isnothing(check_neural_settings("country_mixed_neural", 2, l2, deviation_l2))
+    @test_throws ArgumentError check_neural_settings("country_mixed_neural", 2, l2)
+    @test_throws ArgumentError check_neural_settings("country_mixed_neural", 2, l2, l2)
+    @test_throws ArgumentError check_neural_settings("country_mixed_neural", 2, l2, Inf)
+    @test_throws ArgumentError check_neural_settings("shared_neural", 2, l2, deviation_l2)
+
     selected, starts = unrestricted_training_fit(panel, "nb2_offset", "beta_binomial"; starts=2, iterations=100)
     @test length(starts) == 2
     @test isfinite(selected.score) && selected.score >= maximum(r -> r.score, starts) - 1e-8
