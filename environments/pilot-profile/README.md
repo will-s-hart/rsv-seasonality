@@ -9,8 +9,19 @@ julia --startup-file=no --project=environments/pilot-profile -e 'using Pkg; Pkg.
 julia --startup-file=no --threads=4 --project=environments/pilot-profile test/pilot_training_profile.jl
 julia --startup-file=no --threads=4 --project=environments/pilot-profile \
   scripts/pilot_training_fit.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
-  results/pilot_training_fit/linear-baseline linear nb2_offset beta_binomial 0 JP-01,JP-47,hhs1,hhs5 8 1000
+  results/pilot_training_fit/linear-baseline --config configs/m4/linear-temporal.toml
 ```
+
+The [provisional fit configuration](../../configs/m4/linear-temporal.toml)
+sets the model, observation laws, lag, retained locations, baseline screen,
+opening prehistory cap, optimizer seed, starts and maximum iterations. Supply
+data paths and the new output directory on the command line. For neural fits,
+also set `hidden_units` and `l2_penalty` and, for a country-mixed fit,
+`deviation_l2_penalty`. The configured opening cap must match the active cap
+controlled by `RSV_PROFILE_HISTORY_MAX`, which defaults to `0.02`.
+`run.toml` embeds the settings as `run_configuration` and records the supplied
+file's digest as `run_configuration_sha256`. The positional commands used in
+earlier reports still work and embed their resolved settings.
 
 The unrestricted fit uses only baseline complete native weeks in 2013–2016.
 Select `linear` for one shared linear temperature–humidity response, `no_climate`
