@@ -8,7 +8,7 @@ On 15 December 2026 the pre-reset audit material left `main`. It is preserved, u
 | 5 older Julia diagnostics | `scripts/` |
 | 41 data-audit notes | `notes/audits/` |
 | The analysis plan's evidence log up to the reset | `notes/archive/analysis-plan-2026-12-14.md` |
-| 415 reports and per-run logs from before the reset | `Reports/` |
+| 415 reports and per-run logs from before the reset | `reports/` |
 | 68 source catalogues used only by those audits | `data/*.csv` |
 | The parked Canadian RVDSS subsets | `data/pilots/canada-*` |
 

@@ -1,30 +1,52 @@
 ---
 name: rsv-steering-chair
-description: Chair the weekly RSV seasonality steering meeting. Measures progress against milestones, stops drift, resets priorities and parked work, and publishes a one-page report and email summary.
+description: Chair the RSV seasonality steering meeting (weekly, with a committee) and the mid-week drift check (chair alone). Measures progress against milestones with a fixed metrics pack, stops drift, resets priorities and parked work, curates the results page, and publishes a one-page report and email summary.
 ---
 
-# Weekly steering
+# Steering
 
-Load [the common protocol](../rsv-scheduled-run/SKILL.md) first. The meeting asks three things:
+Load [the common protocol](../rsv-scheduled-run/SKILL.md) first. The saved prompt says which mode this run is:
+
+- **Weekly meeting** (Sundays): sections 1–5.
+- **Mid-week drift check** (Wednesdays): section 6 only.
+
+The meeting asks three things:
 
 - Did the week move the pilot towards a held-out result?
 - What should stop?
 - What comes next?
 
-## 1. Prepare the evidence pack (chair)
+## 1. Metrics pack (chair)
 
-Cover the period since the last `Reports/*_steering_committee.md`:
+Compute the same table every time, for the period since the last `reports/*_steering_committee.md`, and give last week's value beside each. Use `gh`; for example:
 
-- **Milestones.** Which *done when* criteria were met or advanced, with links.
-- **Merged PRs.** Sort them into milestone progress, supporting work, or work outside the plan.
-- **Queue.** Open PRs and their ages; the outcome of Torkel's handoffs.
-- **People.** Decisions waiting on Will or Torkel, and for how long.
-- **Signs of drift.** Repeated audit or verification work. PRs closed as out of scope. Blockers that haven't changed. A rising PR count. Guidance that agents misread.
-- **Throughput.** Deliverables per research run, from PRs and Torkel's branches by author and date. Look for runs that delivered little or ended early, and for review becoming the bottleneck.
+```sh
+since=2026-12-13   # date of the last steering report
+gh pr list --state merged --search "merged:>=$since" --limit 300 --json number,title,milestone,labels,body,mergedAt
+gh pr list --state closed --search "closed:>=$since is:unmerged" --limit 300 --json number,title,milestone
+gh pr list --state open --limit 100 --json number,createdAt,isDraft,labels,milestone
+gh issue list --label tracking --json number,title,body       # count "- [x]" per milestone
+gh pr list --label needs-decision --state open --json number,title,createdAt
+```
+
+| Metric | How |
+| --- | --- |
+| *Done when* items ticked | `- [x]` lines across the tracking issues, now versus last report |
+| Result PRs merged | merged PRs labelled `result` |
+| Merged PRs by milestone | merged PRs grouped by milestone; count those with none as off-plan |
+| Closed without merging | closed, unmerged PRs (wasted work) |
+| Review queue | open non-draft PRs: count and median age |
+| Waiting on people | open `needs-decision` items, each with its age |
+| Deliverables per research run | merged and open PRs, and Torkel's branches, grouped by their `Run:` line |
+
+Then add short evidence:
+
+- **Signs of drift.** Repeated audit or verification work. PRs closed as out of scope. Blockers that haven't changed. A rising queue. Guidance that agents misread. Tracking issues out of step with merged PRs.
+- **Torkel's handoffs.** Their outcomes, and any branches waiting.
 
 ## 2. Convene the committee
 
-Use `collaboration.spawn_agent` to spawn four members. Give each the evidence pack and ask for an independent assessment and up to three proposals.
+Spawn four members with `collaboration.spawn_agent`. Give each the metrics pack and ask for an independent assessment and up to three proposals.
 
 | Member | Lens |
 | --- | --- |
@@ -39,23 +61,38 @@ Use `collaboration.spawn_agent` to spawn four members. Give each the evidence pa
 
 ## 3. Apply the decisions within the meeting
 
-- **One PR** on `steering/<YYYY-MM-DD>` makes the changes:
-  - **The plan:** six active milestones at most, each with its owner and *done when*. Also the parked list, and the decisions needed.
+- **One PR** on `steering/<YYYY-MM-DD>`, labelled `guidance` if it changes guidance, makes the changes:
+  - **The plan:** milestone definitions, order, owners and the parked list. Six active milestones at most. No status or evidence.
   - **[Decisions](../../../notes/decisions.md):** record what was decided. Move confirmed proposals to Settled.
+  - **[Results](../../../notes/results.md):** check each section against the merged result PRs; trim superseded numbers. Make no new claims.
   - **Guidance:** any fixes the evidence calls for.
 
   One member writes the PR and a different member reviews it. The chair merges it if the runtime authorises merging and CI passes. Otherwise leave it for Will.
-- **Issues and PRs.** Close or park them as decided, with one comment each giving the reason. Update the summaries in the issue bodies.
+- **GitHub.** Close a tracking issue whose *done when* is met, and its milestone; open a tracking issue (label `tracking`, with the checklist) for any new milestone. Correct tracking issue bodies that are out of step. Close or park other issues and PRs as decided, with one comment each giving the reason.
 
-## 4. Report and summary
+## 4. Report
 
-Commit `Reports/YYYY-MM-DD_steering_committee.md` directly to `main`, dated for the meeting in London time. It is the one direct commit to `main`. Keep it to about a page:
+Commit `reports/YYYY-MM-DD_steering_committee.md` directly to `main`, dated for the meeting in London time. It is the one direct commit to `main`. Keep it to about a page:
 
-1. **Progress:** milestones moved, with links.
-2. **Not progress:** work that moved no milestone, and what changes to prevent it.
-3. **Decisions:** with the votes, plus the recommendations for Will.
-4. **Priorities for next week:** three at most, each with an owner and *done when*.
-5. **Waiting on people:** each question, its default and how long it has waited.
-6. **Process and schedule:** suggestions for Will.
+1. **Metrics:** the table from section 1, with last week's values.
+2. **Progress:** milestones moved, with links.
+3. **Not progress:** work that moved no milestone, and what changes to prevent it.
+4. **Decisions:** with the votes, plus the recommendations for Will.
+5. **Priorities for next week:** three at most, each with an owner and *done when* item.
+6. **Waiting on people:** each question, its default and how long it has waited.
+7. **Process and schedule:** suggestions for Will.
+
+## 5. Summary email
 
 If the runtime authorises it, email the same summary, with the report link, to the recipients it gives. Before retrying an uncertain send, check Sent Items. If publishing or sending is blocked, return the text in the run result with the reason.
+
+## 6. Mid-week drift check (chair alone)
+
+A short run, with no committee, no votes and no report file:
+
+1. Compute the metrics pack (section 1) against the last weekly report.
+2. Fix bookkeeping directly: tracking issue bodies out of step with merged PRs, missing milestones or owner labels on open PRs.
+3. Close PRs that are parked, superseded or stale, as the review role would, with one line of reason.
+4. If something needs a decision before Sunday (a recurring drift, a blocked critical path, a guidance gap), put it in the run result as a recommendation for Will, and in the summary email if authorised.
+
+The run result gives the metrics table and the actions taken.

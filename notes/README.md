@@ -4,13 +4,14 @@
 
 | Document | Use it for |
 | --- | --- |
-| [Analysis plan](analysis-plan.md) | Current milestones, owners, parked work and decisions waiting on people |
-| [Decisions](decisions.md) | Settled choices, reset rules and pre-freeze defaults |
+| [Analysis plan](analysis-plan.md) | Milestone definitions, owners, order and parked work; live status is in the tracking issues |
+| [Results](results.md) | Current headline results by milestone |
+| [Decisions](decisions.md) | Settled choices, reset rules, pre-freeze defaults and proposals waiting on people |
 | [Modelling methodology](modelling-methodology.md) | Scientific design: hypothesis, renewal model, observation links, comparators, transfer protocol |
 | [Data sources](data-sources.md) | Acquisition routes and the staging of the pilot weather |
 | [Literature review](literature-review.md) | Evidence on climate, behaviour and RSV seasonality |
 | [UDE types considered](ude-types-considered.md), [introduction to UDEs](introduction-to-udes.pdf) | Background on universal differential equations |
-| [Scheduled runs](scheduled-runs.md) | Agent roles and skills |
+| [Archive](archive.md) | Where the pre-reset audits, reports and scripts went |
 
 ## Records
 

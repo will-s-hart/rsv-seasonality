@@ -1,0 +1,36 @@
+name: Docs and layout
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Links, anchors, size budgets and layout
+        run: make docs
+      - name: No new audit-style Python scripts without Will's approval
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'guidance')
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          added=$(git diff --name-only --diff-filter=A "$BASE" HEAD -- 'python/*.py' \
+            | grep -E '^python/(test_)?(audit|verify|check|compare|summarize)_' || true)
+          if [ -n "$added" ]; then
+            echo "New audit-style Python scripts (R1, R3). Will approves exceptions with the guidance label:"
+            echo "$added"
+            exit 1
+          fi

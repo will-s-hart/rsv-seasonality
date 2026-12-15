@@ -6,7 +6,7 @@ Dated records:
 - Torkel's handoff reports, which arrive with their branch;
 - results worth keeping beyond a single PR.
 
-Each report is a snapshot and can be out of date. The [plan](../notes/analysis-plan.md) and [decisions](../notes/decisions.md) are the authority. A "next action" in a report is not a task unless the plan lists it.
+Each report is a snapshot and can be out of date. The current numbers are in [results](../notes/results.md); the [plan](../notes/analysis-plan.md), the milestone tracking issues and [decisions](../notes/decisions.md) are the authority. A "next action" in a report is not a task unless a tracking issue lists it.
 
 ## Names
 

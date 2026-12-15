@@ -23,42 +23,42 @@ You also take any milestone the [plan](../../../notes/analysis-plan.md#current-m
 
 Rank 3–8 deliverables from these sources, in this order:
 
-1. **Your open PRs.** These are `will/` branches, and `codex/` or `claude/` branches started for Will.
-   - **Changes needed:** each review asking for changes is one deliverable.
-   - **Conflicted:** rebase; you can do this yourself. For a conflict in the plan, take `main`'s plan and reapply your status line.
+1. **Your open PRs** (`will/` branches, and `codex/` or `claude/` branches started for Will).
+   - **Changes needed:** `gh pr list --author @me --label changes-needed`. Each one is a deliverable. Push the fix; the reviewer clears the label on re-review.
+   - **Conflicted:** rebase; you can do this yourself.
    - **Parked or superseded:** close it yourself, saying why in one line, and keep the branch.
-2. **Milestones Will owns or shares,** in plan order, starting with the first unblocked one. Split a large item into steps a worker can finish in one run. For example, M1 might split into:
-   - bring #212's code up to date with `main` and merge it;
-   - generalise the entry point;
-   - rerun the baseline and record the results.
-3. **Work the plan lists as parallel.** For example, the M2 tuning scorer and the M3 scenario generator. Also prepare for the next milestone, so it can start the moment its prerequisite merges.
+2. **Unticked *done when* items** in the tracking issues of milestones Will owns or shares, in plan order, starting with the first unblocked milestone. Split a large item into steps a worker can finish in one run.
+3. **Preparation the plan allows in parallel,** such as the next milestone's code, so it can start the moment its prerequisite merges.
 4. **Stacked follow-ups.** While a critical-path PR waits for review, build its next step on a branch from it. Base that PR on the earlier branch and say so in the description.
 
-Prefer deliverables that produce a fit, a score or a recovery result, or the code that makes one possible. Use the [provisional defaults](../../../notes/decisions.md#provisional-defaults-before-the-freeze). Choices that need a person go under "Proposed" in decisions. Record them and keep going with the default.
+Prefer deliverables that produce a fit, a score or a recovery result, or the code that makes one possible. Use the [provisional defaults](../../../notes/decisions.md#provisional-defaults-before-the-freeze).
 
 ## 2. Run the workers
 
 - Keep up to three workers busy. Refill from the queue as they finish, until 60 minutes have passed. Wrap up by 120 minutes (common protocol, section 2).
 - **Questions for Will.** Torkel's handoffs, and the PRs opened from them, may put questions to Will.
   - If the question is within the remit and an agent can answer it, answer in that PR, in plain text.
-  - If it needs Will himself, add it once to "Decisions needed" in the plan, with a default.
+  - If it needs Will himself, add a "Proposed" entry to [decisions](../../../notes/decisions.md#proposed) with a default, label the PR `needs-decision` and `owner: will`, and carry on with the default.
 - **Open-PR limit.** If six or more of your PRs are waiting for review, open no new PRs. Point the workers at review feedback, consolidation, or a stacked branch on the critical path. Push the stacked branch now and open its PR in a later run, once you're under the limit.
 
 ## 3. Deliverables
 
-Each worker delivers one PR on `will/<topic>`, or on a stacked base, following [WORKFLOWS.md](../../../WORKFLOWS.md#branches-and-pull-requests). It contains:
+Each worker delivers one PR on `will/<topic>`, or on a stacked base, following [WORKFLOWS.md](../../../WORKFLOWS.md#branches-and-pull-requests):
 
 - the code, tests and command;
-- the result in the description;
-- the milestone status line, if a *done when* changed and the coordinator assigned that line to this worker;
+- the milestone, `owner: will`, and `result` or `held-out` where they apply;
+- the result in the description, which names the *done when* item and ends with the `Run:` line;
+- for a headline result, an update to the milestone's section of [results](../../../notes/results.md);
 - a "Proposed" entry in [decisions](../../../notes/decisions.md) if a choice is needed.
+
+Don't edit the plan or the tracking issues; the review role updates status at merge.
 
 ## Don't
 
 - End the run early while the queue still has work, or pad the time with low-value checks.
 - Work on a parked topic, or acquire or audit data that no current milestone needs.
 - Use 2018–2019 outcomes before the freeze.
-- Search for archived run records; rerun instead.
+- Search for archived run records or excavate the [archive](../../../notes/archive.md); rerun instead.
 - Replay merged work without a concrete discrepancy.
 - Write per-run report files or issue comments that only restate status.
 - Merge your own PR.

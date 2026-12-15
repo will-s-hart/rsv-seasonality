@@ -1,6 +1,6 @@
 # Four-location retrospective pilot freeze packet
 
-Status for the 20 December 2026 review. The staged inputs and retrospective cutoff rule have been accepted. Will and Torkel still need to record the settings and eligibility for each comparison before final scoring. The release receipt reports `analysis_freeze_status = pending` and `analysis_ready = false`. [Release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108) · [Cutoff decision #34](https://github.com/will-s-hart/rsv-seasonality/issues/34#issuecomment-7671813448) · [13 December steering decision](../../Reports/2026-12-13_steering_committee.md)
+Status for the 20 December 2026 review. The staged inputs and retrospective cutoff rule have been accepted. Will and Torkel still need to record the settings and eligibility for each comparison before final scoring. The release receipt reports `analysis_freeze_status = pending` and `analysis_ready = false`. [Release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108) · [Cutoff decision #34](https://github.com/will-s-hart/rsv-seasonality/issues/34#issuecomment-7671813448) · [13 December steering decision](../../reports/2026-12-13_steering_committee.md)
 
 ## Inputs and observation support
 
