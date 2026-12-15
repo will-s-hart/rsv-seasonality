@@ -99,7 +99,7 @@ Work in this order. Prepare later milestones in parallel where nothing blocks th
 - **Done when:**
   1. The freeze proposal is merged into [decisions](decisions.md).
   2. The frozen configurations are committed, and Will tags them at approval.
-  3. Will and Torkel record their approval, by approving the PR or in [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108).
+  3. Will or Torkel confirms in [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108) that they have conferred and both approve.
 - **Tracking:** [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ### M5. Held-out evaluation (only after M4)
