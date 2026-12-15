@@ -41,3 +41,5 @@ jobs:
         run: julia --startup-file=no --threads=4 --project=environments/pilot-profile test/pilot_training_profile.jl
       - name: Test fixed-fit tuning scores
         run: julia --startup-file=no --project=environments/pilot-profile test/pilot_tuning_score.jl
+      - name: Test pilot recovery refits
+        run: julia --startup-file=no --project=environments/pilot-profile test/pilot_recovery_null_refit.jl
