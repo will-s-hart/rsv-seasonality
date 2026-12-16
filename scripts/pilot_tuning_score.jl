@@ -37,7 +37,7 @@ function check_tuning_training_input(fit_record, input_digests)
     return nothing
 end
 
-function load_pilot_tuning_fit(observations, weather, fit_directory; expected_config=nothing)
+function read_pilot_tuning_fit(fit_directory; expected_config=nothing)
     fit_record = TOML.parsefile(joinpath(fit_directory, "run.toml"))
     if expected_config !== nothing
         for (key, expected_value) in expected_config.config
@@ -79,7 +79,17 @@ function load_pilot_tuning_fit(observations, weather, fit_directory; expected_co
     (japan_law != "nb2_offset" || !any(Geo.is_japan, locations) || haskey(parameters, "japan_nb2_shape")) &&
         (pcr_law != "beta_binomial" || all(Geo.is_japan, locations) || haskey(parameters, "pcr_concentration")) ||
         throw(ArgumentError("missing fitted observation dispersion"))
+    return (; fit_record, parameters)
+end
 
+function load_pilot_tuning_fit(observations, weather, fit_directory; expected_config=nothing)
+    (; fit_record, parameters) = read_pilot_tuning_fit(fit_directory; expected_config)
+    return load_pilot_tuning_fit(observations, weather, fit_record, parameters)
+end
+
+function load_pilot_tuning_fit(observations, weather, fit_record, parameters)
+    screen, lag, locations = (fit_record[key] for key in ("screen", "lag_days", "locations"))
+    variant, hidden_units = fit_record["variant"], get(fit_record, "hidden_units", nothing)
     inputs = fit_observations(observations, screen, locations; tuning=true)
     check_tuning_training_input(fit_record, inputs.digests)
     panel, ref = build_pilot_panel(inputs, Geo.read_weather(weather), lag, locations; tuning=true)
@@ -118,10 +128,14 @@ function run_tuning_score(observations, weather, output, fit_directories; config
     isempty(fit_directories) && throw(ArgumentError("supply at least one training fit directory"))
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started_at = now(UTC)
-    fits = map(enumerate(fit_directories)) do (i, directory)
+    fit_inputs = map(enumerate(fit_directories)) do (i, directory)
         expected_config = configuration === nothing ? nothing : configuration.training[i]
-        loaded = load_pilot_tuning_fit(observations, weather, directory; expected_config)
-        record = loaded.fit_record
+        (; fit_record, parameters) = read_pilot_tuning_fit(directory; expected_config)
+        (; directory, expected_config, record=fit_record, parameters)
+    end
+    fits = map(fit_inputs) do fit
+        (; directory, expected_config, record, parameters) = fit
+        loaded = load_pilot_tuning_fit(observations, weather, record, parameters)
         scores = tuning_score_rows(loaded.panel, loaded.parameters, record)
         isapprox(sum(row.training_log_likelihood for row in scores), record["selected_fit"]["log_likelihood"];
                  atol=1e-6, rtol=0) || error("Saved parameters do not reproduce the training score")
