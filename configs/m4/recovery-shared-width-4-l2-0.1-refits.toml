@@ -1,0 +1,9 @@
+mode = "shared_neural"
+first_replicate = 1
+last_replicate = 10
+starts = 8
+maximum_iterations = 1000
+optimizer_seed = 20261209
+history_max = 0.02
+hidden_units = 4
+l2_penalty = 0.1
