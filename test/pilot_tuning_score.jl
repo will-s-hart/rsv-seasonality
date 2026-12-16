@@ -72,6 +72,32 @@ Geo.read_weather(weather::FixtureWeather) = weather.series
         @test score_record["tuning_observations_sha256"] == digest(tuning)
         @test length(readlines(joinpath(score, "weeks.csv"))) == 3
 
+        fit_config = joinpath(directory, "training.toml")
+        score_config = joinpath(directory, "tuning.toml")
+        write(score_config, "training_configurations = [\"training.toml\"]\n")
+        settings = fit_record["run_configuration"]
+        open(io -> TOML.print(io, settings), fit_config, "w")
+        configured_score = run_configured_tuning_score(observations, weather, score * "-configured", score_config, [fit])
+        @test read(joinpath(configured_score, "weeks.csv")) == read(joinpath(score, "weeks.csv"))
+        configured_record = TOML.parsefile(joinpath(configured_score, "run.toml"))
+        @test configured_record["run_configuration"] == TOML.parsefile(score_config)
+        @test configured_record["run_configuration_sha256"] == digest(score_config)
+        @test only(configured_record["fits"])["run_configuration"] == settings
+        @test only(configured_record["fits"])["run_configuration_sha256"] == digest(fit_config)
+        @test !haskey(fit_record, "run_configuration_sha256")
+        @test_throws ArgumentError run_configured_tuning_score(observations, weather, score * "-missing", score_config, [])
+
+        second_fit = joinpath(directory, "second-fit")
+        cp(fit, second_fit)
+        second_config = joinpath(directory, "second-training.toml")
+        settings["starts"] = 2
+        open(io -> TOML.print(io, settings), second_config, "w")
+        write(score_config, "training_configurations = [\"training.toml\", \"second-training.toml\"]\n")
+        unopened = RetainedObservationFiles(directory, training, joinpath(directory, "missing-tuning.csv"))
+        @test_throws ArgumentError("$second_fit does not match its tuning configuration: starts") run_configured_tuning_score(
+            unopened, weather, score * "-mismatch", score_config, [fit, second_fit])
+        @test !ispath(score * "-mismatch")
+
         write_fixture_weeks(training, Date(2013, 1, 7):Week(1):Date(2013, 2, 18), "train")
         @test_throws ArgumentError run_tuning_score(observations, weather, score * "-changed", [fit])
     end
