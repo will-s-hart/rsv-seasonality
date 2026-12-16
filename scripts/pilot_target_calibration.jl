@@ -141,7 +141,7 @@ function adjusted_row(row, model::BetaBinomialPositivity, log_multiplier)
 end
 
 function read_blind_producer(path, pin, file, target, synthetic, weekly_pin, prediction_exposure_pin;
-                            role, screen, require_evaluation_pin)
+                            role, screen, require_configured_metadata)
     bytes = read(path)
     bytes2hex(sha256(bytes)) == pin ||
         throw(ArgumentError("blind producer digest mismatch for $(basename(path))"))
@@ -151,12 +151,14 @@ function read_blind_producer(path, pin, file, target, synthetic, weekly_pin, pre
         get(producer, "prediction_exposure_sha256", nothing) == prediction_exposure_pin &&
         get(producer, "synthetic", false) === synthetic ||
         throw(ArgumentError("blind producer record uses a different target, release or synthetic setting"))
-    get(producer, "role", role) == role && get(producer, "screen", screen) == screen ||
-        throw(ArgumentError("blind producer record uses a different role or screen"))
+    producer_role = get(producer, "role", require_configured_metadata ? nothing : role)
+    producer_screen = get(producer, "screen", require_configured_metadata ? nothing : screen)
+    producer_role == role && producer_screen == screen ||
+        throw(ArgumentError("blind producer record must match the expected role and screen"))
     get(producer, "prediction_sha256", nothing) == file.sha256 ||
         throw(ArgumentError("blind producer record does not pin its distribution CSV"))
     evaluation_pin = get(producer, "evaluation_score_inputs_sha256", nothing)
-    if require_evaluation_pin || !isnothing(evaluation_pin)
+    if require_configured_metadata || !isnothing(evaluation_pin)
         evaluation_pin == file.evaluation_sha256 ||
             throw(ArgumentError("blind producer record does not pin its evaluation distribution slice"))
     end
@@ -201,7 +203,7 @@ function calibrate_fixed_distributions(target, observation_path, baseline_path, 
     roles = ("baseline", "comparison")
     for (role, path, pin, file) in zip(roles, producer_files, producer_sha256, files)
         read_blind_producer(path, pin, file, target, synthetic, weekly_pin, prediction_exposure_pin;
-                            role, screen, require_evaluation_pin=configuration !== nothing)
+                            role, screen, require_configured_metadata=configuration !== nothing)
     end
     getproperty.(first(files).evaluation, :start) == getproperty.(last(files).evaluation, :start) ||
         throw(ArgumentError("baseline and comparison must share the same evaluation weeks"))

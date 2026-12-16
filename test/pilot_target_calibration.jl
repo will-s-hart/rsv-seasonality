@@ -10,13 +10,14 @@ const CALIBRATION_CONFIGS = joinpath(@__DIR__, "..", "configs", "m4")
 function pin_synthetic_blind_producers(target, inputs)
     inventory = TOML.parsefile(joinpath(@__DIR__, "..", "data", "analysis-inputs.toml"))
     evaluation_dates = string.(inputs.evaluation)
-    for (path, distributions, evaluation) in zip(inputs.producers, inputs.blind, inputs.blind_evaluation)
+    for (role, path, distributions, evaluation) in zip(("baseline", "comparison"), inputs.producers,
+                                                        inputs.blind, inputs.blind_evaluation)
         lines = readlines(distributions)
         week_start(line) = split(line, ',')[3]
         evaluation_lines = filter(line -> week_start(line) in evaluation_dates, lines[2:end])
         sort!(evaluation_lines; by=week_start)
         write(evaluation, join([first(lines); evaluation_lines], '\n') * "\n")
-        producer = Dict("synthetic" => true, "target" => target,
+        producer = Dict("synthetic" => true, "target" => target, "role" => role, "screen" => "baseline",
             "weekly_sha256" => inventory["unresolved"]["climate"]["weekly_panel_sha256"],
             "prediction_exposure_sha256" => inventory["pilot_prediction_exposure"]["sha256"][target],
             "prediction_sha256" => target_calibration_pin(distributions),
@@ -144,6 +145,8 @@ end
             out = joinpath(directory, "configured")
             configured = PilotTargetCalibration.main([calibration_cli_inputs(inputs, out)..., "--config", config, "--synthetic"])
             @test configured["comparison"]["blind_evaluation_score_inputs_sha256"] == expected_pin
+            @test configured["comparison"]["blind_distributions_sha256"] == target_calibration_pin(full_csv)
+            @test expected_pin != target_calibration_pin(full_csv)
 
             producer_path = last(inputs.producers)
             producer = TOML.parsefile(producer_path)
@@ -180,31 +183,53 @@ end
         mktempdir() do directory
             target = "JP-01"
             inputs = synthetic_target_inputs(directory, target)
-            for (path, role) in zip(inputs.producers, ("baseline", "comparison"))
-                producer = TOML.parsefile(path)
-                producer["role"] = role
-                producer["screen"] = "baseline"
-                open(io -> TOML.print(io, producer; sorted=true), path, "w")
-            end
             config = joinpath(CALIBRATION_CONFIGS, "calibration-hokkaido.toml")
             output = joinpath(directory, "invalid")
-            function check_before_observations(candidate)
+            configured_args(cli) = [cli..., "--config", config, "--synthetic"]
+            positional_args(cli) = [target, cli..., "--synthetic"]
+            function check_before_observations(candidate, args)
                 cli = calibration_cli_inputs(candidate, output)
                 cli[1] = joinpath(directory, "unreleased.csv")
-                expected = ArgumentError("blind producer record uses a different role or screen")
-                @test_throws expected PilotTargetCalibration.main([cli..., "--config", config, "--synthetic"])
-                @test_throws expected PilotTargetCalibration.main([target, cli..., "--synthetic"])
+                @test_throws "blind producer record must match the expected role and screen" PilotTargetCalibration.main(args(cli))
                 @test !ispath(output)
             end
 
+            # Swap each producer together with its pinned distribution file.
             swapped = merge(inputs, (; blind=reverse(inputs.blind), producers=reverse(inputs.producers)))
-            check_before_observations(swapped)
+            check_before_observations(swapped, configured_args)
+            check_before_observations(swapped, positional_args)
 
             path = last(inputs.producers)
             producer = TOML.parsefile(path)
-            producer["screen"] = "unflagged"
+            open(io -> TOML.print(io, merge(producer, Dict("screen" => "unflagged")); sorted=true), path, "w")
+            check_before_observations(inputs, configured_args)
+            check_before_observations(inputs, positional_args)
             open(io -> TOML.print(io, producer; sorted=true), path, "w")
-            check_before_observations(inputs)
+
+            configured = PilotTargetCalibration.main(
+                configured_args(calibration_cli_inputs(inputs, joinpath(directory, "configured"))))
+            for path in inputs.producers
+                producer = TOML.parsefile(path)
+                for field in ("role", "screen")
+                    incomplete = delete!(copy(producer), field)
+                    open(io -> TOML.print(io, incomplete; sorted=true), path, "w")
+                    check_before_observations(inputs, configured_args)
+                end
+                open(io -> TOML.print(io, producer; sorted=true), path, "w")
+            end
+
+            for path in inputs.producers
+                producer = TOML.parsefile(path)
+                delete!(producer, "role")
+                delete!(producer, "screen")
+                open(io -> TOML.print(io, producer; sorted=true), path, "w")
+            end
+            positional = PilotTargetCalibration.main(
+                positional_args(calibration_cli_inputs(inputs, joinpath(directory, "positional"))))
+            for role in ("baseline", "comparison")
+                @test positional[role]["evaluation_score_inputs_sha256"] ==
+                    configured[role]["evaluation_score_inputs_sha256"]
+            end
         end
     end
 
