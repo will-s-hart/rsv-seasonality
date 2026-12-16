@@ -111,8 +111,9 @@ function run_evaluation_score(target, screen, role, producer_file, producer_pin,
     producer["target"] == target && producer["weekly_sha256"] == weekly_pin &&
         producer["prediction_exposure_sha256"] == prediction_exposure_pin ||
         throw(ArgumentError("producer record uses a different target, weekly panel or prediction exposure"))
-    prediction_pin = producer["prediction_sha256"]
-    occursin(r"^[a-f0-9]{64}$", prediction_pin) || throw(ArgumentError("invalid producer prediction SHA-256"))
+    prediction_pin = get(producer, "prediction_sha256", nothing)
+    prediction_pin isa AbstractString && occursin(r"\A[a-f0-9]{64}\z", prediction_pin) ||
+        throw(ArgumentError("invalid producer prediction SHA-256"))
     calibration_pin = get(producer, "calibration_run_sha256", nothing)
     if !isnothing(calibration_pin)
         calibration_pin isa AbstractString && occursin(r"\A[a-f0-9]{64}\z", calibration_pin) ||
@@ -121,6 +122,12 @@ function run_evaluation_score(target, screen, role, producer_file, producer_pin,
             throw(ArgumentError("calibrated producer uses a different role or screen"))
         prediction_pin == distributions_pin ||
             throw(ArgumentError("calibrated distributions differ from the producer prediction SHA-256"))
+    else
+        evaluation_pin = get(producer, "evaluation_score_inputs_sha256", prediction_pin)
+        evaluation_pin isa AbstractString && occursin(r"\A[a-f0-9]{64}\z", evaluation_pin) ||
+            throw(ArgumentError("invalid producer evaluation distribution SHA-256"))
+        evaluation_pin == distributions_pin ||
+            throw(ArgumentError("blind distributions differ from the producer evaluation distribution SHA-256"))
     end
 
     distributions = read_scoring_weeks(read_score_input(distributions_file, distributions_pin),

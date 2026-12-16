@@ -15,7 +15,6 @@ include(joinpath(@__DIR__, "..", "scripts", "pilot_evaluation_score.jl"))
         prediction_exposure_pin = inventory["pilot_prediction_exposure"]["sha256"]["none"]
         producer = Dict("synthetic" => true, "target" => "none", "weekly_sha256" => weekly_pin,
                         "prediction_exposure_sha256" => prediction_exposure_pin, "prediction_sha256" => prediction_pin)
-        open(io -> TOML.print(io, producer; sorted=true), producer_path, "w")
         observations_text = """
             location_id,source_id,source_version,source_week_code,week_start,week_end,first_model_day,last_model_day,strict_period,denominator_kind,denominator,count
             JP-47,NESID,synthetic,201801,2018-01-01,2018-01-07,1828,1834,holdout,paediatric_sentinel_sites,20,1
@@ -34,9 +33,14 @@ include(joinpath(@__DIR__, "..", "scripts", "pilot_evaluation_score.jl"))
             """
         write(observations, observations_text)
         write(distributions, distributions_text)
-        producer_pin = score_digest(read(producer_path))
         observations_pin = score_digest(read(observations))
         distributions_pin = score_digest(read(distributions))
+        function write_producer(record)
+            open(io -> TOML.print(io, record; sorted=true), producer_path, "w")
+            return score_digest(read(producer_path))
+        end
+        producer["evaluation_score_inputs_sha256"] = distributions_pin
+        producer_pin = write_producer(producer)
         cli = `$(Base.julia_cmd()) --startup-file=no --project=$SCORE_ROOT $(joinpath(SCORE_ROOT, "scripts", "pilot_evaluation_score.jl"))`
         run(`$cli none baseline baseline $producer_path $producer_pin $distributions $distributions_pin $observations $observations_pin $output`)
 
@@ -72,13 +76,45 @@ include(joinpath(@__DIR__, "..", "scripts", "pilot_evaluation_score.jl"))
         @test record["started_at_utc"] <= record["observations_accessed_at_utc"] <= record["finished_at_utc"]
 
         invalid = joinpath(folder, "invalid")
-        score(output, distribution_pin, observation_pin) = run_evaluation_score(
-            "none", "baseline", "comparison", producer_path, producer_pin, distributions, distribution_pin,
-            observations, observation_pin, output; inventory,
+        score(output, distribution_pin, observation_pin; run_pin=producer_pin, observation_path=observations) = run_evaluation_score(
+            "none", "baseline", "comparison", producer_path, run_pin, distributions, distribution_pin,
+            observation_path, observation_pin, output; inventory,
         )
         @test_throws ArgumentError score(output, distributions_pin, observations_pin)
         @test_throws ArgumentError score(invalid, repeat("0", 64), observations_pin)
         @test_throws ArgumentError score(invalid, distributions_pin, repeat("0", 64))
+        @test !ispath(invalid)
+
+        # The producer may identify the exact weekly distribution CSV as its prediction artifact.
+        direct_producer = copy(producer)
+        delete!(direct_producer, "evaluation_score_inputs_sha256")
+        direct_producer["prediction_sha256"] = distributions_pin
+        direct_pin = write_producer(direct_producer)
+        direct_output = score(joinpath(folder, "direct"), distributions_pin, observations_pin; run_pin=direct_pin)
+        @test read(joinpath(direct_output, "weekly-scores.csv")) == read(score_path)
+
+        original = "none,hhs5,2018-01-07,2018-01-13,binomial,,,0.5,"
+        write(distributions, replace(distributions_text, original => replace(original, "0.5" => "0.25")))
+        replacement_pin = score_digest(read(distributions))
+        unreleased = joinpath(folder, "unreleased.csv")
+        @test_throws "blind distributions differ from the producer evaluation distribution SHA-256" score(
+            invalid, replacement_pin, observations_pin; run_pin=direct_pin, observation_path=unreleased,
+        )
+        write_producer(producer)
+        @test_throws "blind distributions differ from the producer evaluation distribution SHA-256" score(
+            invalid, replacement_pin, observations_pin; observation_path=unreleased,
+        )
+        @test_throws "distributions.csv: SHA-256 mismatch" score(
+            invalid, distributions_pin, observations_pin; observation_path=unreleased,
+        )
+        explicit_producer = merge(producer, Dict("prediction_sha256" => replacement_pin))
+        @test_throws "blind distributions differ from the producer evaluation distribution SHA-256" score(
+            invalid, replacement_pin, observations_pin; run_pin=write_producer(explicit_producer), observation_path=unreleased,
+        )
+        invalid_producer = merge(explicit_producer, Dict("evaluation_score_inputs_sha256" => "invalid"))
+        @test_throws "invalid producer evaluation distribution SHA-256" score(
+            invalid, replacement_pin, observations_pin; run_pin=write_producer(invalid_producer), observation_path=unreleased,
+        )
         @test !ispath(invalid)
 
         for (old, new) in (
@@ -91,16 +127,21 @@ include(joinpath(@__DIR__, "..", "scripts", "pilot_evaluation_score.jl"))
             "binomial,,,0.5," => "binomial,,,0.99999999999999999,",
         )
             write(distributions, replace(distributions_text, old => new))
-            @test_throws ArgumentError score(invalid, score_digest(read(distributions)), observations_pin)
+            amended_pin = score_digest(read(distributions))
+            run_pin = write_producer(merge(producer, Dict("evaluation_score_inputs_sha256" => amended_pin)))
+            @test_throws ArgumentError score(invalid, amended_pin, observations_pin; run_pin)
             @test !ispath(invalid)
         end
         for dates in ("2017-01-01,2017-01-07", "2019-12-29,2020-01-04")
             write(distributions, replace(distributions_text, "2018-01-07,2018-01-13" => dates))
             write(observations, replace(observations_text, "2018-01-07,2018-01-13" => dates))
-            @test_throws ArgumentError score(invalid, score_digest(read(distributions)), score_digest(read(observations)))
+            amended_pin = score_digest(read(distributions))
+            run_pin = write_producer(merge(producer, Dict("evaluation_score_inputs_sha256" => amended_pin)))
+            @test_throws ArgumentError score(invalid, amended_pin, score_digest(read(observations)); run_pin)
             @test !ispath(invalid)
         end
         write(distributions, distributions_text)
+        write_producer(producer)
         write(observations, observations_text * last(readlines(IOBuffer(observations_text))) * "\n")
         @test_throws ArgumentError score(invalid, distributions_pin, score_digest(read(observations)))
         @test !ispath(invalid)
