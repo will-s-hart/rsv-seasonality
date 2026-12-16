@@ -148,8 +148,10 @@ training digest was recorded can be scored with their original pinned bundle.
 ## Generate and refit synthetic recovery draws
 
 These provisional configurations use ten draws for each of the three M3
-scenarios. Supply the fitted generator with the corresponding training
-settings.
+scenarios. Use a baseline fit covering all four locations at zero weather lag,
+with the NB2 sentinel offset and beta-binomial PCR observation laws. The shared
+neural teacher must be marked converged with a maximum absolute gradient of at
+most `1e-4`.
 
 | Scenario | Configuration | Generating fit |
 | --- | --- | --- |

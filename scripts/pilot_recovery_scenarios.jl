@@ -45,7 +45,7 @@ function run_pilot_recovery_scenario(observations, weather, fit_directory, outpu
     replicates > 0 || throw(ArgumentError("replicates must be positive"))
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started_at = now(UTC)
-    (; panel, parameters, fit_record, observation_digests) = load_pilot_tuning_fit(observations, weather, fit_directory)
+    (; fit_record, parameters) = read_pilot_tuning_fit(fit_directory)
     if configuration !== nothing
         for (configured, recorded) in (("source_variant", "variant"),
                                        ("source_hidden_units", "hidden_units"),
@@ -55,9 +55,19 @@ function run_pilot_recovery_scenario(observations, weather, fit_directory, outpu
                 throw(ArgumentError("configured $configured does not match the generating fit"))
             end
         end
+        Set(fit_record["locations"]) == Set(IDS) && fit_record["lag_days"] == 0 ||
+            throw(ArgumentError("configured recovery requires the four pilot locations and zero weather lag"))
+        if fit_record["variant"] == "shared_neural"
+            selected = get(fit_record, "selected_fit", Dict())
+            gradient = get(selected, "gradient_maximum", nothing)
+            get(selected, "converged", false) === true && gradient isa Real &&
+                !(gradient isa Bool) && 0 <= gradient <= 1e-4 ||
+                throw(ArgumentError("configured recovery requires a converged shared-neural teacher with maximum absolute gradient at most 1e-4"))
+        end
     end
     fit_record["japan_law"] == "nb2_offset" && fit_record["pcr_law"] == "beta_binomial" ||
         throw(ArgumentError("recovery scenarios require a fit with the provisional observation laws"))
+    (; panel, observation_digests) = load_pilot_tuning_fit(observations, weather, fit_record, parameters)
     design = fitted_recovery_design(panel, parameters, fit_record)
     shifted = scenario == "japan_reporting_shift"
     japan_shape = get(parameters, "japan_nb2_shape", nothing)
