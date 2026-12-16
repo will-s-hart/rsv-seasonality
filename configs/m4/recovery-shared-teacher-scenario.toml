@@ -1,0 +1,7 @@
+# Ten positive-control draws from the four-unit shared-neural training fit.
+scenario = "fitted"
+source_variant = "shared_neural"
+source_hidden_units = 4
+source_l2_penalty = 0.1
+seed = 202612144
+replicates = 10
