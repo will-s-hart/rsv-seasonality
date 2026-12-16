@@ -4,6 +4,8 @@ using .PilotTargetCalibration: CALIBRATION_FIELDS, DISTRIBUTION_FIELDS, read_num
 using Dates, SHA, Test, TOML
 
 target_calibration_pin(path) = bytes2hex(open(sha256, path))
+const SAME_COUNTRY_FIXTURES = (("JP-01", "hokkaido"), ("JP-47", "okinawa"), ("hhs1", "hhs1"), ("hhs5", "hhs5"))
+const CALIBRATION_CONFIGS = joinpath(@__DIR__, "..", "configs", "m4")
 
 function pin_synthetic_blind_producers(target, inputs)
     inventory = TOML.parsefile(joinpath(@__DIR__, "..", "data", "analysis-inputs.toml"))
@@ -115,19 +117,15 @@ end
     end
 
     @testset "Provisional run configuration" begin
-        example = joinpath(@__DIR__, "..", "configs", "m4", "calibration-hhs1.toml")
-        @test TOML.parsefile(example) == Dict(
-            "target" => "hhs1", "screen" => "baseline", "log_bounds" => [-4.0, 4.0], "score_atol" => 1e-6,
-        )
-        for target in ("hhs1", "JP-01")
+        example = joinpath(CALIBRATION_CONFIGS, "calibration-hhs1.toml")
+        for (target, fold) in SAME_COUNTRY_FIXTURES
             mktempdir() do directory
                 inputs = synthetic_target_inputs(directory, target)
                 legacy_dir, config_dir = joinpath.(directory, ("legacy", "configured"))
-                path = example
-                if target == "JP-01"
-                    path = joinpath(directory, "jp01.toml")
-                    write(path, replace(read(example, String), "hhs1" => target))
-                end
+                path = joinpath(CALIBRATION_CONFIGS, "calibration-$fold.toml")
+                @test TOML.parsefile(path) == Dict(
+                    "target" => target, "screen" => "baseline", "log_bounds" => [-4.0, 4.0], "score_atol" => 1e-6,
+                )
                 legacy = PilotTargetCalibration.main(
                     [target, calibration_cli_inputs(inputs, legacy_dir)..., "--synthetic"])
                 configured = PilotTargetCalibration.main(
