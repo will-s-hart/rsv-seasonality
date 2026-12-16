@@ -2,6 +2,35 @@
 using Test
 include("../scripts/pilot_training_fit.jl")
 
+@testset "Training fit configuration" begin
+    example = joinpath(@__DIR__, "..", "configs", "m4", "linear-temporal.toml")
+    config = TOML.parsefile(example)
+    @test config["locations"] == collect(IDS)
+    @test config["seed"] == SEED
+    parsed = read_pilot_run_config(example, (variant=String,);
+        optional=(japan_law=String, pcr_law=String, lag_days=Int, locations=Vector, screen=String,
+                  history_max=Real, seed=Int, starts=Int, maximum_iterations=Int))
+    @test parsed.config == config
+    @test parsed.sha256 == digest(example)
+
+    mktempdir() do directory
+        path = joinpath(directory, "config.toml")
+        output = joinpath(directory, "output")
+        invalid = [Dict(k => v for (k, v) in config if k != "lag_days")]
+        for (field, value) in (("lag", 0), ("lag_days", 2.5), ("seed", -1), ("starts", false),
+                               ("screen", "unflagged"), ("locations", [1]), ("locations", ["JP-01", "JP-01"]),
+                               ("history_max", true), ("history_max", 0), ("l2_penalty", 1.0),
+                               ("variant", "shared_neural"))
+            push!(invalid, merge(config, Dict(field => value)))
+        end
+        for settings in invalid
+            open(io -> TOML.print(io, settings), path, "w")
+            @test_throws ArgumentError run_configured_training_fit("missing", "missing", output, path)
+        end
+        @test !ispath(output)
+    end
+end
+
 @testset "Observation export for a named pilot fold" begin
     @test observation_export_target(IDS) == "none"
     for held in IDS

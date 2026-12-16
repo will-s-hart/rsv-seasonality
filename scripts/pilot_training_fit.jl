@@ -1,6 +1,7 @@
 #!/usr/bin/env julia
 # Run with --project=environments/pilot-profile on complete training weeks.
 include("pilot_training_profile.jl")
+include("pilot_run_config.jl")
 
 const NEURAL_VARIANTS = ("shared_neural", "country_mixed_neural")
 const TRAINING_VARIANTS = ("no_climate", "linear", "fixed_mixed", NEURAL_VARIANTS...)
@@ -118,7 +119,8 @@ function training_objective(panel, fit, japan_offset; l2_penalty=0, deviation_l2
     return -score + fit_penalty(fit.weights, first(panel).features, l2_penalty, deviation_l2_penalty)
 end
 
-function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations, l2_penalty=0, deviation_l2_penalty=0)
+function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations, seed=SEED,
+                                   l2_penalty=0, deviation_l2_penalty=0)
     nweights = maximum(row -> maximum(row.weights), panel)
     nlocations = length(panel)
     offset = japan_law == "nb2_offset" && any(row -> Geo.is_japan(row.id), panel)
@@ -132,7 +134,7 @@ function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations
         return (; weights=z[1:nweights], locals, shape, concentration)
     end
 
-    rng = Xoshiro(SEED)
+    rng = Xoshiro(seed)
     mixed_neural = first(panel).features isa CountryMixedNeuralWeather
     neural = mixed_neural || first(panel).features isa SharedNeuralWeather
     ndeviation = mixed_neural ? nweights ÷ 5 : 0
@@ -212,8 +214,9 @@ function write_training_fit(output, panel, fit, runs, record)
 end
 
 function run_training_fit(observations, weather, output; variant, japan_law, pcr_law, lag, locations,
-                          starts=8, iterations=1000, hidden_units=nothing, l2_penalty=nothing,
-                          deviation_l2_penalty=nothing)
+                          starts=8, iterations=1000, seed=SEED, hidden_units=nothing, l2_penalty=nothing,
+                          deviation_l2_penalty=nothing, screen="baseline", history_max=HISTORY_MAX,
+                          configuration=nothing)
     variant in TRAINING_VARIANTS || throw(ArgumentError("unknown model variant: $variant"))
     japan_law in JAPAN_LAWS || throw(ArgumentError("unknown Japan observation law: $japan_law"))
     pcr_law in PCR_LAWS || throw(ArgumentError("unknown US PCR observation law: $pcr_law"))
@@ -221,16 +224,20 @@ function run_training_fit(observations, weather, output; variant, japan_law, pcr
     !isempty(locations) && all(in(IDS), locations) && allunique(locations) ||
         throw(ArgumentError("locations must be a nonempty, distinct subset of $(join(IDS, ','))"))
     starts > 0 && iterations > 0 || throw(ArgumentError("starts and iterations must be positive"))
+    seed >= 0 || throw(ArgumentError("seed must be nonnegative"))
+    screen == "baseline" || throw(ArgumentError("training fit requires the baseline screen"))
+    history_max == HISTORY_MAX ||
+        throw(ArgumentError("history_max must match the active opening cap ($HISTORY_MAX); check RSV_PROFILE_HISTORY_MAX"))
     check_neural_settings(variant, hidden_units, l2_penalty, deviation_l2_penalty)
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started_at = now(UTC)
     commit = readchomp(`git -C $ROOT rev-parse HEAD`)
     tracked_changes = !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`))
     requested = filter(in(locations), IDS)
-    inputs = fit_observations(observations, "baseline", requested)
+    inputs = fit_observations(observations, screen, requested)
     panel, ref = build_pilot_panel(inputs, Geo.read_weather(weather), lag, requested)
     panel = training_fit_panel(panel, variant; hidden_units, reference=ref.standardised)
-    fit, runs = unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations,
+    fit, runs = unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations, seed,
                                           l2_penalty=something(l2_penalty, 0),
                                           deviation_l2_penalty=something(deviation_l2_penalty, 0))
 
@@ -241,9 +248,9 @@ function run_training_fit(observations, weather, output; variant, japan_law, pcr
         "demography_sha256" => Dict(row.id => row.demography_sha256 for row in panel),
         "started_at_utc" => started_at, "finished_at_utc" => now(UTC),
         "variant" => variant, "japan_law" => japan_law, "pcr_law" => pcr_law, "lag_days" => lag,
-        "locations" => collect(requested), "screen" => "baseline", "training_only" => true,
+        "locations" => collect(requested), "screen" => screen, "training_only" => true,
         "training_bounds" => [string(first(Geo.REFERENCE)), string(last(Geo.REFERENCE))],
-        "synthetic" => false, "seed" => SEED, "starts" => starts, "maximum_iterations" => iterations,
+        "synthetic" => false, "seed" => seed, "starts" => starts, "maximum_iterations" => iterations,
         "threads" => Threads.nthreads(), "weather_mean" => vec(ref.centre), "weather_sd" => vec(ref.scale),
         "local_lower_bounds" => LOCAL_LOWER, "local_upper_bounds" => LOCAL_UPPER,
         "history_max" => HISTORY_MAX, "japan_shape_bounds" => collect(JAPAN_SHAPE_BOUNDS),
@@ -261,6 +268,15 @@ function run_training_fit(observations, weather, output; variant, japan_law, pcr
     if variant == "country_mixed_neural"
         record["deviation_l2_penalty"] = deviation_l2_penalty
     end
+    if configuration === nothing
+        config_keys = ("variant", "japan_law", "pcr_law", "lag_days", "locations", "screen", "seed",
+                       "starts", "maximum_iterations", "history_max", "hidden_units", "l2_penalty",
+                       "deviation_l2_penalty")
+        record["run_configuration"] = Dict(key => record[key] for key in config_keys if haskey(record, key))
+    else
+        record["run_configuration"] = configuration.config
+        record["run_configuration_sha256"] = configuration.sha256
+    end
 
     destination = abspath(output)
     parent = mkpath(dirname(destination))
@@ -273,16 +289,43 @@ function run_training_fit(observations, weather, output; variant, japan_law, pcr
     end
 end
 
+function read_training_fit_configuration(path)
+    required = (variant=String, japan_law=String, pcr_law=String, lag_days=Int, locations=Vector,
+                starts=Int, maximum_iterations=Int, seed=Int, screen=String, history_max=Real)
+    optional = (hidden_units=Int, l2_penalty=Real, deviation_l2_penalty=Real)
+    configuration = read_pilot_run_config(path, required; optional)
+    all(location -> location isa String, configuration.config["locations"]) ||
+        throw(ArgumentError("configuration locations must be strings"))
+    return configuration
+end
+
+function run_configured_training_fit(observations, weather, output, path)
+    configuration = read_training_fit_configuration(path)
+    config = configuration.config
+    return run_training_fit(observations, weather, output; configuration,
+                            variant=config["variant"], japan_law=config["japan_law"], pcr_law=config["pcr_law"],
+                            lag=config["lag_days"], locations=config["locations"], starts=config["starts"],
+                            iterations=config["maximum_iterations"], seed=config["seed"], screen=config["screen"],
+                            history_max=config["history_max"], hidden_units=get(config, "hidden_units", nothing),
+                            l2_penalty=get(config, "l2_penalty", nothing),
+                            deviation_l2_penalty=get(config, "deviation_l2_penalty", nothing))
+end
+
 if abspath(PROGRAM_FILE) == @__FILE__
     BLAS.set_num_threads(1)
     input, args = fit_observation_args(ARGS)
-    length(args) in (7, 8, 9, 11, 12) ||
-        error("usage: pilot_training_fit.jl {BUNDLE | --retained-observations DEMOGRAPHY TRAINING_CSV} WEATHER NEW_OUTPUT VARIANT JAPAN_LAW PCR_LAW LAG LOCATIONS [STARTS ITERATIONS [HIDDEN_UNITS L2_PENALTY [DEVIATION_L2_PENALTY]]]")
-    run_training_fit(input, args[1:2]...; variant=args[3], japan_law=args[4], pcr_law=args[5],
-                     lag=parse(Int, args[6]), locations=split(args[7], ','),
-                     starts=length(args) >= 8 ? parse(Int, args[8]) : 8,
-                     iterations=length(args) >= 9 ? parse(Int, args[9]) : 1000,
-                     hidden_units=length(args) >= 11 ? parse(Int, args[10]) : nothing,
-                     l2_penalty=length(args) >= 11 ? parse(Float64, args[11]) : nothing,
-                     deviation_l2_penalty=length(args) == 12 ? parse(Float64, args[12]) : nothing)
+    if length(args) == 4 && args[3] == "--config"
+        run_configured_training_fit(input, args[1], args[2], args[4])
+    else
+        length(args) in (7, 8, 9, 11, 12) && args[3] != "--config" ||
+            error("usage: pilot_training_fit.jl {BUNDLE | --retained-observations DEMOGRAPHY TRAINING_CSV} WEATHER NEW_OUTPUT --config RUN.toml\n" *
+                  "       pilot_training_fit.jl {BUNDLE | --retained-observations DEMOGRAPHY TRAINING_CSV} WEATHER NEW_OUTPUT VARIANT JAPAN_LAW PCR_LAW LAG LOCATIONS [STARTS ITERATIONS [HIDDEN_UNITS L2_PENALTY [DEVIATION_L2_PENALTY]]]")
+        run_training_fit(input, args[1:2]...; variant=args[3], japan_law=args[4], pcr_law=args[5],
+                         lag=parse(Int, args[6]), locations=split(args[7], ','),
+                         starts=length(args) >= 8 ? parse(Int, args[8]) : 8,
+                         iterations=length(args) >= 9 ? parse(Int, args[9]) : 1000,
+                         hidden_units=length(args) >= 11 ? parse(Int, args[10]) : nothing,
+                         l2_penalty=length(args) >= 11 ? parse(Float64, args[11]) : nothing,
+                         deviation_l2_penalty=length(args) == 12 ? parse(Float64, args[12]) : nothing)
+    end
 end
