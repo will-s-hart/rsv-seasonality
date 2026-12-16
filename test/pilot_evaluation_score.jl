@@ -121,6 +121,53 @@ include(joinpath(@__DIR__, "..", "scripts", "pilot_evaluation_score.jl"))
     end
 end
 
+@testset "Blind scorer requires the same evaluation distribution pin" begin
+    mktempdir() do folder
+        producer_path = joinpath(folder, "producer.toml")
+        distributions = joinpath(folder, "blind.csv")
+        observations = joinpath(folder, "observations.csv")
+        config = joinpath(SCORE_ROOT, "configs", "m4", "score-hold-hhs5-blind-baseline.toml")
+        inventory = TOML.parsefile(joinpath(SCORE_ROOT, "data", "analysis-inputs.toml"))
+        write(distributions, "$SCORE_DISTRIBUTION_HEADER\nhhs5,hhs5,2018-01-07,2018-01-13,beta_binomial,,,0.5,2\n")
+        write(observations, "$SCORE_OBSERVATION_HEADER\n" *
+            "hhs5,NREVSS:52kb-ccu2,synthetic,201802,2018-01-07,2018-01-13,1835,1841,holdout,reported_tests,4,2\n")
+        distribution_pin = score_digest(read(distributions))
+        observation_pin = score_digest(read(observations))
+        producer = Dict(
+            "synthetic" => true, "target" => "hhs5",
+            "weekly_sha256" => inventory["unresolved"]["climate"]["weekly_panel_sha256"],
+            "prediction_exposure_sha256" => inventory["pilot_prediction_exposure"]["sha256"]["hhs5"],
+            "prediction_sha256" => repeat("a", 64), "evaluation_score_inputs_sha256" => distribution_pin,
+        )
+        open(io -> TOML.print(io, producer; sorted=true), producer_path, "w")
+        producer_pin = score_digest(read(producer_path))
+        scored = run_configured_evaluation_score(config, producer_path, producer_pin, distributions,
+            distribution_pin, observations, observation_pin, joinpath(folder, "score"))
+        record = TOML.parsefile(joinpath(scored, "run.toml"))
+        @test record["prediction_sha256"] == producer["prediction_sha256"]
+        @test record["evaluation_score_inputs_sha256"] == distribution_pin
+
+        write(distributions, replace(read(distributions, String), ",0.5,2" => ",0.4,2"))
+        substituted_pin = score_digest(read(distributions))
+        unreleased = joinpath(folder, "unreleased.csv")
+        rejected = joinpath(folder, "rejected")
+        @test_throws "blind distributions differ from the producer evaluation distribution SHA-256" run_configured_evaluation_score(
+            config, producer_path, producer_pin, distributions, substituted_pin, unreleased, observation_pin, rejected,
+        )
+        @test_throws "blind distributions differ from the producer evaluation distribution SHA-256" run_evaluation_score(
+            "hhs5", "baseline", "baseline", producer_path, producer_pin, distributions,
+            substituted_pin, unreleased, observation_pin, rejected,
+        )
+        delete!(producer, "evaluation_score_inputs_sha256")
+        open(io -> TOML.print(io, producer; sorted=true), producer_path, "w")
+        producer_pin = score_digest(read(producer_path))
+        @test_throws "configured same-country blind scoring requires the producer evaluation distribution SHA-256" run_configured_evaluation_score(
+            config, producer_path, producer_pin, distributions, substituted_pin, unreleased, observation_pin, rejected,
+        )
+        @test !ispath(rejected)
+    end
+end
+
 @testset "Calibrated producer binds the score to the adjusted distributions" begin
     mktempdir() do folder
         producer_path = joinpath(folder, "producer.toml")

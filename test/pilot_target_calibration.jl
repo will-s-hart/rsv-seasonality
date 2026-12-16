@@ -9,11 +9,20 @@ const CALIBRATION_CONFIGS = joinpath(@__DIR__, "..", "configs", "m4")
 
 function pin_synthetic_blind_producers(target, inputs)
     inventory = TOML.parsefile(joinpath(@__DIR__, "..", "data", "analysis-inputs.toml"))
-    for (path, distributions) in zip(inputs.producers, inputs.blind)
+    for (path, distributions, evaluation) in zip(inputs.producers, inputs.blind, inputs.blind_evaluation)
+        rows = read_numeric_csv(distributions, DISTRIBUTION_FIELDS).rows
+        open(evaluation, "w") do io
+            csv(io, DISTRIBUTION_FIELDS...)
+            for row in sort(rows; by=row -> row.week_start)
+                Date(row.week_start) in inputs.evaluation || continue
+                csv(io, values(row)...)
+            end
+        end
         producer = Dict("synthetic" => true, "target" => target,
             "weekly_sha256" => inventory["unresolved"]["climate"]["weekly_panel_sha256"],
             "prediction_exposure_sha256" => inventory["pilot_prediction_exposure"]["sha256"][target],
-            "prediction_sha256" => target_calibration_pin(distributions))
+            "prediction_sha256" => target_calibration_pin(distributions),
+            "evaluation_score_inputs_sha256" => target_calibration_pin(evaluation))
         open(io -> TOML.print(io, producer; sorted=true), path, "w")
     end
     return map(target_calibration_pin, inputs.producers)
@@ -53,7 +62,9 @@ function synthetic_target_inputs(directory, target; counts=nothing, endpoint=fal
         path
     end
     producers = (joinpath(directory, "baseline-blind.toml"), joinpath(directory, "comparison-blind.toml"))
-    inputs = (; calibration, blind, producers, train, evaluation)
+    blind_evaluation = (joinpath(directory, "baseline-blind-evaluation.csv"),
+                        joinpath(directory, "comparison-blind-evaluation.csv"))
+    inputs = (; calibration, blind, blind_evaluation, producers, train, evaluation)
     pin_synthetic_blind_producers(target, inputs)
     return inputs
 end
@@ -88,6 +99,7 @@ end
                     output = read_numeric_csv(joinpath(out, "$role-distributions.csv"), DISTRIBUTION_FIELDS)
                     @test Date.(getproperty.(output.rows, :week_start)) == inputs.evaluation
                     @test record[role]["blind_distributions_sha256"] == bytes2hex(open(sha256, inputs.blind[i]))
+                    @test record[role]["blind_evaluation_score_inputs_sha256"] == target_calibration_pin(inputs.blind_evaluation[i])
                     @test record[role]["blind_producer_run_sha256"] == target_calibration_pin(inputs.producers[i])
                     @test record[role]["evaluation_score_inputs_sha256"] == output.sha256
                     producer = TOML.parsefile(joinpath(out, "$role-producer.toml"))
@@ -205,6 +217,27 @@ end
         end
     end
 
+    @testset "Blind producer pins the evaluation slice before calibration outcomes" begin
+        mktempdir() do directory
+            inputs = synthetic_target_inputs(directory, "JP-01")
+            producer_path = last(inputs.producers)
+            producer = TOML.parsefile(producer_path)
+            output = joinpath(directory, "calibration")
+            unreleased = joinpath(directory, "unreleased.csv")
+            delete!(producer, "evaluation_score_inputs_sha256")
+            for pin in (nothing, first(blind_pins(inputs)))
+                pin === nothing || (producer["evaluation_score_inputs_sha256"] = pin)
+                open(io -> TOML.print(io, producer; sorted=true), producer_path, "w")
+                @test_throws "blind producer record does not pin its evaluation distribution slice" calibrate_fixed_distributions(
+                    "JP-01", unreleased, inputs.blind..., output;
+                    blind_sha256=blind_pins(inputs), producer_files=inputs.producers,
+                    producer_sha256=map(target_calibration_pin, inputs.producers), synthetic=true,
+                )
+                @test !ispath(output)
+            end
+        end
+    end
+
     @testset "No partial calibrated pair" begin
         mktempdir() do directory
             # Baseline has an interior root; comparison would have log multiplier below -4.
@@ -284,24 +317,10 @@ if abspath(PROGRAM_FILE) == (@__FILE__) && !isempty(ARGS)
                 pair = TOML.parsefile(pair_path)
                 @test pair["run_configuration_sha256"] == target_calibration_pin(config_path)
                 for (i, role) in enumerate(("baseline", "comparison"))
-                    blind_csv = joinpath(directory, "$role-blind-evaluation.csv")
-                    blind_producer = joinpath(directory, "$role-blind-evaluation.toml")
-                    original = read_numeric_csv(inputs.blind[i], DISTRIBUTION_FIELDS)
-                    open(blind_csv, "w") do io
-                        csv(io, DISTRIBUTION_FIELDS...)
-                        for row in original.rows
-                            Date(row.week_start) in inputs.evaluation || continue
-                            csv(io, values(row)...)
-                        end
-                    end
-                    blind_pin = target_calibration_pin(blind_csv)
-                    metadata = TOML.parsefile(inputs.producers[i])
-                    metadata["prediction_sha256"] = blind_pin
-                    open(io -> TOML.print(io, metadata; sorted=true), blind_producer, "w")
                     expected_blind = japan ? 5 * log(5 / (5 + (7, 28)[i])) : log(0.1)
                     expected_calibrated = japan ? 5 * log(5 / 19) : log((8 / 17, 1 / 4)[i])
                     for (mode, producer, prediction, expected) in (
-                        ("blind", blind_producer, blind_csv, expected_blind),
+                        ("blind", inputs.producers[i], inputs.blind_evaluation[i], expected_blind),
                         ("calibrated", joinpath(out, "$role-producer.toml"),
                          joinpath(out, "$role-distributions.csv"), expected_calibrated),
                     )
@@ -323,6 +342,9 @@ if abspath(PROGRAM_FILE) == (@__FILE__) && !isempty(ARGS)
                             @test scored["calibration_run_sha256"] == target_calibration_pin(pair_path)
                         else
                             @test !haskey(scored, "calibration_run_sha256")
+                            @test scored["prediction_run_sha256"] == pair[role]["blind_producer_run_sha256"]
+                            @test scored["prediction_sha256"] == pair[role]["blind_distributions_sha256"]
+                            @test scored["evaluation_score_inputs_sha256"] == pair[role]["blind_evaluation_score_inputs_sha256"]
                         end
                         rows = readlines(joinpath(score, "weekly-scores.csv"))[2:end]
                         masses = [parse(Float64, last(rsplit(row, ','; limit=2))) for row in rows]

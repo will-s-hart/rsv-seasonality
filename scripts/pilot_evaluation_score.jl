@@ -128,6 +128,14 @@ function run_evaluation_score(target, screen, role, producer_file, producer_pin,
             throw(ArgumentError("calibrated producer uses a different role or screen"))
         prediction_pin == distributions_pin ||
             throw(ArgumentError("calibrated distributions differ from the producer prediction SHA-256"))
+    else
+        evaluation_pin = get(producer, "evaluation_score_inputs_sha256", nothing)
+        if configuration !== nothing && length(locations) == 1 && isnothing(evaluation_pin)
+            throw(ArgumentError("configured same-country blind scoring requires the producer evaluation distribution SHA-256"))
+        end
+        if !isnothing(evaluation_pin) && evaluation_pin != distributions_pin
+            throw(ArgumentError("blind distributions differ from the producer evaluation distribution SHA-256"))
+        end
     end
 
     distributions = read_scoring_weeks(read_score_input(distributions_file, distributions_pin),
