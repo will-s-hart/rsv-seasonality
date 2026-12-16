@@ -86,23 +86,31 @@ function centered_response_rmse(response, truth)
     return sqrt(mean(abs2, (response .- mean(response)) .- (truth .- mean(truth))))
 end
 
-function recovery_teacher(fit_directory, scenario, panel, ref)
+function recovery_teacher(fit_directory, scenario, panel, ref; linear_refit=nothing)
     fit_file = joinpath(fit_directory, "run.toml")
     parameter_file = joinpath(fit_directory, "parameters.toml")
     source = scenario["source_fit"]
     digest(fit_file) == source["run_sha256"] && digest(parameter_file) == source["parameters_sha256"] ||
         throw(ArgumentError("teacher fit files do not match the synthetic scenario"))
     fit = TOML.parsefile(fit_file)
-    fit["variant"] == "shared_neural" && fit["training_only"] && fit["selected_fit"]["converged"] ||
-        throw(ArgumentError("expected a converged training-only shared neural teacher"))
+    variant = linear_refit === nothing ? "shared_neural" : "linear"
+    fit["variant"] == variant && fit["training_only"] && fit["selected_fit"]["converged"] ||
+        throw(ArgumentError("expected a converged training-only $variant teacher"))
     vec(ref.centre) ≈ fit["weather_mean"] && vec(ref.scale) ≈ fit["weather_sd"] ||
         throw(ArgumentError("teacher and refit use different weather scaling"))
-    hidden_units, l2_penalty = fit["hidden_units"], fit["l2_penalty"]
+    hidden_units, l2_penalty = linear_refit === nothing ?
+        (fit["hidden_units"], fit["l2_penalty"]) : (linear_refit.hidden_units, linear_refit.l2_penalty)
     check_neural_settings("shared_neural", hidden_units, l2_penalty)
-    weights = TOML.parsefile(parameter_file)["weights"]
-    length(weights) == 4hidden_units || throw(ArgumentError("teacher weights disagree with its architecture"))
-    design = training_fit_panel(panel, "shared_neural"; hidden_units, reference=ref.standardised)
-    responses = Dict(row.id => weather_contribution(row, "shared_neural", weights,
+    parameters = TOML.parsefile(parameter_file)
+    weights = parameters["weights"]
+    expected_weights = variant == "linear" ? 2 : 4hidden_units
+    length(weights) == expected_weights || throw(ArgumentError("teacher weights disagree with its architecture"))
+    if variant == "linear"
+        all(row -> parameters["locations"][row.id]["weights"] == weights, panel) ||
+            throw(ArgumentError("expected common weights across the linear teacher locations"))
+    end
+    design = training_fit_panel(panel, variant; hidden_units, reference=ref.standardised)
+    responses = Dict(row.id => weather_contribution(row, variant, weights,
                      findall(in(Geo.REFERENCE), row.days)) for row in design)
     return (; responses, hidden_units, l2_penalty)
 end
@@ -150,7 +158,12 @@ function run_null_refit(observations, weather, scenarios, output, replicates; co
     started_at = now(UTC)
     commit = readchomp(`git -C $ROOT rev-parse HEAD`)
     tracked_changes = !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`))
-    teacher_variant = teacher_directory === nothing ? "no_climate" : "shared_neural"
+    linear_refit = get(config, "mode", "") == "linear_teacher_ladder" ?
+        (; hidden_units=config["hidden_units"], l2_penalty=config["l2_penalty"]) : nothing
+    teacher_variant = "no_climate"
+    if teacher_directory !== nothing
+        teacher_variant = linear_refit === nothing ? "shared_neural" : "linear"
+    end
     draws, scenario = load_null_replicates(scenarios, replicates; teacher_variant)
     pins = TOML.parsefile(joinpath(ROOT, "data", "analysis-inputs.toml"))["unresolved"]["climate"]
     weekly_pin = get(scenario, "weekly_sha256", nothing)
@@ -167,7 +180,8 @@ function run_null_refit(observations, weather, scenarios, output, replicates; co
     all(row -> scenario["demography_sha256"][row.id] == row.demography_sha256, panel) ||
         throw(ArgumentError("scenario and refit demography digests disagree"))
 
-    teacher = teacher_directory === nothing ? nothing : recovery_teacher(teacher_directory, scenario, panel, ref)
+    teacher = teacher_directory === nothing ? nothing :
+        recovery_teacher(teacher_directory, scenario, panel, ref; linear_refit)
     variants, neural_settings = if country_mixed !== nothing
         (("country_mixed_neural",), country_mixed)
     elseif shared_null !== nothing
@@ -321,16 +335,17 @@ function run_configured_null_refit(bundle, weather, scenarios, output, path; tea
     configuration = read_pilot_run_config(path, required; optional)
     config = configuration.config
     mode = config["mode"]
-    mode in ("simple", "shared_neural", "teacher_ladder", "country_mixed_neural") ||
+    mode in ("simple", "shared_neural", "teacher_ladder", "linear_teacher_ladder", "country_mixed_neural") ||
         throw(ArgumentError("unknown recovery refit mode: $mode"))
-    if mode == "teacher_ladder"
-        teacher_directory !== nothing || throw(ArgumentError("teacher_ladder mode requires --teacher FIT_DIR"))
+    if mode in ("teacher_ladder", "linear_teacher_ladder")
+        teacher_directory !== nothing || throw(ArgumentError("$mode mode requires --teacher FIT_DIR"))
     elseif mode != "country_mixed_neural"
         teacher_directory === nothing || throw(ArgumentError("--teacher FIT_DIR requires a teacher refit mode"))
     end
     hidden_units, l2_penalty, deviation_l2_penalty = (get(config, key, nothing) for key in
         ("hidden_units", "l2_penalty", "deviation_l2_penalty"))
-    check_neural_settings(mode, hidden_units, l2_penalty, deviation_l2_penalty)
+    neural_variant = mode == "linear_teacher_ladder" ? "shared_neural" : mode
+    check_neural_settings(neural_variant, hidden_units, l2_penalty, deviation_l2_penalty)
     shared_null = mode == "shared_neural" ? (; hidden_units, l2_penalty) : nothing
     country_mixed = mode == "country_mixed_neural" ? (; hidden_units, l2_penalty, deviation_l2_penalty) : nothing
     first_replicate, last_replicate = config["first_replicate"], config["last_replicate"]

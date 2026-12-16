@@ -286,5 +286,42 @@ build_pilot_panel(inputs, fixture::RecoveryConfigFixture, lag, locations; tuning
             @test_throws ArgumentError run_configured_null_refit(fixture, fixture, directory, output * "-invalid", path)
             @test !ispath(output * "-invalid")
         end
+
+        teacher_fit = mkpath(joinpath(directory, "linear-teacher"))
+        teacher_run_path, parameters_path = joinpath.(teacher_fit, ("run.toml", "parameters.toml"))
+        open(teacher_run_path, "w") do io
+            TOML.print(io, Dict("variant" => "linear", "training_only" => true,
+                "selected_fit" => Dict("converged" => true),
+                "weather_mean" => reference.centre, "weather_sd" => reference.scale))
+        end
+        weights = [0.2, -0.1]
+        open(parameters_path, "w") do io
+            TOML.print(io, Dict("weights" => weights,
+                "locations" => Dict(id => Dict("weights" => weights) for id in IDS)))
+        end
+        source["source_fit"] = Dict("variant" => "linear", "run_sha256" => digest(teacher_run_path),
+            "parameters_sha256" => digest(parameters_path))
+        source["commit"] = "fixture-commit"
+        open(io -> TOML.print(io, source), source_path, "w")
+        linear_ladder = merge(config, Dict("mode" => "linear_teacher_ladder"))
+        open(io -> TOML.print(io, linear_ladder), path, "w")
+        @test_throws ArgumentError run_configured_null_refit(fixture, fixture, directory, output * "-no-teacher", path)
+        fitted_responses = recovery_teacher(teacher_fit, source, panel, reference;
+            linear_refit=(; hidden_units=2, l2_penalty=1)).responses
+        context = findall(in(Geo.REFERENCE), days)
+        expected_response = weather[:, context]' * weights
+        @test all(response -> response ≈ expected_response, values(fitted_responses))
+        linear_output = output * "-linear-teacher"
+        run_configured_null_refit(fixture, fixture, directory, linear_output, path; teacher_directory=teacher_fit)
+        linear_record = TOML.parsefile(joinpath(linear_output, "run.toml"))
+        @test linear_record["teacher_fit"]["variant"] == "linear"
+        @test linear_record["run_configuration"] == linear_ladder
+        @test [row["variant"] for row in linear_record["fit_diagnostics"]] ==
+              ["no_climate", "linear", "shared_neural"]
+        rows = plain_csv(read(joinpath(linear_output, "locations.csv"), String))
+        @test length(rows) == 12 && all(row -> haskey(row, "weather_response_rmse"), rows)
+        altered = merge(source, Dict("source_fit" => merge(source["source_fit"], Dict("run_sha256" => "wrong"))))
+        @test_throws ArgumentError recovery_teacher(teacher_fit, altered, panel, reference;
+            linear_refit=(; hidden_units=2, l2_penalty=1))
     end
 end

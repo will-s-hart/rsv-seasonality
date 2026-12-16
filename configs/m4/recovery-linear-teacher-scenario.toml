@@ -1,0 +1,5 @@
+# Fitted-linear stress control on the retained pilot design.
+scenario = "fitted"
+source_variant = "linear"
+seed = 202612160
+replicates = 3
