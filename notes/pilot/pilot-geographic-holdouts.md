@@ -305,10 +305,11 @@ python3 -B python/verify_pilot_evaluation_score_totals.py \
     --baseline-keys results/baseline-score/keys.csv --baseline-run results/baseline-score/run.toml \
     --baseline-scores results/baseline-score/weekly-scores.csv \
     --comparison-keys results/comparison-score/keys.csv --comparison-run results/comparison-score/run.toml \
-    --comparison-scores results/comparison-score/weekly-scores.csv > results/paired-score-totals.json
+    --comparison-scores results/comparison-score/weekly-scores.csv \
+    --by-evaluation-year > results/paired-score-totals.json
 ```
 
-For each fold and mode, report the two whole-period log-mass totals by location, comparison minus baseline, and the common weeks and exposure from `by_location`. Keep both numerical receipts and the paired totals with the producing records. The output uses `"-Inf"` for an impossible observation's location total, `"+Inf"` or `"-Inf"` for a one-sided infinite gap, and `null` for a gap when both totals are `"-Inf"`. Descriptive year subtotals use the calendar year of the native week's midpoint. The year-block command and example are archived. [Year-block replay](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-14_will_pilot_evaluation_year_totals.md)
+For each fold and mode, report the two whole-period log-mass totals by location, comparison minus baseline, and the common weeks and exposure from `by_location`. With `--by-evaluation-year`, `by_location_and_year` adds descriptive score subtotals, paired differences and common week counts. Assign each complete native week to the calendar year of its midpoint, three days after its inclusive start. For example, the week starting 30 December 2018 belongs to 2019. Both summaries use `"-Inf"` for an impossible observation's total, `"+Inf"` or `"-Inf"` for a one-sided infinite gap, and `null` for a gap when both totals are `"-Inf"`. Keep both numerical receipts and the paired totals with the producing records.
 
 ### Verify the declared temporal score access order
 

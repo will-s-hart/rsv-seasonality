@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from io import StringIO
 import json
@@ -68,12 +69,21 @@ def location_scores(keys, baseline, comparison):
     }
 
 
-def summarize_score_totals(cal, delivery_pin, masses, member_pins):
+def year_scores(keys, baseline, comparison):
+    by_year = {}
+    for key in keys:
+        midpoint = date.fromisoformat(key[2]) + timedelta(days=3)
+        by_year.setdefault(str(midpoint.year), []).append(key)
+    return {year: location_scores(year_keys, baseline, comparison) for year, year_keys in by_year.items()}
+
+
+def summarize_score_totals(cal, delivery_pin, masses, member_pins, *, by_evaluation_year=False):
     """Aggregate score members already verified against the same calendar."""
+    baseline, comparison = masses["baseline"], masses["comparison"]
     by_location = {}
-    for key in sorted(masses["baseline"]):
+    for key in sorted(baseline):
         by_location.setdefault(key[1], []).append(key)
-    return {
+    result = {
         "target": cal["target"],
         "screen": cal["screen"],
         "score_delivery_receipt_sha256": delivery_pin,
@@ -82,14 +92,20 @@ def summarize_score_totals(cal, delivery_pin, masses, member_pins):
         "by_location": {
             location: {
                 **cal["evaluation_exposure_by_location"][location],
-                **location_scores(keys, masses["baseline"], masses["comparison"]),
+                **location_scores(keys, baseline, comparison),
             }
             for location, keys in by_location.items()
         },
     }
+    if by_evaluation_year:
+        result["by_location_and_year"] = {
+            location: year_scores(keys, baseline, comparison) for location, keys in by_location.items()
+        }
+    return result
 
 
-def verify_score_totals(delivery, delivery_pin, exposure, key_files, run_files, score_files, inventory):
+def verify_score_totals(delivery, delivery_pin, exposure, key_files, run_files, score_files, inventory, *,
+                        by_evaluation_year=False):
     receipt = json.loads(read_pinned(delivery, delivery_pin))
     recorded_calendar = receipt["calendar"]
     cal = verify_evaluation_keys(exposure, key_files["baseline"], key_files["comparison"],
@@ -111,7 +127,7 @@ def verify_score_totals(delivery, delivery_pin, exposure, key_files, run_files, 
         expected_keys = {tuple(row) for row in keys}
         member_pins[role] = run["evaluation_scores_sha256"]
         masses[role] = read_score_member(score_files[role], member_pins[role], expected_keys)
-    return summarize_score_totals(cal, delivery_pin, masses, member_pins)
+    return summarize_score_totals(cal, delivery_pin, masses, member_pins, by_evaluation_year=by_evaluation_year)
 
 
 def main():
@@ -119,6 +135,8 @@ def main():
     parser.add_argument("delivery", type=Path, help="verified paired-score delivery receipt")
     parser.add_argument("exposure", type=Path, help="pinned common evaluation exposure receipt")
     parser.add_argument("--delivery-sha256", required=True, help="digest from the paired delivery verification")
+    parser.add_argument("--by-evaluation-year", action="store_true",
+                        help="also subtotal the common weeks by the calendar year of each week's midpoint")
     for role in ROLES:
         parser.add_argument(f"--{role}-keys", type=Path, required=True)
         parser.add_argument(f"--{role}-run", type=Path, required=True)
@@ -130,7 +148,7 @@ def main():
             {role: getattr(args, f"{role}_keys") for role in ROLES},
             {role: getattr(args, f"{role}_run") for role in ROLES},
             {role: getattr(args, f"{role}_scores") for role in ROLES},
-            load_manifest(),
+            load_manifest(), by_evaluation_year=args.by_evaluation_year,
         )
     except (OSError, ValueError, KeyError, TypeError, OverflowError, csv.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")

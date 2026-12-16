@@ -22,7 +22,7 @@ class EvaluationScoreTotalsTests(unittest.TestCase):
         self.target = "hhs5"
         self.screen = "baseline"
         self.exposure = directory / "exposure.json"
-        self.intervals = (("2019-01-06", "2019-01-12"), ("2019-01-13", "2019-01-19"))
+        self.intervals = (("2018-12-23", "2018-12-29"), ("2018-12-30", "2019-01-05"))
         self.exposure.write_text(json.dumps({
             "weekly_sha256": weekly,
             "folds": {self.target: {
@@ -74,20 +74,48 @@ class EvaluationScoreTotalsTests(unittest.TestCase):
         self.delivery.write_text(json.dumps({"calendar": calendar, **result}), encoding="utf-8")
         self.delivery_pin = file_digest(self.delivery)
 
-    def verify(self):
+    def verify(self, *, by_evaluation_year=False):
         return verify_score_totals(self.delivery, self.delivery_pin, self.exposure,
-                                   self.keys, self.runs, self.scores, self.inventory)
+                                   self.keys, self.runs, self.scores, self.inventory,
+                                   by_evaluation_year=by_evaluation_year)
 
     def test_reconciles_both_delivery_shapes_and_pairs_reordered_rows(self):
         for independent in (False, True):
             self.rebuild_receipt(independent=independent)
             result = self.verify()
             self.assertEqual(result["evaluation_weeks"], 2)
+            self.assertNotIn("by_location_and_year", result)
             self.assertEqual(result["by_location"][self.target], {
                 "denominator_kind": "reported_tests", "baseline_weeks": 2, "baseline_denominator": 42,
                 "common_weeks": 2, "common_denominator": 42, "weeks": 2,
                 "baseline_log_mass": -6, "comparison_log_mass": -4, "comparison_minus_baseline": 2,
             })
+
+    def test_subtotals_screened_common_weeks_by_midpoint_year(self):
+        self.screen = "unflagged"
+        exposure = json.loads(self.exposure.read_text(encoding="utf-8"))
+        fold = exposure["folds"][self.target]
+        baseline_keys = fold["roles"]["evaluation"]["screens"]["baseline"]["eligible_keys"]
+        fold["common_evaluation_keys"] = {self.screen: baseline_keys.copy()}
+        baseline_keys.append([self.target, "2019-01-06"])
+        fold["evaluation_exposure_by_location"][self.target].update(
+            baseline_weeks=3, baseline_denominator=61,
+            screens={self.screen: {"shared_weeks": 2, "shared_denominator": 42}},
+        )
+        self.exposure.write_text(json.dumps(exposure), encoding="utf-8")
+        self.inventory["pilot_release_receipts"]["sha256"]["evaluation_exposure"] = file_digest(self.exposure)
+        self.rebuild_receipt(independent=True)
+
+        result = self.verify(by_evaluation_year=True)
+        self.assertEqual(result["by_location"], self.verify()["by_location"])
+        self.assertEqual(result["by_location_and_year"], {
+            self.target: {
+                "2018": {"weeks": 1, "baseline_log_mass": -2, "comparison_log_mass": -1,
+                         "comparison_minus_baseline": 1},
+                "2019": {"weeks": 1, "baseline_log_mass": -4, "comparison_log_mass": -3,
+                         "comparison_minus_baseline": 1},
+            },
+        })
 
     def test_rejects_repinned_unexpected_missing_and_duplicate_intervals(self):
         first, second = self.rows
@@ -110,13 +138,18 @@ class EvaluationScoreTotalsTests(unittest.TestCase):
                 self.verify()
 
     def test_records_impossible_observations_as_extended_real_scores(self):
-        for role, expected in (("baseline", "+Inf"), ("comparison", None)):
-            self.write_csv(self.scores[role], SCORE_FIELDS, [(*self.rows[0], "-Inf"), (*self.rows[1], -4)])
+        for baseline, comparison, gap in (("-Inf", -1, "+Inf"), (-2, "-Inf", "-Inf"), ("-Inf", "-Inf", None)):
+            for role, first_mass in zip(ROLES, (baseline, comparison), strict=True):
+                self.write_csv(self.scores[role], SCORE_FIELDS, [(*self.rows[0], first_mass), (*self.rows[1], -4)])
             self.rebuild_receipt()
-            location = self.verify()["by_location"][self.target]
-            self.assertEqual(location[f"{role}_log_mass"], "-Inf")
-            self.assertEqual(location["comparison_minus_baseline"], expected)
-            json.dumps(location, allow_nan=False)
+            result = self.verify(by_evaluation_year=True)
+            self.assertEqual(result["by_location"][self.target]["comparison_minus_baseline"], gap)
+            self.assertEqual(result["by_location_and_year"][self.target]["2018"], {
+                "weeks": 1, "baseline_log_mass": baseline, "comparison_log_mass": comparison,
+                "comparison_minus_baseline": gap,
+            })
+            self.assertEqual(result["by_location_and_year"][self.target]["2019"]["comparison_minus_baseline"], 0)
+            json.dumps(result, allow_nan=False)
 
     def test_rejects_substituted_score_run_or_delivery_bytes(self):
         for path in (self.scores["baseline"], self.runs["baseline"], self.delivery):
