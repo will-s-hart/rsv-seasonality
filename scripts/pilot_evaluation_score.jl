@@ -132,7 +132,9 @@ function run_evaluation_score(target, screen, role, producer_file, producer_pin,
             throw(ArgumentError("calibrated distributions differ from the producer prediction SHA-256"))
     else
         if configuration !== nothing
-            get(producer, "role", role) == role && get(producer, "screen", screen) == screen ||
+            haskey(producer, "role") && haskey(producer, "screen") ||
+                throw(ArgumentError("configured blind scoring requires producer role and screen"))
+            producer["role"] == role && producer["screen"] == screen ||
                 throw(ArgumentError("blind producer uses a different role or screen"))
             if length(locations) == 1 && !haskey(producer, "evaluation_score_inputs_sha256")
                 throw(ArgumentError("configured same-country blind scoring requires the producer evaluation distribution SHA-256"))

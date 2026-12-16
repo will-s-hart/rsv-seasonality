@@ -37,9 +37,9 @@ const SCORE_CONFIGS = joinpath(SCORE_ROOT, "configs", "m4")
         write(distributions, distributions_text)
         observations_pin = score_digest(read(observations))
         distributions_pin = score_digest(read(distributions))
-        function write_producer(record)
-            open(io -> TOML.print(io, record; sorted=true), producer_path, "w")
-            return score_digest(read(producer_path))
+        function write_producer(record, path=producer_path)
+            open(io -> TOML.print(io, record; sorted=true), path, "w")
+            return score_digest(read(path))
         end
         producer["evaluation_score_inputs_sha256"] = distributions_pin
         producer_pin = write_producer(producer)
@@ -78,20 +78,45 @@ const SCORE_CONFIGS = joinpath(SCORE_ROOT, "configs", "m4")
         @test record["started_at_utc"] <= record["observations_accessed_at_utc"] <= record["finished_at_utc"]
         @test !haskey(record, "run_configuration_sha256")
 
+        temporal_producer_paths = Dict{String,String}()
+        temporal_producer_pins = Dict{String,String}()
         for role in ("baseline", "comparison")
             config_path = joinpath(SCORE_CONFIGS, "score-temporal-$role.toml")
+            role_path = joinpath(folder, "producer-$role.toml")
+            role_producer = merge(producer, Dict("role" => role, "screen" => "baseline"))
+            role_pin = write_producer(role_producer, role_path)
+            temporal_producer_paths[role] = role_path
+            temporal_producer_pins[role] = role_pin
             configured = joinpath(folder, "configured-$role")
-            run(`$cli --config $config_path $producer_path $producer_pin $distributions $distributions_pin $observations $observations_pin $configured`)
+            run(`$cli --config $config_path $role_path $role_pin $distributions $distributions_pin $observations $observations_pin $configured`)
             @test read(joinpath(configured, "keys.csv")) == read(keys_path)
             @test read(joinpath(configured, "weekly-scores.csv")) == read(score_path)
             configured_record = TOML.parsefile(joinpath(configured, "run.toml"))
-            @test all(configured_record[key] == value for (key, value) in merge(expected, Dict("role" => role)))
+            role_expected = merge(expected, Dict("role" => role, "prediction_run_sha256" => role_pin))
+            @test all(configured_record[key] == value for (key, value) in role_expected)
             @test configured_record["run_configuration"] == TOML.parsefile(config_path) ==
                   Dict("target" => "none", "screen" => "baseline", "role" => role, "mode" => "blind")
             @test configured_record["run_configuration_sha256"] == score_digest(read(config_path))
         end
+        @test temporal_producer_pins["baseline"] != temporal_producer_pins["comparison"]
 
         invalid = joinpath(folder, "invalid")
+        unreleased = joinpath(folder, "unreleased.csv")
+        comparison_config = joinpath(SCORE_CONFIGS, "score-temporal-comparison.toml")
+        @test_throws "blind producer uses a different role or screen" run_configured_evaluation_score(
+            comparison_config, temporal_producer_paths["baseline"], temporal_producer_pins["baseline"],
+            distributions, distributions_pin, unreleased, observations_pin, invalid,
+        )
+        incomplete_path = joinpath(folder, "producer-incomplete.toml")
+        for field in ("role", "screen")
+            incomplete = TOML.parsefile(temporal_producer_paths["comparison"])
+            delete!(incomplete, field)
+            incomplete_pin = write_producer(incomplete, incomplete_path)
+            @test_throws "configured blind scoring requires producer role and screen" run_configured_evaluation_score(
+                comparison_config, incomplete_path, incomplete_pin, distributions, distributions_pin,
+                unreleased, observations_pin, invalid,
+            )
+        end
         score(output, distribution_pin, observation_pin; run_pin=producer_pin, observation_path=observations) = run_evaluation_score(
             "none", "baseline", "comparison", producer_path, run_pin, distributions, distribution_pin,
             observation_path, observation_pin, output; inventory,
@@ -108,15 +133,17 @@ const SCORE_CONFIGS = joinpath(SCORE_ROOT, "configs", "m4")
         direct_pin = write_producer(direct_producer)
         direct_output = score(joinpath(folder, "direct"), distributions_pin, observations_pin; run_pin=direct_pin)
         @test read(joinpath(direct_output, "weekly-scores.csv")) == read(score_path)
+        configured_direct_path = joinpath(folder, "producer-direct-baseline.toml")
+        configured_direct_record = merge(direct_producer, Dict("role" => "baseline", "screen" => "baseline"))
+        configured_direct_pin = write_producer(configured_direct_record, configured_direct_path)
         configured_direct = run_configured_evaluation_score(joinpath(SCORE_CONFIGS, "score-temporal-baseline.toml"),
-            producer_path, direct_pin, distributions, distributions_pin, observations, observations_pin,
+            configured_direct_path, configured_direct_pin, distributions, distributions_pin, observations, observations_pin,
             joinpath(folder, "configured-direct"))
         @test read(joinpath(configured_direct, "weekly-scores.csv")) == read(score_path)
 
         original = "none,hhs5,2018-01-07,2018-01-13,binomial,,,0.5,"
         write(distributions, replace(distributions_text, original => replace(original, "0.5" => "0.25")))
         replacement_pin = score_digest(read(distributions))
-        unreleased = joinpath(folder, "unreleased.csv")
         @test_throws "blind distributions differ from the producer evaluation distribution SHA-256" score(
             invalid, replacement_pin, observations_pin; run_pin=direct_pin, observation_path=unreleased,
         )
@@ -285,13 +312,21 @@ end
 
         blind_producer = copy(producer)
         delete!(blind_producer, "calibration_run_sha256")
-        @test read(joinpath(score(blind_producer, observations, joinpath(folder, "legacy-blind")), "weekly-scores.csv")) ==
+        legacy_blind = copy(blind_producer)
+        delete!(legacy_blind, "role")
+        delete!(legacy_blind, "screen")
+        @test read(joinpath(score(legacy_blind, observations, joinpath(folder, "legacy-blind")), "weekly-scores.csv")) ==
               read(joinpath(output, "weekly-scores.csv"))
         @test_throws "configured scoring settings do not match the run" configured(blind_producer, "calibrated")
         @test_throws "requires the producer evaluation distribution SHA-256" configured(blind_producer, "blind")
         blind_producer["evaluation_score_inputs_sha256"] = distributions_pin
         @test_throws "different role or screen" configured(merge(blind_producer, Dict("role" => "comparison")), "blind")
         @test_throws "different role or screen" configured(merge(blind_producer, Dict("screen" => "unflagged")), "blind")
+        for field in ("role", "screen")
+            incomplete = copy(blind_producer)
+            delete!(incomplete, field)
+            @test_throws "configured blind scoring requires producer role and screen" configured(incomplete, "blind")
+        end
         write(distributions, replace(read(distributions, String), ",0.5,2" => ",0.25,2"))
         @test_throws "blind distributions differ from the producer evaluation distribution SHA-256" configured(
             blind_producer, "blind"; pin=score_digest(read(distributions)),

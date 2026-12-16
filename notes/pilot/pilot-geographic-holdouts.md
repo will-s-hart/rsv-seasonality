@@ -306,7 +306,7 @@ For positional use, replace `--config configs/m4/score-temporal-baseline.toml` w
 
 Run once per comparator on the same released observations, using the roles `baseline` and `comparison`. Use a new output directory for each run. The scorer writes `keys.csv`, `weekly-scores.csv` and `run.toml`.
 
-For configured single-location blind scoring, the producer record pins the evaluation-only distribution CSV in `evaluation_score_inputs_sha256`. The temporal and positional commands also accept `prediction_sha256` alone if it pins the exact supplied distribution CSV. Configured blind scoring checks the producer's role and screen when those fields are present. Before opening observations, the scorer checks that the chosen digest matches the supplied CSV's bytes.
+For configured blind scoring, the producer record must specify `role` and `screen` matching the configuration. A configured single-location run also requires the producer to pin the evaluation-only distribution CSV in `evaluation_score_inputs_sha256`. The temporal and positional commands accept `prediction_sha256` as the distribution digest if it pins the exact supplied CSV. Before opening observations, the scorer checks that the chosen digest matches the supplied CSV's bytes.
 
 For a calibrated score, supply the per-role producer TOML and adjusted distribution CSV from the calibration command. The scorer checks the role, screen and adjusted distribution digest before reading observations. The score run record carries the calibration run digest. [Calibration producer](https://github.com/will-s-hart/rsv-seasonality/pull/419)
 
