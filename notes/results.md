@@ -32,6 +32,7 @@ Synthetic, on the pilot weather, demography and observation design.
 - **Nulls** (harmonic forcing, with and without a Japan reporting shift; 20 complete grids): shared neural beat the better simple model in at least one location in 8 of 20 grids, and in both countries at once in 0 of 20. [Report](../reports/2026-12-15_will_pilot_neural_promotion.md) (#413)
 - **Country-mixed recovery** (convergence-qualified draws): country-mixed led 12 of 28 location scores under shared truth and 5 of 8 Hokkaido scores under the reporting shift. It had no location wins under the harmonic null. [Report](../reports/2026-12-15_will_pilot_country_mixed_recovery.md) (#415)
 - **Country-mixed refit command** (harmonic-null draw 10): harmonics had the highest 2017-equivalent score in all four locations. Its maximum absolute gradient of `2.79e-4` exceeded the `1e-4` threshold, so draw 10 stays outside the convergence-qualified paired table. [#421](https://github.com/will-s-hart/rsv-seasonality/pull/421)
+- **Harmonic starts** (20 null draws): the 24-start harmonic baseline retained the **6.14** local promotion benchmark against the saved eight-start linear model. The same model led all 80 returned location comparisons. Seventeen draws qualified at 24 harmonic starts, down from 19 at eight. [Report](../reports/2026-12-16_will_harmonic_null_temporal_budget.md)
 - **Open:** the promotion rule as a Proposed decision.
 
 ## M4. Pilot freeze
