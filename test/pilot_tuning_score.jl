@@ -98,6 +98,19 @@ Geo.read_weather(weather::FixtureWeather) = weather.series
             unopened, weather, score * "-mismatch", score_config, [fit, second_fit])
         @test !ispath(score * "-mismatch")
 
+        screened_fit, screened_score = joinpath.(directory, ("screened-fit", "screened-score"))
+        run_training_fit(RetainedObservationFiles(directory, training, nothing), weather, screened_fit;
+                         variant="no_climate", japan_law="nb2_offset", pcr_law="beta_binomial",
+                         lag=0, locations=[id], starts=1, iterations=5, screen="min_100_tests")
+        screened_settings = TOML.parsefile(joinpath(screened_fit, "run.toml"))["run_configuration"]
+        open(io -> TOML.print(io, screened_settings), fit_config, "w")
+        write(score_config, "training_configurations = [\"training.toml\"]\n")
+        run_configured_tuning_score(observations, weather, screened_score, score_config, [screened_fit])
+        screened_record = TOML.parsefile(joinpath(screened_score, "run.toml"))
+        @test only(screened_record["fits"])["screen"] == "min_100_tests"
+        @test only(screened_record["fits"])["run_configuration"] == screened_settings
+        @test read(joinpath(screened_score, "weeks.csv")) == read(joinpath(score, "weeks.csv"))
+
         write_fixture_weeks(training, Date(2013, 1, 7):Week(1):Date(2013, 2, 18), "train")
         @test_throws ArgumentError run_tuning_score(observations, weather, score * "-changed", [fit])
     end

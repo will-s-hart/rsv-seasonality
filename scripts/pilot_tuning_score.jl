@@ -64,7 +64,8 @@ function read_pilot_tuning_fit(fit_directory; expected_config=nothing)
         ("hidden_units", "l2_penalty", "deviation_l2_penalty"))
     check_neural_settings(variant, hidden_units, l2_penalty, deviation_l2_penalty)
     screen, lag, locations = (fit_record[key] for key in ("screen", "lag_days", "locations"))
-    screen == "baseline" && lag in 0:7 || throw(ArgumentError("unsupported training screen or lag"))
+    screen in ("baseline", PCR_SENSITIVITY_SCREENS...) && lag in 0:7 ||
+        throw(ArgumentError("unsupported training screen or lag"))
     !isempty(locations) && all(in(IDS), locations) && allunique(locations) ||
         throw(ArgumentError("invalid fitted locations"))
     Set(keys(parameters["locations"])) == Set(locations) ||
@@ -89,6 +90,7 @@ end
 
 function load_pilot_tuning_fit(observations, weather, fit_record, parameters)
     screen, lag, locations = (fit_record[key] for key in ("screen", "lag_days", "locations"))
+    check_pilot_fit_screen(observations, screen)
     variant, hidden_units = fit_record["variant"], get(fit_record, "hidden_units", nothing)
     inputs = fit_observations(observations, screen, locations; tuning=true)
     check_tuning_training_input(fit_record, inputs.digests)

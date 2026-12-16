@@ -74,6 +74,15 @@ end
         training_only, _ = fit_observation_args(["--retained-observations", directory, training, "weather"])
         @test length(fit_observations(training_only, "baseline", locations).rows) == 2
         @test_throws ArgumentError fit_observations(training_only, "baseline", locations; tuning=true)
+        @test_throws ArgumentError fit_observations(files, "min_100_tests", locations; tuning=true)
+        @test_throws ArgumentError fit_observations(files, "min_25_tests", locations)
+        @test fit_observations(files, "unflagged", locations; tuning=true).rows == loaded.rows
+        high_test_count(row) = replace(row, "reported_tests,20,5" => "reported_tests,100,5")
+        write(training, table(high_test_count(us_train), japan_train))
+        @test_throws ArgumentError fit_observations(files, "min_100_tests", locations; tuning=true)
+        write(tuning, table(japan_tune, high_test_count(us_tune)))
+        qualified = fit_observations(files, "min_100_tests", locations; tuning=true)
+        @test [row["denominator"] for row in qualified.rows] == ["20", "100", "20", "100"]
 
         for invalid in (table(japan_tune, us_tune),
                         table(week_row(japan, Date(2016, 12, 26), "train"), us_train),
