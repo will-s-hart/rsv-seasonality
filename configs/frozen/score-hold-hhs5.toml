@@ -1,0 +1,1 @@
+training_configurations = ["harmonic-hold-hhs5.toml", "linear-hold-hhs5.toml"]

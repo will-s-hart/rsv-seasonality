@@ -1,0 +1,4 @@
+target = "hhs1"
+screen = "baseline"
+role = "comparison"
+mode = "calibrated"

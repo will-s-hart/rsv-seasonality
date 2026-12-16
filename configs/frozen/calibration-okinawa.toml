@@ -1,0 +1,5 @@
+# Provisional M4 one-multiplier calibration for Okinawa.
+target = "JP-47"
+screen = "baseline"
+log_bounds = [-4.0, 4.0]
+score_atol = 1e-6
