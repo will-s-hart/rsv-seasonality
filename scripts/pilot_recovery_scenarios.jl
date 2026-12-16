@@ -46,8 +46,15 @@ function run_pilot_recovery_scenario(observations, weather, fit_directory, outpu
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started_at = now(UTC)
     (; panel, parameters, fit_record, observation_digests) = load_pilot_tuning_fit(observations, weather, fit_directory)
-    if configuration !== nothing && configuration.config["source_variant"] != fit_record["variant"]
-        throw(ArgumentError("configured source_variant does not match the generating fit"))
+    if configuration !== nothing
+        for (configured, recorded) in (("source_variant", "variant"),
+                                       ("source_hidden_units", "hidden_units"),
+                                       ("source_l2_penalty", "l2_penalty"))
+            if haskey(configuration.config, configured) &&
+               configuration.config[configured] != get(fit_record, recorded, nothing)
+                throw(ArgumentError("configured $configured does not match the generating fit"))
+            end
+        end
     end
     fit_record["japan_law"] == "nb2_offset" && fit_record["pcr_law"] == "beta_binomial" ||
         throw(ArgumentError("recovery scenarios require a fit with the provisional observation laws"))
@@ -102,7 +109,8 @@ function run_pilot_recovery_scenario(observations, weather, fit_directory, outpu
 end
 
 function run_configured_recovery_scenario(observations, weather, fit_directory, output, path)
-    configuration = read_pilot_run_config(path, (scenario=String, source_variant=String, seed=Int, replicates=Int))
+    configuration = read_pilot_run_config(path, (scenario=String, source_variant=String, seed=Int, replicates=Int);
+                                         optional=(source_hidden_units=Int, source_l2_penalty=Real))
     config = configuration.config
     return run_pilot_recovery_scenario(observations, weather, fit_directory, output, config["scenario"], config["seed"];
                                        replicates=config["replicates"], configuration)

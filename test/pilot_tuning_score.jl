@@ -90,6 +90,33 @@ Geo.read_weather(weather::FixtureWeather) = weather.series
             @test !ispath(configured * "-invalid")
         end
 
+        configs = joinpath(ROOT, "configs", "m4")
+        teacher = joinpath(directory, "teacher")
+        run_training_fit(RetainedObservationFiles(directory, training, nothing), weather, teacher;
+                         variant="shared_neural", japan_law="nb2_offset", pcr_law="beta_binomial",
+                         lag=0, locations=[id], starts=1, iterations=5, hidden_units=4, l2_penalty=0.1)
+        for (name, generator, label, seed) in (
+            ("reporting-shift", fit, "japan_reporting_shift", 202612142),
+            ("shared-teacher", teacher, "fitted", 202612144),
+        )
+            path = joinpath(configs, "recovery-$name-scenario.toml")
+            from_config, from_args = joinpath.(directory, (name * "-config", name * "-args"))
+            run_configured_recovery_scenario(observations, weather, generator, from_config, path)
+            run_pilot_recovery_scenario(observations, weather, generator, from_args, label, seed)
+            record = TOML.parsefile(joinpath(from_config, "run.toml"))
+            @test record["run_configuration_sha256"] == digest(path)
+            @test record["weeks_sha256"] == digest(joinpath(from_args, "weeks.csv"))
+            @test record["replicates"] == 10
+        end
+
+        teacher_config = TOML.parsefile(joinpath(configs, "recovery-shared-teacher-scenario.toml"))
+        for (key, wrong) in (("source_hidden_units", 2), ("source_l2_penalty", 1.0))
+            open(io -> TOML.print(io, merge(teacher_config, Dict(key => wrong))), config_path, "w")
+            @test_throws ArgumentError("configured $key does not match the generating fit") run_configured_recovery_scenario(
+                observations, weather, teacher, configured * "-invalid", config_path)
+            @test !ispath(configured * "-invalid")
+        end
+
         run_tuning_score(observations, weather, score, [fit])
         score_record = TOML.parsefile(joinpath(score, "run.toml"))
         @test score_record["training_observations_sha256"] == digest(training)

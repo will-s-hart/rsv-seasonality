@@ -137,39 +137,51 @@ training digest was recorded can be scored with their original pinned bundle.
 
 ## Generate and refit synthetic recovery draws
 
-The [scenario configuration](../../configs/m4/recovery-harmonic-scenario.toml)
-selects `fitted` or `japan_reporting_shift`, the generating model variant,
-the simulation seed, and the number of draws. Supply a training fit of that
-variant. The example uses the harmonic training fit and the M3 harmonic-null seed.
+These provisional configurations use ten draws for each of the three M3
+scenarios. Supply the fitted generator with the corresponding training
+settings.
+
+| Scenario | Configuration | Generating fit |
+| --- | --- | --- |
+| Harmonic null | [Harmonic null](../../configs/m4/recovery-harmonic-scenario.toml) | Harmonics |
+| Japan reporting shift | [Reporting shift](../../configs/m4/recovery-reporting-shift-scenario.toml) | Harmonics |
+| Shared-neural positive control | [Shared teacher](../../configs/m4/recovery-shared-teacher-scenario.toml) | Shared neural, width 4 and L2 0.1 |
+
+Use the fit's exact training export. Generation records both export digests,
+and refitting a scenario generated this way requires both exports to match.
+You can refit the saved synthetic draws from historical fits that predate
+retained training digests using the same native weeks and exposures.
 
 ```sh
 julia --startup-file=no --project=environments/pilot-profile \
-  scripts/pilot_recovery_scenarios.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
+  scripts/pilot_recovery_scenarios.jl --retained-observations \
+  "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV" "$REGIONAL_WEATHER" \
   "$HARMONIC_FIT" "$SCENARIO_DIR" --config configs/m4/recovery-harmonic-scenario.toml
 
-julia --startup-file=no --project=environments/pilot-profile \
-  scripts/pilot_recovery_null_refit.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
+julia --startup-file=no --threads=1 --project=environments/pilot-profile \
+  scripts/pilot_recovery_null_refit.jl --retained-observations \
+  "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV" "$REGIONAL_WEATHER" \
   "$SCENARIO_DIR" "$REFIT_DIR" --config configs/m4/recovery-simple-refits.toml
 ```
 
-The [refit configuration](../../configs/m4/recovery-simple-refits.toml) sets
-the inclusive draw range, starts, optimizer seed, iteration budget and
-opening cap. Use `simple` for harmonics and linear weather. Use
-`shared_neural` with `hidden_units` and `l2_penalty` for one neural null
-candidate. Use `teacher_ladder` and append `--teacher "$TEACHER_FIT"` to the
-command for harmonics, linear and the shared-neural teacher settings.
-Use `country_mixed_neural` with `hidden_units`, `l2_penalty` and
-`deviation_l2_penalty` for the country-mixed readout. Add `--teacher "$TEACHER_FIT"`
-when refitting draws from a shared-neural teacher in this mode.
+| Refit | Configuration | Scenarios |
+| --- | --- | --- |
+| Harmonics and linear weather | [Simple pair](../../configs/m4/recovery-simple-refits.toml) | Both nulls |
+| Shared-neural grid | [Width 2, L2 0.1](../../configs/m4/recovery-shared-width-2-l2-0.1-refits.toml), [width 2, L2 1.0](../../configs/m4/recovery-shared-width-2-l2-1.0-refits.toml), [width 4, L2 0.1](../../configs/m4/recovery-shared-width-4-l2-0.1-refits.toml), [width 4, L2 1.0](../../configs/m4/recovery-shared-width-4-l2-1.0-refits.toml) | Both nulls |
+| Harmonics, linear and shared neural at the teacher setting | [Teacher ladder](../../configs/m4/recovery-teacher-ladder-refits.toml) | Positive control |
+| Country-mixed neural, width 4, common L2 0.1 and deviation L2 0.4 | [Country-mixed readout](../../configs/m4/recovery-country-mixed-refits.toml) | Both nulls and positive control |
+
+For positive-control refits, append `--teacher "$TEACHER_FIT"` with the
+same fit used for generation. The standard configurations use eight starts
+and cover the full draw range. To retry a single draw or generate shards for
+the [existing grid summary](../../reports/2026-12-15_will_pilot_neural_promotion.md#reproduction),
+set both `first_replicate` and `last_replicate` to its number in a copy of the
+refit configuration. Write each shard to the directory layout in that
+report.
 
 Both commands embed their supplied settings as `run_configuration` and
 the file digest as `run_configuration_sha256` in `run.toml`. Earlier
-positional commands still work. These configurations are provisional.
-
-For a fit made from retained exports, replace `"$PILOT_BUNDLE"` in both
-commands with `--retained-observations "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV"`.
-Use the fit's exact training export. The scenario records the training and
-tuning export digests, and the refit requires both exports to match them.
+positional commands still work.
 
 ## Refit the country-mixed model on synthetic recovery draws
 
