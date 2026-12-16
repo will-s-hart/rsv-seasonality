@@ -38,6 +38,10 @@ Synthetic, on the pilot weather, demography and observation design.
 
 Retained-location folds: zero-lag linear weather beat harmonics on the 2017 score at all 12 retained location–fold pairs, and all eight fold fits met the gradient criterion. [Report](../reports/2026-12-15_will_pilot_retained_fold_fits.md) (#412). The freeze proposal is #411.
 
+On 52 common 2017 weeks per location, linear also led all locations after the opening-cap and 100-test sensitivities. The primary-cap harmonic warm start gained 4.72 training log units and met the gradient criterion. Torkel's fit-selection decision is pending. [Warm start](https://github.com/will-s-hart/rsv-seasonality/blob/b9a7077d879a557a253e262f0f5d1fa973067d21/reports/2026-12-16_will_pilot_harmonic_warm_start.md) · [PCR screens](https://github.com/will-s-hart/rsv-seasonality/blob/91c0f76ac26eebfb2776283231c3c7f89cce01d3/reports/2026-12-16_will_pilot_pcr_screen_sensitivity.md)
+
+Hokkaido's linear gain was +132.53 under the primary NB2 law, +108.02 after removing the site offset with shape fitted, and −20.81 after fixing shape at 15. Okinawa's corresponding gains were +5.94, +5.88 and −4.39. All six fits passed the gradient criterion. [Japan offset and shape comparison](https://github.com/will-s-hart/rsv-seasonality/blob/5dfabec38676ab1a0b5c1171935a4cfedde3147a/reports/2026-12-16_will_pilot_japan_offset_isolation.md)
+
 ## M5. Held-out evaluation
 
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
