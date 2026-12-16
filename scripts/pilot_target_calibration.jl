@@ -163,9 +163,14 @@ function calibrate_fixed_distributions(target, observation_path, baseline_path, 
     screen = config["screen"]
     screen == CALIBRATION_SCREEN || throw(ArgumentError("target calibration requires the baseline screen"))
     bounds = config["log_bounds"]
-    length(bounds) == 2 && all(bound -> bound isa Real && !(bound isa Bool) && isfinite(bound), bounds) &&
-        first(bounds) < last(bounds) || throw(ArgumentError("expected two finite, increasing calibration log bounds"))
+    bounds_error = ArgumentError("expected two finite, increasing calibration log bounds")
+    length(bounds) == 2 && all(bound -> bound isa Real && !(bound isa Bool), bounds) || throw(bounds_error)
     log_bounds = Tuple(float.(bounds))
+    lower, upper = log_bounds
+    lower < upper && isfinite(upper - lower) || throw(bounds_error)
+    if is_japan(target) && !(exp(lower) > 0 && isfinite(exp(upper)))
+        throw(ArgumentError("NB2 log bounds must give finite, positive multipliers"))
+    end
     score_atol = config["score_atol"]
     isfinite(score_atol) && score_atol > 0 || throw(ArgumentError("score_atol must be finite and positive"))
 

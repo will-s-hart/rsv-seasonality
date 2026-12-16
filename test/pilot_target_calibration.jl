@@ -156,12 +156,17 @@ end
                       ("baseline", "comparison"))
 
             invalid = joinpath(directory, "invalid")
-            for (field, value) in (("target", "us"), ("screen", "unflagged"), ("log_bounds", [4, -4]),
-                                   ("log_bounds", [false, true]), ("score_atol", 0.0),
-                                   ("score_atol", true), ("unknown", 1))
-                open(io -> TOML.print(io, merge(config, Dict(field => value))), path, "w")
+            cli_inputs = calibration_cli_inputs(inputs, invalid)
+            cli_inputs[1:2] .= joinpath(directory, "never-opened.csv")
+            for overrides in ((; target="us"), (; screen="unflagged"), (; log_bounds=[4, -4]),
+                              (; log_bounds=[false, true]), (; log_bounds=[-1e308, 1e308]),
+                              (; log_bounds=[typemax(Int) - 1, typemax(Int)]),
+                              (; target="JP-01", log_bounds=[-900, 4]), (; score_atol=0.0),
+                              (; score_atol=Inf), (; score_atol=true), (; unknown=1))
+                settings = merge(config, Dict(string(key) => value for (key, value) in pairs(overrides)))
+                open(io -> TOML.print(io, settings), path, "w")
                 @test_throws ArgumentError PilotTargetCalibration.main(
-                    [calibration_cli_inputs(inputs, invalid)..., "--config", path, "--synthetic"])
+                    [cli_inputs..., "--config", path, "--synthetic"])
                 @test !ispath(invalid)
             end
         end

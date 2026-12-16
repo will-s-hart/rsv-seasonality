@@ -32,7 +32,7 @@ julia --startup-file=no --project=. scripts/pilot_target_calibration.jl \
     results/pilot_target_calibration/"$RUN_ID" --config "$CALIBRATION_CONFIG"
 ```
 
-The [provisional HHS Region 1 configuration](../configs/m4/calibration-hhs1.toml) sets the target, baseline screen, log multiplier bounds and US beta-binomial objective tolerance. Japan NB2 uses the configured bounds and still requires an interior score root. The run record embeds the settings in `run_configuration` and the supplied TOML's SHA-256 in `run_configuration_sha256`. The positional command also accepts the target as the first argument with no `--config` and records the resolved defaults.
+The four provisional configurations cover [Hokkaido](../configs/m4/calibration-hokkaido.toml), [Okinawa](../configs/m4/calibration-okinawa.toml), [HHS Region 1](../configs/m4/calibration-hhs1.toml) and [HHS Region 5](../configs/m4/calibration-hhs5.toml). Each gives the target, baseline screen and log multiplier bounds. Japan NB2 requires an interior score root. US beta-binomial searches the closed bounds and uses the configured absolute log-likelihood tolerance. The run record embeds the settings in `run_configuration` and the supplied TOML's SHA-256 in `run_configuration_sha256`. The positional command accepts the target as the first argument and records the resolved defaults.
 
 The command checks both producer records and distribution pins before opening the calibration outcomes. The blind producer records must contain `target`, `weekly_sha256`, `prediction_exposure_sha256` and `prediction_sha256`. The last field pins the supplied blind CSV. Use `--synthetic` with synthetic inputs and mark both blind producer records with `synthetic = true`.
 
