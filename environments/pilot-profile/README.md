@@ -9,8 +9,19 @@ julia --startup-file=no --project=environments/pilot-profile -e 'using Pkg; Pkg.
 julia --startup-file=no --threads=4 --project=environments/pilot-profile test/pilot_training_profile.jl
 julia --startup-file=no --threads=4 --project=environments/pilot-profile \
   scripts/pilot_training_fit.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
-  results/pilot_training_fit/linear-baseline linear nb2_offset beta_binomial 0 JP-01,JP-47,hhs1,hhs5 8 1000
+  results/pilot_training_fit/linear-baseline --config configs/m4/linear-temporal.toml
 ```
+
+The [provisional fit configuration](../../configs/m4/linear-temporal.toml)
+sets the model, observation laws, lag, retained locations, baseline screen,
+opening prehistory cap, optimizer seed, starts and maximum iterations. Supply
+data paths and the new output directory on the command line. For neural fits,
+also set `hidden_units` and `l2_penalty` and, for a country-mixed fit,
+`deviation_l2_penalty`. The configured opening cap must match the active cap
+controlled by `RSV_PROFILE_HISTORY_MAX`, which defaults to `0.02`.
+`run.toml` embeds the settings as `run_configuration` and records the supplied
+file's digest as `run_configuration_sha256`. The positional commands used in
+earlier reports still work and embed their resolved settings.
 
 The unrestricted fit uses only baseline complete native weeks in 2013–2016.
 Select `linear` for one shared linear temperature–humidity response, `no_climate`
@@ -123,6 +134,32 @@ supplies complete 2017 weeks. The training run records
 `training_observations_sha256`. Tuning verifies that digest against the fit
 and records both observation digests. Historical fits produced before the
 training digest was recorded can be scored with their original pinned bundle.
+
+## Refit the country-mixed model on synthetic recovery draws
+
+Use a fitted harmonic null, a Japan reporting-shift scenario, or a fitted
+shared-neural scenario. This command fits only the country-mixed model on
+the specified draw. Use the same draw for each comparator.
+
+```sh
+julia --startup-file=no --threads=1 --project=environments/pilot-profile \
+  scripts/pilot_recovery_null_refit.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
+  "$SCENARIO_DIR" "$NEW_OUTPUT" 1 --country-mixed 4 0.1 0.4
+```
+
+For shared-neural truth, append `--teacher "$TEACHER_FIT"` with the exact
+training fit that generated the scenario. The run records the two penalties
+and seeded-start diagnostics. The location table gives scores on complete
+2017-equivalent weeks and centered response error on supported training weather.
+
+To refit without opening the staged weekly panel, replace `"$PILOT_BUNDLE"` with
+`--retained-observations "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV"`. Supply
+baseline exports covering all four locations. The exports can also use the
+synthetic counts from the matched scenario in the retained observation schema.
+The command checks the scenario's panel origin against the inventory pin and
+matches each refit draw to the supplied native weeks and exposures. The fit
+uses the draw's synthetic counts. The run records the two export digests and
+the scenario's original panel digest.
 
 ## Historical profile reproduction
 
