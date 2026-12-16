@@ -21,6 +21,7 @@ const KAPPA_BOUNDS = (0.05, 1e6)
 const CLIMATE_GUARD = 10.0
 const SEED = 20261209
 const TUNING_PERIOD = Date(2017, 1, 1):Day(1):Date(2017, 12, 31)
+const PCR_SENSITIVITY_SCREENS = ("min_100_tests", "unflagged")
 
 erlang_cdf(shape, mean) = x -> x <= 0 ? 0.0 :
     1 - exp(-shape * x / mean) * sum((shape * x / mean)^n / factorial(n) for n in 0:shape-1)
@@ -64,6 +65,13 @@ struct RetainedObservationFiles
     tuning::Union{String,Nothing}
 end
 
+function check_pilot_fit_screen(observations, screen)
+    screen == "baseline" && return nothing
+    observations isa RetainedObservationFiles && screen in PCR_SENSITIVITY_SCREENS ||
+        throw(ArgumentError("PCR screen sensitivities require a supported screen and retained observation files"))
+    return nothing
+end
+
 function fit_observation_args(args; tuning=false)
     isempty(args) && throw(ArgumentError("supply a bundle or --retained-observations"))
     first(args) == "--retained-observations" || return first(args), args[2:end]
@@ -93,7 +101,7 @@ function fit_observations(bundle::AbstractString, screen, locations; tuning=fals
     return (; rows, training, digests, demography=joinpath(bundle, "demography"))
 end
 
-function retained_observation_rows(text, locations, role, period)
+function retained_observation_rows(text, locations, role, period; screen="baseline")
     rows = plain_csv(text)
     seen = Set{Tuple{String,Date}}()
     for row in rows
@@ -112,8 +120,9 @@ function retained_observation_rows(text, locations, role, period)
                                                 ("NREVSS:52kb-ccu2", "reported_tests")
         row["source_id"] == source && row["denominator_kind"] == denominator ||
             throw(ArgumentError("unexpected observation stream for $id on $start"))
-        parse(Int, row["denominator"]) > 0 ||
-            throw(ArgumentError("retained baseline observation for $id on $start needs a positive exposure"))
+        minimum_exposure = screen == "min_100_tests" && !Geo.is_japan(id) ? 100 : 1
+        parse(Int, row["denominator"]) >= minimum_exposure ||
+            throw(ArgumentError("retained $role observation for $id on $start needs exposure of at least $minimum_exposure"))
     end
     Set(row["location_id"] for row in rows) == Set(locations) ||
         throw(ArgumentError("retained $role observations must cover every fitted location"))
@@ -121,14 +130,14 @@ function retained_observation_rows(text, locations, role, period)
 end
 
 function fit_observations(files::RetainedObservationFiles, screen, locations; tuning=false)
-    screen == "baseline" || throw(ArgumentError("retained observation files require the baseline screen"))
+    check_pilot_fit_screen(files, screen)
     training = read(files.training, String)
-    rows = retained_observation_rows(training, locations, "train", Geo.REFERENCE)
+    rows = retained_observation_rows(training, locations, "train", Geo.REFERENCE; screen)
     digests = Dict("training_observations_sha256" => bytes2hex(sha256(training)))
     if tuning
         files.tuning === nothing && throw(ArgumentError("retained tuning observations are required"))
         tuning_text = read(files.tuning, String)
-        append!(rows, retained_observation_rows(tuning_text, locations, "tune", TUNING_PERIOD))
+        append!(rows, retained_observation_rows(tuning_text, locations, "tune", TUNING_PERIOD; screen))
         digests["tuning_observations_sha256"] = bytes2hex(sha256(tuning_text))
     end
     return (; rows, training, digests, demography=files.demography)

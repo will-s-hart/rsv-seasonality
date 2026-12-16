@@ -227,7 +227,7 @@ function run_training_fit(observations, weather, output; variant, japan_law, pcr
         throw(ArgumentError("locations must be a nonempty, distinct subset of $(join(IDS, ','))"))
     starts > 0 && iterations > 0 || throw(ArgumentError("starts and iterations must be positive"))
     seed >= 0 || throw(ArgumentError("seed must be nonnegative"))
-    screen == "baseline" || throw(ArgumentError("training fit requires the baseline screen"))
+    check_pilot_fit_screen(observations, screen)
     history_max == HISTORY_MAX ||
         throw(ArgumentError("history_max must match the active opening cap ($HISTORY_MAX); check RSV_PROFILE_HISTORY_MAX"))
     check_neural_settings(variant, hidden_units, l2_penalty, deviation_l2_penalty)
