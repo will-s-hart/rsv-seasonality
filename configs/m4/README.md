@@ -2,6 +2,16 @@
 
 This candidate brings the training, tuning, recovery, calibration and scoring settings together for review. Will and Torkel decide fold eligibility and approve the final configuration set for M5. The candidate proposes recording both country holdouts as unavailable until the owners specify eligible target observation rules. [Freeze proposal](../../notes/decisions.md#pilot-freeze-m4-proposal-15-december-2026) · [Approval issue](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
+The candidate integrates the current review branches. Review and merge each dependency through its own pull request before preparing the approved configuration set.
+
+| Stage | Review and dependency |
+| --- | --- |
+| Freeze proposal and eligibility | [Freeze proposal](https://github.com/will-s-hart/rsv-seasonality/pull/411) and [cross-country eligibility follow-up](https://github.com/will-s-hart/rsv-seasonality/compare/will/m4-pilot-freeze-proposal...will/m4-cross-country-observation-eligibility) |
+| Fit and tune | [Training configuration on main](https://github.com/will-s-hart/rsv-seasonality/pull/431) and [configured tuning](https://github.com/will-s-hart/rsv-seasonality/pull/432) |
+| Recovery | [Configured generation and refits](https://github.com/will-s-hart/rsv-seasonality/pull/435) |
+| Target calibration | [Calibration configuration](https://github.com/will-s-hart/rsv-seasonality/pull/433) and [blind distribution slice follow-up](https://github.com/will-s-hart/rsv-seasonality/compare/will/m4-pilot-calibration-config...will/m4-calibration-evaluation-slice) |
+| Evaluation scoring | [Fixed-distribution scorer](https://github.com/will-s-hart/rsv-seasonality/pull/420), [configured evaluation](https://github.com/will-s-hart/rsv-seasonality/pull/434) and [paired score reporting follow-up](https://github.com/will-s-hart/rsv-seasonality/compare/will/m4-configured-evaluation...will/m5-configured-score-totals-handoff) |
+
 ## Fit and tune
 
 These pairs fit location-specific harmonics and zero-lag linear weather on complete 2013–2016 weeks. The fold names identify the target excluded from training. The [temporal fit pair](score-temporal.toml) retains all four locations.

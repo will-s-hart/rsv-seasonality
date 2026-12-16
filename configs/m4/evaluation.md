@@ -12,6 +12,8 @@ The baseline role uses the location-specific harmonics model. The comparison rol
 
 After approval, supply the independently pinned producer record and exact evaluation distribution CSV for each role. For configured single-location blind scoring, the producer record must pin the evaluation-only CSV in `evaluation_score_inputs_sha256`. For calibrated scoring, take the per-role producer record and adjusted evaluation CSV from the calibration command. Score both roles against the same released evaluation observations. [Produce a calibrated pair](../../scripts/README.md#produce-a-calibrated-pair) · [Score pinned weekly distributions](../../notes/pilot/pilot-geographic-holdouts.md#score-pinned-weekly-distributions)
 
+For each eligible geographic role that will also be calibrated, publish both files before releasing target calibration outcomes. Set `prediction_sha256` to the digest of the combined training and evaluation distribution CSV. Set `evaluation_score_inputs_sha256` to the digest of the evaluation-only slice of those same rows. Keep its original header and field text, sort by native week start, and use LF line endings including the final newline. Configured calibration binds the two artifacts by rebuilding this slice from the combined file. Configured blind scoring consumes the evaluation-only file.
+
 The synthetic scorer fixture exercises all 18 configurations and compares their outputs to the positional scoring command.
 
 ```sh
