@@ -146,35 +146,15 @@ After the scoring settings are frozen, export the common observation table in th
 
 ```sh
 python3 -B python/export_pilot_evaluation_observations.py \
-    "$PILOT_BUNDLE" results/evaluation-exposure.json --target hhs5 --screen unflagged \
+    "$PILOT_BUNDLE" results/evaluation-exposure.json --target hhs5 --screen baseline \
     > results/evaluation-observations.csv
 ```
 
-Each scorer records the digest of the file it consumed as `evaluation_observations_sha256` in its TOML. Add `--evaluation-bundle "$PILOT_BUNDLE" --evaluation-observations results/evaluation-observations.csv` to the paired delivery command. The verifier reconstructs the exact table from the two release pins, requires the delivered bytes to match and checks the digest in both independently pinned scorer records. Its receipt carries the shared digest. [Validation replay](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-13_will_pilot_evaluation_observations.md)
+Each scorer records the digest of the file it consumed as `evaluation_observations_sha256` in its TOML. For each role, the [independent numerical check](#recompute-individual-weekly-log-masses) reconstructs the exact table from the release pins and checks it against the digest in the scorer record.
 
 ### Verify scores from two prediction producers
 
-A comparison of independently fitted prediction files, such as a calendar reference and a climate fit, uses a producer record with a distinct published digest for each side. Both producers use the same released target exposure for the fold. Each scorer records its own `prediction_run_sha256`, even when the predictions coincide byte for byte. Give both scorers the same [released observation export](#bind-both-scorer-records-to-the-released-observations) and record its digest as `evaluation_observations_sha256` in both TOMLs. The other [paired scoring fields](#verify-a-fixed-prediction-across-paired-scores) also apply.
-
-```sh
-python3 -B scripts/verify_pilot_independent_score_delivery.py \
-    --target hhs5 --screen unflagged \
-    --prediction-exposure results/target-exposure.csv \
-    --evaluation-exposure results/evaluation-exposure.json \
-    --evaluation-bundle "$PILOT_BUNDLE" \
-    --evaluation-observations results/evaluation-observations.csv \
-    --baseline-prediction results/baseline-prediction.csv \
-    --baseline-producer-run results/baseline-producer.toml --baseline-producer-run-sha256 "$BASELINE_PRODUCER_SHA256" \
-    --baseline-keys results/baseline-keys.csv \
-    --baseline-score-run results/baseline-score.toml --baseline-score-run-sha256 "$BASELINE_SCORE_SHA256" \
-    --comparison-prediction results/comparison-prediction.csv \
-    --comparison-producer-run results/comparison-producer.toml --comparison-producer-run-sha256 "$COMPARISON_PRODUCER_SHA256" \
-    --comparison-keys results/comparison-keys.csv \
-    --comparison-score-run results/comparison-score.toml --comparison-score-run-sha256 "$COMPARISON_SCORE_SHA256" \
-    > results/independent-score-delivery-receipt.json
-```
-
-The verifier reconstructs the observation table and records its digest in the receipt. Each score record must match that digest and its own native keys, prediction bytes and producer digest. Keep the receipt with the original records for the [paired weekly score check](#reconcile-paired-weekly-score-outputs). Numerical score validation and checks of the training, tuning and evaluation sequence remain separate. [Validation report](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-13_will_pilot_independent_score_delivery.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+A comparison of independently fitted prediction files, such as a calendar reference and a climate fit, uses a producer record with a distinct published digest for each side. Both producers use the same released target exposure for the fold. Each scorer records its own `prediction_run_sha256`, even when the predictions coincide byte for byte. Give both scorers the same [released observation export](#bind-both-scorer-records-to-the-released-observations). Review each producing record and the dated access evidence, then [recompute the weekly log masses](#recompute-individual-weekly-log-masses) and [report paired totals](#reconcile-paired-weekly-score-outputs). [Archived delivery verification](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-13_will_pilot_independent_score_delivery.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ### Observation files for fitting and tuning
 
@@ -273,22 +253,6 @@ The count replay used PR #60 head `3a87232df0af08653b78165c066cd8c8ac109bc0` and
 
 The [agreed four-location protocol](../modelling-methodology.md#climate-transfer-in-the-four-location-pilot) uses these four single-location diagnostics and the two separate directional transfers. The counts here describe calendar support before observation screening. Will owns the blind observation inputs and the separate one-multiplier calibration. Torkel owns the continuous weather, training-only transformation, support diagnostics and fold-specific climate fit. The broader geographic reserve and joint freeze remain open.
 
-### Reconcile paired weekly score outputs
-
-After verifying the paired delivery, record the verifier's receipt digest for the receiver. Each scorer can emit a CSV with `target,location_id,week_start,week_end,log_mass` and put its SHA-256 in `evaluation_scores_sha256` in the scorer record. The weekly value is the log predictive probability mass of the observed count. Use `-Inf` when the scorer assigns zero probability to an observed count. Emit one row per evaluated native interval in each scorer's verified key file.
-
-```sh
-python3 -B python/verify_pilot_evaluation_score_totals.py \
-    results/score-delivery-receipt.json results/evaluation-exposure.json \
-    --delivery-sha256 "$SCORE_DELIVERY_SHA256" \
-    --baseline-keys results/baseline-keys.csv --baseline-run results/baseline-score.toml \
-    --baseline-scores results/baseline-weekly-scores.csv \
-    --comparison-keys results/comparison-keys.csv --comparison-run results/comparison-score.toml \
-    --comparison-scores results/comparison-weekly-scores.csv > results/paired-score-totals.json
-```
-
-The verification rechecks the released evaluation calendar, the two exact scorer records and the weekly score files named in them. It pairs rows by native interval and reports each location's two totals, comparison minus baseline, and common weeks and exposure on the same support. The JSON uses `"-Inf"` for an impossible observation's location total, `"+Inf"` or `"-Inf"` for a one-sided infinite gap, and `null` when both totals are `"-Inf"`. Keep numerical results in the scoring workspace through the joint freeze. This step verifies delivered values and aggregation. The producing runs must establish the common scoring rule, actual evaluation sequence and calculation of each mass. [Synthetic verification](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-13_will_pilot_evaluation_score_totals.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
-
 ### Score pinned weekly distributions
 
 After the joint freeze and the prediction handoff, supply the scorer with the pinned producer record, weekly distributions and common-screen evaluation observations. Supply one distribution per released native interval using the schema in the next section. Obtain the three file digests through the handoff. [Observation exporter](../../python/export_pilot_evaluation_observations.py)
@@ -297,20 +261,27 @@ Use `--config RUN.toml` to set `target`, `screen`, `role` and `mode` together. S
 
 ```sh
 julia --startup-file=no --project=. scripts/pilot_evaluation_score.jl \
-    --config "$RUN_CONFIG" "$BASELINE_PRODUCER" "$BASELINE_PRODUCER_SHA256" \
+    --config configs/m4/score-hold-hhs5-blind-baseline.toml \
+    "$BASELINE_PRODUCER" "$BASELINE_PRODUCER_SHA256" \
     "$BASELINE_DISTRIBUTIONS" "$BASELINE_DISTRIBUTIONS_SHA256" \
     "$EVALUATION_OBSERVATIONS" "$EVALUATION_OBSERVATIONS_SHA256" results/baseline-score
+
+julia --startup-file=no --project=. scripts/pilot_evaluation_score.jl \
+    --config configs/m4/score-hold-hhs5-blind-comparison.toml \
+    "$COMPARISON_PRODUCER" "$COMPARISON_PRODUCER_SHA256" \
+    "$COMPARISON_DISTRIBUTIONS" "$COMPARISON_DISTRIBUTIONS_SHA256" \
+    "$EVALUATION_OBSERVATIONS" "$EVALUATION_OBSERVATIONS_SHA256" results/comparison-score
 ```
 
 For positional use, replace `--config "$RUN_CONFIG"` with `TARGET SCREEN ROLE`. The positional command derives the mode from the producer record.
 
-Run once per comparator on the same released observations, using the roles `baseline` and `comparison`. Each output directory contains `keys.csv`, `weekly-scores.csv` and `run.toml`. Pass the exact distribution CSV used by the scorer to the numerical replay. For a configured same-country blind score, give the scorer the original producer TOML used by target calibration and the evaluation-only blind CSV pinned in `evaluation_score_inputs_sha256`. The scorer checks a declared evaluation distribution pin before reading observations in either invocation form. For the calibrated score, supply the per-role producer TOML emitted by the calibration command and the calibrated distribution CSV it pins. Use a new scoring output directory. The scorer checks the calibrated pair's role, screen and distribution digest before reading the evaluation observations and carries the calibration run digest into the score run record. Use the paired receiving commands to report totals by location. [Blind producer records and calibration](../../scripts/README.md#produce-a-calibrated-pair)
+Run once per comparator on the same released observations, using the roles `baseline` and `comparison`. Each output directory contains `keys.csv`, `weekly-scores.csv` and `run.toml`. Keep the exact distribution CSV used by each scorer for the [independent replay](#recompute-individual-weekly-log-masses). For a configured same-country blind score, give the scorer the original producer TOML used by target calibration and the evaluation-only blind CSV pinned in `evaluation_score_inputs_sha256`. The scorer checks a declared evaluation distribution pin before reading observations in either invocation form. For the calibrated score, supply the per-role producer TOML emitted by the calibration command and the calibrated distribution CSV it pins. Use a new scoring output directory. The scorer checks the calibrated pair's role, screen and distribution digest before reading the evaluation observations and carries the calibration run digest into the score run record. [Blind producer records and calibration](../../scripts/README.md#produce-a-calibrated-pair)
 
 The run record timestamps this invocation’s observation read. The dated access declaration records when the distributions were pinned and when scoring access first occurred. [Access order](pilot-freeze-packet.md#evaluation-access-order)
 
 ### Recompute individual weekly log masses
 
-Ask each scorer to emit the distribution inputs it used, alongside its existing weekly score CSV. Use `target,location_id,week_start,week_end,family,expected_reports,nb2_shape,probability,concentration` as the input header. Record the input file digest as `evaluation_score_inputs_sha256` in the same independently pinned scorer record as `evaluation_observations_sha256` and `evaluation_scores_sha256`.
+Use the exact evaluation distribution inputs supplied to each scorer. Use `target,location_id,week_start,week_end,family,expected_reports,nb2_shape,probability,concentration` as the input header. The scorer run record carries `evaluation_score_inputs_sha256`, `evaluation_observations_sha256` and `evaluation_scores_sha256`. Obtain the two run-record digests from the scoring handoff before replay.
 
 | Family | Required parameters |
 | --- | --- |
@@ -322,44 +293,60 @@ Leave the unused parameter fields empty. Use round-trippable numeric precision. 
 
 ```sh
 python3 -B python/verify_pilot_evaluation_log_masses.py \
-    "$PILOT_BUNDLE" results/evaluation-exposure.json results/baseline-score.toml \
-    results/baseline-score-inputs.csv results/baseline-weekly-scores.csv \
-    --target hhs5 --screen unflagged --run-sha256 "$BASELINE_RUN_SHA256" \
+    "$PILOT_BUNDLE" results/evaluation-exposure.json results/baseline-score/run.toml \
+    "$BASELINE_DISTRIBUTIONS" results/baseline-score/weekly-scores.csv \
+    --target hhs5 --screen baseline --run-sha256 "$BASELINE_RUN_SHA256" \
     > results/baseline-log-mass-receipt.json
+
+python3 -B python/verify_pilot_evaluation_log_masses.py \
+    "$PILOT_BUNDLE" results/evaluation-exposure.json results/comparison-score/run.toml \
+    "$COMPARISON_DISTRIBUTIONS" results/comparison-score/weekly-scores.csv \
+    --target hhs5 --screen baseline --run-sha256 "$COMPARISON_RUN_SHA256" \
+    > results/comparison-log-mass-receipt.json
 ```
 
-Run the same check for the comparison scorer. The audit rebuilds the released observation table and checks the coverage of both emitted files by native interval. It reports each location's family counts, impossible observations and maximum absolute discrepancy. It checks the reported masses conditional on the declared distribution inputs. The paired receipts still establish prediction and scorer linkage. Producing-run review must establish how the means and probabilities were obtained and when the held outcomes were read. [Synthetic verification](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-13_will_pilot_evaluation_log_mass_replay.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+Each check rebuilds the released observation table, verifies the exact distribution inputs and recomputes the weekly masses. The receipt reports each location's family counts, impossible observations and maximum absolute discrepancy. Review the producing records to establish how the distributions were obtained and when the held outcomes were read. [Synthetic verification](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-13_will_pilot_evaluation_log_mass_replay.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
-### Verify both numerical scores in one receipt
+### Reconcile paired weekly score outputs
 
-For a comparison with two independent prediction producers, supply the same prediction and scorer records as in the [paired delivery check](#verify-scores-from-two-prediction-producers), plus each scorer's weekly distribution inputs and log masses. Run this in the scoring workspace after the joint freeze.
-
-Add `--by-evaluation-year` for descriptive paired totals by location and year under `totals.by_location_and_year`. Assign each complete native week to the calendar year of its local midpoint, three days after its inclusive start. Count the week and all of its site-weeks or PCR tests once. The baseline Region 5 interval from 30 December 2018 through 5 January 2019 belongs to 2019. Flag-based screens remove it from that year's common totals. Use the two blocks to describe how the paired result varies over time. Both owners still need to agree any inferential procedure. [Year-block check](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-14_will_pilot_evaluation_year_totals.md)
+After both numerical checks pass, verify the two emitted key files against the same released exposure receipt. Put that calendar and the two verified scorer references into the existing delivery receipt format used by the totals command.
 
 ```sh
-python3 -B scripts/verify_pilot_paired_numerical_scores.py \
-    --target hhs5 --screen unflagged \
-    --prediction-exposure results/hhs5-prediction-exposure.csv \
-    --evaluation-exposure results/evaluation-exposure.json \
-    --evaluation-bundle "$PILOT_BUNDLE" --evaluation-observations results/evaluation-observations.csv \
-    --baseline-prediction results/baseline-prediction.csv \
-    --baseline-producer-run results/baseline-producer.toml --baseline-producer-run-sha256 "$BASELINE_PRODUCER_SHA256" \
-    --baseline-keys results/baseline-keys.csv \
-    --baseline-score-run results/baseline-score.toml --baseline-score-run-sha256 "$BASELINE_SCORE_SHA256" \
-    --baseline-score-inputs results/baseline-distributions.csv --baseline-scores results/baseline-weekly-scores.csv \
-    --comparison-prediction results/comparison-prediction.csv \
-    --comparison-producer-run results/comparison-producer.toml --comparison-producer-run-sha256 "$COMPARISON_PRODUCER_SHA256" \
-    --comparison-keys results/comparison-keys.csv \
-    --comparison-score-run results/comparison-score.toml --comparison-score-run-sha256 "$COMPARISON_SCORE_SHA256" \
-    --comparison-score-inputs results/comparison-distributions.csv --comparison-scores results/comparison-weekly-scores.csv \
-    > results/paired-numerical-scores.json
+python3 -B python/verify_pilot_evaluation_keys.py results/evaluation-exposure.json \
+    results/baseline-score/keys.csv results/comparison-score/keys.csv \
+    --target hhs5 --screen baseline > results/paired-calendar.json
+
+python3 -B - results/paired-calendar.json results/baseline-log-mass-receipt.json \
+    results/comparison-log-mass-receipt.json > results/score-delivery-receipt.json <<'PY'
+import json
+from pathlib import Path
+import sys
+
+calendar, *checks = [json.loads(Path(path).read_text()) for path in sys.argv[1:]]
+score_runs = {
+    check["role"]: {"commit": check["commit"], "run_sha256": check["run_sha256"]}
+    for check in checks
+}
+print(json.dumps({"calendar": calendar, "score_runs": score_runs}, indent=2))
+PY
+
+SCORE_DELIVERY_SHA256=$(sha256sum results/score-delivery-receipt.json | cut -d ' ' -f 1)
+python3 -B python/verify_pilot_evaluation_score_totals.py \
+    results/score-delivery-receipt.json results/evaluation-exposure.json \
+    --delivery-sha256 "$SCORE_DELIVERY_SHA256" \
+    --baseline-keys results/baseline-score/keys.csv --baseline-run results/baseline-score/run.toml \
+    --baseline-scores results/baseline-score/weekly-scores.csv \
+    --comparison-keys results/comparison-score/keys.csv --comparison-run results/comparison-score/run.toml \
+    --comparison-scores results/comparison-score/weekly-scores.csv > results/paired-score-totals.json
 ```
 
-The receipt contains the verified delivery, both numerical checks and the location totals of the checked weekly values on common exposure. The command emits a receipt only after both sets of log masses agree with the declared distributions. A failed numerical check identifies the baseline or comparison role. The producing-run review separately establishes how each prediction was converted to these distributions, which rules were frozen and when held outcomes were accessed. [Verification report](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-13_will_pilot_paired_numerical_scores.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+The totals command rechecks the calendar, scorer records and weekly score files. It reports each location's two log-mass totals, comparison minus baseline, and the common weeks and exposure. The JSON uses `"-Inf"` for a total with an impossible observation, `"+Inf"` or `"-Inf"` for a one-sided infinite gap, and `null` when both totals are `"-Inf"`. Keep both numerical receipts with the paired totals and producing records. [Archived totals verification](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-13_will_pilot_evaluation_score_totals.md)
+
+The live totals command covers the whole evaluation period. For the descriptive year subtotals in the freeze proposal, assign each complete week to the year of its local midpoint, three days after its inclusive start. The year-block report describes the archived tool and its output. [Year-block check](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-14_will_pilot_evaluation_year_totals.md)
 
 ### Verify the declared temporal score access order
 
-For the all-location temporal comparison (`target = "none"`), Will can verify the recorded chronology after receiving both independently produced sets of scores. Use the [paired numerical receipt](#verify-both-numerical-scores-in-one-receipt), the approved freeze settings file, and the dated access declaration. Obtain the SHA-256 digest of each file through the independent handoff.
+The archived all-location chronology check (`target = "none"`) used the pre-reset paired numerical receipt, the approved freeze settings file, and the dated access declaration. The archived report gives the producing commands. [Temporal access verification](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-14_will_pilot_temporal_score_access.md)
 
 ```sh
 python3 -B scripts/verify_pilot_temporal_score_access.py access.toml paired-numerical.json freeze-settings.md \
