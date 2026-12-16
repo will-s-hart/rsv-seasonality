@@ -65,7 +65,8 @@ julia --startup-file=no --threads=2 --project=environments/pilot-profile \
 ```
 
 Select `nb2_offset` to fit a common Japan NB2 shape and multiply the case mean by
-the weekly sentinel-site count. `nb2_legacy` uses shape 15 without a site offset.
+the weekly sentinel-site count. `nb2_no_offset` fits the shape to the case counts
+without the site offset. `nb2_legacy` fixes the shape at 15 and omits the offset.
 `beta_binomial` fits one concentration across retained US locations. `binomial`
 uses the same conditional positivity link and reported-test background. The
 remaining arguments are the weather lag (zero to seven days), the comma-separated

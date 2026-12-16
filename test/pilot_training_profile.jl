@@ -161,6 +161,16 @@ end
     end
     @test ForwardDiff.gradient(f, initial) ≈ fd atol=1e-6 rtol=1e-5
 
+    without_offset(z) = training_objective(panel, parameters(z), false)
+    exact_without_offset = sum(zip(panel, fit.locals)) do (row, nuisance)
+        means, _ = fit_expected_reports(row, fit.weights, nuisance, false)
+        sum(exact_training_mass(obs, mean, fit) for (obs, mean) in zip(row.observations, means))
+    end
+    @test without_offset(initial) ≈ -exact_without_offset atol=1e-9
+    shape_step = [0.0, 0.0, 1e-5, 0.0]
+    shape_fd = (without_offset(initial + shape_step) - without_offset(initial - shape_step)) / 2e-5
+    @test ForwardDiff.gradient(without_offset, initial)[3] ≈ shape_fd atol=1e-6 rtol=1e-5
+
     reference = hcat(weather, weather .+ 0.1)
     neural = training_fit_panel(raw, "shared_neural"; hidden_units=2, reference)
     @test all(row -> row.weights == 1:8, neural)
@@ -217,7 +227,7 @@ end
     @test isfinite(selected.score) && selected.score >= maximum(r -> r.score, starts) - 1e-8
     @test selected.shape > 0 && selected.concentration > 0
     mktempdir() do output
-        record = Dict{String,Any}()
+        record = Dict{String,Any}("japan_law" => "nb2_offset")
         total = write_training_fit(output, panel, selected, starts, record)
         @test total ≈ selected.score atol=1e-6
         saved = TOML.parsefile(joinpath(output, "run.toml"))

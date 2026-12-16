@@ -98,6 +98,24 @@ Geo.read_weather(weather::FixtureWeather) = weather.series
             unopened, weather, score * "-mismatch", score_config, [fit, second_fit])
         @test !ispath(score * "-mismatch")
 
+        no_offset_fit = joinpath(directory, "no-offset-fit")
+        run_training_fit(RetainedObservationFiles(directory, training, nothing), weather, no_offset_fit;
+                         variant="no_climate", japan_law="nb2_no_offset", pcr_law="beta_binomial",
+                         lag=0, locations=[id], starts=1, iterations=5)
+        no_offset_record, no_offset_parameters = read_pilot_tuning_fit(no_offset_fit)
+        @test no_offset_record["japan_law"] == "nb2_no_offset"
+        @test no_offset_parameters["japan_nb2_shape"] > 0
+        no_offset_score = run_tuning_score(observations, weather, score * "-no-offset", [no_offset_fit])
+        @test length(readlines(joinpath(no_offset_score, "weeks.csv"))) == 3
+
+        parameters_path = joinpath(no_offset_fit, "parameters.toml")
+        delete!(no_offset_parameters, "japan_nb2_shape")
+        open(io -> TOML.print(io, no_offset_parameters), parameters_path, "w")
+        @test_throws ArgumentError("missing or invalid fitted Japan NB2 shape") read_pilot_tuning_fit(no_offset_fit)
+        no_offset_parameters["japan_nb2_shape"] = 0.0
+        open(io -> TOML.print(io, no_offset_parameters), parameters_path, "w")
+        @test_throws ArgumentError("missing or invalid fitted Japan NB2 shape") read_pilot_tuning_fit(no_offset_fit)
+
         write_fixture_weeks(training, Date(2013, 1, 7):Week(1):Date(2013, 2, 18), "train")
         @test_throws ArgumentError run_tuning_score(observations, weather, score * "-changed", [fit])
     end
@@ -140,6 +158,13 @@ end
     @test score.training_log_likelihood ≈ observation_loglikelihood(observations[1], NB2(carried.means[1], 7.0))
     @test [week.log_score for week in score.tuning] ≈
           [observation_loglikelihood(observations[i], NB2(carried.means[i], 7.0)) for i in 2:3]
+
+    record["japan_law"] = "nb2_no_offset"
+    no_offset = fixed_fit_predictions(row, parameters, record)
+    @test no_offset.means .* [obs.sites.network_sites for obs in observations] ≈ carried.means
+    no_offset_score = only(tuning_score_rows([row], parameters, record))
+    @test [week.log_score for week in no_offset_score.tuning] ≈
+          [observation_loglikelihood(observations[i], NB2(no_offset.means[i], 7.0)) for i in 2:3]
 
     record["japan_law"] = "nb2_legacy"
     parameters["japan_nb2_shape"] = JAPAN_SHAPE

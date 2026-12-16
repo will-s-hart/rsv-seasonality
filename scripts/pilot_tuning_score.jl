@@ -76,9 +76,13 @@ function read_pilot_tuning_fit(fit_directory; expected_config=nothing)
             all(local_fit -> local_fit["weights"] == weights, values(parameters["locations"])) ||
             throw(ArgumentError("saved weights disagree with the fitted neural architecture"))
     end
-    (japan_law != "nb2_offset" || !any(Geo.is_japan, locations) || haskey(parameters, "japan_nb2_shape")) &&
-        (pcr_law != "beta_binomial" || all(Geo.is_japan, locations) || haskey(parameters, "pcr_concentration")) ||
-        throw(ArgumentError("missing fitted observation dispersion"))
+    if japan_law in FITTED_JAPAN_LAWS && any(Geo.is_japan, locations)
+        shape = get(parameters, "japan_nb2_shape", nothing)
+        shape isa Real && !(shape isa Bool) && isfinite(shape) && shape > 0 ||
+            throw(ArgumentError("missing or invalid fitted Japan NB2 shape"))
+    end
+    (pcr_law != "beta_binomial" || all(Geo.is_japan, locations) || haskey(parameters, "pcr_concentration")) ||
+        throw(ArgumentError("missing fitted PCR concentration"))
     return (; fit_record, parameters)
 end
 

@@ -5,7 +5,8 @@ include("pilot_run_config.jl")
 
 const NEURAL_VARIANTS = ("shared_neural", "country_mixed_neural")
 const TRAINING_VARIANTS = ("no_climate", "linear", "fixed_mixed", NEURAL_VARIANTS...)
-const JAPAN_LAWS = ("nb2_offset", "nb2_legacy")
+const FITTED_JAPAN_LAWS = ("nb2_offset", "nb2_no_offset")
+const JAPAN_LAWS = (FITTED_JAPAN_LAWS..., "nb2_legacy")
 const PCR_LAWS = ("beta_binomial", "binomial")
 const JAPAN_SHAPE_BOUNDS = (0.05, 1e6)
 const SEASONAL_ORIGIN = Date(2013, 1, 1)
@@ -123,13 +124,14 @@ function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations
                                    l2_penalty=0, deviation_l2_penalty=0)
     nweights = maximum(row -> maximum(row.weights), panel)
     nlocations = length(panel)
-    offset = japan_law == "nb2_offset" && any(row -> Geo.is_japan(row.id), panel)
+    offset = japan_law == "nb2_offset"
+    fit_shape = japan_law in FITTED_JAPAN_LAWS && any(row -> Geo.is_japan(row.id), panel)
     beta = pcr_law == "beta_binomial" && any(row -> !Geo.is_japan(row.id), panel)
     shape_bounds = log.(JAPAN_SHAPE_BOUNDS)
     concentration_bounds = log.(KAPPA_BOUNDS)
     function decode(z)
         locals = [decode_local(view(z, nweights + 4i - 3:nweights + 4i)) for i in 1:nlocations]
-        shape = offset ? exp(bounded(z[nweights + 4nlocations + 1], shape_bounds...)) : nothing
+        shape = fit_shape ? exp(bounded(z[nweights + 4nlocations + 1], shape_bounds...)) : nothing
         concentration = beta ? exp(bounded(z[end], concentration_bounds...)) : nothing
         return (; weights=z[1:nweights], locals, shape, concentration)
     end
@@ -153,7 +155,7 @@ function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations
             nuisance[4] = clamp(nuisance[4] + log(observed / sum(means)), -18, -0.1)
             append!(z, encode_local(nuisance))
         end
-        offset && push!(z, unbound(log((15.0, 5.0, 40.0)[mod1(i, 3)]), shape_bounds...))
+        fit_shape && push!(z, unbound(log((15.0, 5.0, 40.0)[mod1(i, 3)]), shape_bounds...))
         beta && push!(z, unbound(log((350.0, 20.0, 5000.0)[mod1(i, 3)]), concentration_bounds...))
         return z
     end
@@ -174,7 +176,7 @@ end
 
 function write_training_fit(output, panel, fit, runs, record)
     parameters = Dict{String,Any}("weights" => fit.weights, "locations" => Dict())
-    japan_offset = fit.shape !== nothing
+    japan_offset = record["japan_law"] == "nb2_offset"
     any(row -> Geo.is_japan(row.id), panel) &&
         (parameters["japan_nb2_shape"] = something(fit.shape, JAPAN_SHAPE))
     fit.concentration !== nothing && (parameters["pcr_concentration"] = fit.concentration)
