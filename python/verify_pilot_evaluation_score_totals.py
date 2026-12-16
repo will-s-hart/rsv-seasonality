@@ -170,18 +170,24 @@ def report_score_totals(exposure, target, screen, key_files, run_files, run_pins
     producer_pins = {role: runs[role]["prediction_run_sha256"] for role in ROLES}
     if len(set(producer_pins.values())) != len(ROLES):
         raise ValueError("score roles require distinct producer records")
-    baseline_calibrated = "calibration_run_sha256" in baseline
-    if baseline_calibrated != ("calibration_run_sha256" in comparison):
+    calibration_pin = baseline.get("calibration_run_sha256")
+    comparison_calibration_pin = comparison.get("calibration_run_sha256")
+    if (calibration_pin is None) != (comparison_calibration_pin is None):
         raise ValueError("score runs must both be blind or both be calibrated")
+    if calibration_pin != comparison_calibration_pin:
+        raise ValueError("calibrated score runs must come from the same calibration run")
 
     masses, member_pins = read_paired_score_members(cal, key_files, runs, score_files)
-    return {
+    result = {
         **summarize_score_totals(cal, None, masses, member_pins, by_evaluation_year=by_evaluation_year),
-        "mode": "calibrated" if baseline_calibrated else "blind",
+        "mode": "calibrated" if calibration_pin is not None else "blind",
         "evaluation_observations_sha256": observation_pin,
         "score_run_sha256": run_pins,
         "prediction_run_sha256": producer_pins,
     }
+    if calibration_pin is not None:
+        result["calibration_run_sha256"] = calibration_pin
+    return result
 
 
 def main():

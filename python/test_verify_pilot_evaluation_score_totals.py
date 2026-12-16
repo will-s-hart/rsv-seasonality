@@ -137,9 +137,15 @@ class EvaluationScoreTotalsTests(unittest.TestCase):
         self.assertEqual(direct["prediction_run_sha256"], {"baseline": "d" * 64, "comparison": "e" * 64})
         self.assertEqual(direct["evaluation_observations_sha256"], "a" * 64)
         self.assertNotIn("score_delivery_receipt_sha256", direct)
+        self.assertNotIn("calibration_run_sha256", direct)
 
-    def test_direct_calibrated_pair_uses_one_mode(self):
-        self.assertEqual(self.report(self.write_direct_runs(calibrated=True))["mode"], "calibrated")
+    def test_direct_requires_one_calibration_run_for_both_roles(self):
+        result = self.report(self.write_direct_runs(calibrated=True))
+        self.assertEqual(result["mode"], "calibrated")
+        self.assertEqual(result["calibration_run_sha256"], "c" * 64)
+        pins = self.write_direct_runs(calibrated=True, comparison_updates={"calibration_run_sha256": "f" * 64})
+        with self.assertRaisesRegex(ValueError, "same calibration run"):
+            self.report(pins)
 
     def test_direct_rejects_incompatible_runs_even_when_repinned(self):
         for field, invalid, error in (
