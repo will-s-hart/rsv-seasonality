@@ -320,6 +320,16 @@ build_pilot_panel(inputs, fixture::RecoveryConfigFixture, lag, locations; tuning
               ["no_climate", "linear", "shared_neural"]
         rows = plain_csv(read(joinpath(linear_output, "locations.csv"), String))
         @test length(rows) == 12 && all(row -> haskey(row, "weather_response_rmse"), rows)
+        linear_neural = merge(linear_ladder, Dict("mode" => "linear_teacher_neural"))
+        open(io -> TOML.print(io, linear_neural), path, "w")
+        neural_output = output * "-linear-teacher-neural"
+        @test_throws ArgumentError run_configured_null_refit(fixture, fixture, directory, neural_output, path)
+        run_configured_null_refit(fixture, fixture, directory, neural_output, path; teacher_directory=teacher_fit)
+        neural_record = TOML.parsefile(joinpath(neural_output, "run.toml"))
+        @test neural_record["run_configuration"] == linear_neural
+        @test neural_record["fit_diagnostics"] == linear_record["fit_diagnostics"][end:end]
+        neural_rows = plain_csv(read(joinpath(neural_output, "locations.csv"), String))
+        @test neural_rows == filter(row -> row["variant"] == "shared_neural", rows)
         altered = merge(source, Dict("source_fit" => merge(source["source_fit"], Dict("run_sha256" => "wrong"))))
         @test_throws ArgumentError recovery_teacher(teacher_fit, altered, panel, reference;
             linear_refit=(; hidden_units=2, l2_penalty=1))

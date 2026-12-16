@@ -6,6 +6,7 @@ const NULL_REFIT_VARIANTS = ("no_climate", "linear")
 const NULL_REFIT_STARTS = 8
 const NULL_REFIT_ITERATIONS = 1000
 const NULL_REFIT_GRADIENT = 1e-4
+const LINEAR_TEACHER_REFITS = ("linear_teacher_ladder", "linear_teacher_neural")
 
 recovery_week_key(week) = (week["location_id"], Date(week["week_start"]),
                            Date(week["week_end"]), week["strict_period"])
@@ -158,7 +159,8 @@ function run_null_refit(observations, weather, scenarios, output, replicates; co
     started_at = now(UTC)
     commit = readchomp(`git -C $ROOT rev-parse HEAD`)
     tracked_changes = !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`))
-    linear_refit = get(config, "mode", "") == "linear_teacher_ladder" ?
+    mode = get(config, "mode", "")
+    linear_refit = mode in LINEAR_TEACHER_REFITS ?
         (; hidden_units=config["hidden_units"], l2_penalty=config["l2_penalty"]) : nothing
     teacher_variant = "no_climate"
     if teacher_directory !== nothing
@@ -186,6 +188,8 @@ function run_null_refit(observations, weather, scenarios, output, replicates; co
         (("country_mixed_neural",), country_mixed)
     elseif shared_null !== nothing
         (("shared_neural",), shared_null)
+    elseif mode == "linear_teacher_neural"
+        (("shared_neural",), teacher)
     elseif teacher !== nothing
         ((NULL_REFIT_VARIANTS..., "shared_neural"), teacher)
     else
@@ -335,16 +339,16 @@ function run_configured_null_refit(bundle, weather, scenarios, output, path; tea
     configuration = read_pilot_run_config(path, required; optional)
     config = configuration.config
     mode = config["mode"]
-    mode in ("simple", "shared_neural", "teacher_ladder", "linear_teacher_ladder", "country_mixed_neural") ||
+    mode in ("simple", "shared_neural", "teacher_ladder", LINEAR_TEACHER_REFITS..., "country_mixed_neural") ||
         throw(ArgumentError("unknown recovery refit mode: $mode"))
-    if mode in ("teacher_ladder", "linear_teacher_ladder")
+    if mode in ("teacher_ladder", LINEAR_TEACHER_REFITS...)
         teacher_directory !== nothing || throw(ArgumentError("$mode mode requires --teacher FIT_DIR"))
     elseif mode != "country_mixed_neural"
         teacher_directory === nothing || throw(ArgumentError("--teacher FIT_DIR requires a teacher refit mode"))
     end
     hidden_units, l2_penalty, deviation_l2_penalty = (get(config, key, nothing) for key in
         ("hidden_units", "l2_penalty", "deviation_l2_penalty"))
-    neural_variant = mode == "linear_teacher_ladder" ? "shared_neural" : mode
+    neural_variant = mode in LINEAR_TEACHER_REFITS ? "shared_neural" : mode
     check_neural_settings(neural_variant, hidden_units, l2_penalty, deviation_l2_penalty)
     shared_null = mode == "shared_neural" ? (; hidden_units, l2_penalty) : nothing
     country_mixed = mode == "country_mixed_neural" ? (; hidden_units, l2_penalty, deviation_l2_penalty) : nothing
