@@ -259,17 +259,13 @@ if abspath(PROGRAM_FILE) == (@__FILE__) && !isempty(ARGS)
         calibration_cli = `$(Base.julia_cmd()) --startup-file=no --project=$(dirname(@__DIR__)) $calibrator`
         scoring_cli = `$(Base.julia_cmd()) --startup-file=no --project=$scorer_root $scorer`
 
-        for target in ("JP-01", "hhs1")
+        for (target, fold) in SAME_COUNTRY_FIXTURES
             mktempdir() do directory
                 inputs = synthetic_target_inputs(directory, target)
                 out = joinpath(directory, "calibration")
                 cli_inputs = calibration_cli_inputs(inputs, out)
-                config_path = joinpath(@__DIR__, "..", "configs", "m4", "calibration-hhs1.toml")
-                if target == "hhs1"
-                    run(`$calibration_cli $cli_inputs --config $config_path --synthetic`)
-                else
-                    run(`$calibration_cli $target $cli_inputs --synthetic`)
-                end
+                config_path = joinpath(CALIBRATION_CONFIGS, "calibration-$fold.toml")
+                run(`$calibration_cli $cli_inputs --config $config_path --synthetic`)
 
                 observations = joinpath(directory, "synthetic-evaluation.csv")
                 japan = startswith(target, "JP-")
@@ -286,28 +282,54 @@ if abspath(PROGRAM_FILE) == (@__FILE__) && !isempty(ARGS)
 
                 pair_path = joinpath(out, "run.toml")
                 pair = TOML.parsefile(pair_path)
-                if target == "hhs1"
-                    @test pair["run_configuration_sha256"] == target_calibration_pin(config_path)
-                end
+                @test pair["run_configuration_sha256"] == target_calibration_pin(config_path)
                 for (i, role) in enumerate(("baseline", "comparison"))
-                    producer = joinpath(out, "$role-producer.toml")
-                    prediction = joinpath(out, "$role-distributions.csv")
-                    score = joinpath(directory, "$role-score")
-                    prediction_pin = target_calibration_pin(prediction)
-                    producer_pin = target_calibration_pin(producer)
-                    run(`$scoring_cli $target baseline $role $producer $producer_pin $prediction $prediction_pin
-                         $observations $(target_calibration_pin(observations)) $score`)
-                    scored = TOML.parsefile(joinpath(score, "run.toml"))
-                    @test scored["synthetic"]
-                    @test scored["prediction_run_sha256"] == producer_pin
-                    @test scored["evaluation_score_inputs_sha256"] == pair[role]["evaluation_score_inputs_sha256"]
-                    @test scored["calibration_run_sha256"] == target_calibration_pin(pair_path)
-                    rows = readlines(joinpath(score, "weekly-scores.csv"))[2:end]
-                    masses = [parse(Float64, last(rsplit(row, ','; limit=2))) for row in rows]
-                    expected = japan ? 5 * log(5 / 19) : log((8 / 17, 1 / 4)[i])
-                    @test length(masses) == 2
-                    @test masses[1] ≈ expected atol=5e-4
-                    @test masses[2] == 0.0
+                    blind_csv = joinpath(directory, "$role-blind-evaluation.csv")
+                    blind_producer = joinpath(directory, "$role-blind-evaluation.toml")
+                    original = read_numeric_csv(inputs.blind[i], DISTRIBUTION_FIELDS)
+                    open(blind_csv, "w") do io
+                        csv(io, DISTRIBUTION_FIELDS...)
+                        for row in original.rows
+                            Date(row.week_start) in inputs.evaluation || continue
+                            csv(io, values(row)...)
+                        end
+                    end
+                    blind_pin = target_calibration_pin(blind_csv)
+                    metadata = TOML.parsefile(inputs.producers[i])
+                    metadata["prediction_sha256"] = blind_pin
+                    open(io -> TOML.print(io, metadata; sorted=true), blind_producer, "w")
+                    expected_blind = japan ? 5 * log(5 / (5 + (7, 28)[i])) : log(0.1)
+                    expected_calibrated = japan ? 5 * log(5 / 19) : log((8 / 17, 1 / 4)[i])
+                    for (mode, producer, prediction, expected) in (
+                        ("blind", blind_producer, blind_csv, expected_blind),
+                        ("calibrated", joinpath(out, "$role-producer.toml"),
+                         joinpath(out, "$role-distributions.csv"), expected_calibrated),
+                    )
+                        config = joinpath(CALIBRATION_CONFIGS, "score-hold-$fold-$mode-$role.toml")
+                        score = joinpath(directory, "$role-$mode-score")
+                        prediction_pin = target_calibration_pin(prediction)
+                        producer_pin = target_calibration_pin(producer)
+                        run(`$scoring_cli --config $config $producer $producer_pin $prediction $prediction_pin
+                             $observations $(target_calibration_pin(observations)) $score`)
+                        scored = TOML.parsefile(joinpath(score, "run.toml"))
+                        @test scored["synthetic"]
+                        @test scored["run_configuration"] == Dict("target" => target, "screen" => "baseline",
+                            "role" => role, "mode" => mode)
+                        @test scored["run_configuration_sha256"] == target_calibration_pin(config)
+                        @test scored["prediction_run_sha256"] == producer_pin
+                        @test scored["evaluation_score_inputs_sha256"] == prediction_pin
+                        if mode == "calibrated"
+                            @test prediction_pin == pair[role]["evaluation_score_inputs_sha256"]
+                            @test scored["calibration_run_sha256"] == target_calibration_pin(pair_path)
+                        else
+                            @test !haskey(scored, "calibration_run_sha256")
+                        end
+                        rows = readlines(joinpath(score, "weekly-scores.csv"))[2:end]
+                        masses = [parse(Float64, last(rsplit(row, ','; limit=2))) for row in rows]
+                        @test length(masses) == 2
+                        @test masses[1] ≈ expected atol=5e-4
+                        @test masses[2] == 0.0
+                    end
                 end
             end
         end

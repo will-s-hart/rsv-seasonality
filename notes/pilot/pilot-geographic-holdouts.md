@@ -293,7 +293,7 @@ The verification rechecks the released evaluation calendar, the two exact scorer
 
 After the joint freeze and the prediction handoff, supply the scorer with the pinned producer record, weekly distributions and common-screen evaluation observations. Supply one distribution per released native interval using the schema in the next section. Obtain the three file digests through the handoff. [Observation exporter](../../python/export_pilot_evaluation_observations.py)
 
-Use `--config RUN.toml` to set `target`, `screen`, `role` and `mode` together. Set `mode` to `blind` for an unadjusted producer record or `calibrated` for a producer record from target calibration. The scorer checks the configured mode before reading observations. Paths and published artifact digests are command arguments. Each score record embeds the settings, and a configured run also records the SHA-256 of its TOML. The example can be used with synthetic inputs before the freeze. [Provisional temporal baseline](../../configs/m4/score-temporal-baseline.toml)
+Use `--config RUN.toml` to set `target`, `screen`, `role` and `mode` together. Set `mode` to `blind` for an unadjusted producer record or `calibrated` for a producer record from target calibration. The scorer checks the configured mode before reading observations. Paths and published artifact digests are command arguments. Each score record embeds the settings, and a configured run also records the SHA-256 of its TOML. The provisional configurations can be used with synthetic inputs before the freeze. [Provisional calibration and scoring configurations](../../configs/m4/evaluation.md)
 
 ```sh
 julia --startup-file=no --project=. scripts/pilot_evaluation_score.jl \

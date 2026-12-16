@@ -1,0 +1,5 @@
+# Provisional M4 scoring settings for the temporal comparison.
+target = "none"
+screen = "baseline"
+role = "comparison"
+mode = "blind"
