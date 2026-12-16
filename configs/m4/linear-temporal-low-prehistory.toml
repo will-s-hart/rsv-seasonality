@@ -1,0 +1,11 @@
+# M4 opening-state sensitivity on all four locations.
+variant = "linear"
+japan_law = "nb2_offset"
+pcr_law = "beta_binomial"
+lag_days = 0
+locations = ["JP-01", "JP-47", "hhs1", "hhs5"]
+screen = "baseline"
+history_max = 0.005
+seed = 20261209
+starts = 8
+maximum_iterations = 1000
