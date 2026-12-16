@@ -1,0 +1,4 @@
+target = "JP-01"
+screen = "baseline"
+role = "baseline"
+mode = "calibrated"

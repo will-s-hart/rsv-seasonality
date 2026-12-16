@@ -289,6 +289,25 @@ python3 -B python/verify_pilot_evaluation_score_totals.py \
 
 The verification rechecks the released evaluation calendar, the two exact scorer records and the weekly score files named in them. It pairs rows by native interval and reports each location's two totals, comparison minus baseline, and common weeks and exposure on the same support. The JSON uses `"-Inf"` for an impossible observation's location total, `"+Inf"` or `"-Inf"` for a one-sided infinite gap, and `null` when both totals are `"-Inf"`. Keep numerical results in the scoring workspace through the joint freeze. This step verifies delivered values and aggregation. The producing runs must establish the common scoring rule, actual evaluation sequence and calculation of each mass. [Synthetic verification](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-13_will_pilot_evaluation_score_totals.md) · [Pilot release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
+### Score pinned weekly distributions
+
+After the joint freeze and the prediction handoff, supply the scorer with the pinned producer record, weekly distributions and common-screen evaluation observations. Supply one distribution per released native interval using the schema in the next section. Obtain the three file digests through the handoff. [Observation exporter](../../python/export_pilot_evaluation_observations.py)
+
+Use `--config RUN.toml` to set `target`, `screen`, `role` and `mode` together. Set `mode` to `blind` for an unadjusted producer record or `calibrated` for a producer record from target calibration. The scorer checks the configured mode before reading observations. Paths and published artifact digests are command arguments. Each score record embeds the settings, and a configured run also records the SHA-256 of its TOML. The provisional configurations can be used with synthetic inputs before the freeze. [Provisional calibration and scoring configurations](../../configs/m4/evaluation.md)
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_evaluation_score.jl \
+    --config "$RUN_CONFIG" "$BASELINE_PRODUCER" "$BASELINE_PRODUCER_SHA256" \
+    "$BASELINE_DISTRIBUTIONS" "$BASELINE_DISTRIBUTIONS_SHA256" \
+    "$EVALUATION_OBSERVATIONS" "$EVALUATION_OBSERVATIONS_SHA256" results/baseline-score
+```
+
+For positional use, replace `--config "$RUN_CONFIG"` with `TARGET SCREEN ROLE`. The positional command derives the mode from the producer record.
+
+Run once per comparator on the same released observations, using the roles `baseline` and `comparison`. Each output directory contains `keys.csv`, `weekly-scores.csv` and `run.toml`. Pass the exact distribution CSV used by the scorer to the numerical replay. For a configured same-country blind score, give the scorer the original producer TOML used by target calibration and the evaluation-only blind CSV pinned in `evaluation_score_inputs_sha256`. The scorer checks a declared evaluation distribution pin before reading observations in either invocation form. For the calibrated score, supply the per-role producer TOML emitted by the calibration command and the calibrated distribution CSV it pins. Use a new scoring output directory. The scorer checks the calibrated pair's role, screen and distribution digest before reading the evaluation observations and carries the calibration run digest into the score run record. Use the paired receiving commands to report totals by location. [Blind producer records and calibration](../../scripts/README.md#produce-a-calibrated-pair)
+
+The run record timestamps this invocation’s observation read. The dated access declaration records when the distributions were pinned and when scoring access first occurred. [Access order](pilot-freeze-packet.md#evaluation-access-order)
+
 ### Recompute individual weekly log masses
 
 Ask each scorer to emit the distribution inputs it used, alongside its existing weekly score CSV. Use `target,location_id,week_start,week_end,family,expected_reports,nb2_shape,probability,concentration` as the input header. Record the input file digest as `evaluation_score_inputs_sha256` in the same independently pinned scorer record as `evaluation_observations_sha256` and `evaluation_scores_sha256`.

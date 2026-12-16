@@ -219,6 +219,7 @@ end
 
 include("renewal.jl")
 include("synthetic_pilot_observations.jl")
+include("pilot_evaluation_score.jl")
 include("observation_calibration.jl")
 include("demography_inputs.jl")
 include("build_daily_demography.jl")
@@ -227,3 +228,4 @@ include("training_profile.jl")
 include("pilot_weather_directions.jl")
 include("pilot_pooling_contrast_grid.jl")
 include("beta_binomial_calibration.jl")
+include("pilot_target_calibration.jl")
