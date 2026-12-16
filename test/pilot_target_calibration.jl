@@ -4,6 +4,8 @@ using .PilotTargetCalibration: CALIBRATION_FIELDS, DISTRIBUTION_FIELDS, read_num
 using Dates, SHA, Test, TOML
 
 target_calibration_pin(path) = bytes2hex(open(sha256, path))
+const SAME_COUNTRY_FIXTURES = (("JP-01", "hokkaido"), ("JP-47", "okinawa"), ("hhs1", "hhs1"), ("hhs5", "hhs5"))
+const CALIBRATION_CONFIGS = joinpath(@__DIR__, "..", "configs", "m4")
 
 function pin_synthetic_blind_producers(target, inputs)
     inventory = TOML.parsefile(joinpath(@__DIR__, "..", "data", "analysis-inputs.toml"))
@@ -58,6 +60,14 @@ end
 
 blind_pins(inputs) = map(target_calibration_pin, inputs.blind)
 
+function calibration_cli_inputs(inputs, output)
+    baseline, comparison = inputs.blind
+    baseline_producer, comparison_producer = inputs.producers
+    return String[inputs.calibration, baseline, target_calibration_pin(baseline),
+        baseline_producer, target_calibration_pin(baseline_producer), comparison, target_calibration_pin(comparison),
+        comparison_producer, target_calibration_pin(comparison_producer), output]
+end
+
 function calibrate_fixture(target, inputs, output; producer_pins=pin_synthetic_blind_producers(target, inputs))
     calibrate_fixed_distributions(target, inputs.calibration, inputs.blind..., output;
         blind_sha256=blind_pins(inputs), producer_files=inputs.producers, producer_sha256=producer_pins, synthetic=true)
@@ -69,12 +79,7 @@ end
             mktempdir() do directory
                 inputs = synthetic_target_inputs(directory, target)
                 out = joinpath(directory, "calibrated")
-                baseline_pin, comparison_pin = blind_pins(inputs)
-                baseline_producer, comparison_producer = inputs.producers
-                baseline_producer_pin, comparison_producer_pin = map(target_calibration_pin, inputs.producers)
-                record = PilotTargetCalibration.main([target, inputs.calibration,
-                    first(inputs.blind), baseline_pin, baseline_producer, baseline_producer_pin,
-                    last(inputs.blind), comparison_pin, comparison_producer, comparison_producer_pin, out, "--synthetic"])
+                record = PilotTargetCalibration.main([target, calibration_cli_inputs(inputs, out)..., "--synthetic"])
                 pair_path = joinpath(out, "run.toml")
                 @test record == TOML.parsefile(pair_path)
                 @test record["synthetic"] && record["calibration_weeks"] == 3 && record["evaluation_weeks"] == 2
@@ -107,6 +112,62 @@ end
                     end
                 end
                 @test_throws ArgumentError calibrate_fixture(target, inputs, out)
+            end
+        end
+    end
+
+    @testset "Provisional run configuration" begin
+        example = joinpath(CALIBRATION_CONFIGS, "calibration-hhs1.toml")
+        for (target, fold) in SAME_COUNTRY_FIXTURES
+            mktempdir() do directory
+                inputs = synthetic_target_inputs(directory, target)
+                legacy_dir, config_dir = joinpath.(directory, ("legacy", "configured"))
+                path = joinpath(CALIBRATION_CONFIGS, "calibration-$fold.toml")
+                @test TOML.parsefile(path) == Dict(
+                    "target" => target, "screen" => "baseline", "log_bounds" => [-4.0, 4.0], "score_atol" => 1e-6,
+                )
+                legacy = PilotTargetCalibration.main(
+                    [target, calibration_cli_inputs(inputs, legacy_dir)..., "--synthetic"])
+                configured = PilotTargetCalibration.main(
+                    [calibration_cli_inputs(inputs, config_dir)..., "--config", path, "--synthetic"])
+                @test legacy["run_configuration"] == configured["run_configuration"] == TOML.parsefile(path)
+                @test configured["run_configuration_sha256"] == target_calibration_pin(path)
+                @test configured["synthetic"]
+                for role in ("baseline", "comparison")
+                    @test legacy[role] == configured[role]
+                    @test read(joinpath(legacy_dir, "$role-distributions.csv")) ==
+                        read(joinpath(config_dir, "$role-distributions.csv"))
+                end
+            end
+        end
+        mktempdir() do directory
+            inputs = synthetic_target_inputs(directory, "hhs1"; endpoint=true)
+            path = joinpath(directory, "different-bounds.toml")
+            config = TOML.parsefile(example)
+            config["log_bounds"] = [-3.0, 3.0]
+            config["score_atol"] = 1e-4
+            open(io -> TOML.print(io, config), path, "w")
+            out = joinpath(directory, "configured")
+            run = PilotTargetCalibration.main(
+                [calibration_cli_inputs(inputs, out)..., "--config", path, "--synthetic"])
+            @test run["log_bounds"] == config["log_bounds"]
+            @test run["score_atol"] == config["score_atol"]
+            @test all(role -> run[role]["at_bound"] && run[role]["log_multiplier"] == 3.0,
+                      ("baseline", "comparison"))
+
+            invalid = joinpath(directory, "invalid")
+            cli_inputs = calibration_cli_inputs(inputs, invalid)
+            cli_inputs[1:2] .= joinpath(directory, "never-opened.csv")
+            for overrides in ((; target="us"), (; screen="unflagged"), (; log_bounds=[4, -4]),
+                              (; log_bounds=[false, true]), (; log_bounds=[-1e308, 1e308]),
+                              (; log_bounds=[typemax(Int) - 1, typemax(Int)]),
+                              (; target="JP-01", log_bounds=[-900, 4]), (; score_atol=0.0),
+                              (; score_atol=Inf), (; score_atol=true), (; unknown=1))
+                settings = merge(config, Dict(string(key) => value for (key, value) in pairs(overrides)))
+                open(io -> TOML.print(io, settings), path, "w")
+                @test_throws ArgumentError PilotTargetCalibration.main(
+                    [cli_inputs..., "--config", path, "--synthetic"])
+                @test !ispath(invalid)
             end
         end
     end
@@ -206,15 +267,14 @@ if abspath(PROGRAM_FILE) == (@__FILE__) && !isempty(ARGS)
         for target in ("JP-01", "hhs1")
             mktempdir() do directory
                 inputs = synthetic_target_inputs(directory, target)
-                baseline, comparison = inputs.blind
-                baseline_producer, comparison_producer = inputs.producers
                 out = joinpath(directory, "calibration")
-                run(`$calibration_cli $target $(inputs.calibration)
-                     $baseline $(target_calibration_pin(baseline))
-                     $baseline_producer $(target_calibration_pin(baseline_producer))
-                     $comparison $(target_calibration_pin(comparison))
-                     $comparison_producer $(target_calibration_pin(comparison_producer))
-                     $out --synthetic`)
+                cli_inputs = calibration_cli_inputs(inputs, out)
+                config_path = joinpath(@__DIR__, "..", "configs", "m4", "calibration-hhs1.toml")
+                if target == "hhs1"
+                    run(`$calibration_cli $cli_inputs --config $config_path --synthetic`)
+                else
+                    run(`$calibration_cli $target $cli_inputs --synthetic`)
+                end
 
                 observations = joinpath(directory, "synthetic-evaluation.csv")
                 japan = startswith(target, "JP-")
@@ -231,6 +291,9 @@ if abspath(PROGRAM_FILE) == (@__FILE__) && !isempty(ARGS)
 
                 pair_path = joinpath(out, "run.toml")
                 pair = TOML.parsefile(pair_path)
+                if target == "hhs1"
+                    @test pair["run_configuration_sha256"] == target_calibration_pin(config_path)
+                end
                 for (i, role) in enumerate(("baseline", "comparison"))
                     producer = joinpath(out, "$role-producer.toml")
                     prediction = joinpath(out, "$role-distributions.csv")
