@@ -1,0 +1,4 @@
+target = "JP-47"
+screen = "baseline"
+role = "comparison"
+mode = "calibrated"
