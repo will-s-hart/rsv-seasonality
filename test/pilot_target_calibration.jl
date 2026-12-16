@@ -176,6 +176,38 @@ end
         end
     end
 
+    @testset "Declared blind producer role and screen before calibration outcomes" begin
+        mktempdir() do directory
+            target = "JP-01"
+            inputs = synthetic_target_inputs(directory, target)
+            for (path, role) in zip(inputs.producers, ("baseline", "comparison"))
+                producer = TOML.parsefile(path)
+                producer["role"] = role
+                producer["screen"] = "baseline"
+                open(io -> TOML.print(io, producer; sorted=true), path, "w")
+            end
+            config = joinpath(CALIBRATION_CONFIGS, "calibration-hokkaido.toml")
+            output = joinpath(directory, "invalid")
+            function check_before_observations(candidate)
+                cli = calibration_cli_inputs(candidate, output)
+                cli[1] = joinpath(directory, "unreleased.csv")
+                expected = ArgumentError("blind producer record uses a different role or screen")
+                @test_throws expected PilotTargetCalibration.main([cli..., "--config", config, "--synthetic"])
+                @test_throws expected PilotTargetCalibration.main([target, cli..., "--synthetic"])
+                @test !ispath(output)
+            end
+
+            swapped = merge(inputs, (; blind=reverse(inputs.blind), producers=reverse(inputs.producers)))
+            check_before_observations(swapped)
+
+            path = last(inputs.producers)
+            producer = TOML.parsefile(path)
+            producer["screen"] = "unflagged"
+            open(io -> TOML.print(io, producer; sorted=true), path, "w")
+            check_before_observations(inputs)
+        end
+    end
+
     @testset "Provisional run configuration" begin
         example = joinpath(CALIBRATION_CONFIGS, "calibration-hhs1.toml")
         for (target, fold) in SAME_COUNTRY_FIXTURES

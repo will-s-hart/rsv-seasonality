@@ -141,7 +141,7 @@ function adjusted_row(row, model::BetaBinomialPositivity, log_multiplier)
 end
 
 function read_blind_producer(path, pin, file, target, synthetic, weekly_pin, prediction_exposure_pin;
-                            require_evaluation_pin)
+                            role, screen, require_evaluation_pin)
     bytes = read(path)
     bytes2hex(sha256(bytes)) == pin ||
         throw(ArgumentError("blind producer digest mismatch for $(basename(path))"))
@@ -151,6 +151,8 @@ function read_blind_producer(path, pin, file, target, synthetic, weekly_pin, pre
         get(producer, "prediction_exposure_sha256", nothing) == prediction_exposure_pin &&
         get(producer, "synthetic", false) === synthetic ||
         throw(ArgumentError("blind producer record uses a different target, release or synthetic setting"))
+    get(producer, "role", role) == role && get(producer, "screen", screen) == screen ||
+        throw(ArgumentError("blind producer record uses a different role or screen"))
     get(producer, "prediction_sha256", nothing) == file.sha256 ||
         throw(ArgumentError("blind producer record does not pin its distribution CSV"))
     evaluation_pin = get(producer, "evaluation_score_inputs_sha256", nothing)
@@ -196,9 +198,10 @@ function calibrate_fixed_distributions(target, observation_path, baseline_path, 
     inventory = TOML.parsefile(joinpath(root, "data", "analysis-inputs.toml"))
     weekly_pin = inventory["unresolved"]["climate"]["weekly_panel_sha256"]
     prediction_exposure_pin = inventory["pilot_prediction_exposure"]["sha256"][target]
-    for (path, pin, file) in zip(producer_files, producer_sha256, files)
+    roles = ("baseline", "comparison")
+    for (role, path, pin, file) in zip(roles, producer_files, producer_sha256, files)
         read_blind_producer(path, pin, file, target, synthetic, weekly_pin, prediction_exposure_pin;
-                            require_evaluation_pin=configuration !== nothing)
+                            role, screen, require_evaluation_pin=configuration !== nothing)
     end
     getproperty.(first(files).evaluation, :start) == getproperty.(last(files).evaluation, :start) ||
         throw(ArgumentError("baseline and comparison must share the same evaluation weeks"))
@@ -230,7 +233,6 @@ function calibrate_fixed_distributions(target, observation_path, baseline_path, 
     destination = abspath(output)
     mktempdir(mkpath(dirname(destination))) do scratch
         staged = mkdir(joinpath(scratch, "calibration"))
-        roles = ("baseline", "comparison")
         for (role, file, producer_pin) in zip(roles, files, producer_sha256)
             fit = fit_multiplier([observations[week.start] for week in file.training],
                                  [week.model for week in file.training]; log_bounds, score_atol)
