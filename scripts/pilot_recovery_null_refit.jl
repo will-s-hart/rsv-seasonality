@@ -174,6 +174,8 @@ function run_null_refit(observations, weather, scenarios, output, replicates; co
         (("shared_neural",), shared_null)
     elseif teacher !== nothing
         ((NULL_REFIT_VARIANTS..., "shared_neural"), teacher)
+    elseif get(config, "mode", nothing) == "no_climate"
+        (("no_climate",), nothing)
     else
         (NULL_REFIT_VARIANTS, nothing)
     end
@@ -321,7 +323,7 @@ function run_configured_null_refit(bundle, weather, scenarios, output, path; tea
     configuration = read_pilot_run_config(path, required; optional)
     config = configuration.config
     mode = config["mode"]
-    mode in ("simple", "shared_neural", "teacher_ladder", "country_mixed_neural") ||
+    mode in ("simple", "no_climate", "shared_neural", "teacher_ladder", "country_mixed_neural") ||
         throw(ArgumentError("unknown recovery refit mode: $mode"))
     if mode == "teacher_ladder"
         teacher_directory !== nothing || throw(ArgumentError("teacher_ladder mode requires --teacher FIT_DIR"))

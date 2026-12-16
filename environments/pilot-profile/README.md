@@ -167,13 +167,15 @@ julia --startup-file=no --threads=1 --project=environments/pilot-profile \
 | Refit | Configuration | Scenarios |
 | --- | --- | --- |
 | Harmonics and linear weather | [Simple pair](../../configs/m4/recovery-simple-refits.toml) | Both nulls |
+| Harmonics at the proposed temporal budget | [24 starts](../../configs/m4/recovery-harmonic-24-start-refits.toml) | Both nulls |
 | Shared-neural grid | [Width 2, L2 0.1](../../configs/m4/recovery-shared-width-2-l2-0.1-refits.toml), [width 2, L2 1.0](../../configs/m4/recovery-shared-width-2-l2-1.0-refits.toml), [width 4, L2 0.1](../../configs/m4/recovery-shared-width-4-l2-0.1-refits.toml), [width 4, L2 1.0](../../configs/m4/recovery-shared-width-4-l2-1.0-refits.toml) | Both nulls |
 | Harmonics, linear and shared neural at the teacher setting | [Teacher ladder](../../configs/m4/recovery-teacher-ladder-refits.toml) | Positive control |
 | Country-mixed neural, width 4, common L2 0.1 and deviation L2 0.4 | [Country-mixed readout](../../configs/m4/recovery-country-mixed-refits.toml) | Both nulls and positive control |
 
 For positive-control refits, append `--teacher "$TEACHER_FIT"` with the
 same fit used for generation. The standard configurations use eight starts
-and cover the full draw range. To retry a single draw or generate shards for
+and cover the full draw range. Pair the 24-start harmonic scores with the
+saved eight-start linear scores on the same draws. To retry a single draw or generate shards for
 the [existing grid summary](../../reports/2026-12-15_will_pilot_neural_promotion.md#reproduction),
 set both `first_replicate` and `last_replicate` to its number in a copy of the
 refit configuration. Write each shard to the directory layout in that

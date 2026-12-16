@@ -1,0 +1,8 @@
+# Harmonic refits matching the proposed M4 temporal optimization budget.
+mode = "no_climate"
+first_replicate = 1
+last_replicate = 10
+starts = 24
+maximum_iterations = 1000
+optimizer_seed = 20261209
+history_max = 0.02

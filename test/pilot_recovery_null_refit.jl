@@ -257,6 +257,19 @@ build_pilot_panel(inputs, fixture::RecoveryConfigFixture, lag, locations; tuning
         @test length(only(record["fit_diagnostics"])["starts"]) == 1
         @test length(readlines(joinpath(output, "locations.csv"))) == 5
 
+        harmonic = filter(pair -> first(pair) ∉ ("hidden_units", "l2_penalty"), config)
+        merge!(harmonic, Dict("mode" => "no_climate", "starts" => 2))
+        open(io -> TOML.print(io, harmonic), path, "w")
+        harmonic_output = output * "-harmonic"
+        run_configured_null_refit(fixture, fixture, directory, harmonic_output, path)
+        harmonic_record = TOML.parsefile(joinpath(harmonic_output, "run.toml"))
+        @test harmonic_record["run_configuration"] == harmonic
+        @test harmonic_record["run_configuration_sha256"] == digest(path)
+        harmonic_fit = only(harmonic_record["fit_diagnostics"])
+        @test harmonic_fit["variant"] == "no_climate"
+        @test length(harmonic_fit["starts"]) == 2
+        @test length(readlines(joinpath(harmonic_output, "locations.csv"))) == 5
+
         delete!(source, "weekly_sha256")
         merge!(source, digests)
         open(io -> TOML.print(io, source), source_path, "w")
