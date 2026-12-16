@@ -24,19 +24,21 @@ After joint approval, supply a baseline-screened `--purpose calibration` export 
 
 ```sh
 julia --startup-file=no --project=. scripts/pilot_target_calibration.jl \
-    "$TARGET" "$CALIBRATION_CSV" \
+    "$CALIBRATION_CSV" \
     "$BASELINE_BLIND_CSV" "$BASELINE_BLIND_SHA256" \
     "$BASELINE_BLIND_PRODUCER" "$BASELINE_BLIND_PRODUCER_SHA256" \
     "$COMPARISON_BLIND_CSV" "$COMPARISON_BLIND_SHA256" \
     "$COMPARISON_BLIND_PRODUCER" "$COMPARISON_BLIND_PRODUCER_SHA256" \
-    results/pilot_target_calibration/"$RUN_ID"
+    results/pilot_target_calibration/"$RUN_ID" --config "$CALIBRATION_CONFIG"
 ```
 
-The command checks both producer records and distribution pins before opening the calibration outcomes. The blind producer records must contain `target`, `weekly_sha256`, `prediction_exposure_sha256` and `prediction_sha256`. The last field pins the supplied blind CSV. Use `--synthetic` with synthetic inputs and mark both blind producer records with `synthetic = true`.
+The four provisional configurations cover [Hokkaido](../configs/m4/calibration-hokkaido.toml), [Okinawa](../configs/m4/calibration-okinawa.toml), [HHS Region 1](../configs/m4/calibration-hhs1.toml) and [HHS Region 5](../configs/m4/calibration-hhs5.toml). Each gives the target, baseline screen and log multiplier bounds. Japan NB2 requires an interior score root. US beta-binomial searches the closed bounds and uses the configured absolute log-likelihood tolerance. The run record embeds the settings in `run_configuration` and the supplied TOML's SHA-256 in `run_configuration_sha256`. The positional command accepts the target as the first argument and records the resolved defaults.
+
+The command checks both blind producer records and distribution pins before opening calibration observations. Each record gives `target`, `weekly_sha256`, `prediction_exposure_sha256` and `prediction_sha256`. The last field pins the full blind CSV with calibration and evaluation weeks. A configured run also requires `evaluation_score_inputs_sha256` to pin the separate evaluation-only CSV used for blind scoring. Use the original header and evaluation field text, sort by `week_start`, and end every line with LF. The command reconstructs those bytes from the full CSV and checks both producer pins. A positional run checks the evaluation digest when supplied. Use `--synthetic` with synthetic inputs and mark both producer records with `synthetic = true`.
 
 Both fits must succeed before the command publishes the pair. Each fit changes one multiplier while holding the dispersion fixed. Exact evaluation boundaries are allowed. A decimal that falls outside the supported float range or rounds to a different boundary stops calibration.
 
-Publish the digest of the pair's `run.toml` and the digests of the two producer TOMLs and their adjusted CSVs before the evaluation outcome release. Each `<role>-producer.toml` pins the pair record and the matching evaluation-only `<role>-distributions.csv`. Give the scorer those two files and their published digests for the same role and the `baseline` screen. [Evaluation scorer](https://github.com/will-s-hart/rsv-seasonality/pull/420)
+Each role in the pair's `run.toml` records the original evaluation slice digest as `blind_evaluation_score_inputs_sha256` and the adjusted evaluation CSV digest as `evaluation_score_inputs_sha256`. Publish the pair record digest and the digests of the two producer TOMLs and their adjusted CSVs before the evaluation outcome release. Each `<role>-producer.toml` pins the pair record and the matching evaluation-only `<role>-distributions.csv`. Give the scorer those two files and their published digests for the same role and the `baseline` screen. [Evaluation scorer](https://github.com/will-s-hart/rsv-seasonality/pull/420)
 
 ## Inputs and diagnostics
 
