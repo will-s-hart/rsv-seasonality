@@ -126,33 +126,42 @@ function recovery_scores(panel, fit, variant; teacher_responses=nothing)
     end
 end
 
-function run_null_refit(bundle, weather, scenarios, output, replicates;
-                        teacher_directory=nothing, shared_null=nothing)
+function run_null_refit(observations, weather, scenarios, output, replicates;
+                        teacher_directory=nothing, shared_null=nothing, country_mixed=nothing)
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     if shared_null !== nothing
-        teacher_directory === nothing || throw(ArgumentError("choose either a neural teacher or a shared-neural null refit"))
+        teacher_directory === nothing && country_mixed === nothing ||
+            throw(ArgumentError("a shared-neural null refit cannot be combined with a teacher or country-mixed refit"))
         check_neural_settings("shared_neural", shared_null.hidden_units, shared_null.l2_penalty)
+    end
+    if country_mixed !== nothing
+        check_neural_settings("country_mixed_neural", country_mixed.hidden_units, country_mixed.l2_penalty,
+                              country_mixed.deviation_l2_penalty)
     end
     started_at = now(UTC)
     commit = readchomp(`git -C $ROOT rev-parse HEAD`)
     tracked_changes = !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`))
     teacher_variant = teacher_directory === nothing ? "no_climate" : "shared_neural"
     draws, scenario = load_null_replicates(scenarios, replicates; teacher_variant)
-    panel, ref, _ = load_panel(bundle, weather, "baseline", 0; tuning=true)
-    (scenario["weekly_sha256"] == digest(joinpath(bundle, "weekly.csv")) &&
-     scenario["weather_sha256"] == Geo.REGIONAL_SHA &&
-     all(row -> scenario["demography_sha256"][row.id] == row.demography_sha256, panel)) ||
-        error("Scenario and refit do not use the same pilot inputs")
+    pins = TOML.parsefile(joinpath(ROOT, "data", "analysis-inputs.toml"))["unresolved"]["climate"]
+    scenario["weekly_sha256"] == pins["weekly_panel_sha256"] && scenario["weather_sha256"] == Geo.REGIONAL_SHA ||
+        throw(ArgumentError("scenario does not match the pinned pilot panel and weather"))
+    inputs = fit_observations(observations, "baseline", IDS; tuning=true)
+    panel, ref = build_pilot_panel(inputs, Geo.read_weather(weather), 0, IDS; tuning=true)
+    all(row -> scenario["demography_sha256"][row.id] == row.demography_sha256, panel) ||
+        throw(ArgumentError("scenario and refit demography digests disagree"))
 
     teacher = teacher_directory === nothing ? nothing : recovery_teacher(teacher_directory, scenario, panel, ref)
-    neural_settings = teacher === nothing ? shared_null : teacher
-    variants = if shared_null !== nothing
-        ("shared_neural",)
+    variants, neural_settings = if country_mixed !== nothing
+        (("country_mixed_neural",), country_mixed)
+    elseif shared_null !== nothing
+        (("shared_neural",), shared_null)
     elseif teacher !== nothing
-        (NULL_REFIT_VARIANTS..., "shared_neural")
+        ((NULL_REFIT_VARIANTS..., "shared_neural"), teacher)
     else
-        NULL_REFIT_VARIANTS
+        (NULL_REFIT_VARIANTS, nothing)
     end
+    deviation_l2_penalty = country_mixed === nothing ? 0 : country_mixed.deviation_l2_penalty
     metric = teacher === nothing ? "null_response_sd" : "weather_response_rmse"
     teacher_responses = teacher === nothing ? nothing : teacher.responses
     dest = abspath(output)
@@ -167,21 +176,21 @@ function run_null_refit(bundle, weather, scenarios, output, replicates;
                 synthetic = substitute_null_observations(panel, draws[replicate])
                 training_rows = recovery_training_row.(synthetic)
                 for variant in variants
-                    neural = variant == "shared_neural"
+                    neural = variant in NEURAL_VARIANTS
                     hidden_units = neural ? neural_settings.hidden_units : nothing
                     l2_penalty = neural ? neural_settings.l2_penalty : 0
                     complete = training_fit_panel(synthetic, variant; hidden_units, reference=ref.standardised)
                     training = training_fit_panel(training_rows, variant; hidden_units, reference=ref.standardised)
                     fit, runs = unrestricted_training_fit(training, "nb2_offset", "beta_binomial";
                                                          starts=NULL_REFIT_STARTS, iterations=NULL_REFIT_ITERATIONS,
-                                                         l2_penalty)
+                                                         l2_penalty, deviation_l2_penalty)
                     scores = recovery_scores(complete, fit, variant; teacher_responses)
                     converged = fit.gradient_maximum <= NULL_REFIT_GRADIENT
                     for loc in scores
                         csv(locations, replicate, variant, values(loc)..., converged, fit.gradient_maximum)
                     end
                     total = sum(loc -> loc.training_log_likelihood, scores)
-                    penalty = l2_penalty * sum(abs2, fit.weights)
+                    penalty = fit_penalty(fit.weights, first(training).features, l2_penalty, deviation_l2_penalty)
                     isapprox(total - penalty, fit.score; atol=1e-6, rtol=0) ||
                         error("Fixed-fit replay disagrees with the training objective: $(penalty - total) versus $(-fit.score)")
                     diagnostic = Dict(
@@ -200,6 +209,7 @@ function run_null_refit(bundle, weather, scenarios, output, replicates;
             end
         end
         record = Dict{String,Any}(
+            inputs.digests...,
             "synthetic" => true, "scenario" => scenario["scenario"],
             "commit" => commit, "tracked_changes" => tracked_changes,
             "julia" => string(VERSION), "threads" => Threads.nthreads(),
@@ -207,6 +217,7 @@ function run_null_refit(bundle, weather, scenarios, output, replicates;
             "scenario_run_sha256" => digest(joinpath(scenarios, "run.toml")),
             "scenario_weeks_sha256" => scenario["weeks_sha256"], "scenario_seed" => scenario["seed"],
             "weather_sha256" => scenario["weather_sha256"], "weekly_sha256" => scenario["weekly_sha256"],
+            "observation_input" => observations isa RetainedObservationFiles ? "retained" : "staged_panel",
             "demography_sha256" => scenario["demography_sha256"], "locations" => collect(IDS),
             "screen" => "baseline", "lag_days" => 0, "japan_law" => "nb2_offset", "pcr_law" => "beta_binomial",
             "training_bounds" => string.([first(Geo.REFERENCE), last(Geo.REFERENCE)]),
@@ -224,6 +235,9 @@ function run_null_refit(bundle, weather, scenarios, output, replicates;
             record["hidden_units"] = neural_settings.hidden_units
             record["l2_penalty"] = neural_settings.l2_penalty
         end
+        if country_mixed !== nothing
+            record["deviation_l2_penalty"] = deviation_l2_penalty
+        end
         open(io -> TOML.print(io, record; sorted=true), joinpath(result, "run.toml"), "w")
         mv(result, dest)
     end
@@ -231,24 +245,36 @@ function run_null_refit(bundle, weather, scenarios, output, replicates;
 end
 
 function recovery_refit_arguments(args)
+    observations, remaining = fit_observation_args(args; tuning=true)
+    args = [observations; remaining]
     teacher_directory = nothing
     shared_null = nothing
-    if length(args) in 7:8 && args[end-1] == "--teacher"
+    country_mixed = nothing
+    if length(args) >= 7 && args[end-1] == "--teacher"
         teacher_directory = args[end]
         args = args[1:end-2]
-    elseif length(args) in 8:9 && args[end-2] == "--shared-null"
+    end
+    if length(args) in 8:9 && args[end-2] == "--shared-null"
         shared_null = (; hidden_units=parse(Int, args[end-1]), l2_penalty=parse(Float64, args[end]))
         args = args[1:end-3]
+    elseif length(args) in 9:10 && args[end-3] == "--country-mixed"
+        country_mixed = (; hidden_units=parse(Int, args[end-2]), l2_penalty=parse(Float64, args[end-1]),
+                          deviation_l2_penalty=parse(Float64, args[end]))
+        args = args[1:end-4]
     end
-    length(args) in 5:6 || error("usage: pilot_recovery_null_refit.jl BUNDLE WEATHER SCENARIO_DIR NEW_OUTPUT FIRST_REPLICATE [LAST_REPLICATE] [--teacher FIT_DIR | --shared-null HIDDEN_UNITS L2_PENALTY]")
+    length(args) in 5:6 ||
+        error("usage: pilot_recovery_null_refit.jl {BUNDLE | --retained-observations DEMOGRAPHY TRAINING_CSV TUNING_CSV} " *
+              "WEATHER SCENARIO_DIR NEW_OUTPUT " *
+              "FIRST_REPLICATE [LAST_REPLICATE] [--teacher FIT_DIR | --shared-null HIDDEN_UNITS L2_PENALTY | " *
+              "--country-mixed HIDDEN_UNITS L2_PENALTY DEVIATION_L2_PENALTY [--teacher FIT_DIR]]")
     first_replicate = parse(Int, args[5])
     last_replicate = length(args) == 6 ? parse(Int, args[6]) : first_replicate
-    return (; paths=args[1:4], replicates=first_replicate:last_replicate, teacher_directory, shared_null)
+    return (; paths=args[1:4], replicates=first_replicate:last_replicate, teacher_directory, shared_null, country_mixed)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
     BLAS.set_num_threads(1)
     options = recovery_refit_arguments(ARGS)
     run_null_refit(options.paths..., options.replicates;
-                   options.teacher_directory, options.shared_null)
+                   options.teacher_directory, options.shared_null, options.country_mixed)
 end

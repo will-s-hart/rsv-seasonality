@@ -141,6 +141,32 @@ supplies complete 2017 weeks. The training run records
 and records both observation digests. Historical fits produced before the
 training digest was recorded can be scored with their original pinned bundle.
 
+## Refit the country-mixed model on synthetic recovery draws
+
+Use a fitted harmonic null, a Japan reporting-shift scenario, or a fitted
+shared-neural scenario. This command fits only the country-mixed model on
+the specified draw. Use the same draw for each comparator.
+
+```sh
+julia --startup-file=no --threads=1 --project=environments/pilot-profile \
+  scripts/pilot_recovery_null_refit.jl "$PILOT_BUNDLE" "$REGIONAL_WEATHER" \
+  "$SCENARIO_DIR" "$NEW_OUTPUT" 1 --country-mixed 4 0.1 0.4
+```
+
+For shared-neural truth, append `--teacher "$TEACHER_FIT"` with the exact
+training fit that generated the scenario. The run records the two penalties
+and seeded-start diagnostics. The location table gives scores on complete
+2017-equivalent weeks and centered response error on supported training weather.
+
+To refit without opening the staged weekly panel, replace `"$PILOT_BUNDLE"` with
+`--retained-observations "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV"`. Supply
+baseline exports covering all four locations. The exports can also use the
+synthetic counts from the matched scenario in the retained observation schema.
+The command checks the scenario's panel origin against the inventory pin and
+matches each refit draw to the supplied native weeks and exposures. The fit
+uses the draw's synthetic counts. The run records the two export digests and
+the scenario's original panel digest.
+
 ## Historical profile reproduction
 
 ```sh
