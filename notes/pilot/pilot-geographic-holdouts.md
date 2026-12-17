@@ -302,12 +302,14 @@ The independent recomputation handoff ends with `baseline-log-mass-receipt.json`
 
 After both independent recomputations pass, use the exact weekly score CSVs pinned in the two receipts. Take the target and mode from the scoring configurations and use the pair for that fold and mode. In the M5 report, link the freeze tag and both independent receipts for each pair. Include the maximum absolute weekly discrepancy and the count of impossible weeks for each location and role from the receipts.
 
-Sum each role's log masses over its common native weeks by location. The command below prints Markdown rows using the existing location-score calculation, including the sum of the paired weekly differences.
+Sum each role's log masses over the common native weeks by location, using the same observation CSV for exposure totals. The command below prints whole-period and calendar-year Markdown rows using the existing location-score calculation. Calendar-year rows use the year of each native week's midpoint.
 
 ```sh
 PYTHONPATH=python python3 -B - "$TARGET" "$MODE" \
-    "$BASELINE_SCORE/weekly-scores.csv" "$COMPARISON_SCORE/weekly-scores.csv" <<'PY'
+    "$BASELINE_SCORE/weekly-scores.csv" "$COMPARISON_SCORE/weekly-scores.csv" \
+    "$EVALUATION_OBSERVATIONS" <<'PY'
 import csv
+from datetime import date, timedelta
 from itertools import groupby
 from operator import itemgetter
 import sys
@@ -320,18 +322,33 @@ def read_masses(path):
         return {tuple(row[field] for field in CSV_FIELDS): float(row["log_mass"])
                 for row in csv.DictReader(stream)}
 
-target, mode, baseline_csv, comparison_csv = sys.argv[1:]
-baseline, comparison = read_masses(baseline_csv), read_masses(comparison_csv)
-for location, keys in groupby(sorted(baseline), key=itemgetter(1)):
-    totals = location_scores(list(keys), baseline, comparison)
+def midpoint_year(key):
+    return (date.fromisoformat(key[2]) + timedelta(days=3)).year
+
+def report_row(period, keys):
+    totals = location_scores(keys, baseline, comparison)
+    rows = [observations[key[1:]] for key in keys]
+    stream, unit = rows[0]["source_id"], rows[0]["denominator_kind"]
+    exposure = sum(int(row["denominator"]) for row in rows)
     gap = totals["comparison_minus_baseline"]
-    print(f"| {target} | {mode} | {location} | {totals['weeks']} | "
-          f"{totals['baseline_log_mass']} | {totals['comparison_log_mass']} | "
-          f"{'Undefined' if gap is None else gap} |")
+    print(f"| {target} | {mode} | {keys[0][1]} | {stream} | {period} | {totals['weeks']} | "
+          f"{exposure} | {unit} | {totals['baseline_log_mass']} | "
+          f"{totals['comparison_log_mass']} | {'Undefined' if gap is None else gap} |")
+
+target, mode, baseline_csv, comparison_csv, observations_csv = sys.argv[1:]
+baseline, comparison = read_masses(baseline_csv), read_masses(comparison_csv)
+with open(observations_csv, encoding="utf-8", newline="") as stream:
+    observations = {tuple(row[field] for field in CSV_FIELDS[1:]): row
+                    for row in csv.DictReader(stream)}
+for _, weeks in groupby(sorted(baseline), key=itemgetter(1)):
+    keys = list(weeks)
+    report_row("All", keys)
+    for year, year_keys in groupby(keys, key=midpoint_year):
+        report_row(year, list(year_keys))
 PY
 ```
 
-Use the columns `Target`, `Mode`, `Location`, `Common weeks`, `Harmonics`, `Linear weather` and `Linear minus harmonics`. Keep the four temporal locations in the table under `none`, and show each same-country target (`JP-01`, `JP-47`, `hhs1`, `hhs5`) with separate blind and calibrated scores where eligible. Include the two cross-country directions (`japan` for US-to-Japan, `us` for Japan-to-US). For any unavailable fold or mode, give the reason from the eligibility decision. Each sum stays on its own observation stream's scale. An impossible observation yields a `-Inf` whole-period score. The gap is undefined when both scores are `-Inf`. [M5 tracking](https://github.com/will-s-hart/rsv-seasonality/issues/426) · [Freeze decisions](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+Use the columns `Target`, `Mode`, `Location`, `Stream`, `Period`, `Common weeks`, `Total exposure`, `Exposure kind`, `Harmonics`, `Linear weather` and `Linear minus harmonics`. Exposure is site-weeks for Japan and reported PCR tests for the US. Keep the four temporal locations in the table under `none`, and show each same-country target (`JP-01`, `JP-47`, `hhs1`, `hhs5`) with separate blind and calibrated scores where eligible. Include the two cross-country directions (`japan` for US-to-Japan, `us` for Japan-to-US). For any unavailable fold or mode, give the reason from the eligibility decision. Each sum stays on its own observation stream's scale. An impossible observation yields a `-Inf` score for its period. The gap is undefined when both scores are `-Inf`. [M5 tracking](https://github.com/will-s-hart/rsv-seasonality/issues/426) · [Freeze decisions](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ### Verify the declared temporal score access order
 
