@@ -14,9 +14,25 @@ Julia entry points. Run them from the repository root. The model, fitting, scori
 | Generate synthetic observations from a saved fit | `pilot_recovery_scenarios.jl`, `pilot_recovery_observations.jl` | pilot-profile |
 | Refit the comparators to synthetic replicates | `pilot_recovery_null_refit.jl` | pilot-profile |
 | Summarise the recovery grid | `pilot_recovery_grid_summary.jl` | pilot-profile |
+| Produce a fixed temporal distribution | `pilot_temporal_predictions.jl` | pilot-profile |
 | Calibrate both pinned blind models for one same-country target | `pilot_target_calibration.jl` | root |
 
 Each run writes a run record ([results conventions](../results/README.md)).
+
+### Produce the temporal distributions
+
+After the freeze configurations are tagged, Torkel runs one producer per comparator using the selected, saved 2013–2016 fit. Supply that role's frozen training configuration and the independently published SHA-256 values of the fit's `run.toml` and `parameters.toml`. Obtain the outcome-free exposure for `--target none` with the [release exporter](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions). Run in a prediction workspace containing the released exposure, demography and regional weather.
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile scripts/pilot_temporal_predictions.jl \
+    "$FROZEN_TRAINING_CONFIG" "$FIT_DIRECTORY" "$FIT_RUN_SHA256" "$FIT_PARAMETERS_SHA256" \
+    "$DEMOGRAPHY_DIR" "$REGIONAL_WEATHER" "$EXPOSURE_CSV" \
+    results/pilot_temporal_predictions/"$RUN_ID"
+```
+
+The command maps harmonic forcing to the baseline role and linear weather to the comparison role. It uses the fitted opening state, dynamics and reporting scale at each location, and the fitted training-weather reference. It propagates every native day from the opening through the last complete evaluation week. Japan's predicted NB2 mean uses the released number of sentinel sites. US beta-binomial positivity uses the released number of PCR tests. Both likelihoods use their fitted dispersion.
+
+Publish the date and separate SHA-256 values for each role's `run.toml` and `distributions.csv` before the evaluation outcome release. The run record binds the distribution to the role, exposure, frozen recipe and saved fit. Pass these two files and pins to the corresponding blind temporal configuration in the [evaluation scorer](https://github.com/will-s-hart/rsv-seasonality/pull/434). The two prediction runs use the same baseline exposure release.
 
 ### Produce a calibrated pair
 

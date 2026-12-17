@@ -16,7 +16,7 @@ function fixed_fit_predictions(row, parameters, fit_record; site_counts=nothing)
     means = weekly_totals(result.daily, row.weeks)
     if Geo.is_japan(row.id) && fit_record["japan_law"] == "nb2_offset"
         sites = site_counts === nothing ? [obs.sites.network_sites for obs in row.observations] : site_counts
-        means .*= sites
+        means = means .* sites
     end
     return (; result..., means)
 end
