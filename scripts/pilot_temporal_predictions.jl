@@ -111,6 +111,8 @@ function run_temporal_predictions(config_path, fit_directory, run_pin, parameter
     fit_record = TOML.parse(read_temporal_pinned(joinpath(fit_directory, "run.toml"), run_pin))
     parameters = TOML.parse(read_temporal_pinned(joinpath(fit_directory, "parameters.toml"), parameters_pin))
     check_pilot_tuning_fit(fit_directory, fit_record, parameters; expected_config=configuration, synthetic)
+    get(fit_record, "run_configuration_sha256", nothing) == configuration.sha256 ||
+        throw(ArgumentError("the temporal fit recipe differs from the supplied training configuration"))
     role = temporal_fit_role(fit_record)
     weekly_pin = inventory["unresolved"]["climate"]["weekly_panel_sha256"]
     get(fit_record, "weekly_sha256", weekly_pin) == weekly_pin ||
