@@ -59,7 +59,6 @@ Fitting dependencies, such as an optimiser and automatic differentiation, go in 
 | `test/` | Julia tests |
 | `notes/` | Plan, decisions, methodology and reference records |
 | [reports/](reports/) | Dated steering reports, Torkel's handoffs and results worth keeping |
-| [Reports/](Reports/) | Scheduled research handoffs awaiting integration |
 | `data/` | Data conventions, source manifests and small redistributable subsets. Full datasets stay local. |
 | `environments/` | Pinned fitting environments, separate from the dependency-free package |
 | `results/` | Generated outputs, excluded from Git |

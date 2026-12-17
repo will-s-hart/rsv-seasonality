@@ -2,7 +2,7 @@
 
 **Keep harmonics and zero-lag linear weather as the primary comparison.** The leading neural setting passed the positive-control recovery test but fell 2.56 log units short on the two-country tuning comparison. The [proposed M3 rule](../decisions.md#proposed) requires both tests.
 
-15 December 2026 · Updated 16 December for [#430](https://github.com/will-s-hart/rsv-seasonality/pull/430) · [M3 #425](https://github.com/will-s-hart/rsv-seasonality/issues/425) · Original base `d9607ebdf1c535afd7e62c0da0ecc82534a6814e` · Revised against `main` at `8fe8f7b2cf98da39e16954597ffcb445aaeaa9d5`
+[17 December handoff](../../reports/2026-12-17_torkel_codex.md) · [PR #436](https://github.com/will-s-hart/rsv-seasonality/pull/436) · [M3 #425](https://github.com/will-s-hart/rsv-seasonality/issues/425)
 
 ## Empirical prediction test
 
@@ -23,11 +23,24 @@ The [null grids](../../reports/2026-12-15_will_pilot_neural_promotion.md) gave m
 
 The [four-unit neural positive control](../../reports/2026-12-15_will_pilot_four_unit_recovery.md) tests recovery separately. On nine draws where all three fits passed, the neural model had lower median within-location centred log-response RMSE than both simple fits at **all four** locations. In geographic order (Hokkaido, Okinawa, Regions 1 and 5), its medians were 0.0447, 0.0456, 0.0696 and 0.0598. The better simple medians were 0.2331, 0.2180, 0.2867 and 0.2484. The same fixed setting cleared zero on all nine draws. This check does not estimate power for selection across four settings.
 
-The [fitted-linear control](https://github.com/will-s-hart/rsv-seasonality/blob/1433fa8c225dddd69b2a7c3912b0abdba1c66215/reports/2026-12-16_will_pilot_linear_recovery_control.md) gave joint gains of −0.471, −0.434 and −0.274 at that fixed setting. Linear recovered the generating response more closely in all 12 comparisons. Will’s [full grid on the same three draws](https://github.com/will-s-hart/rsv-seasonality/blob/9a717d2c1990e580941cd1320bcabf1f85a43b18/reports/2026-12-16_will_fitted_linear_promotion_grid.md) gave +0.028, −0.305 and −0.274. On draw 1 three settings cleared zero, and the winning two-unit fit with L2 0.1 had 1.81–3.31 times the linear fit’s response error. Linear recovered the response more closely in all 48 setting–location–draw comparisons. These synthetic observations use the pilot weather and observation design. The linear controls illustrate a limitation of the prediction test and stay outside the prespecified harmonic nulls and neural recovery check.
+### What happens when the generating response is linear?
+
+In the [ten-draw fitted-linear control](https://github.com/will-s-hart/rsv-seasonality/blob/d369db379dceef64cc825bf26df477a20305d389/reports/2026-12-16_will_fitted_linear_promotion_extension.md), draws 4 and 6 failed the full-grid gradient check. Four of the eight qualifying grids cleared zero. The table pairs each winning setting with its own error ratios from the same draw. Ratios above one mean that linear recovered the response more closely.
+
+| Draw | Winning units | L2 | Two-country gain | Neural / linear RMSE across locations |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 2 | 0.1 | +0.028 | 1.813–3.314 |
+| 8 | 2 | 1 | +0.050 | 0.907–1.731 |
+| 9 | 4 | 0.1 | +0.334 | 2.315–8.639 |
+| 10 | 4 | 0.1 | +0.538 | 8.019–9.721 |
+
+**Draws 9 and 10 show why both checks can pass under linear truth.** Each selected the four-unit setting that passed the separate neural positive control above. Yet its error exceeded linear’s in all eight location–draw comparisons. The recovery check asks whether a setting can recover a known neural response. It cannot tell us whether a particular tuning win came from nonlinear weather effects. The linear draws do not set the threshold or estimate a general false-promotion rate.
+
+The converse also matters. In the [neural teacher grid](https://github.com/will-s-hart/rsv-seasonality/blob/5046861d5e90ac3c351281f60039cb69dd5e03bc/reports/2026-12-17_will_pilot_positive_grid.md), two of the first three grids qualified. Both winners beat the simple fits on response error in every location. On draw 1 the two-unit winner gained +1.957 against +1.598 for the four-unit teacher setting, yet had 4.21–7.95 times that setting’s error. The [training-only refinement of neural draw 9](https://github.com/will-s-hart/rsv-seasonality/blob/210ee0c8d953c5a76eccaa51f9059fbb7db37284/reports/2026-12-17_will_four_unit_draw9_convergence.md) brings the fixed setting to 40 recovery wins in 40 comparisons as a sensitivity. The primary medians above retain the nine originally qualifying draws.
 
 ## Can a truly linear response clear the prediction threshold?
 
-**Yes.** The [constructed stress test](../../scripts/synthetic_linear_promotion.jl) uses synthetic weather, demography, exposures and weekly counts throughout. The generating log response is `−0.10 T − 0.05 q` in training-standardised units. All fits use 830 training weeks, followed by 52 complete tuning weeks per location. The results below are from the [original Julia 1.13.5 run](https://github.com/will-s-hart/rsv-seasonality/blob/e3c72c2dd6e18d758da3254321905c23b892afcc/Reports/2026-12-15_2_torkel_codex.md).
+**Yes.** The [constructed stress test](../../scripts/synthetic_linear_promotion.jl) uses synthetic weather, demography, exposures and weekly counts throughout. The generating log response is `−0.10 T − 0.05 q` in training-standardised units. All fits use 830 training weeks, followed by 52 complete tuning weeks per location. The table gives the original Julia 1.13.5 results from [the first experiment](https://github.com/will-s-hart/rsv-seasonality/commit/e3c72c2dd6e18d758da3254321905c23b892afcc).
 
 | Draw | Fits passing out of six | Best two-country gain | Four units, L2 0.1 only | Largest best-three objective spread |
 | ---: | ---: | ---: | ---: | ---: |
@@ -66,12 +79,14 @@ All six fits passed on Julia 1.13.5. The largest absolute gradient was `4.19e-6`
 
 The two positive gains determine the result even though the other two locations lose. The neural fit has higher response error in every location. Selection across settings can therefore clear zero when the fixed four-unit comparison fails. With only two eligible new grids, this result supports no estimate of a false-promotion rate.
 
-**Checks and next action.** The original Julia 1.13.5 run replayed all 30 penalised training objectives within `1e-6` and checked population balance. It passed setup, the root suite, the training profile, both recovery suites and 53 fixture assertions. The 1.12.6 check above is the reviewer’s targeted replay. The first 16 December run replayed draw 2 on the new base, then used the optional weather seed for draws 6–8. It recorded successful objective and population balance checks for all 24 fits. No held outcomes were used. Will and Torkel can decide both criteria at M4.
+**Checks.** The original Julia 1.13.5 run replayed all 30 penalised training objectives within `1e-6` and checked population balance. It passed setup, the root suite, the training profile, both recovery suites and 53 fixture assertions. The 1.12.6 check above is the reviewer’s targeted replay. The first 16 December run replayed draw 2 on the new base, then used the optional weather seed for draws 6–8. It recorded successful objective and population balance checks for all 24 fits. No held outcomes were used. The [M4 approval](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7769698502) retains both criteria.
+
+## Reproducing the constructed comparisons
 
 <details>
-<summary>Reproduce the constructed comparisons in Julia</summary>
+<summary>Julia commands and summary</summary>
 
-From the repository root, instantiate the [pilot profile](../../environments/pilot-profile/README.md). Set `OUT` to a fresh output directory. For a snapshot without Git metadata, set `RSV_SOURCE_COMMIT` to its source commit. The default weather seed is 202612150. Observation seeds start at 202612151, and each fit uses optimiser seed 20261209 with eight starts. Run the first loop for the original series and the second for the additional histories. To reproduce only the 16 December runs, change the first loop to `for i in 2` and use `2 6 7 8` as the draw list in the summary command.
+From the repository root, instantiate the [pilot profile](../../environments/pilot-profile/README.md). Set `OUT` to a fresh output directory. For a snapshot without Git metadata, set `RSV_SOURCE_COMMIT` to its source commit. The default weather seed is 202612150. Observation seeds start at 202612151, and each fit uses optimiser seed 20261209 with eight starts. Run the first loop for the original series and the second for the additional histories. For the [17 December replay](../../reports/2026-12-17_torkel_codex.md), run the two fit commands in that report instead of the loops and replace `1 2 3 4 5 6 7 8` after `"$OUT"` in the summary command with `2 7`.
 
 ```sh
 for i in 1 2 3 4 5; do
