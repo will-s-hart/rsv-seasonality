@@ -50,6 +50,8 @@ Configured synthetic recovery reproduced all four country-mixed location scores 
 
 With a synthetic US PCR reporting-odds shift under harmonic forcing, all ten refit pairs met the gradient cutoff. Linear weather won two of 40 location comparisons, both in Region 1. Its largest gain was +5.35 log units on 52 matched tuning weeks, below 6.14. [US PCR shift report and reproduction](../reports/2026-12-17_will_us_pcr_null_benchmark.md) ([#453](https://github.com/will-s-hart/rsv-seasonality/pull/453))
 
+The matched no-shift harmonic control produced zero linear-weather wins in 40 location comparisons. Both this control and the US PCR shift had zero gains above 6.14. The Region 1 median gain was −18.98 log units without the shift and −4.87 with it. [Control and reproduction](../reports/2026-12-17_will_us_pcr_unshifted_control.md)
+
 ## M5. Held-out evaluation
 
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
