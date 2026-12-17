@@ -27,6 +27,8 @@ These are dated reference records. The work in them is finished or parked. Cite 
 
 ### Synthetic experiments: [`synthetic/`](synthetic/)
 
+- [Neural promotion under linear truth](synthetic/synthetic-linear-promotion.md) compares tuning gains with recovery of a known weather response.
+
 - [Two-country renewal](synthetic/synthetic-two-country-renewal.md): end-to-end synthetic check of the renewal and observation code.
 - [Initial-state sensitivity](synthetic/synthetic-initial-state-sensitivity.md), [PCR dispersion slices](synthetic/synthetic-pcr-dispersion-slices.md), [PCR readout sensitivity](synthetic/synthetic-pcr-readout-sensitivity.md).
 
