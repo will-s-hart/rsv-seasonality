@@ -48,6 +48,8 @@ Configured training and tuning reproduced all per-location training log likeliho
 
 At common observation dispersion on the same 52 complete 2017 weeks per location, Hokkaido’s linear lead of +132.53 reversed (−8.13 and −3.27). Okinawa changed from +5.94 to −1.78 or +1.68. Linear weather still led both US regions at either common PCR concentration. [Report and reproduction](../reports/2026-12-17_will_temporal_common_dispersion.md) · [#451](https://github.com/will-s-hart/rsv-seasonality/pull/451)
 
+With both Japan NB2 shapes held fixed during training, the Hokkaido ranking depended on the chosen shape. Harmonics led by 18.09 log units at shape 8.698, and linear weather led by 4.79 at shape 3.719. Both refits met the gradient cutoff. [Report and reproduction](../reports/2026-12-17_will_japan_common_shape_refits.md)
+
 Configured synthetic recovery reproduced all four country-mixed location scores and all eight start diagnostics for harmonic-null draw 10, with 52 synthetic tuning weeks per location and a maximum absolute gradient of `5.28e-7`. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/435)
 
 ## M5. Held-out evaluation
