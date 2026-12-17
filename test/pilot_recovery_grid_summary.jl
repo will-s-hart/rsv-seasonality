@@ -64,3 +64,7 @@ end
 module LinearPromotionTests
 include("synthetic_linear_promotion.jl")
 end
+
+module CountryTransferTests
+include("synthetic_country_transfer.jl")
+end
