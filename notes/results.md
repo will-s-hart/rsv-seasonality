@@ -41,6 +41,8 @@ Retained-location folds: zero-lag linear weather beat harmonics on the 2017 scor
 
 Configured training and tuning reproduced all per-location training log likelihoods and 2017 scores exactly for the temporal comparison and four retained-location folds. All ten fits met the `1e-4` gradient criterion. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/432)
 
+With a synthetic US PCR reporting-odds shift under harmonic forcing, all ten refit pairs met the gradient cutoff. Linear weather won two of 40 location comparisons, both in Region 1. Its largest gain was +5.35 log units on 52 matched tuning weeks, below 6.14. [US PCR shift report and reproduction](../reports/2026-12-17_will_us_pcr_null_benchmark.md)
+
 Configured synthetic recovery reproduced all four country-mixed location scores and all eight start diagnostics for harmonic-null draw 10, with 52 synthetic tuning weeks per location and a maximum absolute gradient of `5.28e-7`. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/435)
 
 ## M5. Held-out evaluation
