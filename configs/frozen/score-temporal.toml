@@ -1,0 +1,2 @@
+# Give the fit directories in the same order as these settings.
+training_configurations = ["harmonic-temporal.toml", "linear-temporal.toml"]
