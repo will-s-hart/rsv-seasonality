@@ -44,6 +44,23 @@
     scaled = scale_beta_binomial_odds(BetaBinomialPositivity(0.2, 350), log(2))
     @test scaled.p ≈ 1 / 3
     @test scaled.concentration == 350
+    near_one = BetaBinomialPositivity(prevfloat(1.0), 20)
+    multipliers = (log(1.5), log(3.0))
+    interior, boundary = setprecision(BigFloat, 256) do
+        reference_p = BigFloat(near_one.p)
+        reference_odds = reference_p / (1 - reference_p)
+        map(multipliers) do multiplier
+            odds = reference_odds * exp(BigFloat(multiplier))
+            Float64(odds / (1 + odds))
+        end
+    end
+    @test interior == near_one.p
+    @test boundary == 1
+    adjusted = scale_beta_binomial_odds(near_one, multipliers[1])
+    @test adjusted.p == interior
+    @test adjusted.concentration == near_one.concentration
+    @test_throws ArgumentError scale_beta_binomial_odds(near_one, multipliers[2])
+
     model = BetaBinomialPositivity(0.5, 350)
     scaled_score(x) = observation_loglikelihood(counts[1], scale_beta_binomial_odds(model, x[1]))
     for log_multiplier in (-2.0, 0.0, 2.0)
