@@ -298,6 +298,41 @@ Run the command once per role with that role's independently published score run
 
 The independent recomputation handoff ends with `baseline-log-mass-receipt.json` and `comparison-log-mass-receipt.json` for the same fold and screen. Keep both receipts with the pinned inputs, native keys and weekly scores. The receiver checks each role against the same released intervals. For a single-location comparison, use the corresponding target in both recomputation commands.
 
+### Report paired scores by fold and location
+
+After both independent recomputations pass, use the exact weekly score CSVs pinned in the two receipts. Take the target and mode from the scoring configurations and use the pair for that fold and mode. In the M5 report, link the freeze tag and both independent receipts for each pair. Include the maximum absolute weekly discrepancy and the count of impossible weeks for each location and role from the receipts.
+
+Sum each role's log masses over its common native weeks by location. The command below prints Markdown rows using the existing location-score calculation, including the sum of the paired weekly differences.
+
+```sh
+PYTHONPATH=python python3 -B - "$TARGET" "$MODE" \
+    "$BASELINE_SCORE/weekly-scores.csv" "$COMPARISON_SCORE/weekly-scores.csv" <<'PY'
+import csv
+from itertools import groupby
+from operator import itemgetter
+import sys
+
+from verify_pilot_evaluation_score_totals import location_scores
+from verify_pilot_training_keys import CSV_FIELDS
+
+def read_masses(path):
+    with open(path, encoding="utf-8", newline="") as stream:
+        return {tuple(row[field] for field in CSV_FIELDS): float(row["log_mass"])
+                for row in csv.DictReader(stream)}
+
+target, mode, baseline_csv, comparison_csv = sys.argv[1:]
+baseline, comparison = read_masses(baseline_csv), read_masses(comparison_csv)
+for location, keys in groupby(sorted(baseline), key=itemgetter(1)):
+    totals = location_scores(list(keys), baseline, comparison)
+    gap = totals["comparison_minus_baseline"]
+    print(f"| {target} | {mode} | {location} | {totals['weeks']} | "
+          f"{totals['baseline_log_mass']} | {totals['comparison_log_mass']} | "
+          f"{'Undefined' if gap is None else gap} |")
+PY
+```
+
+Use the columns `Target`, `Mode`, `Location`, `Common weeks`, `Harmonics`, `Linear weather` and `Linear minus harmonics`. Keep the four temporal locations in the table under `none`, and show each same-country target (`JP-01`, `JP-47`, `hhs1`, `hhs5`) with separate blind and calibrated scores where eligible. Include the two cross-country directions (`japan` for US-to-Japan, `us` for Japan-to-US). For any unavailable fold or mode, give the reason from the eligibility decision. Each sum stays on its own observation stream's scale. An impossible observation yields a `-Inf` whole-period score. The gap is undefined when both scores are `-Inf`. [M5 tracking](https://github.com/will-s-hart/rsv-seasonality/issues/426) · [Freeze decisions](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
 ### Verify the declared temporal score access order
 
 Review the dated access evidence alongside the approved freeze settings, producer records and both per-role receipts. The [evaluation access order](pilot-freeze-packet.md#evaluation-access-order) specifies what to record. The temporal TOML declaration with `paired_receipt_sha256` belongs to the historical paired-delivery workflow. [Archived declaration format and access check](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-14_will_pilot_temporal_score_access.md)
