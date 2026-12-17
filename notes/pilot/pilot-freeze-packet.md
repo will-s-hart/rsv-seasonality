@@ -48,13 +48,7 @@ For blind transfer, document the independently justified target initialization, 
 
 ## Decisions for Will and Torkel
 
-| Decision | Evidence and next action |
-| --- | --- |
-| Exact fits and comparator pair | Will and Torkel specify the calendar comparator and simple climate benchmark, any additional eligible climate comparisons, model and code references, and common observation and nuisance freedom. The calendar dispersion and transfer checks used held years within the training window. [Calendar evidence](pilot-reporting-dispersion.md#calendar-baseline) |
-| Observation choices and screens | Will proposes the exact Japan count link and dispersion, US PCR probability link, background and binomial or beta-binomial law, calibration bounds and target assumptions. Will and Torkel record the training, tuning and evaluation screen separately for each comparison. [Observation methods](../modelling-methodology.md#aggregate-observation-interface) |
-| Weather, opening and fit settings | Torkel supplies lag, measured field pins, retained-location scaling, daily propagation support, opening and donor settings, and original producing records for the wide, narrow and lag-seven runs. Will reconciles the native keys and regional contributions. Both owners select the final settings. [Weather #22](https://github.com/will-s-hart/rsv-seasonality/issues/22) · [Training #65](https://github.com/will-s-hart/rsv-seasonality/issues/65#issuecomment-7671813440) |
-| Recovery and numerical acceptance | Will and Torkel specify the recovery scenarios, convergence and gradient criteria, and dispositions for unresolved fits before promoting any exploratory comparison. Torkel supplies the exact #212 and #284 producer receipts and any matched refits. [Opening-ceiling receipt](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-13_will_pilot_opening_score_comparison.md) · [Draft #212](https://github.com/will-s-hart/rsv-seasonality/pull/212) · [Draft #284](https://github.com/will-s-hart/rsv-seasonality/pull/284) |
-| Final score and eligibility | Will and Torkel name the score, scoring window, pooling, uncertainty and reporting rules, and record the disposition of each blind and calibrated fold. Will verifies the observed rows and common native intervals. Torkel supplies actual score inputs and producer evidence after the freeze. [Release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108) |
+The pilot freeze proposal gives the model pair, observation laws, fit settings, recovery criteria, score and proposed eligibility for each fold. Before the held-out evaluation, Will or Torkel confirms in #108 that they have conferred and both approve. [Pilot freeze proposal](../decisions.md#pilot-freeze-m4-proposal-15-december-2026) · [Approval issue](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ## Evaluation access order
 
