@@ -15,15 +15,17 @@ const SYNTHETIC_SITES = (140, 35)
 
 # Use the four illustrative climates in geographic order. Only the calendars
 # and likelihoods come from the pilot. No pilot observations or ERA5 are read.
-function linear_fixture(weather_seed=WEATHER_SEED)
+function illustrative_weather(weather_seed)
     rng = Xoshiro(weather_seed)
-    weather = Dict(zip(IDS, map(Illustration.LOCATIONS) do location
+    return Dict(zip(IDS, map(Illustration.LOCATIONS) do location
         w = Illustration.synthetic_weather(rng, location)
         Dict(d => (w.temperature[i], w.humidity[i]) for (i, d) in enumerate(Illustration.DATES)
              if Geo.opening("hhs1") <= d <= last(TUNING_PERIOD))
     end))
-    reference = Geo.weather_reference(weather, IDS)
-    panel = map(enumerate(IDS)) do (i, id)
+end
+
+function illustrative_panel(weather, reference)
+    return map(enumerate(IDS)) do (i, id)
         location = Illustration.LOCATIONS[i]
         days = Geo.opening(id):Day(1):last(TUNING_PERIOD)
         z = (Geo.weather_matrix(weather[id], days) .- reference.centre) ./ reference.scale
@@ -40,6 +42,12 @@ function linear_fixture(weather_seed=WEATHER_SEED)
         end
         (; id, days, weeks, rows, demo, observations, features=z, standardised_weather=z)
     end
+end
+
+function linear_fixture(weather_seed=WEATHER_SEED)
+    weather = illustrative_weather(weather_seed)
+    reference = Geo.weather_reference(weather, IDS)
+    panel = illustrative_panel(weather, reference)
     design = mapreduce(vcat, enumerate(training_fit_panel(panel, "linear"))) do (i, row)
         location = Illustration.LOCATIONS[i]
         scale = location.ascertainment / (Geo.is_japan(row.id) ? SYNTHETIC_SITES[i] : 1)

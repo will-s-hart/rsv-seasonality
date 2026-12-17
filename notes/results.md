@@ -43,6 +43,8 @@ Configured training and tuning reproduced all per-location training log likeliho
 
 Configured synthetic recovery reproduced all four country-mixed location scores and all eight start diagnostics for harmonic-null draw 10, with 52 synthetic tuning weeks per location and a maximum absolute gradient of `5.28e-7`. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/435)
 
+[Synthetic cross-country transfer](../reports/2026-12-17_4_torkel_codex.md) under shared linear truth left median seasonal errors of 0.307 and 0.004 log units in the north-eastern and midwestern US examples. Even with the exact climate response and the best constant reporting multiplier, averaging the two Japanese donors’ log transmission intercepts matched the Midwest much more closely. Both country folds remain pending.
+
 ## M5. Held-out evaluation
 
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
