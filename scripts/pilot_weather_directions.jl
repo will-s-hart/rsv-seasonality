@@ -27,9 +27,9 @@ function retained_locations(target)
     return filter(!=(target), LOCATIONS)
 end
 
-function read_weather(path)
+function read_weather(path; expected_sha256=REGIONAL_SHA)
     bytes = read(path)
-    bytes2hex(sha256(bytes)) == REGIONAL_SHA || error("Regional CSV digest mismatch")
+    bytes2hex(sha256(bytes)) == expected_sha256 || error("Regional CSV digest mismatch")
     stream = IOBuffer(bytes)
     readline(stream) == "location_id,date,temperature_c,specific_humidity_g_kg" ||
         error("Unexpected regional weather header")
