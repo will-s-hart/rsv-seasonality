@@ -40,6 +40,8 @@ Retained-location folds: zero-lag linear weather beat harmonics on the 2017 scor
 
 Configured training and tuning reproduced all per-location training log likelihoods and 2017 scores exactly for the temporal comparison and four retained-location folds. All ten fits met the `1e-4` gradient criterion. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/432)
 
+Configured synthetic recovery reproduced all four country-mixed location scores and all eight start diagnostics for harmonic-null draw 10, with 52 synthetic tuning weeks per location and a maximum absolute gradient of `5.28e-7`. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/435)
+
 ## M5. Held-out evaluation
 
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).

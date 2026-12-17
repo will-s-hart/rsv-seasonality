@@ -1,0 +1,5 @@
+# Ten harmonic draws with the established July 2016 Japan reporting shift.
+scenario = "japan_reporting_shift"
+source_variant = "no_climate"
+seed = 202612142
+replicates = 10

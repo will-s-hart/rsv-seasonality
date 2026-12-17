@@ -145,6 +145,56 @@ supplies complete 2017 weeks. The training run records
 and records both observation digests. Historical fits produced before the
 training digest was recorded can be scored with their original pinned bundle.
 
+## Generate and refit synthetic recovery draws
+
+These provisional configurations use ten draws for each of the three M3
+scenarios. Use a baseline fit covering all four locations at zero weather lag,
+with the NB2 sentinel offset and beta-binomial PCR observation laws. The shared
+neural teacher must be marked converged with a maximum absolute gradient of at
+most `1e-4`.
+
+| Scenario | Configuration | Generating fit |
+| --- | --- | --- |
+| Harmonic null | [Harmonic null](../../configs/m4/recovery-harmonic-scenario.toml) | Harmonics |
+| Japan reporting shift | [Reporting shift](../../configs/m4/recovery-reporting-shift-scenario.toml) | Harmonics |
+| Shared-neural positive control | [Shared teacher](../../configs/m4/recovery-shared-teacher-scenario.toml) | Shared neural, width 4 and L2 0.1 |
+
+Use the fit's exact training export. Generation records both export digests,
+and refitting a scenario generated this way requires both exports to match.
+You can refit the saved synthetic draws from historical fits that predate
+retained training digests using the same native weeks and exposures.
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile \
+  scripts/pilot_recovery_scenarios.jl --retained-observations \
+  "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV" "$REGIONAL_WEATHER" \
+  "$HARMONIC_FIT" "$SCENARIO_DIR" --config configs/m4/recovery-harmonic-scenario.toml
+
+julia --startup-file=no --threads=1 --project=environments/pilot-profile \
+  scripts/pilot_recovery_null_refit.jl --retained-observations \
+  "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV" "$REGIONAL_WEATHER" \
+  "$SCENARIO_DIR" "$REFIT_DIR" --config configs/m4/recovery-simple-refits.toml
+```
+
+| Refit | Configuration | Scenarios |
+| --- | --- | --- |
+| Harmonics and linear weather | [Simple pair](../../configs/m4/recovery-simple-refits.toml) | Both nulls |
+| Shared-neural grid | [Width 2, L2 0.1](../../configs/m4/recovery-shared-width-2-l2-0.1-refits.toml), [width 2, L2 1.0](../../configs/m4/recovery-shared-width-2-l2-1.0-refits.toml), [width 4, L2 0.1](../../configs/m4/recovery-shared-width-4-l2-0.1-refits.toml), [width 4, L2 1.0](../../configs/m4/recovery-shared-width-4-l2-1.0-refits.toml) | Both nulls |
+| Harmonics, linear and shared neural at the teacher setting | [Teacher ladder](../../configs/m4/recovery-teacher-ladder-refits.toml) | Positive control |
+| Country-mixed neural, width 4, common L2 0.1 and deviation L2 0.4 | [Country-mixed readout](../../configs/m4/recovery-country-mixed-refits.toml) | Both nulls and positive control |
+
+For positive-control refits, append `--teacher "$TEACHER_FIT"` with the
+same fit used for generation. The standard configurations use eight starts
+and cover the full draw range. To retry a single draw or generate shards for
+the [existing grid summary](../../reports/2026-12-15_will_pilot_neural_promotion.md#reproduction),
+set both `first_replicate` and `last_replicate` to its number in a copy of the
+refit configuration. Write each shard to the directory layout in that
+report.
+
+Both commands embed their supplied settings as `run_configuration` and
+the file digest as `run_configuration_sha256` in `run.toml`. Earlier
+positional commands still work.
+
 ## Refit the country-mixed model on synthetic recovery draws
 
 Use a fitted harmonic null, a Japan reporting-shift scenario, or a fitted
@@ -164,12 +214,14 @@ and seeded-start diagnostics. The location table gives scores on complete
 
 To refit without opening the staged weekly panel, replace `"$PILOT_BUNDLE"` with
 `--retained-observations "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV"`. Supply
-baseline exports covering all four locations. The exports can also use the
-synthetic counts from the matched scenario in the retained observation schema.
-The command checks the scenario's panel origin against the inventory pin and
-matches each refit draw to the supplied native weeks and exposures. The fit
-uses the draw's synthetic counts. The run records the two export digests and
-the scenario's original panel digest.
+baseline exports covering all four locations. For a scenario generated from
+the staged panel, the refit checks the original panel digest against the
+inventory pin. Its retained exports can also carry synthetic counts in the
+same native weeks. For a scenario generated from retained exports, supply
+the exact exports used to generate it. In both cases the refit matches each
+draw to the supplied native weeks and exposures and fits the draw's synthetic
+counts. The run records the export digests and includes the original panel
+digest for scenarios generated from the staged panel.
 
 ## Historical profile reproduction
 
