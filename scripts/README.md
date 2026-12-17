@@ -15,6 +15,7 @@ Julia entry points. Run them from the repository root. The model, fitting, scori
 | Refit the comparators to synthetic replicates | `pilot_recovery_null_refit.jl` | pilot-profile |
 | Summarise the recovery grid | `pilot_recovery_grid_summary.jl` | pilot-profile |
 | Produce a fixed temporal distribution | `pilot_temporal_predictions.jl` | pilot-profile |
+| Produce a fixed same-country blind distribution | `pilot_same_country_predictions.jl` | pilot-profile |
 | Calibrate both pinned blind models for one same-country target | `pilot_target_calibration.jl` | root |
 
 Each run writes a run record ([results conventions](../results/README.md)).
@@ -33,6 +34,21 @@ julia --startup-file=no --project=environments/pilot-profile scripts/pilot_tempo
 The command maps harmonic forcing to the baseline role and linear weather to the comparison role. It uses the fitted opening state, dynamics and reporting scale at each location, and the fitted training-weather reference. It propagates every native day from the opening through the last complete evaluation week. Japan's predicted NB2 mean uses the released number of sentinel sites. US beta-binomial positivity uses the released number of PCR tests. Both likelihoods use their fitted dispersion.
 
 Publish the date and separate SHA-256 values for each role's `run.toml` and `distributions.csv` before the evaluation outcome release. The run record binds the distribution to the role, exposure, frozen recipe and saved fit. Pass these two files and pins to the corresponding blind temporal configuration in the [evaluation scorer](https://github.com/will-s-hart/rsv-seasonality/pull/434). The two prediction runs use the same baseline exposure release.
+
+### Produce the same-country blind distributions
+
+After the freeze configurations are tagged, run one producer per model and held location. Supply the frozen training configuration for that fold and comparator, plus the independently published SHA-256 values of the saved fit's `run.toml` and `parameters.toml`. Set `TARGET` to `JP-01`, `JP-47`, `hhs1` or `hhs5` and use the [outcome-free exposure export](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions) for the same target.
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile scripts/pilot_same_country_predictions.jl \
+    "$TARGET" "$FROZEN_TRAINING_CONFIG" "$FIT_DIRECTORY" "$FIT_RUN_SHA256" "$FIT_PARAMETERS_SHA256" \
+    "$DEMOGRAPHY_DIR" "$REGIONAL_WEATHER" "$EXPOSURE_CSV" \
+    results/pilot_same_country_predictions/"$RUN_ID"
+```
+
+Hokkaido and Okinawa donate to each other, as do HHS Regions 1 and 5. Both models carry the donor's intercept, opening fractions and reporting scale onto the target's daily demography. Harmonics use the target dates on the fitted calendar phase. Linear weather uses the training reference from the three retained locations. The target's released sentinel-site count or reported PCR tests enter its observation link with the fitted dispersion. The trajectory advances continuously from the native opening through the final evaluation week.
+
+Publish each role's `run.toml` and both CSV digests before the calibration outcome release. Use `distributions.csv`, containing 2013–2016 calibration and 2018–2019 evaluation rows, with the calibration command below. Give `evaluation-distributions.csv` and the same `run.toml` to the appropriate [configured blind scorer](https://github.com/will-s-hart/rsv-seasonality/pull/434) after the evaluation outcome release. Both paths use the same evaluation rows and exact numeric text.
 
 ### Produce a calibrated pair
 
