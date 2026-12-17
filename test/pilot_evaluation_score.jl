@@ -320,6 +320,11 @@ end
         @test_throws "configured scoring settings do not match the run" configured(blind_producer, "calibrated")
         @test_throws "requires the producer evaluation distribution SHA-256" configured(blind_producer, "blind")
         blind_producer["evaluation_score_inputs_sha256"] = distributions_pin
+        for mismatch in ("role" => "comparison", "screen" => "unflagged")
+            @test_throws "blind producer uses a different role or screen" score(
+                merge(legacy_blind, Dict(mismatch)), unreleased, invalid,
+            )
+        end
         @test_throws "different role or screen" configured(merge(blind_producer, Dict("role" => "comparison")), "blind")
         @test_throws "different role or screen" configured(merge(blind_producer, Dict("screen" => "unflagged")), "blind")
         for field in ("role", "screen")
