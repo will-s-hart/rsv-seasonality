@@ -40,6 +40,7 @@ Synthetic, on the pilot weather, demography and observation design.
 One same-country reporting multiplier fitted on complete 2013–2016 target weeks reversed two empirical 2017 target rankings. Linear weather gained +141.26 log units in Okinawa and +15.26 in Region 1 after calibration, from −109.59 and −18.72 when blind. Both Region 1 scores fell. [Report and reproduction](../reports/2026-12-17_will_same_country_calibration_tuning.md) (#448)
 
 Retained-location folds: zero-lag linear weather beat harmonics on the 2017 score at all 12 retained location–fold pairs, and all eight fold fits met the gradient criterion. [Report](../reports/2026-12-15_will_pilot_retained_fold_fits.md) (#412). The freeze proposal is #411.
+With both primary models trained through 2015, harmonics led in Okinawa and HHS Region 1 in 2016. Linear weather led in all four locations in 2017 with the same saved fits. [Earlier temporal sensitivity](../reports/2026-12-17_will_early_temporal_score_sensitivity.md) · [#449](https://github.com/will-s-hart/rsv-seasonality/pull/449)
 
 On Okinawa’s 52 temporal tuning weeks, linear weather led harmonics by 5.94 log units with the configured fit and 6.43 with an alternate harmonic warm start. Only the final 13-week block favored linear weather in both comparisons. Omitting it reversed both rankings. [Block scores and reproduction](../reports/2026-12-17_will_okinawa_tuning_blocks.md) · [#446](https://github.com/will-s-hart/rsv-seasonality/pull/446)
 
