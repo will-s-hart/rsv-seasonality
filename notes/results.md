@@ -37,9 +37,9 @@ Synthetic, on the pilot weather, demography and observation design.
 
 ## M4. Pilot freeze
 
-Retained-location folds: zero-lag linear weather beat harmonics on the 2017 score at all 12 retained location–fold pairs, and all eight fold fits met the gradient criterion. [Report](../reports/2026-12-15_will_pilot_retained_fold_fits.md) (#412). The freeze proposal is #411.
-
 One same-country reporting multiplier fitted on complete 2013–2016 target weeks reversed two empirical 2017 target rankings. Linear weather gained +141.26 log units in Okinawa and +15.26 in Region 1 after calibration, from −109.59 and −18.72 when blind. Both Region 1 scores fell. [Report and reproduction](../reports/2026-12-17_will_same_country_calibration_tuning.md) (#448)
+
+Retained-location folds: zero-lag linear weather beat harmonics on the 2017 score at all 12 retained location–fold pairs, and all eight fold fits met the gradient criterion. [Report](../reports/2026-12-15_will_pilot_retained_fold_fits.md) (#412). The freeze proposal is #411.
 
 Configured training and tuning reproduced all per-location training log likelihoods and 2017 scores exactly for the temporal comparison and four retained-location folds. All ten fits met the `1e-4` gradient criterion. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/432)
 
