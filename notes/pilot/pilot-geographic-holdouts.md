@@ -248,20 +248,24 @@ The historical paired totals command (`python/verify_pilot_evaluation_score_tota
 
 After the joint freeze and the prediction handoff, supply the scorer with the pinned producer record, weekly distributions and common-screen evaluation observations. Supply one distribution per released native interval using the schema in the next section. Obtain the three file digests through the handoff. [Observation exporter](../../python/export_pilot_evaluation_observations.py)
 
+The configuration sets `target`, `screen`, `role` and `mode`. The scorer checks that `mode` agrees with whether the producer records a calibration run, and verifies the target, distribution digest and any required producer metadata before reading evaluation observations. The run record embeds the resolved settings and the SHA-256 of the supplied TOML. [Provisional evaluation configurations](../../configs/m4/evaluation.md)
+
 ```sh
 julia --startup-file=no --project=. scripts/pilot_evaluation_score.jl \
-    hhs5 baseline baseline "$BASELINE_PRODUCER" "$BASELINE_PRODUCER_SHA256" \
+    --config configs/m4/score-temporal-baseline.toml "$BASELINE_PRODUCER" "$BASELINE_PRODUCER_SHA256" \
     "$BASELINE_DISTRIBUTIONS" "$BASELINE_DISTRIBUTIONS_SHA256" \
     "$EVALUATION_OBSERVATIONS" "$EVALUATION_OBSERVATIONS_SHA256" results/baseline-score
 ```
 
+For positional use, replace `--config configs/m4/score-temporal-baseline.toml` with `TARGET SCREEN ROLE`. The positional command derives the mode from the producer record.
+
 Run once per comparator on the same released observations, using the roles `baseline` and `comparison`. Use a new output directory for each run. The scorer writes `keys.csv`, `weekly-scores.csv` and `run.toml`.
 
-The blind producer record pins the exact weekly distribution CSV in `evaluation_score_inputs_sha256`. If the distribution CSV is the prediction artifact itself, the record can pin it in `prediction_sha256` alone. Where a geographic producer emits calibration weeks and evaluation weeks in a single prediction CSV, use `evaluation_score_inputs_sha256` for the separate evaluation CSV consumed by the scorer. Before opening observations, the scorer checks that the chosen digest matches the supplied CSV's bytes.
+For configured blind scoring, the producer record must specify `role` and `screen` matching the configuration. A configured single-location run also requires the producer to pin the evaluation-only distribution CSV in `evaluation_score_inputs_sha256`. The temporal and positional commands accept `prediction_sha256` as the distribution digest if it pins the exact supplied CSV. Before opening observations, the scorer checks that the chosen digest matches the supplied CSV's bytes.
 
 For a calibrated score, supply the per-role producer TOML and adjusted distribution CSV from the calibration command. The scorer checks the role, screen and adjusted distribution digest before reading observations. The score run record carries the calibration run digest. [Calibration producer](https://github.com/will-s-hart/rsv-seasonality/pull/419)
 
-The run record timestamps this invocation’s observation read. The dated access declaration records when the distributions were pinned and when scoring access first occurred. [Access order](pilot-freeze-packet.md#evaluation-access-order)
+The run record timestamps this invocation’s observation read. The dated access evidence records when the distributions were pinned and when scoring access first occurred. [Access order](pilot-freeze-packet.md#evaluation-access-order)
 
 ### Recompute individual weekly log masses
 
@@ -279,12 +283,12 @@ Leave the unused parameter fields empty. Use round-trippable numeric precision. 
 python3 -B python/verify_pilot_evaluation_log_masses.py \
     "$PILOT_BUNDLE" results/evaluation-exposure.json results/baseline-score/run.toml \
     "$BASELINE_DISTRIBUTIONS" results/baseline-score/weekly-scores.csv \
-    --target hhs5 --screen baseline --run-sha256 "$BASELINE_RUN_SHA256" \
+    --target none --screen baseline --run-sha256 "$BASELINE_RUN_SHA256" \
     > results/baseline-log-mass-receipt.json
 python3 -B python/verify_pilot_evaluation_log_masses.py \
     "$PILOT_BUNDLE" results/evaluation-exposure.json results/comparison-score/run.toml \
     "$COMPARISON_DISTRIBUTIONS" results/comparison-score/weekly-scores.csv \
-    --target hhs5 --screen baseline --run-sha256 "$COMPARISON_RUN_SHA256" \
+    --target none --screen baseline --run-sha256 "$COMPARISON_RUN_SHA256" \
     > results/comparison-log-mass-receipt.json
 ```
 
@@ -292,7 +296,7 @@ Run the command once per role with that role's independently published score run
 
 ### Compare independently recomputed scores
 
-The independent recomputation handoff ends with `baseline-log-mass-receipt.json` and `comparison-log-mass-receipt.json` for the same fold and screen. Keep both receipts with the pinned inputs, native keys and weekly scores. The receiver checks each role against the same released intervals. For the temporal comparison, use `none` as the target in both the scoring and recomputation commands.
+The independent recomputation handoff ends with `baseline-log-mass-receipt.json` and `comparison-log-mass-receipt.json` for the same fold and screen. Keep both receipts with the pinned inputs, native keys and weekly scores. The receiver checks each role against the same released intervals. For a single-location comparison, use the corresponding target in both recomputation commands.
 
 ### Verify the declared temporal score access order
 
