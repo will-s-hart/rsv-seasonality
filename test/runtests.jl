@@ -219,6 +219,7 @@ end
 
 include("renewal.jl")
 include("synthetic_pilot_observations.jl")
+include("pilot_evaluation_score.jl")
 include("observation_calibration.jl")
 include("demography_inputs.jl")
 include("build_daily_demography.jl")
