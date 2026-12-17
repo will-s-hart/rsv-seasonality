@@ -6,39 +6,15 @@ if !isempty(ARGS)
     Base.include(OptionalEvaluationScorer, abspath(only(ARGS)))
 end
 
+include("pilot_prediction_fixture.jl")
+
 function write_temporal_fixture(directory)
-    weather = Dict{String,Dict{Date,NTuple{2,Float64}}}()
-    weather_path = joinpath(directory, "weather.csv")
-    demography_pins = Dict()
-    open(weather_path, "w") do weather_io
-        println(weather_io, "location_id,date,temperature_c,specific_humidity_g_kg")
-        for (j, id) in enumerate(IDS)
-            days = Geo.opening(id):Day(1):last(TEMPORAL_PERIOD)
-            weather[id] = Dict(day => (8 + j + sin(i / 50), 6 + cos(i / 60)) for (i, day) in enumerate(days))
-            for day in days
-                csv(weather_io, id, day, weather[id][day]...)
-            end
-            demo_path = joinpath(directory, "$id.csv")
-            open(demo_path, "w") do io
-                println(io, "date,population,births")
-                for day in Geo.opening(id):Day(1):(last(TEMPORAL_PERIOD) + Day(1))
-                    csv(io, day, 100_000 + 10_000j, 5)
-                end
-            end
-            demography_pins[id] = digest(demo_path)
-            country = Geo.is_japan(id) ? "jp" : "us"
-            sidecar = Dict("output_sha256" => demography_pins[id])
-            for kind in ("population", "births")
-                sidecar[kind * "_sha256"] = digest(joinpath(ROOT, "data", "pilots", "demography", "$country-$kind.csv"))
-            end
-            open(io -> TOML.print(io, sidecar), demo_path * ".toml", "w")
-        end
-    end
+    (; weather, weather_path, demography_pins) = write_prediction_fixture(directory)
     exposure_path, observations_path = joinpath.(directory, ("exposure.csv", "observations.csv"))
     open(exposure_path, "w") do exposure_io
         open(observations_path, "w") do observations_io
-            println(exposure_io, TEMPORAL_EXPOSURE_HEADER)
-            println(observations_io, TEMPORAL_EXPOSURE_HEADER * ",count")
+            println(exposure_io, PREDICTION_EXPOSURE_HEADER)
+            println(observations_io, PREDICTION_EXPOSURE_HEADER * ",count")
             for id in IDS
                 japan = Geo.is_japan(id)
                 source, kind = japan ? ("NESID", "paediatric_sentinel_sites") :
@@ -65,46 +41,18 @@ function write_temporal_fixture(directory)
     return (; weather, weather_path, exposure_path, observations_path, inventory, demography_pins)
 end
 
-function temporal_fixture_fit(directory, variant, fixture)
-    model = variant == "no_climate" ? "harmonic" : "linear"
-    config_path = joinpath(ROOT, "configs", "m4", "$model-temporal.toml")
-    config = TOML.parsefile(config_path)
-    fit = mkdir(joinpath(directory, model))
-    run_path, parameters_path = joinpath.(fit, ("run.toml", "parameters.toml"))
-    reference = Geo.weather_reference(fixture.weather, IDS)
-    weights = variant == "no_climate" ? [0.2, -0.1, 0.04, -0.07] : [0.2, -0.1]
-    locals = Dict(id => Dict("weights" => weights, "log_intercept" => log(1.5),
-                            "opening_susceptible_fraction" => 0.7,
-                            "daily_prehistory_fraction" => 1e-4, "reporting_scale" => 0.004)
-                  for id in IDS)
-    parameters = Dict("locations" => locals, "japan_nb2_shape" => 12.0, "pcr_concentration" => 75.0)
-    record = merge(config, Dict(
-        "training_only" => true, "synthetic" => true,
-        "training_bounds" => [string(first(Geo.REFERENCE)), string(last(Geo.REFERENCE))],
-        "weather_sha256" => digest(fixture.weather_path), "demography_sha256" => fixture.demography_pins,
-        "weather_mean" => vec(reference.centre), "weather_sd" => vec(reference.scale),
-        "selected_fit" => Dict("converged" => true, "gradient_maximum" => 1e-6),
-        "generation_mass" => MODEL.generation.mass, "recovery_mass" => MODEL.recovery.mass,
-        "japan_delay_mass" => DELAYS.japan.mass, "us_delay_mass" => DELAYS.us.mass,
-        "daily_waning" => WANING, "daily_importation_fraction" => IMPORTATION_FRACTION,
-        "prehistory_days" => HISTORY_DAYS, "pcr_background" => "reported_tests",
-    ))
-    open(io -> TOML.print(io, record; sorted=true), run_path, "w")
-    open(io -> TOML.print(io, parameters; sorted=true), parameters_path, "w")
-    return (; config_path, fit, run_path, parameters_path, reference, record, parameters, weights)
-end
 
 @testset "Pinned temporal predictions from outcome-free exposure" begin
     mktempdir() do directory
         fixture = write_temporal_fixture(directory)
         exposure = read(fixture.exposure_path, String)
-        @test_throws ArgumentError temporal_prediction_weeks(read(fixture.observations_path, String))
-        @test_throws ArgumentError temporal_prediction_weeks(
-            exposure * split(chomp(exposure), '\n')[2] * "\n")
-        @test length(temporal_prediction_weeks(exposure)) == 8
+        @test_throws ArgumentError blind_prediction_weeks(read(fixture.observations_path, String), IDS)
+        @test_throws ArgumentError blind_prediction_weeks(
+            exposure * split(chomp(exposure), '\n')[2] * "\n", IDS)
+        @test length(blind_prediction_weeks(exposure, IDS)) == 8
         observations = plain_csv(read(fixture.observations_path, String))
         for (variant, role) in (("no_climate", "baseline"), ("linear", "comparison"))
-            fit = temporal_fixture_fit(directory, variant, fixture)
+            fit = prediction_fixture_fit(directory, variant, fixture)
             output = joinpath(directory, "$role-output")
             pins = (digest(fit.run_path), digest(fit.parameters_path))
             input_files = (directory, fixture.weather_path, fixture.exposure_path)
@@ -116,9 +64,9 @@ end
             @test !ispath(output)
             invalid = deepcopy(fit.record)
             invalid["selected_fit"]["gradient_maximum"] = 1e-3
-            @test_throws ArgumentError temporal_fit_role(invalid)
+            @test_throws ArgumentError blind_fit_role(invalid, IDS)
             invalid = merge(fit.record, Dict("pcr_background" => "other_tests"))
-            @test_throws ArgumentError temporal_fit_role(invalid)
+            @test_throws ArgumentError blind_fit_role(invalid, IDS)
 
             run_temporal_predictions(fit.config_path, fit.fit, pins..., input_files..., output;
                                      fixture.inventory, synthetic=true)

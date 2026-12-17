@@ -2,8 +2,8 @@
 # Run with --project=environments/pilot-profile on saved training-only fits.
 include("pilot_training_fit.jl")
 
-function fixed_fit_predictions(row, parameters, fit_record; site_counts=nothing)
-    local_fit = parameters["locations"][row.id]
+function fixed_fit_predictions(row, parameters, fit_record; site_counts=nothing, fitted_location=row.id)
+    local_fit = parameters["locations"][fitted_location]
     delay = Geo.is_japan(row.id) ? DELAYS.japan : DELAYS.us
     weights, features = model_features(local_fit["weights"], row.features)
     result = training_reports(weights, features, row.demo, MODEL, delay;

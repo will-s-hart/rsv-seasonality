@@ -25,6 +25,7 @@ test-profile:
 	$(JL) --threads=4 $(PROFILE) test/pilot_training_profile.jl
 	$(JL) $(PROFILE) test/pilot_tuning_score.jl
 	$(JL) $(PROFILE) test/pilot_temporal_predictions.jl
+	$(JL) $(PROFILE) test/pilot_same_country_predictions.jl
 	$(JL) $(PROFILE) test/pilot_recovery_null_refit.jl
 	$(JL) $(PROFILE) test/pilot_recovery_grid_summary.jl
 
