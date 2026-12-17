@@ -192,3 +192,99 @@ end
         @test !ispath(output)
     end
 end
+
+struct RecoveryConfigFixture{P,R}
+    panel::P
+    reference::R
+    digests::Dict{String,String}
+end
+
+fit_observations(fixture::RecoveryConfigFixture, screen, locations; tuning) = (; fixture.digests)
+Geo.read_weather(fixture::RecoveryConfigFixture) = fixture
+build_pilot_panel(inputs, fixture::RecoveryConfigFixture, lag, locations; tuning) = (fixture.panel, fixture.reference)
+
+@testset "Configured synthetic recovery refit" begin
+    days = Date(2016, 12, 18):Day(1):Date(2017, 1, 15)
+    weather = [sin(i * day / 10) for i in 1:2, day in eachindex(days)]
+    reference = (; standardised=weather[:, days .<= last(Geo.REFERENCE)], centre=[0.0, 0.0], scale=[1.0, 1.0])
+    panel = map(IDS) do id
+        japan = Geo.is_japan(id)
+        obs = japan ? JapanObservation(7, SentinelSites(30, ReportingUnknown)) :
+              USObservation(PCR, 7, ReportedTests(PCR, 100))
+        weeks = japan ? (2:8, 16:22) : (8:14, 15:21)
+        denominator_kind = japan ? "paediatric_sentinel_sites" : "reported_tests"
+        denominator = japan ? 30 : 100
+        rows = [Dict("location_id" => id, "week_start" => string(days[first(week)]),
+                     "week_end" => string(days[last(week)]), "strict_period" => period,
+                     "denominator_kind" => denominator_kind, "denominator" => string(denominator), "count" => "7")
+                for (week, period) in zip(weeks, ("train", "tune"))]
+        (; id, days, rows, weeks=collect(weeks), features=weather, standardised_weather=weather,
+           demo=constant_demography(100_000, length(days)), observations=fill(obs, 2),
+           constants=fill(synthetic_mass_constant(obs), 2), demography_sha256="fixture-demography")
+    end
+    mktempdir() do directory
+        digests = Dict("training_observations_sha256" => "fixture-training", "tuning_observations_sha256" => "fixture-tuning")
+        fixture = RecoveryConfigFixture(panel, reference, digests)
+        pins = TOML.parsefile(joinpath(ROOT, "data", "analysis-inputs.toml"))["unresolved"]["climate"]
+        weeks = joinpath(directory, "weeks.csv")
+        open(weeks, "w") do io
+            fields = ("location_id", "week_start", "week_end", "strict_period", "denominator_kind", "denominator", "count")
+            csv(io, "replicate", fields...)
+            for row in panel, week in row.rows
+                csv(io, 1, (week[field] for field in fields)...)
+            end
+        end
+        source = Dict("synthetic" => true, "source_fit" => Dict("variant" => "no_climate"),
+                      "scenario" => "fitted", "seed" => 202612141, "replicates" => 1,
+                      "japan_law" => "nb2_offset", "pcr_law" => "beta_binomial", "screen" => "baseline",
+                      "lag_days" => 0, "locations" => collect(IDS), "weeks_sha256" => digest(weeks),
+                      "weekly_sha256" => pins["weekly_panel_sha256"], "weather_sha256" => Geo.REGIONAL_SHA,
+                      "demography_sha256" => Dict(id => "fixture-demography" for id in IDS))
+        source_path = joinpath(directory, "run.toml")
+        open(io -> TOML.print(io, source), source_path, "w")
+        config = Dict("mode" => "shared_neural", "hidden_units" => 2, "l2_penalty" => 1,
+                      "first_replicate" => 1, "last_replicate" => 1, "optimizer_seed" => 707,
+                      "starts" => 1, "maximum_iterations" => 5, "history_max" => HISTORY_MAX)
+        path, output = joinpath.(directory, ("refit.toml", "configured"))
+        open(io -> TOML.print(io, config), path, "w")
+        run_configured_null_refit(fixture, fixture, directory, output, path)
+        record = TOML.parsefile(joinpath(output, "run.toml"))
+        @test record["run_configuration"] == config
+        @test record["run_configuration_sha256"] == digest(path)
+        @test record["optimizer_seed"] == 707 && record["maximum_iterations"] == 5
+        @test record["replicates"] == [1] && record["starts"] == 1
+        @test record["weekly_sha256"] == pins["weekly_panel_sha256"]
+        @test length(only(record["fit_diagnostics"])["starts"]) == 1
+        @test length(readlines(joinpath(output, "locations.csv"))) == 5
+
+        delete!(source, "weekly_sha256")
+        merge!(source, digests)
+        open(io -> TOML.print(io, source), source_path, "w")
+        mixed = merge(config, Dict("mode" => "country_mixed_neural", "deviation_l2_penalty" => 2))
+        open(io -> TOML.print(io, mixed), path, "w")
+        run_configured_null_refit(fixture, fixture, directory, output * "-mixed", path)
+        mixed_record = TOML.parsefile(joinpath(output * "-mixed", "run.toml"))
+        @test mixed_record["run_configuration"] == mixed
+        @test mixed_record["run_configuration_sha256"] == digest(path)
+        @test all(mixed_record[key] == value for (key, value) in digests)
+        @test !haskey(mixed_record, "weekly_sha256")
+        @test only(mixed_record["fit_diagnostics"])["variant"] == "country_mixed_neural"
+        @test mixed_record["deviation_l2_penalty"] == 2
+
+        for key in keys(digests)
+            changed = merge(source, Dict(key => "different-export"))
+            open(io -> TOML.print(io, changed), source_path, "w")
+            @test_throws ArgumentError("scenario and refit $key digests disagree") run_configured_null_refit(
+                fixture, fixture, directory, output * "-invalid-digest", path)
+            @test !ispath(output * "-invalid-digest")
+        end
+        open(io -> TOML.print(io, source), source_path, "w")
+
+        for changed in (Dict("mode" => "teacher_ladder"), Dict("last_replicate" => 0), Dict("starts" => true),
+                        Dict("history_max" => 0.005), Dict("l2_penalty" => -1), Dict("extra" => "value"))
+            open(io -> TOML.print(io, merge(config, changed)), path, "w")
+            @test_throws ArgumentError run_configured_null_refit(fixture, fixture, directory, output * "-invalid", path)
+            @test !ispath(output * "-invalid")
+        end
+    end
+end
