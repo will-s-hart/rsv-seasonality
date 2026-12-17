@@ -119,12 +119,7 @@ function training_objective(panel, fit, japan_offset; l2_penalty=0, deviation_l2
     return -score + fit_penalty(fit.weights, first(panel).features, l2_penalty, deviation_l2_penalty)
 end
 
-function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations, seed=SEED,
-                                   l2_penalty=0, deviation_l2_penalty=0)
-    nweights = maximum(row -> maximum(row.weights), panel)
-    nlocations = length(panel)
-    offset = japan_law == "nb2_offset" && any(row -> Geo.is_japan(row.id), panel)
-    beta = pcr_law == "beta_binomial" && any(row -> !Geo.is_japan(row.id), panel)
+function training_decoder(nweights, nlocations, offset, beta)
     shape_bounds = log.(JAPAN_SHAPE_BOUNDS)
     concentration_bounds = log.(KAPPA_BOUNDS)
     function decode(z)
@@ -134,6 +129,18 @@ function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations
         return (; weights=z[1:nweights], locals, shape, concentration)
     end
 
+    return decode
+end
+
+function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations, seed=SEED,
+                                   l2_penalty=0, deviation_l2_penalty=0)
+    nweights = maximum(row -> maximum(row.weights), panel)
+    nlocations = length(panel)
+    offset = japan_law == "nb2_offset" && any(row -> Geo.is_japan(row.id), panel)
+    beta = pcr_law == "beta_binomial" && any(row -> !Geo.is_japan(row.id), panel)
+    shape_bounds = log.(JAPAN_SHAPE_BOUNDS)
+    concentration_bounds = log.(KAPPA_BOUNDS)
+    decode = training_decoder(nweights, nlocations, offset, beta)
     rng = Xoshiro(seed)
     mixed_neural = first(panel).features isa CountryMixedNeuralWeather
     neural = mixed_neural || first(panel).features isa SharedNeuralWeather
