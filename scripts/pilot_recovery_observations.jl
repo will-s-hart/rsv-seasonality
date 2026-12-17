@@ -3,7 +3,8 @@ module PilotRecoveryObservations
 using Dates: Date, Day, dayofweek
 using Random: Xoshiro
 using RSVSeasonality: NB2, BetaBinomialPositivity, JapanObservation, SentinelSites,
-                     USObservation, ReportedTests, PCR, sample_reports, sample_positives
+                     USObservation, ReportedTests, PCR, sample_reports, sample_positives,
+                     scale_beta_binomial_odds
 
 export draw_pilot_recovery_observations
 
@@ -12,6 +13,7 @@ const TUNING_START = Date(2017, 1, 1)
 const TUNING_END = Date(2017, 12, 31)
 const REPORTING_SHIFT_START = Date(2016, 7, 1)
 const REPORTING_SHIFT_MULTIPLIER = 1.5
+const PCR_ODDS_SHIFT_MULTIPLIER = 1 / 1.5
 
 function native_week(location_id, week_start::Date, exposure)
     if location_id in ("JP-01", "JP-47")
@@ -37,16 +39,21 @@ function native_week(location_id, week_start::Date, exposure)
     throw(ArgumentError("$location_id week starting $week_start is outside a complete training or tuning week"))
 end
 
-function recovery_model(week, exposure::SentinelSites, japan_shape, pcr_concentration, shift)
+function recovery_model(week, exposure::SentinelSites, japan_shape, pcr_concentration, japan_shift, _)
     model = NB2(week.expected, japan_shape)
-    if shift && week.week_start >= REPORTING_SHIFT_START
+    if japan_shift && week.week_start >= REPORTING_SHIFT_START
         return NB2(REPORTING_SHIFT_MULTIPLIER * model.mu, model.phi)
     end
     return model
 end
 
-recovery_model(week, exposure::ReportedTests, japan_shape, pcr_concentration, shift) =
-    BetaBinomialPositivity(week.expected, pcr_concentration)
+function recovery_model(week, exposure::ReportedTests, japan_shape, pcr_concentration, _, us_shift)
+    model = BetaBinomialPositivity(week.expected, pcr_concentration)
+    if us_shift && week.week_start >= REPORTING_SHIFT_START && 0 < model.p < 1
+        return scale_beta_binomial_odds(model, log(PCR_ODDS_SHIFT_MULTIPLIER))
+    end
+    return model
+end
 
 draw_observation(rng, exposure::SentinelSites, model::NB2) =
     JapanObservation(sample_reports(rng, model), exposure)
@@ -56,7 +63,7 @@ draw_observation(rng, exposure::ReportedTests, model::BetaBinomialPositivity) =
 
 """
     draw_pilot_recovery_observations(seed, weeks; japan_shape, pcr_concentration,
-                                    replicates=10, japan_reporting_shift=false)
+                                    replicates=10, japan_reporting_shift=false, us_pcr_odds_shift=false)
 
 Draw weekly observations from one fixed pilot trajectory. Each input row has
 `location_id`, `week_start::Date`, `exposure` and `expected`. For Japan, give a
@@ -77,9 +84,12 @@ trajectories. With `japan_reporting_shift=true`, multiply Japan means by 1.5
 for weeks starting on or after 1 July 2016 while keeping NB2 shape, PCR laws,
 denominators and the supplied trajectory fixed. This matches the ascertainment
 shift used in `synthetic_reporting_generation.jl`.
+With `us_pcr_odds_shift=true`, divide US PCR odds by 1.5 from the same date,
+retaining PCR concentration, denominators, and the supplied trajectory.
 """
 function draw_pilot_recovery_observations(seed::Integer, weeks; japan_shape, pcr_concentration,
-                                          replicates::Integer=10, japan_reporting_shift::Bool=false)
+                                          replicates::Integer=10, japan_reporting_shift::Bool=false,
+                                          us_pcr_odds_shift::Bool=false)
     seed >= 0 && !(seed isa Bool) || throw(ArgumentError("seed must be a nonnegative integer"))
     replicates > 0 && !(replicates isa Bool) ||
         throw(ArgumentError("replicates must be a positive integer"))
@@ -92,7 +102,8 @@ function draw_pilot_recovery_observations(seed::Integer, weeks; japan_shape, pcr
         key = (location_id, week_start)
         key in seen && throw(ArgumentError("duplicate recovery week for $location_id on $week_start"))
         push!(seen, key)
-        model = recovery_model(week, exposure, japan_shape, pcr_concentration, japan_reporting_shift)
+        model = recovery_model(week, exposure, japan_shape, pcr_concentration,
+                               japan_reporting_shift, us_pcr_odds_shift)
         return (; location_id, week_start, week_end, strict_period, exposure, model)
     end
 
