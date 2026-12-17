@@ -26,6 +26,8 @@ Empirical. 2017 log predictive score on 52 complete weeks per location; higher i
 
 ## M3. Recovery on the pilot weather
 
+**Constructed weather, synthetic observations.** With a planted country difference, the country-mixed network won all four tuning scores, yet its error in the centred country contrast exceeded that of assuming zero difference (0.0831 versus 0.0815 on 4,803 common weather points). The ranking reversed on the tighter overlap set. Under shared truth it estimated a contrast of 0.0826. One draw per scenario illustrates why a tuning win alone cannot establish a country effect. [Neural pooling comparison](../reports/2026-12-17_3_torkel_codex.md)
+
 Synthetic, on the pilot weather, demography and observation design.
 
 - **Positive control** (four-unit shared neural teacher, nine draws where all fits converged): shared neural had the smallest response error in 36 of 36 location–draw comparisons, and the best 2017-equivalent score in 32 of 36. [Report](../reports/2026-12-15_will_pilot_four_unit_recovery.md) (#416)
