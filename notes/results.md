@@ -39,6 +39,8 @@ Synthetic, on the pilot weather, demography and observation design.
 
 Retained-location folds: zero-lag linear weather beat harmonics on the 2017 score at all 12 retained location–fold pairs, and all eight fold fits met the gradient criterion. [Report](../reports/2026-12-15_will_pilot_retained_fold_fits.md) (#412). The freeze proposal is #411.
 
+On Okinawa’s 52 temporal tuning weeks, linear weather led harmonics by 5.94 log units with the configured fit and 6.43 with an alternate harmonic warm start. Only the final 13-week block favored linear weather in both comparisons. Omitting it reversed both rankings. [Block scores and reproduction](../reports/2026-12-17_will_okinawa_tuning_blocks.md)
+
 Configured training and tuning reproduced all per-location training log likelihoods and 2017 scores exactly for the temporal comparison and four retained-location folds. All ten fits met the `1e-4` gradient criterion. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/432)
 
 Configured synthetic recovery reproduced all four country-mixed location scores and all eight start diagnostics for harmonic-null draw 10, with 52 synthetic tuning weeks per location and a maximum absolute gradient of `5.28e-7`. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/435)
