@@ -90,7 +90,7 @@ function distribution_model(row, japan)
     throw(ArgumentError("unexpected distribution family or parameters on $(row.week_start)"))
 end
 
-function fixed_distributions(rows, target, observations)
+function fixed_distributions(rows, target)
     weeks = map(rows) do row
         row.target == target || throw(ArgumentError("distribution target differs from $target"))
         (; start, finish) = native_week(row, target)
@@ -102,13 +102,20 @@ function fixed_distributions(rows, target, observations)
     allunique(week.start for week in weeks) || throw(ArgumentError("duplicate fixed distribution week"))
     training = sort!(filter(week -> week.training, weeks); by=week -> week.start)
     evaluation = sort!(filter(week -> !week.training, weeks); by=week -> week.start)
-    issetequal((week.start for week in training), keys(observations)) ||
-        throw(ArgumentError("fixed distributions and released observations must match on calibration weeks"))
     isempty(evaluation) && throw(ArgumentError("expected fixed evaluation distributions"))
     dispersions = is_japan(target) ? (week.model.phi for week in weeks) :
                                     (week.model.concentration for week in weeks)
     all(==(first(dispersions)), dispersions) || throw(ArgumentError("expected one fixed dispersion for $target"))
     return (; training, evaluation)
+end
+
+function evaluation_distribution_sha256(evaluation)
+    io = IOBuffer()
+    csv(io, DISTRIBUTION_FIELDS...)
+    for week in evaluation
+        csv(io, values(week.row)...)
+    end
+    return bytes2hex(sha256(take!(io)))
 end
 
 function fit_multiplier(observations, models::AbstractVector{<:NB2}; log_bounds, score_atol)
@@ -133,8 +140,8 @@ function adjusted_row(row, model::BetaBinomialPositivity, log_multiplier)
     return merge(row, (; probability=adjusted.p))
 end
 
-function read_blind_producer(path, pin, distribution_pin, target, synthetic, weekly_pin,
-                            prediction_exposure_pin)
+function read_blind_producer(path, pin, file, target, synthetic, weekly_pin, prediction_exposure_pin;
+                            role, screen, require_configured_metadata)
     bytes = read(path)
     bytes2hex(sha256(bytes)) == pin ||
         throw(ArgumentError("blind producer digest mismatch for $(basename(path))"))
@@ -144,8 +151,17 @@ function read_blind_producer(path, pin, distribution_pin, target, synthetic, wee
         get(producer, "prediction_exposure_sha256", nothing) == prediction_exposure_pin &&
         get(producer, "synthetic", false) === synthetic ||
         throw(ArgumentError("blind producer record uses a different target, release or synthetic setting"))
-    get(producer, "prediction_sha256", nothing) == distribution_pin ||
+    producer_role = get(producer, "role", require_configured_metadata ? nothing : role)
+    producer_screen = get(producer, "screen", require_configured_metadata ? nothing : screen)
+    producer_role == role && producer_screen == screen ||
+        throw(ArgumentError("blind producer record must match the expected role and screen"))
+    get(producer, "prediction_sha256", nothing) == file.sha256 ||
         throw(ArgumentError("blind producer record does not pin its distribution CSV"))
+    evaluation_pin = get(producer, "evaluation_score_inputs_sha256", nothing)
+    if require_configured_metadata || !isnothing(evaluation_pin)
+        evaluation_pin == file.evaluation_sha256 ||
+            throw(ArgumentError("blind producer record does not pin its evaluation distribution slice"))
+    end
     return nothing
 end
 
@@ -175,23 +191,28 @@ function calibrate_fixed_distributions(target, observation_path, baseline_path, 
     isfinite(score_atol) && score_atol > 0 || throw(ArgumentError("score_atol must be finite and positive"))
 
     started_at = now(UTC)
-    blind_files = map((baseline_path, comparison_path), blind_sha256) do path, pin
-        read_numeric_csv(path, DISTRIBUTION_FIELDS; expected_sha256=pin)
+    files = map((baseline_path, comparison_path), blind_sha256) do path, pin
+        contents = read_numeric_csv(path, DISTRIBUTION_FIELDS; expected_sha256=pin)
+        (; training, evaluation) = fixed_distributions(contents.rows, target)
+        return (; training, evaluation, contents.sha256, evaluation_sha256=evaluation_distribution_sha256(evaluation))
     end
     root = dirname(@__DIR__)
     inventory = TOML.parsefile(joinpath(root, "data", "analysis-inputs.toml"))
     weekly_pin = inventory["unresolved"]["climate"]["weekly_panel_sha256"]
     prediction_exposure_pin = inventory["pilot_prediction_exposure"]["sha256"][target]
-    for (path, pin, file) in zip(producer_files, producer_sha256, blind_files)
-        read_blind_producer(path, pin, file.sha256, target, synthetic, weekly_pin, prediction_exposure_pin)
-    end
-    observations_file = read_numeric_csv(observation_path, CALIBRATION_FIELDS)
-    observations = calibration_observations(observations_file.rows, target)
-    files = map(blind_files) do contents
-        return (; fixed_distributions(contents.rows, target, observations)..., contents.sha256)
+    roles = ("baseline", "comparison")
+    for (role, path, pin, file) in zip(roles, producer_files, producer_sha256, files)
+        read_blind_producer(path, pin, file, target, synthetic, weekly_pin, prediction_exposure_pin;
+                            role, screen, require_configured_metadata=configuration !== nothing)
     end
     getproperty.(first(files).evaluation, :start) == getproperty.(last(files).evaluation, :start) ||
         throw(ArgumentError("baseline and comparison must share the same evaluation weeks"))
+    observations_file = read_numeric_csv(observation_path, CALIBRATION_FIELDS)
+    observations = calibration_observations(observations_file.rows, target)
+    for file in files
+        issetequal((week.start for week in file.training), keys(observations)) ||
+            throw(ArgumentError("fixed distributions and released observations must match on calibration weeks"))
+    end
 
     record = Dict{String,Any}(
         "commit" => readchomp(`git -C $root rev-parse HEAD`),
@@ -214,7 +235,6 @@ function calibrate_fixed_distributions(target, observation_path, baseline_path, 
     destination = abspath(output)
     mktempdir(mkpath(dirname(destination))) do scratch
         staged = mkdir(joinpath(scratch, "calibration"))
-        roles = ("baseline", "comparison")
         for (role, file, producer_pin) in zip(roles, files, producer_sha256)
             fit = fit_multiplier([observations[week.start] for week in file.training],
                                  [week.model for week in file.training]; log_bounds, score_atol)
@@ -230,6 +250,7 @@ function calibrate_fixed_distributions(target, observation_path, baseline_path, 
                 (string(key) => value for (key, value) in pairs(fit))...,
                 "at_bound" => fit.log_multiplier in log_bounds,
                 "blind_distributions_sha256" => file.sha256,
+                "blind_evaluation_score_inputs_sha256" => file.evaluation_sha256,
                 "blind_producer_run_sha256" => producer_pin,
                 "evaluation_score_inputs_sha256" => bytes2hex(open(sha256, path)),
             )
