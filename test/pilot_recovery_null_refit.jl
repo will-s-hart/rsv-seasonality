@@ -288,3 +288,8 @@ build_pilot_panel(inputs, fixture::RecoveryConfigFixture, lag, locations; tuning
         end
     end
 end
+
+# The pooling experiment loads its own copy of the recovery entry point.
+module SyntheticNeuralPoolingTests
+include("synthetic_neural_pooling.jl")
+end

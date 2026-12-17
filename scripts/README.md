@@ -14,9 +14,16 @@ Julia entry points. Run them from the repository root. The model, fitting, scori
 | Generate synthetic observations from a saved fit | `pilot_recovery_scenarios.jl`, `pilot_recovery_observations.jl` | pilot-profile |
 | Refit the comparators to synthetic replicates | `pilot_recovery_null_refit.jl` | pilot-profile |
 | Summarise the recovery grid | `pilot_recovery_grid_summary.jl` | pilot-profile |
+| Compare shared, country-mixed and local neural responses in a synthetic recovery study | [`synthetic_neural_pooling.jl`](synthetic_neural_pooling.jl) | pilot-profile |
 | Calibrate both pinned blind models for one same-country target | `pilot_target_calibration.jl` | root |
 
 Each run writes a run record ([results conventions](../results/README.md)).
+
+### Compare neural pooling on synthetic observations
+
+Run `scripts/synthetic_neural_pooling.jl OUTPUT SCENARIO FIRST LAST` in the fitting environment with four threads. Choose `shared`, `country` or `local` for the generating response and an inclusive draw range within 1–10. Each draw fits all three alternatives and writes `locations.csv`, `contrasts.csv` and `run.toml` under `OUTPUT/SCENARIO/DRAW`. The local networks share only the training weather reference and the observation dispersion within each country. The contrast table compares the four fitted curves at the same training points with nearby weather in every location. Use complete draws with `qualified = true` for comparisons.
+
+The default uses constructed weather. An optional final argument supplies the [pinned regional weather](../data/analysis-inputs.toml) in its place. Both versions use illustrative demography, fixed exposures and simulated counts. [Design and results](../reports/2026-12-17_3_torkel_codex.md)
 
 ### Produce a calibrated pair
 
@@ -51,8 +58,8 @@ Each role in the pair's `run.toml` records the original evaluation slice digest 
 | `check_era5_pilot.jl` | Reads the frozen ERA5 ingestion boxes ([ERA5 pilot](../data/pilots/era5/)). |
 | `pilot_weather_directions.jl`, `pilot_pooling_contrast_grid.jl` | Support and contrasts in the pilot training weather. |
 
-## Synthetic experiments (completed)
+## Earlier synthetic experiments
 
-`synthetic_two_country.jl` and the other `synthetic_*.jl` scripts, with `compare_synthetic_generation_scores.jl`, reproduce the synthetic experiments recorded in [notes/synthetic](../notes/synthetic/). M3 uses the `pilot_recovery_*` scripts instead.
+`synthetic_two_country.jl` and the other `synthetic_*.jl` scripts, with `compare_synthetic_generation_scores.jl`, reproduce the synthetic experiments recorded in [notes/synthetic](../notes/synthetic/). The primary M3 runs use `pilot_recovery_*`. The [neural pooling sensitivity](#compare-neural-pooling-on-synthetic-observations) uses the same fitter and recovery scores.
 
 Older diagnostics were removed at the reset and are kept at the [archive tag](../notes/archive.md).
