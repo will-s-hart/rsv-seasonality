@@ -45,7 +45,7 @@ Torkel produces both blind distributions from the pinned fits, outcome-free targ
 | Temporal | One evaluation-only weekly distribution CSV. Pin it in `prediction_sha256`, or give its exact digest in `evaluation_score_inputs_sha256` if the producer also has another prediction artifact. |
 | Same-country | One full distribution CSV on complete calibration and evaluation weeks, pinned in `prediction_sha256`, plus a separate evaluation-only CSV pinned in `evaluation_score_inputs_sha256`. Keep the header and exact field text from the full file, order the slice by native week and write LF line endings so calibration can reconstruct the pinned slice. |
 
-The blind forward production handoff is still pending. Will releases target calibration outcomes after Torkel publishes the weekly distributions and both role records.
+The temporal and same-country producers are on `main`. Torkel runs them once the freeze tag and selected fit pins are recorded. Will releases target calibration outcomes after Torkel publishes both weekly distributions and role records. [Temporal producer](../../scripts/README.md#produce-the-temporal-distributions) · [Same-country producer](../../scripts/README.md#produce-the-same-country-blind-distributions)
 
 ## Calibrate the target pair
 
@@ -72,4 +72,4 @@ julia --startup-file=no --project=. scripts/pilot_evaluation_score.jl \
   "$EVALUATION_OBSERVATIONS" "$EVALUATION_OBSERVATIONS_SHA256" "$SCORE_OUTPUT"
 ```
 
-Pass each role's pinned scorer record, distribution CSV and `weekly-scores.csv` to the independent reviewer for the two per-role log-mass recomputations. Report both totals and their paired difference on the common native weeks, with exposure and week counts by location, stream, fold and calibration mode. Use the native week midpoint for year subtotals. [Scoring and observation export](../../notes/pilot/pilot-geographic-holdouts.md#score-pinned-weekly-distributions) · [Independent recomputation](../../notes/pilot/pilot-geographic-holdouts.md#recompute-individual-weekly-log-masses)
+Pass each role's pinned scorer record, distribution CSV and `weekly-scores.csv` to the independent reviewer for the two per-role log-mass recomputations. Use the paired reporting command to generate the location rows for each fold and mode, including exposure, week counts and midpoint-year subtotals. [Paired report command](../../notes/pilot/pilot-geographic-holdouts.md#report-paired-scores-by-fold-and-location) · [Independent recomputation](../../notes/pilot/pilot-geographic-holdouts.md#recompute-individual-weekly-log-masses)
