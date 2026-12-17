@@ -1,0 +1,8 @@
+# Provisional eight-start harmonic and linear refits of the ten null draws.
+mode = "simple"
+first_replicate = 1
+last_replicate = 10
+starts = 8
+maximum_iterations = 1000
+optimizer_seed = 20261209
+history_max = 0.02

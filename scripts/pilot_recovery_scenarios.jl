@@ -38,13 +38,36 @@ function write_recovery_weeks(path, draws)
     end
 end
 
-function run_pilot_recovery_scenario(bundle, weather, fit_directory, output, scenario, seed; replicates=10)
+function run_pilot_recovery_scenario(observations, weather, fit_directory, output, scenario, seed;
+                                     replicates=10, configuration=nothing)
     scenario in ("fitted", "japan_reporting_shift") || throw(ArgumentError("unknown recovery scenario: $scenario"))
+    seed >= 0 || throw(ArgumentError("seed must be nonnegative"))
+    replicates > 0 || throw(ArgumentError("replicates must be positive"))
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started_at = now(UTC)
-    (; panel, parameters, fit_record) = load_pilot_tuning_fit(bundle, weather, fit_directory)
+    (; fit_record, parameters) = read_pilot_tuning_fit(fit_directory)
+    if configuration !== nothing
+        for (configured, recorded) in (("source_variant", "variant"),
+                                       ("source_hidden_units", "hidden_units"),
+                                       ("source_l2_penalty", "l2_penalty"))
+            if haskey(configuration.config, configured) &&
+               configuration.config[configured] != get(fit_record, recorded, nothing)
+                throw(ArgumentError("configured $configured does not match the generating fit"))
+            end
+        end
+        Set(fit_record["locations"]) == Set(IDS) && fit_record["lag_days"] == 0 ||
+            throw(ArgumentError("configured recovery requires the four pilot locations and zero weather lag"))
+        if fit_record["variant"] == "shared_neural"
+            selected = get(fit_record, "selected_fit", Dict())
+            gradient = get(selected, "gradient_maximum", nothing)
+            get(selected, "converged", false) === true && gradient isa Real &&
+                !(gradient isa Bool) && 0 <= gradient <= 1e-4 ||
+                throw(ArgumentError("configured recovery requires a converged shared-neural teacher with maximum absolute gradient at most 1e-4"))
+        end
+    end
     fit_record["japan_law"] == "nb2_offset" && fit_record["pcr_law"] == "beta_binomial" ||
         throw(ArgumentError("recovery scenarios require a fit with the provisional observation laws"))
+    (; panel, observation_digests) = load_pilot_tuning_fit(observations, weather, fit_record, parameters)
     design = fitted_recovery_design(panel, parameters, fit_record)
     shifted = scenario == "japan_reporting_shift"
     japan_shape = get(parameters, "japan_nb2_shape", nothing)
@@ -56,6 +79,7 @@ function run_pilot_recovery_scenario(bundle, weather, fit_directory, output, sce
     source_fit["run_sha256"] = digest(joinpath(fit_directory, "run.toml"))
     source_fit["parameters_sha256"] = digest(joinpath(fit_directory, "parameters.toml"))
     run = Dict{String,Any}(
+        observation_digests...,
         "commit" => readchomp(`git -C $ROOT rev-parse HEAD`),
         "tracked_changes" => !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`)),
         "julia" => string(VERSION), "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
@@ -65,7 +89,7 @@ function run_pilot_recovery_scenario(bundle, weather, fit_directory, output, sce
         "started_at_utc" => started_at,
     )
     for key in ("training_bounds", "locations", "screen", "lag_days", "japan_law", "pcr_law",
-                "weekly_sha256", "weather_sha256", "demography_sha256")
+                "weather_sha256", "demography_sha256")
         run[key] = fit_record[key]
     end
     japan_shape !== nothing && (run["japan_nb2_shape"] = japan_shape)
@@ -73,6 +97,13 @@ function run_pilot_recovery_scenario(bundle, weather, fit_directory, output, sce
     if shifted
         run["japan_reporting_shift"] = Dict("first_week_start" => string(REPORTING_SHIFT_START),
                                            "mean_multiplier" => REPORTING_SHIFT_MULTIPLIER)
+    end
+    if configuration === nothing
+        run["run_configuration"] = Dict("scenario" => scenario, "source_variant" => fit_record["variant"],
+                                        "seed" => seed, "replicates" => replicates)
+    else
+        run["run_configuration"] = configuration.config
+        run["run_configuration_sha256"] = configuration.sha256
     end
     dest = abspath(output)
     mktempdir(mkpath(dirname(dest))) do scratch
@@ -87,9 +118,24 @@ function run_pilot_recovery_scenario(bundle, weather, fit_directory, output, sce
     return dest
 end
 
+function run_configured_recovery_scenario(observations, weather, fit_directory, output, path)
+    configuration = read_pilot_run_config(path, (scenario=String, source_variant=String, seed=Int, replicates=Int);
+                                         optional=(source_hidden_units=Int, source_l2_penalty=Real))
+    config = configuration.config
+    return run_pilot_recovery_scenario(observations, weather, fit_directory, output, config["scenario"], config["seed"];
+                                       replicates=config["replicates"], configuration)
+end
+
 if abspath(PROGRAM_FILE) == @__FILE__
-    length(ARGS) in 6:7 || error(
-        "usage: pilot_recovery_scenarios.jl BUNDLE WEATHER FIT_DIR NEW_OUTPUT SCENARIO SEED [REPLICATES]")
-    replicates = length(ARGS) == 7 ? parse(Int, ARGS[7]) : 10
-    run_pilot_recovery_scenario(ARGS[1:5]..., parse(Int, ARGS[6]); replicates)
+    observations, args = fit_observation_args(ARGS; tuning=true)
+    if length(args) == 5 && args[4] == "--config"
+        run_configured_recovery_scenario(observations, args[1:3]..., args[5])
+    else
+        length(args) in 5:6 && args[4] != "--config" || error(
+            "usage: pilot_recovery_scenarios.jl {BUNDLE | --retained-observations DEMOGRAPHY TRAINING_CSV TUNING_CSV} " *
+            "WEATHER FIT_DIR NEW_OUTPUT " *
+            "{--config RUN.toml | SCENARIO SEED [REPLICATES]}")
+        replicates = length(args) == 6 ? parse(Int, args[6]) : 10
+        run_pilot_recovery_scenario(observations, args[1:4]..., parse(Int, args[5]); replicates)
+    end
 end
