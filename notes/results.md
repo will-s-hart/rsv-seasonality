@@ -48,6 +48,8 @@ Configured training and tuning reproduced all per-location training log likeliho
 
 Configured synthetic recovery reproduced all four country-mixed location scores and all eight start diagnostics for harmonic-null draw 10, with 52 synthetic tuning weeks per location and a maximum absolute gradient of `5.28e-7`. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/435)
 
+A synthetic Japan NB2 shape shift under harmonic forcing produced one gain above 6.14 in ten qualified draws. Linear weather led three of 40 location comparisons, all in Hokkaido, and gained +12.39 in draw 8. [Japan dispersion result and reproduction](../reports/2026-12-17_will_japan_nb2_dispersion_null.md)
+
 With a synthetic US PCR reporting-odds shift under harmonic forcing, all ten refit pairs met the gradient cutoff. Linear weather won two of 40 location comparisons, both in Region 1. Its largest gain was +5.35 log units on 52 matched tuning weeks, below 6.14. [US PCR shift report and reproduction](../reports/2026-12-17_will_us_pcr_null_benchmark.md) ([#453](https://github.com/will-s-hart/rsv-seasonality/pull/453))
 
 ## M5. Held-out evaluation
