@@ -1,0 +1,11 @@
+# Provisional M4 retained fit holding out hhs1.
+variant = "linear"
+japan_law = "nb2_offset"
+pcr_law = "beta_binomial"
+lag_days = 0
+locations = ["JP-01", "JP-47", "hhs5"]
+screen = "baseline"
+history_max = 0.02
+seed = 20261209
+starts = 8
+maximum_iterations = 1000
