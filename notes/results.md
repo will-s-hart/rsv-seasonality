@@ -48,6 +48,8 @@ Configured training and tuning reproduced all per-location training log likeliho
 
 Configured synthetic recovery reproduced all four country-mixed location scores and all eight start diagnostics for harmonic-null draw 10, with 52 synthetic tuning weeks per location and a maximum absolute gradient of `5.28e-7`. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/435)
 
+Three same-country folds had eligible calibrated pairs for 2016 with fits through 2015, compared with four in 2017. Okinawa's early linear NB2 root lay above the calibration bound. HHS Region 1 was the only eligible 2016 pair whose ranking reversed after calibration. [Earlier-origin eligibility](../reports/2026-12-18_will_earlier_geographic_eligibility.md)
+
 ## M5. Held-out evaluation
 
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
