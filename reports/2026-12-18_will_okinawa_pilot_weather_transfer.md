@@ -1,6 +1,6 @@
 # Okinawa transfer scores and daily forcing on pilot weather
 
-Synthetic. Harmonics won all 2,000 blind and calibrated Okinawa redraws per training draw. Shared neural had the smallest daily forcing error on all three draws and qualified for calibration on one. On that draw, its mean calibrated score was 209.17 log units below harmonics. This comparison informs interpretation of the blind and calibrated score and eligibility in the M4 freeze proposal. [M4 tracking](https://github.com/will-s-hart/rsv-seasonality/issues/108) · [Freeze proposal](https://github.com/will-s-hart/rsv-seasonality/pull/411)
+Synthetic. Harmonics won all 2,000 blind and calibrated Okinawa redraws per training draw. Shared neural had the smallest daily forcing error on all three draws and qualified for calibration on one. On that draw, its mean calibrated score was 205.19 log units below harmonics. This comparison informs interpretation of the blind and calibrated score and eligibility in the M4 freeze proposal. [M4 tracking](https://github.com/will-s-hart/rsv-seasonality/issues/108) · [Freeze proposal](https://github.com/will-s-hart/rsv-seasonality/pull/411)
 
 ## Okinawa results
 
@@ -13,12 +13,14 @@ The table shows mean sums of weekly log predictive mass and the number of wins o
 | 1 | Shared neural | — | — | Unavailable | — | — |
 | 2 | Harmonics | 0.36004 | −1,413.21 | −453.99 | 2,000 | 2,000 |
 | 2 | Linear weather | 0.35214 | −2,956.90 | −579.67 | 0 | 0 |
-| 2 | Shared neural | 0.21549 | −2,633.33 | −663.16 | 0 | 0 |
+| 2 | Shared neural | 0.32045 | −2,122.65 | −659.17 | 0 | 0 |
 | 3 | Harmonics | 0.34937 | −1,430.66 | −457.70 | 2,000 | 2,000 |
 | 3 | Linear weather | 0.34706 | −2,841.29 | −569.65 | 0 | 0 |
 | 3 | Shared neural | — | — | Unavailable | — | — |
 
-All nine fits passed the gradient check. The shared-neural fits on draws 1 and 3 met it at `1.21e-5` and `8.94e-5`, respectively, and had no interior NB2 calibration root. In the blind replay with all three candidates, shared neural had forcing RMSE 0.11622 and mean score −2,844.61 on draw 1, and RMSE 0.11564 and mean score −3,781.30 on draw 3. It had zero wins in both draws. The harmonic and linear blind means and wins in the table carry over to the full blind ranking.
+All nine refits passed the gradient cutoff. The shared-neural fits on draws 1 and 3 had maximum absolute gradients of `7.69e-6` and `5.54e-5`, respectively, and had no interior NB2 calibration root. In the blind replay with all three candidates, shared neural had forcing RMSE 0.11622 and mean score −2,844.61 on draw 1, and RMSE 0.11833 and mean score −3,730.33 on draw 3. It had zero wins in both draws. The harmonic and linear blind means and wins in the table carry over to the full blind ranking.
+
+On draw 2 the shared-neural refit selected start 5 of 8, with a penalised training objective of 2375.0245850858 and a maximum absolute gradient of `9.01e-5`. It was the only start to pass the gradient cutoff. Start 2 was within `8e-11` in objective and had a maximum absolute gradient of `4.57e-3`. The selected fit’s forcing error and both scores match the independent review’s Julia 1.12.6 and 1.12.7 refits at the reported precision. The original draw-2 row could not be tied to saved fitted parameters. The reported estimates use the three recorded refits, including the revised draw-3 shared-neural forcing error and blind score. The forcing comparisons are conditional on the selected endpoints. [Independent review](https://github.com/will-s-hart/rsv-seasonality/pull/475#issuecomment-7851067504)
 
 Okinawa and Region 5 gave different calibrated rankings under the same generating response. The transferred distributions depend on the donor’s fitted dynamics and dispersion as well as the forcing. A mean multiplier changes their level while preserving the timing of the daily trajectory. [Region 5 results](2026-12-18_will_pilot_weather_transfer_forcing.md)
 
@@ -30,13 +32,13 @@ Each candidate fits 623 complete 2013–2016 weeks from Hokkaido and HHS Regions
 
 Each training draw uses 2,000 matched redraws of the 52 complete Monday–Sunday weeks wholly within 2017. Within a redraw, all candidates and both scoring modes receive the same synthetic weekly counts. The fits and multipliers stay fixed. The score sums weekly log predictive masses. Each win is the highest score among eligible candidates for that redraw. Daily forcing error is the RMSE between the model and teacher contributions to log reproduction, centring each separately over the same 364 scored days. Harmonic forcing includes the annual and semiannual terms. [Score resampling](../scripts/synthetic_transfer_summary.jl)
 
-The run checked population balance, the selected penalised training objective, native observation keys, the calibration likelihood and cached score sums against direct likelihood sums. The fixed-fit blind replay reproduced all nine original single-sample blind scores within `1e-8` and the seven matched blind means and win counts exactly. The 149 focused transfer assertions, documentation, diff and reproduction shell checks passed.
+The run checked population balance, the selected penalised training objective, native observation keys, the calibration likelihood and cached score sums against direct likelihood sums. The fixed-fit blind replay reproduced all nine refit single-sample blind scores within `1e-8` and the seven matched blind means and win counts exactly. All 149 transfer, 227 paired calibration and 272 same-country blind prediction assertions passed, along with documentation, diff and reproduction shell checks.
 
 These results cover one target, three training draws and one generating fit through 2017. The redraws measure weekly reporting noise conditional on each fit. Forcing error describes the response along Okinawa’s weather history.
 
 ## Reproduction
 
-Use Julia 1.12.6 and the pinned profile environment. The checkout base is `d7555ab` from [#466](https://github.com/will-s-hart/rsv-seasonality/pull/466), which includes the [#471 transfer code](https://github.com/will-s-hart/rsv-seasonality/pull/471). Set `DEMOGRAPHY` and `WEATHER` to the pinned daily inputs, `TRAINING` and `TUNING` to the isolated all-location baseline exports for 2013–2016 and 2017, and `TEACHER` to the four-unit shared-neural fit directory. Set `OUTPUT` to a fresh scratch directory. The command reuses #466’s adapter and its input pins. It replaces the staged counts with zero before constructing the pilot exposure design and draws fresh synthetic counts with the saved seeds. [Region 5 reproduction and input pins](2026-12-18_will_pilot_weather_transfer_forcing.md#reproduction)
+Use Julia 1.12.7 and the pinned profile environment in the #475 checkout. The refits ran at `e021b3e` with the fit code and configuration from `d7555abc`, the #466 head that includes the #471 transfer code. Set `DEMOGRAPHY` and `WEATHER` to the pinned daily inputs, `TRAINING` and `TUNING` to the isolated all-location baseline exports for 2013–2016 and 2017, and `TEACHER` to the four-unit shared-neural fit directory. Set `OUTPUT` to a fresh scratch directory. The command reuses #466’s adapter and its input pins. It replaces the staged counts with zero before constructing the pilot exposure design and draws fresh synthetic counts with the saved seeds. [Region 5 reproduction and input pins](2026-12-18_will_pilot_weather_transfer_forcing.md#reproduction) · [Parent experiment](https://github.com/will-s-hart/rsv-seasonality/pull/466) · [Transfer code](https://github.com/will-s-hart/rsv-seasonality/pull/471)
 
 <details>
 <summary>Fit and score the three Okinawa draws</summary>
