@@ -84,7 +84,7 @@ Each GitHub milestone M1–M6 has one **tracking issue** (label `tracking`) whos
 | `changes-needed` | Review asked for changes | review |
 | `torkel-handoff` | Opened by the review role from a `torkel/` branch | review |
 | `tracking` | Milestone tracking issue | steering |
-| `task` | Housekeeping for the owner's research runs, after milestone work | Will or steering |
+| `task` | Housekeeping for the owner's research runs, after milestone work | Will or steering on issues; author or review on their PRs |
 | `parked` | Parked topic; no work without a steering decision | steering |
 
 ## Issues

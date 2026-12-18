@@ -28,7 +28,7 @@ Rank 3–8 deliverables from these sources, in this order.
    - reviewing the optimiser settings in the M4 frozen configurations;
    - Torkel's open proposals in [decisions](../../../notes/decisions.md#proposed).
 3. **Stacked follow-ups and preparation.** While a branch waits for review, build its next step on a branch from it. Say in the report which branch it builds on. Also prepare for the next milestone.
-4. **Task issues:** `gh issue list --label task --label "owner: torkel"`. These are housekeeping such as speeding up CI. Take one when the sources above leave a worker free, and name the issue in the branch's report.
+4. **Task issues:** `gh issue list --label task --label "owner: torkel"`. These are housekeeping such as speeding up CI. Give at most one worker a task issue per run, once sources 1 and 2 are assigned. Name the issue in the branch's report.
 
 **Limit on waiting branches.** With six or more of your branches marked ready but not yet merged, give priority to feedback and to rebasing those branches over new scope.
 

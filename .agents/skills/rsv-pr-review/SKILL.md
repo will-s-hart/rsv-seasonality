@@ -17,7 +17,7 @@ Load [the common protocol](../rsv-scheduled-run/SKILL.md) first. You are indepen
 ## 1. Take in Torkel's branches
 
 1. List the remote `torkel/` branches whose tip is not on `main`.
-2. For each tip that is new or has changed, read the status line of its report, and act on it as [Torkel's handoff](../../../WORKFLOWS.md#torkels-handoff) says. A new PR gets the report's title, a link to the report at that tip, "Opened for Torkel", its milestone, and the labels `torkel-handoff` and `owner: torkel` (plus `result` or `held-out` where they apply).
+2. For each tip that is new or has changed, read the status line of its report, and act on it as [Torkel's handoff](../../../WORKFLOWS.md#torkels-handoff) says. A new PR gets the report's title, a link to the report at that tip, "Opened for Torkel", its milestone, and the labels `torkel-handoff` and `owner: torkel` (plus `result`, `held-out` or `task` where they apply, and `Closes #N` for a task issue the report names).
 3. A ready branch on a parked topic still gets a PR, then a **Close** disposition with the reason, so Torkel's agents can read the outcome.
 
 ## 2. Triage
