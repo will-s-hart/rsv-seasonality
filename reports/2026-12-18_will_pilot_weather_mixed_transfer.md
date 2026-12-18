@@ -1,10 +1,10 @@
 # Country-mixed scores on the same Region 5 synthetic draws
 
-Synthetic. On draw 3 the country-mixed fit had a daily forcing error of 0.17120 versus 0.03219 for shared neural and scored 7.73 log units lower after calibration. It won 36 of 2,000 calibrated redraws and zero blind redraws. On draw 2 its maximum training gradient of `1.50e-4` exceeded the `1e-4` cutoff, so the comparison excludes that fit. The addition advances interpretation of the M4 same-country scores by testing the candidate that recovered forcing most closely in two of Torkel’s constructed Midwestern draws. [M4 tracking](https://github.com/will-s-hart/rsv-seasonality/issues/108) · [Base pilot comparison](https://github.com/will-s-hart/rsv-seasonality/pull/466) · [Constructed-weather results](2026-12-18_torkel_codex.md#synthetic-results)
+Synthetic. A fresh country-mixed fit passed the gradient cutoff on draw 2 and beat shared neural by 1.46 blind and 0.80 calibrated log units. The indexed draw-2 mixed fit fell outside the ranking because its maximum gradient exceeded the cutoff. On draw 3, the mixed model scored 7.73 calibrated log units below shared neural in both runs. The comparison advances interpretation of the M4 same-country scores by testing the candidate that recovered forcing most closely in two of Torkel’s constructed Midwestern draws. [M4 tracking](https://github.com/will-s-hart/rsv-seasonality/issues/108) · [Base pilot comparison](https://github.com/will-s-hart/rsv-seasonality/pull/466) · [Constructed-weather results](2026-12-18_torkel_codex.md#synthetic-results)
 
 ## Region 5 results
 
-Each score is the mean sum of weekly log predictive masses across 2,000 target redraws. The forcing column gives centred root mean square error in daily log reproduction forcing. All models see the same target counts in each redraw.
+The table gives the indexed comparison. Each score is the mean sum of weekly log predictive masses across 2,000 target redraws. The forcing column gives centred root mean square error in daily log reproduction forcing. All models see the same target counts in each redraw.
 
 | Training draw | Model | Maximum gradient | Forcing RMSE | Mean blind score | Mean calibrated score | Blind wins | Calibrated wins |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -19,15 +19,28 @@ Each score is the mean sum of weekly log predictive masses across 2,000 target r
 
 On draw 3 linear weather led the blind mean score and shared neural led the calibrated mean score and recovered the daily forcing most closely. The mixed fit took 34 calibrated wins from shared neural and two from linear weather. The constructed and pilot-design experiments use different generating responses, exposures and candidate sets. The comparison concerns the ranking at Region 5 in this experiment. [Original pilot ranking](2026-12-18_will_pilot_weather_transfer_forcing.md#region-5-transfer-results)
 
+## Fresh Region 5 fits
+
+| Training draw | Maximum gradient | Forcing RMSE | Mean blind score | Mean calibrated score | Blind wins | Calibrated wins |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | `9.64e-08` | 0.04481 | -276.28 | -248.45 | 1,866 | 1,392 |
+| 3 | `3.77e-08` | 0.17120 | -291.15 | -258.07 | 0 | 36 |
+
+On draw 2, the fresh mixed fit reached a lower penalised training objective of 2203.94153 versus 2204.48905. Its mean scores led the four candidates. Shared neural recovered forcing most closely on both draws, with errors of 0.02582 and 0.03219. On draw 3, the selected objective matched within `1e-12`, the mixed mean scores matched within `4.1e-7` and the win counts matched exactly. The best of the eight seeded starts shifted from start 7 to start 4 on draw 2 and from start 4 to start 7 on draw 3. The original mixed fit records and score files are indexed as `m4-pilot-weather-mixed-transfer-20261218-1000`.
+
 ## Matched design and checks
 
 The comparison adds a four-unit country-mixed readout with L2 0.1 and deviation L2 0.4 to draws 2 and 3 of the pilot-weather transfer experiment. Each new model fits 622 synthetic 2013–2016 weeks from Hokkaido, Okinawa and Region 1 with eight seeded starts. Region 1 supplies the fitted donor parameters for Region 5. The target likelihood uses the original baseline-screened test exposures, and one reporting odds multiplier is calibrated on 208 synthetic Region 5 weeks. The score sums the 52 complete 2017 target weeks. Daily forcing error is the root mean square difference in centred log reproduction forcing over the 364 scored days. [Base pilot design](2026-12-18_will_pilot_weather_transfer_forcing.md#design-and-checks) · [Country-mixed recipe](2026-12-18_torkel_codex.md#synthetic-results)
 
-The saved harmonics, linear and shared-neural scores are reused in each of the 2,000 paired target redraws. Their native weeks, test denominators and generating probabilities agree exactly with the regenerated target design. The replay matches each saved candidate’s mean scores and winner counts before adding the mixed fit. The mixed candidate qualifies for the ranking when its maximum absolute training gradient is at most `1e-4` and its calibration meets the likelihood tolerance. The reproduced report command generated a byte-identical fitting adapter. The checked score files contain 2,000 matched wins per mode and draw, and all reused mean scores and forcing errors match the base run. The comparison is limited to one target and the two predetermined training draws.
+The replay checks all 52 native weeks and test denominators against the regenerated target design. Generating probabilities agreed within `1.53e-16` in the replay, with an absolute tolerance of `1e-14` in the command. Before fitting the mixed candidate on a draw, the command recomputes the 2,000 blind and calibrated scores for each of harmonics, linear and shared neural from the cached forecasts. It checks each score within `1e-8`, the cached means within `1e-10`, and the cached winner counts exactly. It then uses the cached baseline vectors for the four-model comparison. The mixed candidate qualifies for the ranking when its maximum absolute training gradient is at most `1e-4` and its calibration meets the likelihood tolerance. The comparison covers one target and two predetermined synthetic training draws through 2017.
 
 ## Reproduction
 
-Use Julia 1.12.6 and the pinned fitting environment from the [#466 head at `d7555ab`](https://github.com/will-s-hart/rsv-seasonality/commit/d7555ab). Set `RSV_MIXED_BASE` to the retained #466 cache containing `manifest.json`, `SHA256SUMS`, `transfer.jl`, and the saved `draw-2` and `draw-3` forecast and per-repeat score records. Set `DEMOGRAPHY`, `TRAINING`, `TUNING`, `WEATHER` and `TEACHER` as in #466, and `OUTPUT` to a fresh scratch directory. The command verifies the base cache and already isolated training and tuning exports before fitting the mixed network. It builds the two mixed fits and uses the saved baseline score vectors directly. [Base commands and input pins](2026-12-18_will_pilot_weather_transfer_forcing.md#reproduction)
+Use Julia 1.12.6 and the pinned fitting environment from #466 at `d7555ab`. [Base commit](https://github.com/will-s-hart/rsv-seasonality/commit/d7555ab)
+
+Authorised reviewers can find the exact #466 cache under `m4-pilot-weather-transfer-forcing-20261218-1000` in the project's private artifact index (`CLOUD-INDEX.md`). Its manifest SHA-256 is `9ec221b4cc0d2d34fccd0a6f84b8da5402d051591597a0d5bd9f53e0b3253654`. Set `RSV_MIXED_BASE` to the directory containing that `manifest.json`, alongside `SHA256SUMS`, `transfer.jl`, and the `draw-2` and `draw-3` records `run.toml`, `scores.csv`, `forecast-weeks.csv` and `repeat-scores.csv`.
+
+In the staged `inputs/first-panel-release-bd99a425` artifact, set `DEMOGRAPHY` to `extracted/demography` and `TRAINING` and `TUNING` to the `training.csv` and `tuning.csv` exports under `observation-exports/temporal`. Use `weather_daily.csv` in `inputs/measured-weather-20261207-2100` for `WEATHER` and the `shared-neural-4-l2-0.1` fit in `m2-shared-neural-grid-20261214` for `TEACHER`. Set `OUTPUT` to a fresh scratch directory. The command checks the cache and input pins, validates the paired baseline scores for each draw, and prints the successful checks before fitting the mixed candidate for that draw. [Base commands and input pins](2026-12-18_will_pilot_weather_transfer_forcing.md#reproduction)
 
 <details>
 <summary>Replay the baseline comparison and add the country-mixed fits</summary>
@@ -72,19 +85,20 @@ base_models = map(base_scores) do row
     model = row["model"]
     weekly = filter(r -> r["model"] == model, forecast_rows)
     paired = filter(r -> r["model"] == model, repeat_rows)
-    @assert [(Date(r["week_start"]), Date(r["week_end"]), parse(Int, r["tests"]), parse(Float64, r["teacher_probability"])) for r in weekly] ==
-        [(r.week_start, r.week_start + Day(6), r.exposure.tests, r.expected) for r in target_design]
+    @assert [(Date(r["week_start"]), Date(r["week_end"]), parse(Int, r["tests"])) for r in weekly] ==
+        [(r.week_start, r.week_start + Day(6), r.exposure.tests) for r in target_design]
+    cached_probabilities = parse.(Float64, getindex.(weekly, "teacher_probability"))
+    @assert maximum(abs, cached_probabilities .- getproperty.(target_design, :expected)) <= 1e-14
     @assert row["eligible"] == "true" && all(r -> r["eligible"] == "true", Iterators.flatten((weekly, paired)))
     @assert parse.(Int, getindex.(paired, "repeat")) == collect(1:REPEATS)
     blind = parse.(Float64, getindex.(paired, "score_blind"))
     calibrated = parse.(Float64, getindex.(paired, "score_calibrated"))
-    first_observations = getproperty.(first(repeats), :observation)
     dispersion = parse.(Float64, getindex.(weekly, "concentration"))
     for (mode, scores) in (("blind", blind), ("calibrated", calibrated))
         @assert abs(mean(scores) - parse(Float64, row["mean_$mode"])) < 1e-10
         probabilities = parse.(Float64, getindex.(weekly, "$(mode)_probability"))
-        @assert abs(first(scores) - total_loglikelihood(first_observations,
-                         BetaBinomialPositivity.(probabilities, dispersion))) < 1e-8
+        rescored = conditional_scores(repeats, BetaBinomialPositivity.(probabilities, dispersion))
+        @assert maximum(abs, rescored .- scores) < 1e-8
     end
     (; model, gradient=parse(Float64, row["gradient"]), rmse=parse(Float64, row["forcing_rmse"]),
        eligible=true, blind, calibrated)
