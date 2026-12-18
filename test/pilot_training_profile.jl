@@ -2,6 +2,11 @@
 using Test
 include("../scripts/pilot_training_fit.jl")
 
+# The sensitivity includes the recovery stack, which loads its own fitter.
+module HarmonicStartTests
+include("pilot_harmonic_starts.jl")
+end
+
 @testset "Training fit configuration" begin
     example = joinpath(@__DIR__, "..", "configs", "m4", "linear-temporal.toml")
     config = TOML.parsefile(example)

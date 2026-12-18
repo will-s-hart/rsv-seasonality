@@ -50,6 +50,8 @@ At common observation dispersion on the same 52 complete 2017 weeks per location
 
 Configured synthetic recovery reproduced all four country-mixed location scores and all eight start diagnostics for harmonic-null draw 10, with 52 synthetic tuning weeks per location and a maximum absolute gradient of `5.28e-7`. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/435)
 
+The [optimiser review](../reports/2026-12-17_2_torkel_codex.md) proposes retaining the ten [#437](https://github.com/will-s-hart/rsv-seasonality/pull/437) candidates. Empirically, a separate harmonic warm start gained 4.72 training log units and moved Okinawa’s 2017 linear advantage from 5.94 to 6.43, across the 6.14 benchmark. Linear led on both fits. On two fully synthetic panels, all 20 configured fits passed, while two linear fits missed the gradient limit after changing the optimiser seed.
+
 ## M5. Held-out evaluation
 
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
