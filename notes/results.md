@@ -44,7 +44,7 @@ With both primary models trained through 2015, harmonics led in Okinawa and HHS 
 
 Training through 2014 gave linear weather 10 of 12 annual location wins across 2015–2017. Okinawa moved from −20.36 and −19.79 in 2015–2016 to +25.59 in 2017. On the same 2016 weeks, HHS Region 1’s linear gain was +26.90 with fits through 2014 and −23.46 with fits through 2015. [Earlier training origin](../reports/2026-12-17_will_temporal_scores_through_2014.md) · [#454](https://github.com/will-s-hart/rsv-seasonality/pull/454)
 
-With same-country donor fits and target multipliers held fixed through 2015, Region 1’s linear gain changed from −24.79 blind and +15.88 calibrated in 2016 to +2.01 and +68.33 in 2017. The Okinawa calibrated pair was unavailable in both years. [Fixed-origin transfer scores and reproduction](../reports/2026-12-18_will_fixed_origin_transfer_years.md)
+With same-country donor fits and target multipliers held fixed through 2015, Region 1’s linear gain changed from −24.79 blind and +15.88 calibrated in 2016 to +2.01 and +68.33 in 2017. The Okinawa calibrated pair was unavailable in both years. [Fixed-origin transfer scores and reproduction](../reports/2026-12-18_will_fixed_origin_transfer_years.md) · [#458](https://github.com/will-s-hart/rsv-seasonality/pull/458)
 
 On Okinawa’s 52 temporal tuning weeks, linear weather led harmonics by 5.94 log units with the configured fit and 6.43 with an alternate harmonic warm start. Only the final 13-week block favored linear weather in both comparisons. Omitting it reversed both rankings. [Block scores and reproduction](../reports/2026-12-17_will_okinawa_tuning_blocks.md) · [#446](https://github.com/will-s-hart/rsv-seasonality/pull/446)
 
