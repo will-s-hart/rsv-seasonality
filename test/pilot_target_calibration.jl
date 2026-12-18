@@ -350,7 +350,8 @@ end
             @test_throws "blind producer digest mismatch" verify_inputs_only(
                 blind_pins(inputs), (first(producer_pins), repeat("0", 64)))
             @test !ispath(out)
-            @test_throws "calibration score root lies outside" calibrate_fixture("JP-01", inputs, out)
+            diagnostic = "JP-01 comparison calibration failed (the calibration score root lies outside"
+            @test_throws diagnostic calibrate_fixture("JP-01", inputs, out)
             @test !ispath(out)
             @test read(first(inputs.blind), String) == baseline && read(comparison, String) == invalid_comparison
 
