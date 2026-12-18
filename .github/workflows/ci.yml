@@ -34,4 +34,4 @@ jobs:
         with:
           version: '1.12'
       - name: Fitting-environment tests
-        run: make test-profile
+        run: make --jobs=4 --output-sync=target test-profile

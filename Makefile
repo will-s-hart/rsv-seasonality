@@ -5,8 +5,12 @@ JULIA ?= julia
 PYTHON ?= python3
 JL = $(JULIA) --startup-file=no
 PROFILE = --project=environments/pilot-profile
+PROFILE_TESTS = pilot_recovery_scenarios pilot_recovery_null_refit \
+	pilot_training_profile pilot_tuning_score pilot_recovery_grid_summary \
+	pilot_temporal_predictions pilot_same_country_predictions
+PROFILE_TARGETS = $(PROFILE_TESTS:%=test-profile-%)
 
-.PHONY: help check test-profile test-python docs all
+.PHONY: help check test-profile test-profile-setup $(PROFILE_TARGETS) test-python docs all
 
 help:
 	@echo "make check         package load check and package tests (after any Julia change)"
@@ -19,16 +23,17 @@ check:
 	$(JL) --project=. scripts/check_setup.jl
 	$(JL) --project=. test/runtests.jl
 
-# Tests that need the pinned fitting environment. Add new ones here.
-test-profile:
+# Each file runs in its own Julia process. Start the longest files first when
+# running in parallel and instantiate the environment once before any tests.
+test-profile: $(PROFILE_TARGETS)
+
+test-profile-setup:
 	$(JL) $(PROFILE) -e 'using Pkg; Pkg.instantiate()'
-	$(JL) --threads=4 $(PROFILE) test/pilot_training_profile.jl
-	$(JL) $(PROFILE) test/pilot_tuning_score.jl
-	$(JL) $(PROFILE) test/pilot_recovery_scenarios.jl
-	$(JL) $(PROFILE) test/pilot_recovery_null_refit.jl
-	$(JL) $(PROFILE) test/pilot_recovery_grid_summary.jl
-	$(JL) $(PROFILE) test/pilot_temporal_predictions.jl
-	$(JL) $(PROFILE) test/pilot_same_country_predictions.jl
+
+test-profile-pilot_training_profile: PROFILE_TEST_THREADS = --threads=4
+
+$(PROFILE_TARGETS): test-profile-%: test/%.jl | test-profile-setup
+	$(JL) $(PROFILE_TEST_THREADS) $(PROFILE) $<
 
 test-python:
 	$(PYTHON) -B -m unittest discover -s python -p 'test_*.py'
