@@ -24,8 +24,17 @@ jobs:
       - name: Load project and run package tests
         run: make check
 
-  pilot-profile:
+  pilot-profile-tests:
+    name: Pilot profile (${{ matrix.group }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: recovery scenarios
+            target: test-profile-pilot_recovery_scenarios
+          - group: remaining tests
+            target: test-profile-remaining
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -34,4 +43,17 @@ jobs:
         with:
           version: '1.12'
       - name: Fitting-environment tests
-        run: make --jobs=4 --output-sync=target test-profile
+        env:
+          PROFILE_TARGET: ${{ matrix.target }}
+        run: make --jobs=3 --output-sync=target "$PROFILE_TARGET"
+
+  # Keep the existing check name and require both test groups to pass.
+  pilot-profile:
+    needs: pilot-profile-tests
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check pilot profile results
+        env:
+          PROFILE_RESULT: ${{ needs.pilot-profile-tests.result }}
+        run: test "$PROFILE_RESULT" = success

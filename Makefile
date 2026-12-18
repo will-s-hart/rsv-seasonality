@@ -10,7 +10,7 @@ PROFILE_TESTS = pilot_recovery_scenarios pilot_recovery_null_refit \
 	pilot_temporal_predictions pilot_same_country_predictions
 PROFILE_TARGETS = $(PROFILE_TESTS:%=test-profile-%)
 
-.PHONY: help check test-profile test-profile-setup $(PROFILE_TARGETS) test-python docs all
+.PHONY: help check test-profile test-profile-setup test-profile-remaining $(PROFILE_TARGETS) test-python docs all
 
 help:
 	@echo "make check         package load check and package tests (after any Julia change)"
@@ -26,6 +26,9 @@ check:
 # Each file runs in its own Julia process. Start the longest files first when
 # running in parallel and instantiate the environment once before any tests.
 test-profile: $(PROFILE_TARGETS)
+
+# CI runs the slow recovery scenario on its own runner.
+test-profile-remaining: $(filter-out test-profile-pilot_recovery_scenarios,$(PROFILE_TARGETS))
 
 test-profile-setup:
 	$(JL) $(PROFILE) -e 'using Pkg; Pkg.instantiate()'
