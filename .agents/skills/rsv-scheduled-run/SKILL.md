@@ -47,7 +47,7 @@ Before a deliverable starts, write down four things; they go into its PR descrip
 - the *done when* it advances;
 - the point at which work stops.
 
-If you can't name a milestone, don't do the work. These are out of bounds:
+If you can't name a milestone or a `task` issue, don't do the work. These are out of bounds:
 
 - parked topics;
 - 2018–2019 outcomes before the freeze;
