@@ -80,6 +80,8 @@ With fitted linear weather generating synthetic observations, a July 2016 decrea
 
 With one-week autocorrelation of 0.5 in Japan’s synthetic latent reporting rates and matched NB2 marginals, harmonics led all 36 qualified location comparisons in each arm. The largest linear gains were −8.20 with independent noise and −7.89 with persistence. Neither arm crossed 6.14. [Paired results and reproduction](../reports/2026-12-18_will_japan_persistent_reporting_noise.md) · [#468](https://github.com/will-s-hart/rsv-seasonality/pull/468)
 
+Under fitted linear weather with latent Japan reporting autocorrelation of 0.5 at one week, linear wins fell from 36 to 34 of 40 matched comparisons. Okinawa lost three wins and Hokkaido gained one. All ten qualified draws crossed 6.14 log units in HHS Region 5 in both arms. [Paired scores and reproduction](../reports/2026-12-18_will_japan_persistent_reporting_linear_teacher.md) · [#480](https://github.com/will-s-hart/rsv-seasonality/pull/480)
+
 ## M5. Held-out evaluation
 
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
