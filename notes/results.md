@@ -54,6 +54,8 @@ Refitting through 2015 to repeating seasonal weather preserved the linear-versus
 
 The refitted seasonal profile led harmonics in six of eight location-years at its own dispersion and only in Okinawa in 2017 at either common dispersion (+7.98 or +7.01 log units). Measured versus refitted weather kept all eight ordering signs at both common values. [Scores and reproduction](../reports/2026-12-18_will_earlier_temporal_profile_common_dispersion.md) · [#485](https://github.com/will-s-hart/rsv-seasonality/pull/485)
 
+Refitting the through-2015 seasonal profile at both fixed harmonic dispersion values preserved all eight shared-dispersion winners. Okinawa in 2017 remained the only profile win, with a +5.85 log-unit gain after refitting compared with +7.98 for the fixed forecast. [Matched scores and reproduction](../reports/2026-12-18_will_earlier_temporal_profile_fixed_dispersion_refit.md)
+
 Training through 2014 gave linear weather 10 of 12 annual location wins across 2015–2017. Okinawa moved from −20.36 and −19.79 in 2015–2016 to +25.59 in 2017. On the same 2016 weeks, HHS Region 1’s linear gain was +26.90 with fits through 2014 and −23.46 with fits through 2015. [Earlier training origin](../reports/2026-12-17_will_temporal_scores_through_2014.md) · [#454](https://github.com/will-s-hart/rsv-seasonality/pull/454)
 
 With same-country donor fits and target multipliers held fixed through 2015, Region 1’s linear gain changed from −24.79 blind and +15.88 calibrated in 2016 to +2.01 and +68.33 in 2017. The Okinawa calibrated pair was unavailable in both years. [Fixed-origin transfer scores and reproduction](../reports/2026-12-18_will_fixed_origin_transfer_years.md) · [#458](https://github.com/will-s-hart/rsv-seasonality/pull/458)
