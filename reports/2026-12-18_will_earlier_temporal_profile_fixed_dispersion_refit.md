@@ -25,7 +25,7 @@ Across all 18 free coordinates at the feasible ninth start, the largest absolute
 
 ## Reproduction
 
-Run from the repository root with Julia 1.12.7 and the pinned profile environment. The Julia fitting and scoring source matches `4539b97`. Set `DEMOGRAPHY_DIR`, `TRAINING_CSV`, `TUNING_CSV`, `REGIONAL_WEATHER` and `SAVED_EARLY` as in #484. Set `REFITTED_PROFILE` to the retained output directory from #484, or regenerate it with that report's command. Set `COMMON_SCORES` to the `scores.csv` produced by the #485 replay at both common dispersion values. The command below uses the harmonic-anchor rows. Set `RSV_JULIA` to the Julia executable and `OUTPUT` to a fresh scratch path. [#484 inputs and fit recipe](2026-12-18_will_earlier_temporal_seasonal_profile_refit.md#reproduction) · [#485 score replay](2026-12-18_will_earlier_temporal_profile_common_dispersion.md#reproduction)
+Run from the repository root with Julia 1.12.7 and the pinned profile environment. The Julia fitting and scoring source matches `4539b97`. Export `DEMOGRAPHY_DIR`, `TRAINING_CSV`, `TUNING_CSV`, `REGIONAL_WEATHER` and `SAVED_EARLY` as in #484. Export `REFITTED_PROFILE` to the retained output directory from #484, or regenerate it with that report's command. Export `COMMON_SCORES` to the `scores.csv` produced by the #485 replay at both common dispersion values. The command below uses the harmonic-anchor rows. Export `RSV_JULIA` to the Julia executable and `OUTPUT` to a fresh scratch path. [#484 inputs and fit recipe](2026-12-18_will_earlier_temporal_seasonal_profile_refit.md#reproduction) · [#485 score replay](2026-12-18_will_earlier_temporal_profile_common_dispersion.md#reproduction)
 
 <details>
 <summary>Refit the repeated seasonal profile at harmonic dispersion</summary>
