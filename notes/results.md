@@ -52,6 +52,8 @@ At common observation dispersion on the same 52 complete 2017 weeks per location
 
 Configured synthetic recovery reproduced all four country-mixed location scores and all eight start diagnostics for harmonic-null draw 10, with 52 synthetic tuning weeks per location and a maximum absolute gradient of `5.28e-7`. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/435)
 
+On three synthetic US training draws, a shared neural fit could reverse the warm-minus-mild contrast in the southern Japan example from a negative estimate to +0.10 at a cost of 0.24, 0.33 and 0.87 penalised log units. Of the 146 warmest target days, 130 exceeded the source weather distance benchmark. [Cross-country profiles and reproduction](../reports/2026-12-18_2_torkel_codex.md)
+
 With a synthetic US PCR reporting-odds shift under harmonic forcing, all ten refit pairs met the gradient cutoff. Linear weather won two of 40 location comparisons, both in Region 1. Its largest gain was +5.35 log units on 52 matched tuning weeks, below 6.14. [US PCR shift report and reproduction](../reports/2026-12-17_will_us_pcr_null_benchmark.md) ([#453](https://github.com/will-s-hart/rsv-seasonality/pull/453))
 
 ## M5. Held-out evaluation
