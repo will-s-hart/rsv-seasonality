@@ -4,7 +4,7 @@ Empirical. With its own fitted dispersion, the refitted seasonal profile led har
 
 ## Paired gains
 
-The score is the sum of the production weekly log predictive masses on matched complete native weeks. Each shared setting applies one sentinel-offset NB2 shape in Japan and one reported-test beta-binomial concentration in the US. The NB2 shapes were 11.689 for harmonics and 4.151 for measured linear. The respective PCR concentrations were 283.096 and 117.463. Both pairs come from fits through 2015. Signs use unrounded scores. [Earlier common-dispersion comparison](2026-12-18_will_earlier_temporal_common_dispersion.md)
+This fixed-forecast sensitivity uses the same proper log score for each resulting predictive distribution, summing the production weekly log predictive masses over 414 matched complete native location-weeks. Each shared setting applies one sentinel-offset NB2 shape in Japan and one reported-test beta-binomial concentration in the US. The NB2 shapes were 11.689 for harmonics and 4.151 for measured linear. The respective PCR concentrations were 283.096 and 117.463. Both pairs come from fits through 2015. Signs use unrounded scores. [Earlier common-dispersion comparison](2026-12-18_will_earlier_temporal_common_dispersion.md)
 
 | Year | Location | Weeks | Refit − harmonic, own | Common harmonic | Common measured | Measured − refit, own | Common harmonic | Common measured |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
