@@ -4,6 +4,8 @@
 
 Empirical. Adding Okinawa’s 2016 target calibration weeks leaves the early linear fit’s NB2 likelihood increasing at the upper log-multiplier bound of +4. The derivative drops from +210.95 to +177.85, so the paired calibrated score remains unavailable. With the later donor fit, the same target weeks through 2015 give an interior linear root at log multiplier 3.00760. The corresponding calibrated gain is +159.11 log units. Using target weeks through 2016 gives an interior root at 2.96885 and a gain of +141.26. Changing the fitted donor parameters and their weather reference is sufficient to recover eligibility on the earlier target window for these fitted solutions.
 
+For the early donor fit, locating the root on a wider bracket gives log multipliers of 4.23719 for calibration through 2015 and 4.15665 through 2016. These are multipliers of 69.21 and 63.86, respectively, against the configured maximum of 54.60. The wider bracket is a calibration-only diagnostic. Both calibrated pairs remain unavailable under the configured rule.
+
 ## Paired 2017 scores
 
 Each gain sums linear minus harmonics log predictive mass on the same 52 complete 2017 weeks for the target. The blind gain depends on the donor fit. The calibrated gain uses the named target window and is available when both roles qualify.
@@ -25,7 +27,7 @@ In Region 1, calibration improves the linear-minus-harmonic gap with either dono
 
 Each target uses its own native calendar, baseline-screened exposures, daily weather and demography. The fit supplies the other same-country location’s saved dynamics and fitted observation dispersion, with weather scaling based on each fold’s three retained locations and fitting period. All 16 saved fits meet the gradient criterion. The earlier calibration window has 155 complete target weeks. The later window has 207 per Japan prefecture and 208 per US region. Both windows use the existing NB2 or beta-binomial calibration dispatch with log bounds `[-4, 4]` and US score tolerance `1e-6`. Only the target multiplier is newly fitted. [Configured fits](https://github.com/will-s-hart/rsv-seasonality/pull/432) · [Earlier donor fits](2026-12-18_will_fixed_origin_transfer_years.md)
 
-The replay matches the earlier donor and earlier calibration scores from #458 and the later donor scores from #452 with full calibration and with 2016 omitted, within `1e-9` log units in each available case. It also matches the saved multipliers and the earlier Okinawa bound derivatives to that numeric tolerance. The run checks the pinned fit and parameter digests and weather references. This comparison stops at the four combinations on 2017 scores, two training origins and the existing calibration rule. [Calendar year omission](https://github.com/will-s-hart/rsv-seasonality/pull/452)
+The replay matches the earlier donor and earlier calibration scores from #458 and the later donor scores from #452 with full calibration and with 2016 omitted, within `1e-9` log units in each available case. It also matches the saved multipliers and the earlier Okinawa bound derivatives to that numeric tolerance. With the wider-bracket diagnostic enabled, both score tables match the original crossed-window replay byte for byte. The run checks the pinned fit and parameter digests and weather references. This comparison stops at the four combinations on 2017 scores, two training origins and the existing calibration rule. [Calendar year omission](https://github.com/will-s-hart/rsv-seasonality/pull/452)
 
 ## Reproduction
 
@@ -166,6 +168,14 @@ function compare_windows(demography, weather_csv, training_csv, tuning_csv, earl
                 blind = total_loglikelihood(observations[tuning], models[tuning])
                 window_scores = map((early_cal, all_cal), END_YEARS) do calibration, cal_year
                     score = calibration_score(observations, models, calibration, tuning, configuration)
+                    if target == "JP-47" && donor_year == 2015 && model == "linear"
+                        bounds = Tuple(configuration["log_bounds"])
+                        @assert !score["available"] && last(score["score_at_log_bounds"]) > 0
+                        scale = fit_observation_scale(observations[calibration], models[calibration];
+                                                      log_bounds=(last(bounds), 8.0))
+                        score["diagnostic_log_root"] = log(scale)
+                        @assert 4 < score["diagnostic_log_root"] < 8
+                    end
                     if donor_year == 2015 && cal_year == 2015
                         expected = filter(row -> row["target"] == target && row["year"] == "2017" && row["model"] == model, early_weeks)
                         @assert [(r["week_start"], r["week_end"]) for r in expected] ==
@@ -233,6 +243,6 @@ JULIA
 
 </details>
 
-The command writes `pairs.csv` with the eligible paired scores, `roles.csv` with each model’s score, multiplier and Japan bound derivatives, and `run.toml` with the input, fit and score digests and calibration diagnostics.
+The command writes `pairs.csv` with the eligible paired scores, `roles.csv` with each model’s score, multiplier and Japan bound derivatives, and `run.toml` with the input, fit and score digests and calibration diagnostics. For the two ineligible Okinawa linear cases, the record also stores the root on the wider diagnostic bracket. It uses the same calibration observations and fixed predictions.
 
-Run: 2026-12-18 07:00
+The original comparison ran at 07:00 London on 18 December 2026. The wider-bracket replay ran in the 10:00 London slot.
