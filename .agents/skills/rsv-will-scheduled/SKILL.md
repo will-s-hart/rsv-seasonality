@@ -30,6 +30,7 @@ Rank 3–8 deliverables from these sources, in this order:
 2. **Unticked *done when* items** in the tracking issues of milestones Will owns or shares, in plan order, starting with the first unblocked milestone. Split a large item into steps a worker can finish in one run.
 3. **Preparation the plan allows in parallel,** such as the next milestone's code, so it can start the moment its prerequisite merges.
 4. **Stacked follow-ups.** While a critical-path PR waits for review, build its next step on a branch from it. Base that PR on the earlier branch and say so in the description.
+5. **Task issues:** `gh issue list --label task --label "owner: will"`. These are housekeeping such as speeding up CI. Take one when the sources above leave a worker free, and close the issue from the PR (`Closes #N`).
 
 Prefer deliverables that produce a fit, a score or a recovery result, or the code that makes one possible. Use the [provisional defaults](../../../notes/decisions.md#provisional-defaults-before-the-freeze).
 

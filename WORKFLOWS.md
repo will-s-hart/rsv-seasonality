@@ -84,11 +84,12 @@ Each GitHub milestone M1–M6 has one **tracking issue** (label `tracking`) whos
 | `changes-needed` | Review asked for changes | review |
 | `torkel-handoff` | Opened by the review role from a `torkel/` branch | review |
 | `tracking` | Milestone tracking issue | steering |
+| `task` | Housekeeping for the owner's research runs, after milestone work | Will or steering |
 | `parked` | Parked topic; no work without a steering decision | steering |
 
 ## Issues
 
-- Issues are the milestone tracking issues, decisions that need people, and parked topics. They don't track individual audits or tasks.
+- Issues are the milestone tracking issues, decisions that need people, parked topics and **task** issues. A task issue (labels `task` and an owner) is housekeeping that Will or steering asks a research run to do, such as speeding up CI. The owner's research runs take it after milestone work. Issues don't track audits or milestone work.
 - Comment only to ask a question that needs a person, record a decision or report a milestone result. No status-echo comments; status goes in the tracking issue body.
 - Close a tracking issue when its milestone's *done when* is met and steering confirms. Close or park other issues with a one-line reason and a link.
 - Agents write names in plain text, without @-mentions or reviewer requests.
