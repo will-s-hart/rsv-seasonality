@@ -96,26 +96,28 @@ The drift check tightens the research agents' direction for the rest of the week
 2. **Fix bookkeeping.** Correct tracking issue bodies that are out of step with merged PRs. Give open PRs a missing owner label and, if they advance a milestone and aren't `guidance`, their milestone.
 3. **Close** PRs that are parked, superseded or stale, as the review role would, with one line of reason each.
 4. **Redirect.** Make the changes the evidence calls for in one PR on `steering/<YYYY-MM-DD>-drift`, labelled `guidance`. Within these limits you may change:
-   - [the plan](../../../notes/analysis-plan.md): the milestone order, stop points within a milestone, and the parked list. For example, pause a line of work until a named event, or point research runs at the next milestone's preparation. Mark each temporary park "until <event>, or the next steering meeting".
-   - agent guidance that agents misread: `AGENTS.md`, `WORKFLOWS.md` and `.agents/`;
+   - [the plan](../../../notes/analysis-plan.md): the milestone order, stop points within a milestone, and additions to the parked list. Removals wait for Sunday or Will. For example, pause a line of work until a named event, or point research runs at the next milestone's preparation. Mark each temporary park "until <event>, or the next steering meeting".
+   - agent guidance that agents misread: `AGENTS.md`, `WORKFLOWS.md` and `.agents/`, but not the review and merge rules, the restated R1–R5 rules or this section;
    - [decisions](../../../notes/decisions.md#proposed): turn questions for a person that are buried in PR or issue comments into "Proposed" entries, each with a default, so research runs carry on with the default;
    - [results](../../../notes/results.md): trim lines that later results supersede.
 
    Write the PR description as the record of the check: the metrics table, the drift, each change and its reason, and what Sunday should confirm.
-5. **Review and merge.** Give one reviewer subagent, which had no part in writing the PR, the diff, the metrics table and [WORKFLOWS.md](../../../WORKFLOWS.md#review-and-merge). Don't give it your conclusions. Ask for a disposition as WORKFLOWS defines it, and post the review as a PR comment. Make the changes it asks for and have it re-review once. Then merge the PR yourself with a merge commit once CI passes, and delete the branch.
-6. **Unblock the critical path.** Merge any open PR, including a `guidance` PR, when all of these hold:
-   - its latest review is **Merge**, on the current head;
+5. **Review and merge.** Give one reviewer subagent, which had no part in writing the PR, the diff, the metrics table and [WORKFLOWS.md](../../../WORKFLOWS.md#review-and-merge). Don't give it your conclusions. Ask for a disposition as WORKFLOWS defines it, and post the review as a PR comment. Make the changes it asks for and have it re-review once. If the re-review is **Merge**, CI passes and the runtime authorises merging, merge the PR with a merge commit and delete the branch. Otherwise leave it open for Sunday.
+6. **Unblock the critical path.** Merge any open PR when all of these hold:
+   - its latest independent review ([WORKFLOWS](../../../WORKFLOWS.md#review-and-merge)) is **Merge**, on the current head;
+   - if it is a `guidance` PR, it changes only what step 4 allows, or its owner recorded approval of that head;
    - CI passes and it merges cleanly;
    - any decision it needs is already recorded by its owner for that head. For example, both owners recorded approval of a freeze proposal at that commit in its tracking issue.
 
    Merge stacks from the bottom up, retargeting the next PR to `main`. Update the tracking issue after each merge, as the review role does ([WORKFLOWS](../../../WORKFLOWS.md#review-and-merge)).
 7. **What stays with people.** Don't change or decide these:
    - the aim and scope (countries, regions and years);
+   - milestone definitions and owners;
    - the held-out protocol and the order of access to held-out outcomes;
    - the "Settled" and "Reset" sections of decisions;
    - the freeze itself: fit pins, configurations and the tag;
    - methods in Torkel's remit (give his agents a Proposed default instead).
 
-   For these, give a short recommendation in the run result, with a default that agents use meanwhile.
+   For these, add a Proposed entry with a default in the drift PR (none for the held-out protocol or the freeze), and list it in the run result as a recommendation for Will.
 
 The run result gives the metrics table, the actions taken with their links (the PR, each merge, park and closure), and the recommendations for Will.

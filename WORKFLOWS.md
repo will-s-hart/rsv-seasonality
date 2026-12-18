@@ -10,7 +10,7 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
   | --- | --- |
   | Will's agents | `will/<topic>` |
   | Torkel's agents | `torkel/<YYYY-MM-DD>-<topic>` |
-  | Steering | `steering/<YYYY-MM-DD>` |
+  | Steering | `steering/<YYYY-MM-DD>`, or `steering/<YYYY-MM-DD>-drift` |
   | Interactive sessions | `claude/<topic>` or `codex/<topic>` |
 
   The one direct commit to `main` is the weekly steering report.
