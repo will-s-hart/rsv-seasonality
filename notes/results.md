@@ -58,7 +58,7 @@ With a synthetic July 2016 decrease in Japan NB2 shape under harmonic forcing, l
 
 With identical untreated synthetic counts, lowering Japan’s NB2 shape changed the linear-weather gain by a paired median of +13.37 in Hokkaido and +9.67 in Okinawa. Neither arm crossed 6.14 in the eight matched draws with qualified fits. The largest shifted gain was +0.12 in Hokkaido. [Matched comparison and reproduction](../reports/2026-12-18_will_japan_nb2_dispersion_matched_counts.md) · [#462](https://github.com/will-s-hart/rsv-seasonality/pull/462)
 
-With one-week autocorrelation of 0.5 in Japan’s synthetic latent reporting rates and matched NB2 marginals, harmonics led all 36 qualified location comparisons in each arm. The largest linear gains were −8.20 with independent noise and −7.89 with persistence. Neither arm crossed 6.14. [Paired results and reproduction](../reports/2026-12-18_will_japan_persistent_reporting_noise.md)
+With one-week autocorrelation of 0.5 in Japan’s synthetic latent reporting rates and matched NB2 marginals, harmonics led all 36 qualified location comparisons in each arm. The largest linear gains were −8.20 with independent noise and −7.89 with persistence. Neither arm crossed 6.14. [Paired results and reproduction](../reports/2026-12-18_will_japan_persistent_reporting_noise.md) · [#468](https://github.com/will-s-hart/rsv-seasonality/pull/468)
 
 ## M5. Held-out evaluation
 
