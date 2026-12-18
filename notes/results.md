@@ -60,6 +60,8 @@ At common observation dispersion on the same 52 complete 2017 weeks per location
 
 After refitting at those common dispersion values, Hokkaido’s linear-weather gain was −18.09 at the higher Japan NB2 shape and +4.79 at the lower shape. Gains remained positive at both US PCR concentrations, ranging from +10.97 to +12.54 in Region 1 and +8.30 to +11.95 in Region 5. [Report and reproduction](../reports/2026-12-18_will_temporal_constrained_dispersion.md) · [#455](https://github.com/will-s-hart/rsv-seasonality/pull/455)
 
+Across 20 location-year comparisons with fits through 2014 or 2015, linear weather led 16 using each fit’s own dispersion, six at the common harmonic dispersion and seven at the common linear dispersion. Both Japanese locations had harmonic leads in 2017 at both common shapes and both earlier training origins. [Report and reproduction](../reports/2026-12-18_will_earlier_temporal_common_dispersion.md) · [#461](https://github.com/will-s-hart/rsv-seasonality/pull/461)
+
 Configured synthetic recovery reproduced all four country-mixed location scores and all eight start diagnostics for harmonic-null draw 10, with 52 synthetic tuning weeks per location and a maximum absolute gradient of `5.28e-7`. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/435)
 
 With a synthetic US PCR reporting-odds shift under harmonic forcing, all ten refit pairs met the gradient cutoff. Linear weather won two of 40 location comparisons, both in Region 1. Its largest gain was +5.35 log units on 52 matched tuning weeks, below 6.14. [US PCR shift report and reproduction](../reports/2026-12-17_will_us_pcr_null_benchmark.md) ([#453](https://github.com/will-s-hart/rsv-seasonality/pull/453))
