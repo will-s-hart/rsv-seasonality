@@ -329,17 +329,18 @@ end
 
     @testset "No partial calibrated pair" begin
         mktempdir() do directory
-            # Baseline has an interior root; comparison would have log multiplier below -4.
+            # Move an out-of-bounds NB2 root between roles, including the case where
+            # the baseline has already been staged when comparison fails.
             inputs = synthetic_target_inputs(directory, "JP-01")
             out = joinpath(directory, "calibrated")
-            comparison = last(inputs.blind)
-            blind = read(comparison, String)
-            baseline = read(first(inputs.blind), String)
-            invalid_comparison = replace(blind, ",16.0,5.0," => ",1000.0,5.0,",
+            baseline, comparison = inputs.blind
+            original_baseline = read(baseline, String)
+            original_comparison = read(comparison, String)
+            out_of_bounds = replace(original_comparison, ",16.0,5.0," => ",1000.0,5.0,",
                 ",24.0,5.0," => ",1000.0,5.0,", ",36.0,5.0," => ",1000.0,5.0,")
             pins = blind_pins(inputs)
             producer_pins = map(target_calibration_pin, inputs.producers)
-            write(comparison, invalid_comparison)
+            write(comparison, out_of_bounds)
             verify_inputs_only(distribution_pins, run_pins) = calibrate_fixed_distributions(
                 "JP-01", joinpath(directory, "never-opened.csv"), inputs.blind..., out;
                 blind_sha256=distribution_pins, producer_files=inputs.producers,
@@ -350,11 +351,21 @@ end
             @test_throws "blind producer digest mismatch" verify_inputs_only(
                 blind_pins(inputs), (first(producer_pins), repeat("0", 64)))
             @test !ispath(out)
-            @test_throws "calibration score root lies outside" calibrate_fixture("JP-01", inputs, out)
-            @test !ispath(out)
-            @test read(first(inputs.blind), String) == baseline && read(comparison, String) == invalid_comparison
+            for (role, baseline_contents, comparison_contents) in (
+                ("comparison", original_baseline, out_of_bounds),
+                ("baseline", out_of_bounds, original_comparison),
+            )
+                write(baseline, baseline_contents)
+                write(comparison, comparison_contents)
+                diagnostic = "JP-01 $role calibration failed (the calibration score root lies outside"
+                @test_throws diagnostic calibrate_fixture("JP-01", inputs, out)
+                @test !ispath(out)
+                @test read(baseline, String) == baseline_contents
+                @test read(comparison, String) == comparison_contents
+            end
+            write(baseline, original_baseline)
 
-            lines = split(chomp(blind), '\n')
+            lines = split(chomp(original_comparison), '\n')
             # Distinct mismatch cases: missing calibration week, differing application week,
             # and duplicate distribution key.
             for invalid in (lines[1:end-1], vcat(lines[1], lines[3:end]), vcat(lines, last(lines)))
@@ -363,7 +374,7 @@ end
                 @test !ispath(out)
             end
 
-            write(comparison, blind)
+            write(comparison, original_comparison)
             observation_lines = readlines(inputs.calibration)
             write(inputs.calibration, join(vcat(observation_lines,
                 replace(last(observation_lines), "2013-01-07" => "2018-01-01", "2013-01-13" => "2018-01-07")), '\n') * "\n")
