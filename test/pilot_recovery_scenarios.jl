@@ -78,13 +78,21 @@ ScenarioRefit.Geo.read_weather(weather::ScenarioFixtureWeather) = weather.series
         @test length(readlines(joinpath(configured, "weeks.csv"))) == 81
 
         configs = joinpath(ROOT, "configs", "m4")
+        shifted = joinpath(directory, "us-pcr-odds-shift")
+        run_pilot_recovery_scenario(observations, weather, fit, shifted, "us_pcr_odds_shift", 202612173;
+                                    replicates=1)
+        shifted_record = TOML.parsefile(joinpath(shifted, "run.toml"))
+        @test shifted_record["us_pcr_odds_shift"] == Dict("first_week_start" => "2016-07-01",
+                                                         "odds_multiplier" => 1 / 1.5)
+        @test !haskey(shifted_record, "japan_reporting_shift")
         refit_config = TOML.parsefile(joinpath(configs, "recovery-simple-refits.toml"))
         merge!(refit_config, Dict("starts" => 1, "maximum_iterations" => 5, "last_replicate" => 1))
         refit_path, refits = joinpath.(directory, ("refit.toml", "refits"))
         open(io -> TOML.print(io, refit_config), refit_path, "w")
         refit_inputs = ScenarioRefit.RetainedObservationFiles(directory, training, tuning)
-        ScenarioRefit.run_configured_null_refit(refit_inputs, weather, configured, refits, refit_path)
+        ScenarioRefit.run_configured_null_refit(refit_inputs, weather, shifted, refits, refit_path)
         refit_record = TOML.parsefile(joinpath(refits, "run.toml"))
+        @test refit_record["scenario"] == "us_pcr_odds_shift"
         @test refit_record["tuning_observations_sha256"] == digest(tuning)
         @test Set(fit["variant"] for fit in refit_record["fit_diagnostics"]) == Set(("no_climate", "linear"))
         @test length(readlines(joinpath(refits, "locations.csv"))) == 9
