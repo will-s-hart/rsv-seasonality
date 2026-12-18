@@ -39,7 +39,6 @@ Prefer deliverables that produce a fit, a score or a recovery result, or the cod
 - **Questions for Will.** Torkel's handoffs, and the PRs opened from them, may put questions to Will.
   - If the question is within the remit and an agent can answer it, answer in that PR, in plain text.
   - If it needs Will himself, add a "Proposed" entry to [decisions](../../../notes/decisions.md#proposed) with a default and carry on with the default. Label the PR `needs-decision` only if it can't merge until Will decides.
-- **Open-PR limit.** If six or more of your PRs are waiting for review, open no new PRs. Point the workers at review feedback, consolidation, or a stacked branch on the critical path. Push the stacked branch now and open its PR in a later run, once you're under the limit.
 
 ## 3. Deliverables
 
