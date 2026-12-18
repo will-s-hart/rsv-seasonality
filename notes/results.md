@@ -46,7 +46,7 @@ Training through 2014 gave linear weather 10 of 12 annual location wins across 2
 
 On Okinawa’s 52 temporal tuning weeks, linear weather led harmonics by 5.94 log units with the configured fit and 6.43 with an alternate harmonic warm start. Only the final 13-week block favored linear weather in both comparisons. Omitting it reversed both rankings. [Block scores and reproduction](../reports/2026-12-17_will_okinawa_tuning_blocks.md) · [#446](https://github.com/will-s-hart/rsv-seasonality/pull/446)
 
-Continuing the CDC-unflagged temporal linear fit reduced its training gradient from `3.69e-4` to `2.89e-10`. Linear weather still led all four locations on the same 52 complete 2017 weeks per location. The continued gains were +39.90 in Region 1 and +7.41 in Region 5, compared with +48.76 and +21.91 at baseline. [Screen sensitivity and reproduction](../reports/2026-12-18_will_unflagged_pcr_screen_continuation.md)
+Continuing the CDC-unflagged temporal linear fit reduced its training gradient from `3.69e-4` to `2.89e-10`. Linear weather still led all four locations on the same 52 complete 2017 weeks per location. The continued gains were +39.90 in Region 1 and +7.41 in Region 5, compared with +48.76 and +21.91 at baseline. [Screen sensitivity and reproduction](../reports/2026-12-18_will_unflagged_pcr_screen_continuation.md) · [#460](https://github.com/will-s-hart/rsv-seasonality/pull/460)
 
 Configured training and tuning reproduced all per-location training log likelihoods and 2017 scores exactly for the temporal comparison and four retained-location folds. All ten fits met the `1e-4` gradient criterion. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/432)
 
