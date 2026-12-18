@@ -64,3 +64,7 @@ end
 module LinearPromotionTests
 include("synthetic_linear_promotion.jl")
 end
+
+module TransferProfileTests
+include("pilot_transfer_profile.jl")
+end
