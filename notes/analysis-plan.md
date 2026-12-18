@@ -9,7 +9,7 @@ Stable plan, reset 14 December 2026. It defines the milestones, who owns them an
 
 The evidence log up to the reset is [archived](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/archive/analysis-plan-2026-12-14.md).
 
-**How to use it.** Take the first unblocked milestone in your remit, read its tracking issue, and deliver against an unticked *done when* item. Research PRs don't edit this file. Only the steering meeting, or Will, changes a milestone's definition, the parked list or the order.
+**How to use it.** Take the first unblocked milestone in your remit, read its tracking issue, and deliver against an unticked *done when* item. Research PRs don't edit this file. Only Will or the steering meeting changes a milestone's definition. The mid-week drift check may also change the order and stop points, and add to the parked list, until the next meeting confirms or reverts it.
 
 ## Scientific aim and initial country pair
 

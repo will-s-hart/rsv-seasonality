@@ -10,7 +10,7 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
   | --- | --- |
   | Will's agents | `will/<topic>` |
   | Torkel's agents | `torkel/<YYYY-MM-DD>-<topic>` |
-  | Steering | `steering/<YYYY-MM-DD>` |
+  | Steering | `steering/<YYYY-MM-DD>`, or `steering/<YYYY-MM-DD>-drift` |
   | Interactive sessions | `claude/<topic>` or `codex/<topic>` |
 
   The one direct commit to `main` is the weekly steering report.
@@ -31,7 +31,7 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
 
 ## Review and merge
 
-- **Every PR needs one independent review before it merges.** Independent means a reviewer other than the author: the review role, a person, or a steering member other than the one who wrote it.
+- **Every PR needs one independent review before it merges.** Independent means a reviewer other than the author: the review role, a person, a steering member other than the one who wrote it, or the drift check's reviewer subagent.
 - **What the review checks.** The reviewer runs the `make` targets for what changed ([AGENTS.md](AGENTS.md#code-and-checks)) and whatever command validates the claim, then asks:
   - Is it correct?
   - Does it tick or advance a *done when* item, and avoid the parked list?
@@ -52,7 +52,7 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
 - **`needs-decision`** means the PR can't merge until a person decides: either merging would itself make the decision (the freeze, the "Settled" or "Reset" sections, scope), or the work depends on the answer. A PR that only adds a "Proposed" entry with a default merges normally, without the label. The owner or steering removes the label once the decision is recorded.
 - **Merging.** The review role merges approved PRs when it is authorised to, provided CI passes on the reviewed head, the PR merges cleanly and no human decision is outstanding. Merge with a merge commit, then delete the branch if its tip is the merged head. Merge stacks from the bottom up, retargeting the next PR to `main`. People can merge anything.
 - **Status at merge.** After each merge, the review role edits the milestone's tracking issue body: tick the *done when* items the PR completes, rewrite the dated status line, and add the PR to the list. Merges happen one at a time, so these edits don't collide.
-- **Changes only Will or the steering meeting merge** (label them `guidance`). The reviewer reviews these but doesn't merge them:
+- **Changes only Will or steering merge** (label them `guidance`). Steering means the weekly meeting, or the mid-week drift check within the limits in [its skill](.agents/skills/rsv-steering-chair/SKILL.md#6-mid-week-drift-check). The review role reviews these but doesn't merge them:
   - the aim, scope or held-out protocol;
   - the "Settled" or "Reset" sections of [decisions](notes/decisions.md);
   - [the plan](notes/analysis-plan.md): definitions, order and the parked list;
@@ -78,7 +78,7 @@ Each GitHub milestone M1–M6 has one **tracking issue** (label `tracking`) whos
 | `owner: will`, `owner: torkel` | Whose remit and decision | author, or review for handoffs |
 | `result` | Delivers a fit, score or recovery number | author |
 | `held-out` | Touches M5 machinery or 2018–2019 data; check R5 | author or review |
-| `guidance` | Only Will or steering merges | author or review |
+| `guidance` | Only Will or steering (the meeting or the drift check) merges | author or review |
 | `needs-decision` | Can't merge or proceed until a named person decides; the owner or steering removes it | anyone |
 | `needs-access` | Blocked on access; the body states the need in general terms | anyone |
 | `changes-needed` | Review asked for changes | review |
