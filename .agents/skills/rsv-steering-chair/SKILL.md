@@ -69,12 +69,12 @@ Spawn four members as subagents: in Codex with `spawn_agent` (`collaboration.spa
   - **Guidance:** any fixes the evidence calls for.
   - **Drift-check changes:** keep each one, or revert it, and say which in the report.
 
-  One member writes the PR and a different member reviews it. The chair merges it if the runtime authorises merging and CI passes. Otherwise leave it for Will.
+  One member writes the PR, with the report (section 4) as its last commit, and a different member reviews it. The chair then merges it if the runtime authorises merging and CI passes. Otherwise leave it for Will.
 - **GitHub.** Close a tracking issue whose *done when* is met, and its milestone; open a tracking issue (label `tracking`, with the checklist) for any new milestone. Correct tracking issue bodies that are out of step. Close or park other issues and PRs as decided, with one comment each giving the reason.
 
 ## 4. Report
 
-Add `reports/YYYY-MM-DD_steering_committee.md`, dated for the meeting in London time, to the section 3 PR as its last commit, so it describes the changes in that PR. Nothing is pushed directly to `main`: a ruleset requires a PR with passing CI. Run `make docs` before pushing, and link to other unmerged changes by their PR URL. If the section 3 PR can't merge in this run, move the report to its own PR on `steering/<YYYY-MM-DD>-report`, have a member who didn't write it review it, and merge it once CI passes. Keep the report to about a page:
+Add `reports/YYYY-MM-DD_steering_committee.md`, dated for the meeting in London time, to the section 3 PR as its last commit, so it describes the changes in that PR. Nothing is pushed directly to `main`: a ruleset requires a PR with passing CI. Run `make docs` before pushing, and link to other unmerged changes by their PR URL. If the section 3 PR can't merge in this run, move the report to its own PR on `steering/<YYYY-MM-DD>-report`, have a member who didn't write it review it, and merge it once CI passes if the runtime authorises merging; otherwise leave it for Will. Keep the report to about a page:
 
 1. **Metrics:** the table from section 1, with last week's values.
 2. **Progress:** milestones moved, with links.
