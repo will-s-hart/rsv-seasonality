@@ -64,3 +64,7 @@ end
 module LinearPromotionTests
 include("synthetic_linear_promotion.jl")
 end
+
+module SyntheticTransferPoolingTests
+include("synthetic_transfer_pooling.jl")
+end

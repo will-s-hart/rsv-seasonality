@@ -37,6 +37,8 @@ Synthetic, on the pilot weather, demography and observation design.
 
 ## M4. Pilot freeze
 
+In a synthetic same-country transfer experiment with a shared neural response, harmonics had the highest mean calibrated score in the Midwest example on two training draws and shared neural on the third. The mixed network recovered the daily forcing most closely on the first two draws. Each eligible fit was scored on 2,000 fresh sets of 2017 observations. [Transfer and recovery handoff](../reports/2026-12-18_torkel_codex.md)
+
 One same-country reporting multiplier fitted on complete 2013–2016 target weeks reversed two empirical 2017 target rankings. Linear weather gained +141.26 log units in Okinawa and +15.26 in Region 1 after calibration, from −109.59 and −18.72 when blind. Both Region 1 scores fell. [Report and reproduction](../reports/2026-12-17_will_same_country_calibration_tuning.md) (#448) Omitting one calibration year at a time preserved both reversals. The calibrated 2017 linear-weather lead ranged from +112.79 to +159.11 in Okinawa and from +9.39 to +22.21 in Region 1. [Year omission and reproduction](../reports/2026-12-17_will_calibration_year_influence.md) (#452)
 
 Retained-location folds: zero-lag linear weather beat harmonics on the 2017 score at all 12 retained location–fold pairs, and all eight fold fits met the gradient criterion. [Report](../reports/2026-12-15_will_pilot_retained_fold_fits.md) (#412). The freeze proposal is #411.
