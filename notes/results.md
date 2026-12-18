@@ -58,6 +58,8 @@ Configured synthetic recovery reproduced all four country-mixed location scores 
 
 With a synthetic US PCR reporting-odds shift under harmonic forcing, all ten refit pairs met the gradient cutoff. Linear weather won two of 40 location comparisons, both in Region 1. Its largest gain was +5.35 log units on 52 matched tuning weeks, below 6.14. [US PCR shift report and reproduction](../reports/2026-12-17_will_us_pcr_null_benchmark.md) ([#453](https://github.com/will-s-hart/rsv-seasonality/pull/453))
 
+With a synthetic July 2016 decrease in Japan NB2 shape under harmonic forcing, linear weather crossed 6.14 log units in one of 20 draws (+12.39 in Hokkaido), compared with zero of 20 with constant shape. The largest gain on the fresh shifted seed was +5.92. All 40 refit pairs passed the gradient cutoff. [Replication and reproduction](../reports/2026-12-18_will_japan_nb2_dispersion_benchmark.md) · [#457](https://github.com/will-s-hart/rsv-seasonality/pull/457)
+
 ## M5. Held-out evaluation
 
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
