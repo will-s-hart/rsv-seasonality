@@ -68,6 +68,8 @@ With a synthetic US PCR reporting-odds shift under harmonic forcing, all ten ref
 
 With a synthetic July 2016 decrease in Japan NB2 shape under harmonic forcing, linear weather crossed 6.14 log units in one of 20 draws (+12.39 in Hokkaido), compared with zero of 20 with constant shape. The largest gain on the fresh shifted seed was +5.92. All 40 refit pairs passed the gradient cutoff. [Replication and reproduction](../reports/2026-12-18_will_japan_nb2_dispersion_benchmark.md) · [#457](https://github.com/will-s-hart/rsv-seasonality/pull/457)
 
+With identical untreated synthetic counts, lowering Japan’s NB2 shape changed the linear-weather gain by a paired median of +13.37 in Hokkaido and +9.67 in Okinawa. Neither arm crossed 6.14 in the eight matched draws with qualified fits. The largest shifted gain was +0.12 in Hokkaido. [Matched comparison and reproduction](../reports/2026-12-18_will_japan_nb2_dispersion_matched_counts.md) · [#462](https://github.com/will-s-hart/rsv-seasonality/pull/462)
+
 ## M5. Held-out evaluation
 
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
