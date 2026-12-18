@@ -13,6 +13,35 @@ end
 Geo.read_weather(weather::ScenarioFixtureWeather) = weather.series
 ScenarioRefit.Geo.read_weather(weather::ScenarioFixtureWeather) = weather.series
 
+function write_scenario_fixture_fit(observations, weather, output, variant; hidden_units=nothing, l2_penalty=nothing)
+    # These fits supply the saved generating parameters that the scenario test reads.
+    inputs = fit_observations(observations, "baseline", IDS)
+    raw, reference = build_pilot_panel(inputs, Geo.read_weather(weather), 0, IDS)
+    panel = training_fit_panel(raw, variant; hidden_units, reference=reference.standardised)
+    weights = hidden_units === nothing ? repeat([0.12, -0.02, 0.01, -0.02], length(IDS)) :
+              0.1 .* sin.(1:4hidden_units)
+    locals = [[log(1.65), 0.7, log(1e-4), log(Geo.is_japan(id) ? 0.002 : 0.06)] for id in IDS]
+    parameters = (; weights, locals, shape=15.0, concentration=75.0)
+    score = -training_objective(panel, parameters, true; l2_penalty=something(l2_penalty, 0))
+    # The teacher tests set the recorded gradient and convergence flag explicitly.
+    fit = (; parameters..., score, gradient_maximum=2e-4, iterations=0)
+    record = Dict{String,Any}(
+        inputs.digests..., "weather_sha256" => Geo.REGIONAL_SHA,
+        "demography_sha256" => Dict(row.id => row.demography_sha256 for row in panel),
+        "weather_mean" => vec(reference.centre), "weather_sd" => vec(reference.scale),
+        "variant" => variant, "japan_law" => "nb2_offset", "pcr_law" => "beta_binomial",
+        "locations" => collect(IDS), "lag_days" => 0, "screen" => "baseline",
+        "synthetic" => false, "training_only" => true,
+        "training_bounds" => [string(first(Geo.REFERENCE)), string(last(Geo.REFERENCE))],
+        "commit" => "fixture", "tracked_changes" => false, "seed" => SEED, "starts" => 1,
+    )
+    if hidden_units !== nothing
+        record["hidden_units"] = hidden_units
+        record["l2_penalty"] = l2_penalty
+    end
+    return write_training_fit(mkdir(output), panel, fit, [fit], record)
+end
+
 @testset "Generate recovery scenarios from retained files" begin
     weather = ScenarioFixtureWeather(Dict(id => Dict(day => (sin(i / 30), cos(i / 37))
                                          for (i, day) in enumerate(Geo.opening(id):Day(1):last(TUNING_PERIOD))) for id in IDS))
@@ -56,10 +85,9 @@ ScenarioRefit.Geo.read_weather(weather::ScenarioFixtureWeather) = weather.series
         training, tuning = joinpath.(directory, ("training.csv", "tuning.csv"))
         write_fixture_weeks(training, "train")
         write_fixture_weeks(tuning, "tune")
+        training_inputs = RetainedObservationFiles(directory, training, nothing)
         fit = joinpath(directory, "harmonic")
-        run_training_fit(RetainedObservationFiles(directory, training, nothing), weather, fit;
-                         variant="no_climate", japan_law="nb2_offset", pcr_law="beta_binomial",
-                         lag=0, locations=IDS, starts=1, iterations=5)
+        write_scenario_fixture_fit(training_inputs, weather, fit, "no_climate")
         observations = RetainedObservationFiles(directory, training, tuning)
         unopened_inputs = RetainedObservationFiles(directory, "unopened-training", "unopened-tuning")
 
@@ -126,9 +154,7 @@ ScenarioRefit.Geo.read_weather(weather::ScenarioFixtureWeather) = weather.series
         open(io -> TOML.print(io, parameters), harmonic_parameters_path, "w")
 
         teacher = joinpath(directory, "teacher")
-        run_training_fit(RetainedObservationFiles(directory, training, nothing), weather, teacher;
-                         variant="shared_neural", japan_law="nb2_offset", pcr_law="beta_binomial",
-                         lag=0, locations=IDS, starts=1, iterations=5, hidden_units=4, l2_penalty=0.1)
+        write_scenario_fixture_fit(training_inputs, weather, teacher, "shared_neural"; hidden_units=4, l2_penalty=0.1)
         teacher_record_path = joinpath(teacher, "run.toml")
         teacher_record = TOML.parsefile(teacher_record_path)
         selected = teacher_record["selected_fit"]
