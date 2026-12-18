@@ -41,7 +41,7 @@ In a synthetic same-country transfer experiment with a shared neural response, h
 
 On Okinawa pilot weather, harmonics won all 2,000 blind and calibrated redraws per draw across three synthetic training draws. Shared neural recovered daily forcing most closely in all three gradient-qualified blind comparisons. Its only calibration-qualified draw scored 209.17 log units below harmonics. [Report and reproduction](../reports/2026-12-18_will_okinawa_pilot_weather_transfer.md) · [#475](https://github.com/will-s-hart/rsv-seasonality/pull/475)
 
-On synthetic Okinawa draw 2, harmonics won all 2,000 redraws both blind and with the teacher’s reporting scale and NB2 shape. With the teacher’s opening state and reference intercept as well, shared neural won all 2,000 and led harmonics by 147.93 mean log units. [Report and reproduction](../reports/2026-12-18_will_okinawa_known_nuisance.md)
+On synthetic Okinawa draw 2, harmonics won all 2,000 redraws both blind and with the teacher’s reporting scale and NB2 shape. With the teacher’s opening state and reference intercept as well, shared neural won all 2,000 and led harmonics by 147.93 mean log units. [Report and reproduction](../reports/2026-12-18_will_okinawa_known_nuisance.md) · [#478](https://github.com/will-s-hart/rsv-seasonality/pull/478)
 
 On pilot weather and native exposures with a known shared-neural response, shared neural had the closest daily forcing and highest mean calibrated Region 5 score in all three synthetic draws. Linear weather led the blind score on draw 3. [Report and reproduction](../reports/2026-12-18_will_pilot_weather_transfer_forcing.md) · [#466](https://github.com/will-s-hart/rsv-seasonality/pull/466)
 
