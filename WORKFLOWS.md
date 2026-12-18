@@ -10,10 +10,10 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
   | --- | --- |
   | Will's agents | `will/<topic>` |
   | Torkel's agents | `torkel/<YYYY-MM-DD>-<topic>` |
-  | Steering | `steering/<YYYY-MM-DD>`, or `steering/<YYYY-MM-DD>-drift` |
+  | Steering | `steering/<YYYY-MM-DD>`, `steering/<YYYY-MM-DD>-report` or `steering/<YYYY-MM-DD>-drift` |
   | Interactive sessions | `claude/<topic>` or `codex/<topic>` |
 
-  The one direct commit to `main` is the weekly steering report.
+  Nothing is pushed directly to `main`: a ruleset requires a PR whose CI checks pass. The weekly steering report reaches `main` in the steering PR.
 - **One deliverable per PR.** A run can deliver several PRs. Extend your own open PR rather than opening a near-duplicate.
 - **Stacked PRs.** Work that builds on an unmerged PR goes on a branch from that PR's branch, and its PR uses that branch as its base. Say so in the description.
 - **Milestone and labels at creation.** Every PR that advances a milestone gets that milestone and its owner label, plus `result` if it delivers a fit, score or recovery number, and `held-out` if it touches M5 machinery or 2018–2019 data. For example: `gh pr create --milestone "M2 Comparator ladder" --label "owner: will" --label result`. Guidance and housekeeping PRs have no milestone; label guidance changes `guidance`.
