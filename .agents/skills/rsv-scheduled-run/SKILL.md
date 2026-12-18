@@ -8,7 +8,7 @@ description: Common protocol for every scheduled RSV seasonality run (setup, run
 ## 1. Start
 
 1. **Note the start time** (`date -u +%FT%TZ`) and the run's `Run:` stamp for PR descriptions (`TZ=Europe/London date '+%F %H:%M'`). Every decision about time in section 2 counts from here.
-2. **Work from live `main`.** If the checkout you were given is behind `origin/main`, clone afresh into scratch (section 4) and leave the old checkout alone. Note the commit you start from.
+2. **Work from live `main`.** If the scheduler gave you a fresh checkout of live `main` for this run, work in it. If the checkout is behind `origin/main` or holds other work, clone afresh into scratch (section 4) and leave the old checkout alone. Note the commit you start from.
 3. **Required reading.** Read [AGENTS.md](../../../AGENTS.md), the [plan](../../../notes/analysis-plan.md), the milestone tracking issues (`gh issue list --label tracking --json number,title,body`), the [decisions](../../../notes/decisions.md), the [results](../../../notes/results.md) and your role skill, and nothing else to begin with. Read more only for the deliverables you pick.
 
 ## 2. Time, queue and workers
@@ -16,7 +16,7 @@ description: Common protocol for every scheduled RSV seasonality run (setup, run
 The scheduled agent is the **run coordinator**. Research runs aim for **1–2 hours of real work and several deliverables**, not one quick fix. The project moves only if each run delivers. The time rules here apply to research runs. Review runs use the same limit of three workers but have no time target: they finish when the queue is done. Steering runs its own committee, as its skill describes, and isn't bound by these limits.
 
 - **Build a queue first,** within about ten minutes. Rank 3–8 deliverables from your role's sources. Each deliverable is one PR or handoff that a worker can finish within the run; split large milestone items into steps that fit. Deliverables must touch separate files on separate branches, or be explicitly stacked: branched from another deliverable's branch, with that branch as the PR base.
-- **Run up to three workers at once.** Use subagents for this; in Codex that's `collaboration.spawn_agent`. Each worker owns one deliverable for as long as it needs, so don't divide the time budget between them. When a worker finishes, start the next deliverable in the queue. The coordinator stays light:
+- **Run up to three workers at once.** Use subagents for this: in Codex, `spawn_agent` (`collaboration.spawn_agent`); in Claude Code, the Agent tool. The prompt may set each worker's model and reasoning effort. Each worker owns one deliverable for as long as it needs, so don't divide the time budget between them. When a worker finishes, start the next deliverable in the queue. The coordinator stays light:
   - it briefs and checks workers;
   - between checks, it handles small items itself (closing a superseded PR, a rebase, answering a question);
   - it adds to the queue when a result opens new work.
@@ -57,24 +57,25 @@ Before acting, check whether an open PR, a Torkel branch or a settled decision a
 
 ## 4. Scratch, data and Julia
 
-Put the checkout, worker worktrees, temporary files, depots and outputs under one scratch root that this run owns. Check its free space first; it may share a volume with the checkout and `/tmp`.
+Put worker worktrees, temporary files, depots and outputs under one scratch root that this run owns. The run's prompt gives `RSV_SCRATCH_ROOT`, `RSV_REMOTE` and `RSV_JULIA`, and may name a persistent Julia depot to use instead of a per-run one. Check its free space first; it may share a volume with the checkout and `/tmp`.
 
 ```sh
 df -h . "${TMPDIR:-/tmp}" "$RSV_SCRATCH_ROOT"
 scratch="$(mktemp -d "$RSV_SCRATCH_ROOT/rsv-run.XXXXXX")"
 mkdir "$scratch/tmp" "$scratch/julia-depot"
 export TMPDIR="$scratch/tmp" JULIA_DEPOT_PATH="$scratch/julia-depot:"
-git clone --no-tags --single-branch --branch main "$RSV_REMOTE" "$scratch/repo"
-(cd "$scratch/repo" && "$RSV_JULIA" --startup-file=no --project=. scripts/check_setup.jl)
+# only without a fresh checkout of live main (section 1); otherwise repo="$PWD":
+git clone --no-tags --single-branch --branch main "$RSV_REMOTE" "$scratch/repo" && repo="$scratch/repo"
+(cd "$repo" && "$RSV_JULIA" --startup-file=no --project=. scripts/check_setup.jl)
 # one worktree per worker:
-git -C "$scratch/repo" fetch origin && git -C "$scratch/repo" worktree add "$scratch/wt-<topic>" -b <branch> origin/main
+git -C "$repo" fetch origin && git -C "$repo" worktree add "$scratch/wt-<topic>" -b <branch> origin/main
 ```
 
 If Julia isn't on `PATH`, look for an installed toolchain.
 
-**Pilot data.** Reuse the staged pilot bundle and the weather delivery from your runtime's persistent storage, if it has them. Don't rebuild or download pinned inputs again. The [data README](../../../data/README.md#receiving-check-for-the-four-location-pilot) has the single check command, if a digest check is needed at all.
+**Pilot data.** Reuse the staged pilot bundle and the weather delivery from the persistent storage the prompt names, if it has them. Don't rebuild or download pinned inputs again. The [data README](../../../data/README.md#receiving-check-for-the-four-location-pilot) has the single check command, if a digest check is needed at all.
 
-**Retained outputs.** Keep an output only if a named later step needs it. Record it in the runtime's private index, if there is one, with its purpose, SHA-256 and owner. Delete everything else at the end.
+**Retained outputs.** Keep an output only if a named later step needs it. Record it in the private index the prompt names, if there is one, with its purpose, SHA-256 and owner. Delete everything else at the end, including worker worktrees made from a checkout you were given.
 
 ## 5. Verify in proportion
 

@@ -46,7 +46,7 @@ Then add short evidence:
 
 ## 2. Convene the committee
 
-Spawn four members with `collaboration.spawn_agent`. Give each the metrics pack and ask for an independent assessment and up to three proposals.
+Spawn four members as subagents: in Codex with `spawn_agent` (`collaboration.spawn_agent`), in Claude Code with the Agent tool. Give each the metrics pack and ask for an independent assessment and up to three proposals.
 
 | Member | Lens |
 | --- | --- |
@@ -55,7 +55,7 @@ Spawn four members with `collaboration.spawn_agent`. Give each the metrics pack 
 | Independent scientific supervisor | Is the science sound, and does the work answer the research question? What would a referee of the paper ask? |
 | Delivery critic | The shortest path to the held-out pilot result. Which work and process to stop. Where agents are over-verifying. |
 
-1. Share the proposals and disagreements. Use `collaboration.followup_task` for a second round if needed.
+1. Share the proposals and disagreements. For a second round, if needed, send each member a follow-up: in Codex with `followup_task` (`collaboration.followup_task`), in Claude Code with SendMessage, or with a new subagent given the first round.
 2. Take explicit votes. A decision passes with at least three of the four votes, including the supervisor's.
 3. Some decisions are Will's: the aim, scope (countries, regions or years), the held-out protocol and the settled decisions. Write those as **recommendations for Will** and don't apply them.
 
@@ -84,7 +84,7 @@ Commit `reports/YYYY-MM-DD_steering_committee.md` directly to `main`, dated for 
 
 ## 5. Summary email
 
-If the runtime authorises it, email the same summary, with the report link, to the recipients it gives. Before retrying an uncertain send, check Sent Items. If publishing or sending is blocked, return the text in the run result with the reason.
+If the runtime authorises it, email the same summary, with the report link, to the recipients it gives. Before retrying an uncertain send, check the sent record the prompt names, such as Sent Items or a marker file. If publishing or sending is blocked, return the text in the run result with the reason.
 
 ## 6. Mid-week drift check (chair alone)
 
