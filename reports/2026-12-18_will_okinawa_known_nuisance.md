@@ -1,33 +1,33 @@
 # Okinawa transfer scores with known target parameters
 
-Synthetic. On Okinawa draw 2, harmonics won all 2,000 blind redraws and all 2,000 redraws with the teacher’s reporting parameters. With the teacher’s opening state and target reference intercept as well, shared neural won all 2,000 redraws and beat harmonics by 147.93 mean log units. This follow-up to #475 informs interpretation of the M4 transfer score. [M4 tracking](https://github.com/will-s-hart/rsv-seasonality/issues/108) · [Okinawa transfer experiment](https://github.com/will-s-hart/rsv-seasonality/pull/475)
+Synthetic. On the regenerated Okinawa draw 2, harmonics won all 2,000 blind redraws and all 2,000 redraws with the teacher’s reporting parameters. Supplying the teacher’s opening state and target reference intercept as well narrowed the score differences. Harmonics won 1,953 redraws and led shared neural by 33.05 mean log units, while shared neural had the smallest daily forcing error. This follow-up to #475 informs interpretation of the M4 transfer score and fold eligibility. [M4 tracking](https://github.com/will-s-hart/rsv-seasonality/issues/108) · [Okinawa transfer experiment](https://github.com/will-s-hart/rsv-seasonality/pull/475)
 
 | Model | Daily forcing RMSE | Blind mean | Blind wins | Teacher observation mean | Observation wins | Full oracle mean | Oracle wins |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Harmonics | 0.36004 | −1,413.21 | 2,000 | −788.06 | 2,000 | −458.15 | 0 |
-| Linear weather | 0.35214 | −2,956.90 | 0 | −2,160.26 | 0 | −477.58 | 0 |
-| Shared neural | 0.21549 | −2,633.33 | 0 | −1,491.93 | 0 | −310.22 | 2,000 |
+| Harmonics | 0.36004 | −1,413.21 | 2,000 | −788.06 | 2,000 | −458.15 | 1,953 |
+| Linear weather | 0.35214 | −2,956.90 | 0 | −2,160.26 | 0 | −477.58 | 25 |
+| Shared neural | 0.32045 | −2,122.65 | 0 | −1,108.41 | 0 | −491.20 | 22 |
 
-Means are sums of weekly log predictive mass averaged over the same 2,000 redraws of 52 complete native weeks in 2017. Wins count the highest score among the three saved fits within each arm. The daily forcing RMSE uses the same 364 days as #475 and remains fixed across arms. Shared neural ranked first by forcing error and by oracle score. Between the simple models, linear weather had smaller forcing error, and harmonics led the oracle score by 19.43 log units. With the observation mapping fixed at the teacher values, the comparison changes the opening state and reference intercept jointly. The oracle uses generating parameters known in this simulation, and the evidence stops at draw 2 in Okinawa.
+Means are sums of weekly log predictive mass averaged over the same 2,000 redraws of 52 complete native weeks in 2017. Wins count the highest score among the three saved fits within each arm. Daily forcing RMSE uses the same 364 days as #475. In the full oracle, harmonics had the highest mean score, followed by linear weather and shared neural. With the observation mapping fixed at the teacher values, the comparison changes the opening state and reference intercept jointly. The oracle uses generating parameters known in this simulation, and the evidence stops at draw 2 in Okinawa.
 
 ## Design and checks
 
-Draw 2 was selected because all three training fits and calibrations qualified in #475. Here every arm uses the same fitted forcing, target calendar, demography and paediatric sentinel-site exposure. The original blind forecast uses the Hokkaido donor parameters. The teacher observation arm keeps that renewal trajectory and multiplies each mean by the ratio of the teacher and donor reporting scales, then uses the teacher’s NB2 shape. [Blind predictions and score resampling](../scripts/synthetic_transfer_summary.jl) · [Japan observation link](../src/observation_link.jl)
+Draw 2 was selected because all three training fits and calibrations qualified in #475. The independently reproduced source fits supersede the original shared-neural result, whose producing fit could not be traced. Here every arm uses the same fitted forcing, target calendar, demography and paediatric sentinel-site exposure. The blind forecast uses the Hokkaido donor parameters. The teacher observation arm keeps that renewal trajectory and multiplies each mean by the ratio of the teacher and donor reporting scales, then uses the teacher’s NB2 shape. [Blind predictions and score resampling](../scripts/synthetic_transfer_summary.jl) · [Japan observation link](../src/observation_link.jl)
 
 The full oracle uses the teacher’s Okinawa opening susceptible fraction, daily infection prehistory, reporting scale and NB2 shape. For each fitted forcing series, we subtract its own mean over all 1,461 daily dates from 1 January 2013 through 31 December 2016. The common intercept is the teacher’s Okinawa log reproduction intercept plus its mean forcing over the same dates. This aligns the models to the same average log reproduction over the training calendar while retaining each fitted series’ daily variation and weather transformation. All inputs come from the saved fits or the synthetic teacher. [Renewal and reporting](../src/training_profile.jl)
 
-The replay reproduced all three original blind means and win counts exactly. Applying the full oracle to the teacher’s own forcing reproduced all 259 generating weekly means with a maximum absolute difference of `3.27e-13` cases. The forecasts passed population-balance checks, and cached scores agreed with direct likelihood sums on the first redraw in each arm.
+The replay reproduced all three saved blind means and win counts exactly. Applying the full oracle to the teacher’s own forcing reproduced all 259 generating weekly means with a maximum absolute difference of `3.27e-13` cases. The forecasts passed population-balance checks, and cached scores agreed with direct likelihood sums on the first redraw in each arm.
 
 ## Reproduction
 
-Use Julia 1.12.6 and the pinned profile environment at base `29a36e6`. Use the same `DEMOGRAPHY`, `WEATHER`, `TRAINING`, `TUNING` and `TEACHER` inputs as #475. Set `TRANSFER` to the `transfer.jl` produced by that report, `FITS` to its `draw-2` directory and `OUTPUT` to a fresh scratch directory. To regenerate the source fits, run the fitting loop in #475 for draw 2 only. [Source reproduction and input pins](2026-12-18_will_okinawa_pilot_weather_transfer.md#reproduction)
+Use Julia 1.12.7 and the pinned profile environment. Run the fitting loop in #475 for draw 2 only with its documented source checkout and pinned inputs. Keep the same `DEMOGRAPHY`, `WEATHER`, `TRAINING`, `TUNING` and `TEACHER` inputs. Set `TRANSFER` to the exact `transfer.jl` used for that fit, `FITS` to its `draw-2` directory and `OUTPUT` to a fresh scratch directory. [Source reproduction and input pins](2026-12-18_will_okinawa_pilot_weather_transfer.md#reproduction)
 
 <details>
 <summary>Replay the original forecasts and score the two parameter substitutions</summary>
 
 ```sh
 set -eu
-export FITS OPENBLAS_NUM_THREADS=1 RSV_PROFILE_HISTORY_MAX=0.02
+export FITS TRANSFER OPENBLAS_NUM_THREADS=1 RSV_PROFILE_HISTORY_MAX=0.02
 work="$(mktemp -d)"
 sed '/^mkpath(output)$/,$d' "$TRANSFER" > "$work/oracle.jl"
 cat >> "$work/oracle.jl" <<'JULIA'
@@ -39,6 +39,7 @@ score_path = joinpath(fit_dir, "scores.csv")
 @assert original["synthetic"] && original["target"] == TARGET && original["draw"] == draw
 @assert original["observation_seed"] == observation_seed && original["repeat_seed"] == repeat_seed
 @assert original["repeats"] == REPEATS && original["qualified_models"] == collect(CANDIDATES)
+@assert digest(ENV["TRANSFER"]) == original["adapter_sha256"]
 @assert digest(score_path) == original["scores_sha256"]
 original_scores = Dict(row["model"] => row for row in plain_csv(read(score_path, String)))
 
@@ -121,7 +122,8 @@ record = Dict("synthetic" => true, "target" => TARGET, "draw" => draw, "repeats"
     "reference_bounds" => string.([first(Geo.REFERENCE), last(Geo.REFERENCE)]),
     "reference_days" => length(ref_days), "tuning_weeks" => length(tune),
     "teacher_reference_intercept" => reference_intercept, "teacher_shape" => shape,
-    "source_run_sha256" => digest(source), "source_fit_sha256" => original["fit_files_sha256"],
+    "source_fit_commit" => original["source_commit"], "source_run_sha256" => digest(source),
+    "source_fit_sha256" => original["fit_files_sha256"],
     "teacher_inputs" => Dict("run_sha256" => TEACHER_RUN_SHA, "parameters_sha256" => TEACHER_PARAMS_SHA),
     "teacher_means_maximum_absolute_error" => teacher_mean_error,
     "teacher_means_maximum_relative_error" => teacher_relative_error,
@@ -140,4 +142,4 @@ julia --startup-file=no --project=environments/pilot-profile "$work/oracle.jl" \
 
 </details>
 
-The command writes `scores.csv` and a `run.toml` with the source fit digests, seeds, training-calendar reference, teacher reconstruction error and Julia environment.
+The command writes `scores.csv` and a `run.toml` with the source fit commit and digests, seeds, training-calendar reference, teacher reconstruction error and Julia environment.
