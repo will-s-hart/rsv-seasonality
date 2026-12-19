@@ -14,7 +14,9 @@ function scale_beta_binomial_odds(model::BetaBinomialPositivity, log_multiplier:
     0 < p < 1 || throw(ArgumentError("odds calibration needs interior probabilities"))
     log_odds = log(p) - _log_complement(p) + log_multiplier
     odds = exp(-abs(log_odds))
-    scaled = log_odds >= 0 ? inv(1 + odds) : odds / (1 + odds)
+    tail = odds / (1 + odds)
+    # Form the small complement before subtracting from one.
+    scaled = log_odds >= 0 ? 1 - tail : tail
     0 < scaled < 1 ||
         throw(ArgumentError("the scaled probability rounded to a boundary; use higher precision"))
     return BetaBinomialPositivity(scaled, model.concentration)

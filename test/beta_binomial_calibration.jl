@@ -44,6 +44,12 @@
     scaled = scale_beta_binomial_odds(BetaBinomialPositivity(0.2, 350), log(2))
     @test scaled.p ≈ 1 / 3
     @test scaled.concentration == 350
+
+    near_one = BetaBinomialPositivity(prevfloat(1.0), 350)
+    @test scale_beta_binomial_odds(near_one, 0.0).p == near_one.p
+    @test scale_beta_binomial_odds(near_one, log(1.5)).p == near_one.p
+    @test_throws ArgumentError scale_beta_binomial_odds(near_one, log(4.0))
+
     model = BetaBinomialPositivity(0.5, 350)
     scaled_score(x) = observation_loglikelihood(counts[1], scale_beta_binomial_odds(model, x[1]))
     for log_multiplier in (-2.0, 0.0, 2.0)
