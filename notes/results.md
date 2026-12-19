@@ -112,6 +112,8 @@ Under fitted linear weather with latent Japan reporting autocorrelation of 0.5 a
 
 At each model’s late-2016 PCR concentration, linear weather’s 2017 gain fell from +48.76 to +28.93 log units in Region 1 and from +21.91 to +14.61 in Region 5. Linear led by 14.21–15.47 log units at either common late-training concentration on the same 52 complete weeks per region. [Matched scores and reproduction](../reports/2026-12-19_will_pcr_concentration_epoch.md) · [#489](https://github.com/will-s-hart/rsv-seasonality/pull/489)
 
+Jointly refitting the mean trajectories and the July 2016 PCR concentration split changed linear weather's 2017 gains from +28.93 to +26.59 log units in Region 1 and from +14.61 to +17.63 in Region 5. Both US gains remained above the 6.14-log-unit descriptive benchmark. [Matched scores and reproduction](../reports/2026-12-19_will_pcr_epoch_joint_refit.md) · [#498](https://github.com/will-s-hart/rsv-seasonality/pull/498)
+
 ## M5. Held-out evaluation
 
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
