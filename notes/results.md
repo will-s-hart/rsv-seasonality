@@ -68,6 +68,8 @@ Continuing the CDC-unflagged temporal linear fit reduced its training gradient f
 
 Configured training and tuning reproduced all per-location training log likelihoods and 2017 scores exactly for the temporal comparison and four retained-location folds. All ten fits met the `1e-4` gradient criterion. [Results and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/432)
 
+Moving both infection-to-report kernels two days later and refitting preserved the linear lead on all four sets of 52 complete 2017 weeks. Hokkaido’s margin widened from +132.53 to +160.67 log units, while the other three changed by less than half a log unit. Both shifted fits met P8. [Matched scores and reproduction](../reports/2026-12-19_will_temporal_reporting_delay.md) · [#494](https://github.com/will-s-hart/rsv-seasonality/pull/494)
+
 With the configured linear fit fixed, actual 2017 weather scored +0.99, −1.51, +8.93 and +7.16 log units over the training-average seasonal profile in Hokkaido, Okinawa, Region 1 and Region 5, respectively. The repeated-profile linear fit still led harmonics at all four locations on the same 52 weeks per location. [Matched scores and reproduction](../reports/2026-12-18_will_temporal_weather_anomalies.md) · [#477](https://github.com/will-s-hart/rsv-seasonality/pull/477)
 
 Refitting linear weather to the same repeated seasonal profile still gave 2017 gains over harmonics at all four locations (+122.09 in Hokkaido, +10.81 in Okinawa, +30.27 in Region 1 and +5.71 in Region 5). The saved actual-weather linear fit led the refit in Hokkaido and both US regions. [Refitted scores and reproduction](../reports/2026-12-18_will_temporal_seasonal_profile_refit.md) · [#479](https://github.com/will-s-hart/rsv-seasonality/pull/479)
