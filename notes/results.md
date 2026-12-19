@@ -66,7 +66,7 @@ With the configured linear fit fixed, actual 2017 weather scored +0.99, −1.51,
 
 Refitting linear weather to the same repeated seasonal profile still gave 2017 gains over harmonics at all four locations (+122.09 in Hokkaido, +10.81 in Okinawa, +30.27 in Region 1 and +5.71 in Region 5). The saved actual-weather linear fit led the refit in Hokkaido and both US regions. [Refitted scores and reproduction](../reports/2026-12-18_will_temporal_seasonal_profile_refit.md) · [#479](https://github.com/will-s-hart/rsv-seasonality/pull/479)
 
-Four calendar pairs instead of two changed the 2017 log scores by −46.57 in Hokkaido, −2.72 in Okinawa, +6.19 in HHS Region 1 and +18.83 in Region 5. Actual linear still led on all four sets of 52 weeks, with gains from +3.08 in Region 5 to +179.10 in Hokkaido. [Report and reproduction](../reports/2026-12-19_will_temporal_four_harmonics.md)
+Four calendar pairs instead of two changed the 2017 log scores by −46.57 in Hokkaido, −2.72 in Okinawa, +6.19 in HHS Region 1 and +18.83 in Region 5. Actual linear still led on all four sets of 52 weeks, with gains from +3.08 in Region 5 to +179.10 in Hokkaido. [Report and reproduction](../reports/2026-12-19_will_temporal_four_harmonics.md) · [#493](https://github.com/will-s-hart/rsv-seasonality/pull/493)
 
 At common observation dispersion on the same 52 complete 2017 weeks per location, Hokkaido’s linear lead of +132.53 reversed (−8.13 and −3.27). Okinawa changed from +5.94 to −1.78 or +1.68. Linear weather still led both US regions at either common PCR concentration. [Report and reproduction](../reports/2026-12-17_will_temporal_common_dispersion.md) · [#451](https://github.com/will-s-hart/rsv-seasonality/pull/451)
 
