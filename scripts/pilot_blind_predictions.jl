@@ -59,6 +59,15 @@ function blind_prediction_weeks(exposure, locations; include_calibration=false)
     return sort!(rows; by=row -> (row.id, row.start))
 end
 
+function matches_prediction_kernel(saved, expected)
+    saved isa AbstractVector && length(saved) == length(expected) || return false
+    # Discretization and normalization can differ by roundoff between Julia versions.
+    tolerance = eps(eltype(expected))
+    return all(zip(saved, expected)) do (mass, reference)
+        mass isa Real && !(mass isa Bool) && 0 <= mass <= 1 && abs(mass - reference) <= tolerance
+    end
+end
+
 function blind_fit_role(fit_record, retained)
     fit_record["japan_law"] == "nb2_offset" && fit_record["pcr_law"] == "beta_binomial" &&
         fit_record["lag_days"] == 0 && fit_record["screen"] == "baseline" &&
@@ -68,12 +77,16 @@ function blind_fit_role(fit_record, retained)
     gradient = fit["gradient_maximum"]
     fit["converged"] === true && gradient isa Real && !(gradient isa Bool) && 0 <= gradient <= 1e-4 ||
         throw(ArgumentError("the prediction fit must meet the gradient criterion"))
-    conventions = (generation_mass=MODEL.generation.mass, recovery_mass=MODEL.recovery.mass,
-                   japan_delay_mass=DELAYS.japan.mass, us_delay_mass=DELAYS.us.mass,
-                   daily_waning=WANING, daily_importation_fraction=IMPORTATION_FRACTION,
+    conventions = (daily_waning=WANING, daily_importation_fraction=IMPORTATION_FRACTION,
                    prehistory_days=HISTORY_DAYS, pcr_background="reported_tests")
     all(get(fit_record, string(key), nothing) == value for (key, value) in pairs(conventions)) ||
         throw(ArgumentError("saved fit and predictor conventions disagree"))
+    kernels = (generation_mass=MODEL.generation.mass, recovery_mass=MODEL.recovery.mass,
+               japan_delay_mass=DELAYS.japan.mass, us_delay_mass=DELAYS.us.mass)
+    for (key, expected) in pairs(kernels)
+        matches_prediction_kernel(get(fit_record, string(key), nothing), expected) ||
+            throw(ArgumentError("saved fit and predictor kernel disagree: $key"))
+    end
     variant = fit_record["variant"]
     variant == "no_climate" && return "baseline"
     variant == "linear" && return "comparison"
