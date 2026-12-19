@@ -64,3 +64,7 @@ end
 module LinearPromotionTests
 include("synthetic_linear_promotion.jl")
 end
+
+module SeasonalResponseTests
+include("pilot_seasonal_response.jl")
+end
