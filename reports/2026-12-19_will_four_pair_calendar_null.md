@@ -16,7 +16,7 @@ Synthetic. Linear weather exceeded the descriptive 6.14-log-unit benchmark in ze
 
 The four-pair generator's draw 7 is excluded from the qualified counts. Its selected harmonic fit had a maximum absolute gradient of `3.67e-4`. The largest selected gradient for linear weather across all ten draws was `3.36e-7`.
 
-A separate 24-start harmonic refit qualified draw 7 with a maximum absolute gradient of `8.78e-6`. The first eight start objectives replayed exactly, and both selected objectives round to `3020.633750`. Against the saved eight-start linear forecast, the gains on 52 matched weeks were −20.72 in Hokkaido, −21.41 in Okinawa, −17.99 in HHS Region 1 and −24.24 in HHS Region 5. Including this targeted pair, zero of ten draws crossed 6.14 and harmonics led in all 40 location comparisons. [Draw-7 reproduction](#reproduce-the-targeted-draw-7-refit)
+A separate 24-start harmonic refit qualified draw 7 with a maximum absolute gradient of `8.78e-6` and a selected objective of `3020.633750`. Against the saved eight-start linear forecast, the gains on 52 matched weeks were −20.72 in Hokkaido, −21.41 in Okinawa, −17.99 in HHS Region 1 and −24.24 in HHS Region 5. Including this targeted pair, zero of ten draws crossed 6.14 and harmonics led in all 40 location comparisons. The independent replay found a maximum difference of 38.64 log units across the first eight start objectives. Its selected fit passed the gradient cutoff and reproduced all four gains within `2.2e-7` log units. [Draw-7 reproduction](#reproduce-the-targeted-draw-7-refit) · [Independent review](https://github.com/will-s-hart/rsv-seasonality/pull/500#issuecomment-7867863907)
 
 ## Design
 
@@ -236,6 +236,8 @@ end
 
 Use the same observed input paths as above. Set `ORIGINAL` to the four-pair run directory containing `scenario/` and `refits/7-8/`. Set `DRAW7_OUTPUT` to a new scratch directory. This recipe reuses the saved synthetic counts and eight-start linear score. [24-start harmonic procedure](2026-12-19_will_us_pcr_dispersion_draw3.md#reproduction)
 
+The replay records each of the first eight objective differences in `run.toml` and checks the selected objective and gains against the retained 24-start result. The absolute objective tolerance of `1e-6` log units follows the training score replay check. The absolute gain tolerance of `1e-5` log units per location allows for the observed replay drift of `2.2e-7` and is well below the `0.01`-log-unit reporting precision. The selected fit must satisfy the `1e-4` gradient cutoff. Both scores use the 52 complete native weeks of the same saved synthetic draw at each location.
+
 ```sh
 set -eu
 export OPENBLAS_NUM_THREADS=1 RSV_PROFILE_HISTORY_MAX=0.02
@@ -268,6 +270,7 @@ function refit_draw_7(observations, weather, scenario_directory, prior_directory
     prior_scores = joinpath(prior_directory, "locations.csv")
     prior = TOML.parsefile(prior_run)
     @assert scenario["source_fit"]["harmonic_pairs"] == 4 && prior["scenario_weeks_sha256"] == scenario["weeks_sha256"]
+    @assert scenario["weeks_sha256"] == "2c31b590cc19efa41e2e4fd89750da7235bae48a41968c2f00f9400ac89dfc9f"
     @assert length(draws[draw]) == 1038 && prior["starts"] == NULL_REFIT_STARTS
     seed, iterations = prior["optimizer_seed"], prior["maximum_iterations"]
     @assert seed == SEED && iterations == NULL_REFIT_ITERATIONS
@@ -284,17 +287,31 @@ function refit_draw_7(observations, weather, scenario_directory, prior_directory
     complete = training_fit_panel(synthetic, variant; reference=ref.standardised)
     training = training_fit_panel(recovery_training_row.(synthetic), variant; reference=ref.standardised)
     @assert sum(row -> length(row.rows), training) == 830
+    for row in complete
+        first_week = Geo.is_japan(row.id) ? Date(2017, 1, 2) : Date(2017, 1, 1)
+        tuning_weeks = [recovery_week_key(week)[2:3] for week in row.rows if week["strict_period"] == "tune"]
+        @assert tuning_weeks == [(day, day + Day(6)) for day in first_week:Week(1):first_week+Week(51)]
+    end
     japan_law, pcr_law = scenario["japan_law"], scenario["pcr_law"]
     println("Refitting draw 7 harmonics with 24 starts and optimizer seed ", seed)
     flush(stdout)
     fit, runs = unrestricted_training_fit(training, japan_law, pcr_law; starts, iterations, seed)
+    saved_starts = diagnostics[variant]["starts"]
+    @assert length(runs) == starts && length(saved_starts) == NULL_REFIT_STARTS
+    start_drift = map(enumerate(saved_starts)) do (i, saved)
+        @assert saved["start"] == i
+        difference = -runs[i].score - saved["objective"]
+        println("Start ", i, " objective difference (refit minus saved): ", difference)
+        Dict("start" => i, "objective_difference" => difference)
+    end
+    first_eight_error = maximum(row -> abs(row["objective_difference"]), start_drift)
+    reference_objective, objective_tolerance, gain_tolerance = 3020.6337501683242, 1e-6, 1e-5
+    selected_error = abs(-fit.score - reference_objective)
+    @assert selected_error <= objective_tolerance "Selected training objective drift: $selected_error"
+    @assert fit.gradient_maximum <= NULL_REFIT_GRADIENT "Selected fit gradient: $(fit.gradient_maximum)"
     scores = recovery_scores(complete, fit, variant)
-    @assert length(runs) == starts && length(diagnostics[variant]["starts"]) == NULL_REFIT_STARTS
-    first_eight_error = maximum(abs(run.score + saved["objective"])
-                                for (run, saved) in zip(runs, diagnostics[variant]["starts"]))
-    @assert first_eight_error <= 1e-8
     objective_error = abs(sum(row -> row.training_log_likelihood, scores) - fit.score)
-    @assert objective_error <= 1e-6
+    @assert objective_error <= objective_tolerance
 
     rows = plain_csv(read(prior_scores, String))
     linear = Dict(row["location_id"] => row for row in rows
@@ -308,6 +325,13 @@ function refit_draw_7(observations, weather, scenario_directory, prior_directory
         harmonic_score = harmonic.tuning_log_score
         (; location_id=harmonic.location_id, tuning_weeks=harmonic.tuning_weeks,
            linear_score, harmonic_score, gain=linear_score - harmonic_score)
+    end
+    reference_gains = Dict("JP-01" => -20.722985896428526, "JP-47" => -21.40761696395944,
+                           "hhs1" => -17.993004159376426, "hhs5" => -24.240668808279224)
+    gain_error = maximum(paired) do row
+        difference = abs(row.gain - reference_gains[row.location_id])
+        @assert difference <= gain_tolerance "Gain drift at $(row.location_id): $difference"
+        difference
     end
 
     record = merge(copy(inputs.digests), Dict(field => scenario[field] for field in (
@@ -329,7 +353,10 @@ function refit_draw_7(observations, weather, scenario_directory, prior_directory
                                     "maximum_iterations" => iterations, "optimizer_seed" => seed,
                                     "history_max" => HISTORY_MAX),
         "gradient_tolerance" => NULL_REFIT_GRADIENT,
+        "first_eight_objective_drift" => start_drift,
         "first_eight_objective_maximum_error" => first_eight_error, "training_objective_error" => objective_error,
+        "selected_objective_error" => selected_error, "objective_tolerance" => objective_tolerance,
+        "gain_maximum_error" => gain_error, "gain_tolerance" => gain_tolerance,
         "started_at_utc" => started,
     ))
     mkdir(output)
@@ -343,7 +370,8 @@ function refit_draw_7(observations, weather, scenario_directory, prior_directory
     record["finished_at_utc"] = now(UTC)
     write_training_fit(output, training, fit, runs, record)
     println(record["selected_fit"])
-    println("Original training objective ", diagnostics[variant]["objective"], "; eight-start replay error ", first_eight_error)
+    println("Maximum eight-start objective drift ", first_eight_error,
+            ", selected objective error ", selected_error, ", maximum gain error ", gain_error)
     foreach(println, paired)
 end
 
