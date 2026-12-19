@@ -46,6 +46,9 @@ Refitting the Okinawa donor models at the two common NB2 shapes preserved the 20
 In Region 1, refitting the donor harmonics at the lower common PCR concentration changed the 2017 calibrated linear gain from +0.21 to −0.51 log units. Harmonics led after calibration at the higher common concentration as well. [Matched scores and reproduction](../reports/2026-12-18_will_hhs1_common_concentration_refits.md) · [#465](https://github.com/will-s-hart/rsv-seasonality/pull/465)
 
 Retained-location folds: zero-lag linear weather beat harmonics on the 2017 score at all 12 retained location–fold pairs, and all eight fold fits met the gradient criterion. [Report](../reports/2026-12-15_will_pilot_retained_fold_fits.md) (#412). The freeze proposal is #411.
+
+In Hokkaido, the alternate qualified harmonic endpoint was 15.01 training log units worse on the retained locations. On the same 52 target weeks in 2017, it narrowed the linear lead from +274.40 to +186.46 blind and from +334.59 to +251.76 after calibration. [Report and reproduction](../reports/2026-12-19_will_hokkaido_harmonic_fit_pin.md)
+
 With both primary models trained through 2015, harmonics led in Okinawa and HHS Region 1 in 2016. Linear weather led in all four locations in 2017 with the same saved fits. [Earlier temporal sensitivity](../reports/2026-12-17_will_early_temporal_score_sensitivity.md) · [#449](https://github.com/will-s-hart/rsv-seasonality/pull/449)
 
 With the through-2015 linear fit fixed, the 2017 actual-minus-profile score signs matched the through-2016 fit at all four locations. The sign changed between 2016 and 2017 in Okinawa (+1.62 to −4.63) and HHS Region 1 (−1.52 to +16.90). The repeated profile preserved the original linear-versus-harmonic winner in all eight location-years. [Matched scores and reproduction](../reports/2026-12-18_will_earlier_temporal_weather_anomalies.md) · [#481](https://github.com/will-s-hart/rsv-seasonality/pull/481)
