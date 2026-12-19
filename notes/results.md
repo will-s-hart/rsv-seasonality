@@ -86,7 +86,7 @@ With synthetic counts from the four-pair calendar fit at common dispersion, line
 
 The four-location shared linear fit led the country-only linear fits in Hokkaido and both US regions, and the Japan-only fit led in Okinawa on the same 52 complete 2017 weeks per location. At the shared fit’s dispersion, the respective shared gains were +28.46, −4.71, +9.46 and +1.68 log units in Hokkaido, Okinawa, Region 1 and Region 5. [Matched scores and reproduction](../reports/2026-12-19_will_country_linear_pooling.md) · [#501](https://github.com/will-s-hart/rsv-seasonality/pull/501)
 
-Refitting the two country linear trajectories at the joint fit’s dispersion preserved all four #501 rankings. The shared-fit gains were +28.15 in Hokkaido, −4.85 in Okinawa, +9.45 in Region 1 and +1.66 in Region 5 over 52 complete 2017 weeks each. [Matched scores and reproduction](../reports/2026-12-19_will_country_linear_common_dispersion_refit.md)
+Refitting the two country linear trajectories at the joint fit’s dispersion preserved all four #501 rankings. The shared-fit gains were +28.15 in Hokkaido, −4.85 in Okinawa, +9.45 in Region 1 and +1.66 in Region 5 over 52 complete 2017 weeks each. [Matched scores and reproduction](../reports/2026-12-19_will_country_linear_common_dispersion_refit.md) · [#503](https://github.com/will-s-hart/rsv-seasonality/pull/503)
 
 At common observation dispersion on the same 52 complete 2017 weeks per location, Hokkaido’s linear lead of +132.53 reversed (−8.13 and −3.27). Okinawa changed from +5.94 to −1.78 or +1.68. Linear weather still led both US regions at either common PCR concentration. [Report and reproduction](../reports/2026-12-17_will_temporal_common_dispersion.md) · [#451](https://github.com/will-s-hart/rsv-seasonality/pull/451)
 
