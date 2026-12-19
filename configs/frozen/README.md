@@ -14,7 +14,7 @@ The snapshot contains 10 training configurations, five 2017 tuning pairs, four t
 
 ## Merge and tag the configuration set
 
-The fixed-distribution scorer, configured score entry point and calibration binding are on `main`. Will or steering merges the approved proposal, and Will tags the committed configuration set once both the proposal and the configurations are on `main`. Use the tagged configuration files unchanged for M5. [Scorer #420](https://github.com/will-s-hart/rsv-seasonality/pull/420) · [Configured scorer #434](https://github.com/will-s-hart/rsv-seasonality/pull/434) · [Freeze proposal #411](https://github.com/will-s-hart/rsv-seasonality/pull/411) · [Calibration binding #438](https://github.com/will-s-hart/rsv-seasonality/pull/438)
+The fixed-distribution scorer, configured score entry point and calibration binding are on `main`. Will or steering merges the approved proposal. Will and Torkel record the selected `run.toml` and `parameters.toml` SHA-256 values for each fold and role in the M4 tracking issue. Once the pins are recorded and both the proposal and the frozen configurations are on `main`, Will tags the configuration set. Use the tagged configuration files unchanged for M5. [Scorer #420](https://github.com/will-s-hart/rsv-seasonality/pull/420) · [Configured scorer #434](https://github.com/will-s-hart/rsv-seasonality/pull/434) · [Freeze proposal #411](https://github.com/will-s-hart/rsv-seasonality/pull/411) · [M4 tracking #108](https://github.com/will-s-hart/rsv-seasonality/issues/108) · [Calibration binding #438](https://github.com/will-s-hart/rsv-seasonality/pull/438)
 
 ## Select the fits and pin blind distributions
 
