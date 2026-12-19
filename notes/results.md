@@ -45,7 +45,7 @@ Refitting the Okinawa donor models at the two common NB2 shapes preserved the 20
 
 In Region 1, refitting the donor harmonics at the lower common PCR concentration changed the 2017 calibrated linear gain from +0.21 to −0.51 log units. Harmonics led after calibration at the higher common concentration as well. [Matched scores and reproduction](../reports/2026-12-18_will_hhs1_common_concentration_refits.md) · [#465](https://github.com/will-s-hart/rsv-seasonality/pull/465)
 
-Across both common-dispersion donor refit pairs, omitting each target calibration year in turn left harmonics ahead in all eight Okinawa comparisons by 0.50–72.12 log units. Region 1 switched to a linear lead of 0.16–1.41 log units in three of eight comparisons. Both Region 1 models lost log score relative to blind transfer for every omission. [Matched scores and reproduction](../reports/2026-12-19_will_common_dispersion_calibration_year.md)
+Across both common-dispersion donor refit pairs, omitting each target calibration year in turn left harmonics ahead in all eight Okinawa comparisons by 0.50–72.12 log units. Region 1 switched to a linear lead of 0.16–1.41 log units in three of eight comparisons. Both Region 1 models lost log score relative to blind transfer for every omission. [Matched scores and reproduction](../reports/2026-12-19_will_common_dispersion_calibration_year.md) · [#514](https://github.com/will-s-hart/rsv-seasonality/pull/514)
 
 Retained-location folds: zero-lag linear weather beat harmonics on the 2017 score at all 12 retained location–fold pairs, and all eight fold fits met the gradient criterion. [Report](../reports/2026-12-15_will_pilot_retained_fold_fits.md) (#412). The freeze proposal is #411.
 
