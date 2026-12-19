@@ -114,6 +114,8 @@ At each model’s late-2016 PCR concentration, linear weather’s 2017 gain fell
 
 Jointly refitting the mean trajectories and the July 2016 PCR concentration split changed linear weather's 2017 gains from +28.93 to +26.59 log units in Region 1 and from +14.61 to +17.63 in Region 5. Both US gains remained above the 6.14-log-unit descriptive benchmark. [Matched scores and reproduction](../reports/2026-12-19_will_pcr_epoch_joint_refit.md) · [#498](https://github.com/will-s-hart/rsv-seasonality/pull/498)
 
+Linear weather led both US regions over all 52 tuning weeks under each of three PCR concentration rules. Late-year 13-week omissions reversed all six comparisons. At each fit’s own concentration, omitting 1 October–30 December changed gains from +48.76 to −5.70 in Region 1 and from +21.91 to −14.80 in Region 5. [All 40 omissions per comparison and reproduction](../reports/2026-12-19_will_us_tuning_blocks.md)
+
 ## M5. Held-out evaluation
 
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
