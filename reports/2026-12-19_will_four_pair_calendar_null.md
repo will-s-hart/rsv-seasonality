@@ -16,6 +16,8 @@ Synthetic. Linear weather exceeded the descriptive 6.14-log-unit benchmark in ze
 
 The four-pair generator's draw 7 is excluded from the qualified counts. Its selected harmonic fit had a maximum absolute gradient of `3.67e-4`. The largest selected gradient for linear weather across all ten draws was `3.36e-7`.
 
+A separate 24-start harmonic refit qualified draw 7 with a maximum absolute gradient of `8.78e-6`. The first eight start objectives replayed exactly, and both selected objectives round to `3020.633750`. Against the saved eight-start linear forecast, the gains on 52 matched weeks were −20.72 in Hokkaido, −21.41 in Okinawa, −17.99 in HHS Region 1 and −24.24 in HHS Region 5. Including this targeted pair, zero of ten draws crossed 6.14 and harmonics led in all 40 location comparisons. [Draw-7 reproduction](#reproduce-the-targeted-draw-7-refit)
+
 ## Design
 
 The synthetic generator uses the training-only four-pair calendar fit at the common observation dispersions from the two-pair harmonic fit. Its transmission forcing depends on annual through quarterly sine and cosine terms with eight coefficients per location. The 2013–2016 and 2017 observation designs preserve the native weeks, Japan sentinel-network sizes and US PCR test totals. Each draw has 830 synthetic training observations and 208 synthetic tuning observations. The NB2 shape is `8.697809862578271` and the US PCR beta-binomial concentration is `175.47405256654557` throughout both generating scenarios. [Four-pair fit](https://github.com/will-s-hart/rsv-seasonality/pull/496) · [Two-pair fit](https://github.com/will-s-hart/rsv-seasonality/pull/432)
@@ -226,6 +228,127 @@ for rows in batches
     println("Largest qualified gain ", findmax(row -> row.gain, qualified))
     println("Excluded draws ", setdiff(1:10, qualified_draws))
 end
+```
+
+</details>
+
+## Reproduce the targeted draw-7 refit
+
+Use the same observed input paths as above. Set `ORIGINAL` to the four-pair run directory containing `scenario/` and `refits/7-8/`. Set `DRAW7_OUTPUT` to a new scratch directory. This recipe reuses the saved synthetic counts and eight-start linear score. [24-start harmonic procedure](2026-12-19_will_us_pcr_dispersion_draw3.md#reproduction)
+
+```sh
+set -eu
+export OPENBLAS_NUM_THREADS=1 RSV_PROFILE_HISTORY_MAX=0.02
+report=reports/2026-12-19_will_four_pair_calendar_null.md
+mkdir "$DRAW7_OUTPUT"
+awk '
+    /^```julia$/ { block++; body = (block == 3); next }
+    body && /^```$/ { exit }
+    body { print }
+' "$report" > "$DRAW7_OUTPUT/refit-harmonics.jl"
+"$RSV_JULIA" --startup-file=no --threads=1 --project=environments/pilot-profile \
+    "$DRAW7_OUTPUT/refit-harmonics.jl" --retained-observations \
+    "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV" "$REGIONAL_WEATHER" \
+    "$ORIGINAL/scenario" "$ORIGINAL/refits/7-8" "$DRAW7_OUTPUT/refit"
+```
+
+<details>
+<summary>Refit draw 7 harmonics and pair the scores</summary>
+
+```julia
+include(joinpath(pwd(), "scripts", "pilot_recovery_null_refit.jl"))
+BLAS.set_num_threads(1)
+
+function refit_draw_7(observations, weather, scenario_directory, prior_directory, output)
+    started = now(UTC)
+    @assert !ispath(output) && HISTORY_MAX == 0.02
+    draw, variant, starts = 7, "no_climate", 24
+    draws, scenario = load_null_replicates(scenario_directory, draw:draw)
+    prior_run = joinpath(prior_directory, "run.toml")
+    prior_scores = joinpath(prior_directory, "locations.csv")
+    prior = TOML.parsefile(prior_run)
+    @assert scenario["source_fit"]["harmonic_pairs"] == 4 && prior["scenario_weeks_sha256"] == scenario["weeks_sha256"]
+    @assert length(draws[draw]) == 1038 && prior["starts"] == NULL_REFIT_STARTS
+    seed, iterations = prior["optimizer_seed"], prior["maximum_iterations"]
+    @assert seed == SEED && iterations == NULL_REFIT_ITERATIONS
+    @assert prior["history_max"] == HISTORY_MAX && prior["gradient_tolerance"] == NULL_REFIT_GRADIENT
+    diagnostics = Dict(row["variant"] => row for row in prior["fit_diagnostics"] if row["replicate"] == draw)
+    @assert !diagnostics[variant]["converged"] && diagnostics["linear"]["converged"]
+
+    inputs = fit_observations(observations, scenario["screen"], IDS; tuning=true)
+    @assert all(field -> inputs.digests[field] == scenario[field], keys(inputs.digests))
+    @assert scenario["weather_sha256"] == Geo.REGIONAL_SHA
+    panel, ref = build_pilot_panel(inputs, Geo.read_weather(weather), scenario["lag_days"], IDS; tuning=true)
+    @assert all(row -> scenario["demography_sha256"][row.id] == row.demography_sha256, panel)
+    synthetic = substitute_null_observations(panel, draws[draw])
+    complete = training_fit_panel(synthetic, variant; reference=ref.standardised)
+    training = training_fit_panel(recovery_training_row.(synthetic), variant; reference=ref.standardised)
+    @assert sum(row -> length(row.rows), training) == 830
+    japan_law, pcr_law = scenario["japan_law"], scenario["pcr_law"]
+    println("Refitting draw 7 harmonics with 24 starts and optimizer seed ", seed)
+    flush(stdout)
+    fit, runs = unrestricted_training_fit(training, japan_law, pcr_law; starts, iterations, seed)
+    scores = recovery_scores(complete, fit, variant)
+    @assert length(runs) == starts && length(diagnostics[variant]["starts"]) == NULL_REFIT_STARTS
+    first_eight_error = maximum(abs(run.score + saved["objective"])
+                                for (run, saved) in zip(runs, diagnostics[variant]["starts"]))
+    @assert first_eight_error <= 1e-8
+    objective_error = abs(sum(row -> row.training_log_likelihood, scores) - fit.score)
+    @assert objective_error <= 1e-6
+
+    rows = plain_csv(read(prior_scores, String))
+    linear = Dict(row["location_id"] => row for row in rows
+                  if row["replicate"] == string(draw) && row["variant"] == "linear")
+    @assert Set(keys(linear)) == Set(IDS)
+    paired = map(scores) do harmonic
+        saved = linear[harmonic.location_id]
+        @assert harmonic.tuning_weeks == parse(Int, saved["tuning_weeks"]) == 52
+        @assert parse(Float64, saved["training_gradient_maximum"]) == diagnostics["linear"]["gradient_maximum"]
+        linear_score = parse(Float64, saved["tuning_log_score"])
+        harmonic_score = harmonic.tuning_log_score
+        (; location_id=harmonic.location_id, tuning_weeks=harmonic.tuning_weeks,
+           linear_score, harmonic_score, gain=linear_score - harmonic_score)
+    end
+
+    record = merge(copy(inputs.digests), Dict(field => scenario[field] for field in (
+        "screen", "lag_days", "locations", "training_bounds", "tuning_bounds", "weather_sha256", "demography_sha256")))
+    merge!(record, Dict(
+        "commit" => readchomp(`git -C $ROOT rev-parse HEAD`),
+        "tracked_changes" => !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`)),
+        "recipe_sha256" => digest(@__FILE__), "julia" => string(VERSION),
+        "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
+        "threads" => Threads.nthreads(), "blas_threads" => BLAS.get_num_threads(),
+        "synthetic" => true, "training_only" => true, "replicate" => draw, "variant" => variant,
+        "harmonic_pairs" => 2, "japan_law" => japan_law, "pcr_law" => pcr_law,
+        "scenario_seed" => scenario["seed"], "source_fit" => scenario["source_fit"],
+        "scenario_run_sha256" => digest(joinpath(scenario_directory, "run.toml")),
+        "scenario_weeks_sha256" => scenario["weeks_sha256"],
+        "prior_run_sha256" => digest(prior_run), "prior_locations_sha256" => digest(prior_scores),
+        "prior_harmonic_fit" => diagnostics[variant], "prior_linear_fit" => diagnostics["linear"],
+        "run_configuration" => Dict("replicate" => draw, "variant" => variant, "starts" => starts,
+                                    "maximum_iterations" => iterations, "optimizer_seed" => seed,
+                                    "history_max" => HISTORY_MAX),
+        "gradient_tolerance" => NULL_REFIT_GRADIENT,
+        "first_eight_objective_maximum_error" => first_eight_error, "training_objective_error" => objective_error,
+        "started_at_utc" => started,
+    ))
+    mkdir(output)
+    open(joinpath(output, "paired.csv"), "w") do io
+        csv(io, keys(first(paired))...)
+        for row in paired
+            csv(io, values(row)...)
+        end
+    end
+    record["paired_sha256"] = digest(joinpath(output, "paired.csv"))
+    record["finished_at_utc"] = now(UTC)
+    write_training_fit(output, training, fit, runs, record)
+    println(record["selected_fit"])
+    println("Original training objective ", diagnostics[variant]["objective"], "; eight-start replay error ", first_eight_error)
+    foreach(println, paired)
+end
+
+observations, args = fit_observation_args(ARGS; tuning=true)
+refit_draw_7(observations, args...)
 ```
 
 </details>
