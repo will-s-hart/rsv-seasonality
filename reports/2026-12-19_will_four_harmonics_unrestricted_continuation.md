@@ -34,7 +34,7 @@ Each column sums the log predictive mass over the same 52 native weeks per locat
 | HHS Region 1 | +42.56 | +12.29 | +12.35 |
 | HHS Region 5 | +3.08 | −1.31 | +12.68 |
 
-The continuation improved Hokkaido's 2017 calendar score by 48.34 over the saved unrestricted fit and lowered the other three scores by 2.84, 8.96 and 18.66. It scored below the constrained calendar forecast at all four locations. The Hokkaido calendar lead in the refitted comparison remains specific to the common-dispersion comparison. The continuation closes the reported training gap for this warm start. One training origin, starting point and tuning year limit the comparison.
+The continuation improved Hokkaido's 2017 calendar score by 48.34 over the saved unrestricted fit and lowered the other three scores by 2.84, 8.96 and 18.66. It scored below the constrained calendar forecast at all four locations. The common-dispersion and model-specific Hokkaido comparisons give different winners even when the unrestricted continuation starts from the constrained calendar fit. One training origin, starting point and tuning year limit the comparison.
 
 The scorer reproduced all 1,248 archived #496 weekly masses exactly, checked the population balance and matched every complete weekly key. Per-location training log likelihoods and the score comparisons are in the run output.
 
