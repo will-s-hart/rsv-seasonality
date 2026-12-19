@@ -18,6 +18,7 @@ Julia entry points. Run them from the repository root. The model, fitting, scori
 | Produce a fixed same-country blind distribution | `pilot_same_country_predictions.jl` | pilot-profile |
 | Test the neural promotion rule on constructed linear responses | [`synthetic_linear_promotion.jl`](synthetic_linear_promotion.jl) ([example](../notes/synthetic/synthetic-linear-promotion.md)) | pilot-profile |
 | Calibrate both pinned blind models for one same-country target | `pilot_target_calibration.jl` | root |
+| Compare same-country transfer with a known weather response and redraw 2017 observations | [`synthetic_transfer_pooling.jl`](synthetic_transfer_pooling.jl) and [`synthetic_transfer_summary.jl`](synthetic_transfer_summary.jl) ([commands](../reports/2026-12-18_torkel_codex.md)) | pilot-profile |
 
 Each run writes a run record ([results conventions](../results/README.md)).
 
