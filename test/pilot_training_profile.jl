@@ -2,6 +2,32 @@
 using Test
 include("../scripts/pilot_training_fit.jl")
 
+@testset "ForwardDiff beta-binomial calibration cutoff" begin
+    fixed = BetaBinomialPositivity(prevfloat(1.0, 5), 350)
+    cutoff = 2.3025850929940463
+    interior = prevfloat(cutoff)
+    probability(shift) = scale_beta_binomial_odds(fixed, shift).p
+    reference, slope, boundary = setprecision(BigFloat, 512) do
+        p = BigFloat(fixed.p)
+        shifted(x) = begin
+            odds = exp(x) * p / (1 - p)
+            odds / (1 + odds)
+        end
+        x, step = BigFloat(interior), BigFloat("1e-20")
+        Float64(shifted(x)), Float64((shifted(x + step) - shifted(x - step)) / (2step)),
+            Float64(shifted(BigFloat(cutoff)))
+    end
+    @test reference === prevfloat(1.0)
+    @test boundary === 1.0
+    for direction in (-1.0, 1.0)
+        result = probability(ForwardDiff.Dual(interior, direction))
+        @test ForwardDiff.value(result) === reference
+        @test ForwardDiff.partials(result)[1] ≈ direction * slope rtol=1e-12
+        @test_throws "the scaled probability rounded to a boundary; use higher precision" probability(
+            ForwardDiff.Dual(cutoff, direction))
+    end
+end
+
 @testset "Training fit configuration" begin
     example = joinpath(@__DIR__, "..", "configs", "m4", "linear-temporal.toml")
     config = TOML.parsefile(example)

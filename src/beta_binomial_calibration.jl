@@ -17,24 +17,38 @@ function scale_beta_binomial_odds(model::BetaBinomialPositivity, log_multiplier:
     tail = odds / (1 + odds)
     # Form the small complement before subtracting from one.
     scaled = log_odds >= 0 ? 1 - tail : tail
-    if log_odds >= 0 && 1 - 2tail < 1 && isone(1 - tail / 2)
+    if log_odds >= 0 && _beta_binomial_boundary(1 - tail / 2) &&
+       !_beta_binomial_boundary(1 - 2tail)
         scaled = _beta_binomial_upper_probability(p, log_multiplier, tail)
     end
-    0 < scaled < 1 ||
+    (0 < scaled < 1 && !_beta_binomial_boundary(scaled)) ||
         throw(ArgumentError("the scaled probability rounded to a boundary; use higher precision"))
     return BetaBinomialPositivity(scaled, model.concentration)
 end
 
+# The subtractions above are in [0, 1]. Checking for an integer lets dual
+# types such as ForwardDiff classify a rounded endpoint by its primal value.
+_beta_binomial_boundary(p) = applicable(isinteger, p) ? isinteger(p) : iszero(p) || isone(p)
+
 function _beta_binomial_upper_probability(p, log_multiplier, tail)
-    # Near the midpoint below one, recompute from the original odds.
-    # Widen machine floats when the available precision can resolve the midpoint.
-    T = tail isa Base.IEEEFloat && precision(BigFloat) > 2precision(tail) ?
-        BigFloat : typeof(tail)
-    probability = convert(T, p)
+    # Use a fixed working precision near the cutoff so the final conversion
+    # back to the original probability type does not depend on ambient precision.
+    T = promote_type(typeof(tail), BigFloat)
+    if tail isa Base.IEEEFloat || (T !== BigFloat && T !== typeof(tail) && isconcretetype(T))
+        function widened()
+            probability = _beta_binomial_probability_from_inverse_odds(convert(T, p), convert(T, log_multiplier))
+            return oftype(tail, probability)
+        end
+        return precision(BigFloat) == 256 ? widened() : setprecision(widened, BigFloat, 256)
+    end
+    return _beta_binomial_probability_from_inverse_odds(oftype(tail, p), oftype(tail, log_multiplier))
+end
+
+function _beta_binomial_probability_from_inverse_odds(p, log_multiplier)
     # Split the exponential to keep the odds in range for tiny input probabilities.
-    half_scale = exp(-convert(T, log_multiplier) / 2)
-    odds = half_scale * (half_scale * (1 - probability) / probability)
-    return oftype(tail, 1 - odds / (1 + odds))
+    half_scale = exp(-log_multiplier / 2)
+    odds = half_scale * (half_scale * (1 - p) / p)
+    return 1 - odds / (1 + odds)
 end
 
 function _beta_binomial_scale_score(observations, models, log_multiplier)

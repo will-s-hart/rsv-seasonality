@@ -74,6 +74,27 @@
     @test value(dual_interior.p) == near_one.p
     @test_throws precision_error scale_beta_binomial_odds(near_cutoff, Dual(cutoff_shift, 1.0))
 
+    precision_cutoff = BetaBinomialPositivity(prevfloat(1.0, 127), 350)
+    precision_shift = 5.537334267018551
+    for (shift, expected) in ((prevfloat(precision_shift), near_one.p), (precision_shift, 1.0))
+        reference = setprecision(BigFloat, 512) do
+            p = BigFloat(precision_cutoff.p)
+            odds = exp(BigFloat(shift)) * p / (1 - p)
+            Float64(odds / (1 + odds))
+        end
+        @test reference === expected
+        for bits in (32, 53, 106, 107, 256)
+            setprecision(BigFloat, bits) do
+                if isone(reference)
+                    @test_throws precision_error scale_beta_binomial_odds(precision_cutoff, shift)
+                else
+                    @test scale_beta_binomial_odds(precision_cutoff, shift).p === reference
+                end
+                @test precision(BigFloat) == bits
+            end
+        end
+    end
+
     model = BetaBinomialPositivity(0.5, 350)
     scaled_score(x) = observation_loglikelihood(counts[1], scale_beta_binomial_odds(model, x[1]))
     for log_multiplier in (-2.0, 0.0, 2.0)
