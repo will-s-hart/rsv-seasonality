@@ -82,7 +82,7 @@ At the common dispersion from the two-pair fit, four-pair harmonics led the save
 
 At common observation dispersion on the same 52 complete 2017 weeks per location, Hokkaido’s linear lead of +132.53 reversed (−8.13 and −3.27). Okinawa changed from +5.94 to −1.78 or +1.68. Linear weather still led both US regions at either common PCR concentration. [Report and reproduction](../reports/2026-12-17_will_temporal_common_dispersion.md) · [#451](https://github.com/will-s-hart/rsv-seasonality/pull/451)
 
-At both common dispersions, replacing the configured two-pair harmonic fit with the higher-likelihood warm start flipped Hokkaido's 2017 linear gain from −8.13 to +7.00 and from −3.27 to +3.83 log units. The other three locations kept their winners at each anchor. [Matched scores and reproduction](../reports/2026-12-19_will_temporal_harmonic_pin_common_dispersion.md)
+At both common dispersions, replacing the configured two-pair harmonic fit with the higher-likelihood warm start flipped Hokkaido's 2017 linear gain from −8.13 to +7.00 and from −3.27 to +3.83 log units. The other three locations kept their winners at each anchor. [Matched scores and reproduction](../reports/2026-12-19_will_temporal_harmonic_pin_common_dispersion.md) · [#506](https://github.com/will-s-hart/rsv-seasonality/pull/506)
 
 After refitting at those common dispersion values, Hokkaido’s linear-weather gain was −18.09 at the higher Japan NB2 shape and +4.79 at the lower shape. Gains remained positive at both US PCR concentrations, ranging from +10.97 to +12.54 in Region 1 and +8.30 to +11.95 in Region 5. [Report and reproduction](../reports/2026-12-18_will_temporal_constrained_dispersion.md) · [#455](https://github.com/will-s-hart/rsv-seasonality/pull/455)
 
