@@ -46,9 +46,33 @@
     @test scaled.concentration == 350
 
     near_one = BetaBinomialPositivity(prevfloat(1.0), 350)
-    @test scale_beta_binomial_odds(near_one, 0.0).p == near_one.p
-    @test scale_beta_binomial_odds(near_one, log(1.5)).p == near_one.p
-    @test_throws ArgumentError scale_beta_binomial_odds(near_one, log(4.0))
+    near_cutoff = BetaBinomialPositivity(prevfloat(1.0, 5), 350)
+    cutoff_shift = 2.3025850929940463
+    precision_error = ArgumentError("the scaled probability rounded to a boundary; use higher precision")
+    for (fixed, log_multiplier, expected) in (
+        (near_one, 0.0, near_one.p),
+        (near_one, log(1.5), near_one.p),
+        (near_one, log(2.0), near_one.p),
+        (near_one, log(4.0), 1.0),
+        (near_cutoff, prevfloat(cutoff_shift), near_one.p),
+        (near_cutoff, cutoff_shift, 1.0),
+    )
+        reference = setprecision(BigFloat, 512) do
+            p = BigFloat(fixed.p)
+            odds = exp(BigFloat(log_multiplier)) * p / (1 - p)
+            Float64(odds / (1 + odds))
+        end
+        @test reference == expected
+        if isone(expected)
+            @test_throws precision_error scale_beta_binomial_odds(fixed, log_multiplier)
+        else
+            @test scale_beta_binomial_odds(fixed, log_multiplier).p === expected
+        end
+    end
+    dual_interior = scale_beta_binomial_odds(near_cutoff, Dual(prevfloat(cutoff_shift), 1.0))
+    @test dual_interior.p isa Dual
+    @test value(dual_interior.p) == near_one.p
+    @test_throws precision_error scale_beta_binomial_odds(near_cutoff, Dual(cutoff_shift, 1.0))
 
     model = BetaBinomialPositivity(0.5, 350)
     scaled_score(x) = observation_loglikelihood(counts[1], scale_beta_binomial_odds(model, x[1]))

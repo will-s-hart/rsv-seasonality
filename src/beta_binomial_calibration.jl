@@ -17,9 +17,24 @@ function scale_beta_binomial_odds(model::BetaBinomialPositivity, log_multiplier:
     tail = odds / (1 + odds)
     # Form the small complement before subtracting from one.
     scaled = log_odds >= 0 ? 1 - tail : tail
+    if log_odds >= 0 && 1 - 2tail < 1 && isone(1 - tail / 2)
+        scaled = _beta_binomial_upper_probability(p, log_multiplier, tail)
+    end
     0 < scaled < 1 ||
         throw(ArgumentError("the scaled probability rounded to a boundary; use higher precision"))
     return BetaBinomialPositivity(scaled, model.concentration)
+end
+
+function _beta_binomial_upper_probability(p, log_multiplier, tail)
+    # Near the midpoint below one, recompute from the original odds.
+    # Widen machine floats when the available precision can resolve the midpoint.
+    T = tail isa Base.IEEEFloat && precision(BigFloat) > 2precision(tail) ?
+        BigFloat : typeof(tail)
+    probability = convert(T, p)
+    # Split the exponential to keep the odds in range for tiny input probabilities.
+    half_scale = exp(-convert(T, log_multiplier) / 2)
+    odds = half_scale * (half_scale * (1 - probability) / probability)
+    return oftype(tail, 1 - odds / (1 + odds))
 end
 
 function _beta_binomial_scale_score(observations, models, log_multiplier)
