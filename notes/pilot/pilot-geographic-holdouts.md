@@ -246,20 +246,20 @@ The historical paired totals command (`python/verify_pilot_evaluation_score_tota
 
 ### Score pinned weekly distributions
 
-After the joint freeze and the prediction handoff, supply the scorer with the pinned producer record, weekly distributions and common-screen evaluation observations. Supply one distribution per released native interval using the schema in the next section. Obtain the three file digests through the handoff. [Observation exporter](../../python/export_pilot_evaluation_observations.py)
+After the joint freeze, prediction handoff and evaluation outcome release, supply the scorer with the pinned producer record, weekly distributions and common-screen evaluation observations. Supply one distribution per released native interval using the schema in the next section. Obtain the three file digests through the handoff. Set `SCORE_CONFIG` to the matching fold, mode and role file from the approved freeze tag’s `configs/frozen/` directory. [Frozen scoring configurations](../../configs/frozen/README.md#score-the-released-outcomes) · [Observation exporter](../../python/export_pilot_evaluation_observations.py)
 
-The configuration sets `target`, `screen`, `role` and `mode`. The scorer checks that `mode` agrees with whether the producer records a calibration run, and verifies the target, distribution digest and any required producer metadata before reading evaluation observations. The run record embeds the resolved settings and the SHA-256 of the supplied TOML. [Provisional evaluation configurations](../../configs/m4/evaluation.md)
+The configuration sets `target`, `screen`, `role` and `mode`. The scorer checks that `mode` agrees with whether the producer records a calibration run, and verifies the target, distribution digest and any required producer metadata before reading evaluation observations. The run record embeds the resolved settings and the SHA-256 of the supplied TOML.
 
 ```sh
 julia --startup-file=no --project=. scripts/pilot_evaluation_score.jl \
-    --config configs/m4/score-temporal-baseline.toml "$BASELINE_PRODUCER" "$BASELINE_PRODUCER_SHA256" \
+    --config "$SCORE_CONFIG" "$BASELINE_PRODUCER" "$BASELINE_PRODUCER_SHA256" \
     "$BASELINE_DISTRIBUTIONS" "$BASELINE_DISTRIBUTIONS_SHA256" \
     "$EVALUATION_OBSERVATIONS" "$EVALUATION_OBSERVATIONS_SHA256" results/baseline-score
 ```
 
-For positional use, replace `--config configs/m4/score-temporal-baseline.toml` with `TARGET SCREEN ROLE`. The positional command derives the mode from the producer record.
+For a positional run outside M5, replace `--config "$SCORE_CONFIG"` with `TARGET SCREEN ROLE`. The positional command derives the mode from the producer record.
 
-Run once per comparator on the same released observations, using the roles `baseline` and `comparison`. Use a new output directory for each run. The scorer writes `keys.csv`, `weekly-scores.csv` and `run.toml`.
+Run once per comparator on the same released observations. For the comparison run, select the comparison configuration and supply its own producer record, distributions and digests. Use a new output directory for each run. The scorer writes `keys.csv`, `weekly-scores.csv` and `run.toml`.
 
 For configured blind scoring, the producer record must specify `role` and `screen` matching the configuration. A configured single-location run also requires the producer to pin the evaluation-only distribution CSV in `evaluation_score_inputs_sha256`. The temporal and positional commands accept `prediction_sha256` as the distribution digest if it pins the exact supplied CSV. Before opening observations, the scorer checks that the chosen digest matches the supplied CSV's bytes.
 

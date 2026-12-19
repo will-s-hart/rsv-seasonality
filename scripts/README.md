@@ -53,7 +53,7 @@ Publish each role's `run.toml` and both CSV digests before the calibration outco
 
 ### Produce a calibrated pair
 
-After joint approval, supply a baseline-screened `--purpose calibration` export from `python/export_pilot_fit_observations.py`. For each model, supply the fixed blind distribution CSV, its producer TOML and their independently published SHA-256 values. Each blind CSV contains the released 2013–2016 calibration keys and common complete 2018–2019 evaluation keys. Evaluation rows carry only distribution parameters. [Weekly distribution schema](../notes/pilot/pilot-geographic-holdouts.md#recompute-individual-weekly-log-masses)
+After the freeze is tagged and both blind roles are pinned, use the released baseline-screened `--purpose calibration` export from `python/export_pilot_fit_observations.py`. For each model, supply the fixed blind distribution CSV, its producer TOML and their independently published SHA-256 values. Each blind CSV contains the released 2013–2016 calibration keys and common complete 2018–2019 evaluation keys. Evaluation rows carry only distribution parameters. [Weekly distribution schema](../notes/pilot/pilot-geographic-holdouts.md#recompute-individual-weekly-log-masses)
 
 ```sh
 julia --startup-file=no --project=. scripts/pilot_target_calibration.jl \
@@ -65,7 +65,7 @@ julia --startup-file=no --project=. scripts/pilot_target_calibration.jl \
     results/pilot_target_calibration/"$RUN_ID" --config "$CALIBRATION_CONFIG"
 ```
 
-The four provisional configurations cover [Hokkaido](../configs/m4/calibration-hokkaido.toml), [Okinawa](../configs/m4/calibration-okinawa.toml), [HHS Region 1](../configs/m4/calibration-hhs1.toml) and [HHS Region 5](../configs/m4/calibration-hhs5.toml). Each gives the target, baseline screen and log multiplier bounds. Japan NB2 requires an interior score root. US beta-binomial searches the closed bounds and uses the configured absolute log-likelihood tolerance. The run record embeds the settings in `run_configuration` and the supplied TOML's SHA-256 in `run_configuration_sha256`. The positional command accepts the target as the first argument and records the resolved defaults.
+Set `CALIBRATION_CONFIG` to the file for the target from the approved freeze tag’s `configs/frozen/` directory. [Frozen calibration configurations](../configs/frozen/README.md#calibrate-the-target-pair) Each gives the target, baseline screen and log multiplier bounds. Japan NB2 requires an interior score root. US beta-binomial searches the closed bounds and uses the configured absolute log-likelihood tolerance. The run record embeds the settings in `run_configuration` and the supplied TOML's SHA-256 in `run_configuration_sha256`. The positional command accepts the target as the first argument and records the resolved defaults.
 
 The command checks both blind producer records and distribution pins before opening calibration observations. Each record gives `target`, `weekly_sha256`, `prediction_exposure_sha256` and `prediction_sha256`. The last field pins the full blind CSV with calibration and evaluation weeks. For a configured run, each producer must declare the `role` matching its `baseline` or `comparison` argument position and the `screen` in the TOML. The positional command accepts older records that omit these fields and checks either field when present.
 
