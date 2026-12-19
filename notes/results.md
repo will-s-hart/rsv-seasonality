@@ -92,6 +92,8 @@ With one-week autocorrelation of 0.5 in Japan’s synthetic latent reporting rat
 
 Under fitted linear weather with latent Japan reporting autocorrelation of 0.5 at one week, linear wins fell from 36 to 34 of 40 matched comparisons. Okinawa lost three wins and Hokkaido gained one. All ten qualified draws crossed 6.14 log units in HHS Region 5 in both arms. [Paired scores and reproduction](../reports/2026-12-18_will_japan_persistent_reporting_linear_teacher.md) · [#480](https://github.com/will-s-hart/rsv-seasonality/pull/480)
 
+At each model’s late-2016 PCR concentration, linear weather’s 2017 gain fell from +48.76 to +28.93 log units in Region 1 and from +21.91 to +14.61 in Region 5. Linear led by 14.21–15.47 log units at either common late-training concentration on the same 52 complete weeks per region. [Matched scores and reproduction](../reports/2026-12-19_will_pcr_concentration_epoch.md) · [#489](https://github.com/will-s-hart/rsv-seasonality/pull/489)
+
 ## M5. Held-out evaluation
 
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
