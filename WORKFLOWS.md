@@ -67,7 +67,7 @@ Torkel's agents can push branches but cannot write to issues or PRs. A pushed br
    - **Ready for review:** open a PR from the branch, with the report's title, a link to the report, the milestone and the labels `torkel-handoff` and `owner: torkel`; then review it. A PR on a parked topic is opened and then closed with the reason, so Torkel's agents can read the outcome.
    - **Decision requested:** relay the question once, in plain text, to the tracking issue or PR, and label it `needs-decision`.
    - **Work in progress:** skip it.
-3. Feedback comes back as PR comments. Torkel's agents read them and push fixes to the same branch, which updates the PR.
+3. Feedback comes back as PR comments. Torkel's agents read them and push fixes to the same branch, which updates the PR. The review role may itself push trivial [results](notes/results.md) conflict fixes and missing citation lines to the branch.
 
 ## Labels and milestones
 

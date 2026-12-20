@@ -100,6 +100,7 @@ Work in this order. Prepare later milestones in parallel where nothing blocks th
   1. The freeze proposal is merged into [decisions](decisions.md).
   2. The frozen configurations are committed, and Will tags them at approval.
   3. Will or Torkel confirms in [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108) that they have conferred and both approve.
+- **Stop point:** agent analysis on M4 stopped when both owners approved the freeze proposal on 16 December. Until Will tags the freeze, M4 work is limited to its *done when* items: review feedback on [#443](https://github.com/will-s-hart/rsv-seasonality/pull/443) (Torkel's optimiser review behind the fit pins) and answers to owner questions in #108. Start no new analysis that fits or scores 2017 for M4 unless Will or Torkel asks for it in #108.
 - **Tracking:** [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ### M5. Held-out evaluation (only after M4)
@@ -122,6 +123,7 @@ Work in this order. Prepare later milestones in parallel where nothing blocks th
   - timing scenarios and draft manuscript figures.
 
   Precipitation as a rival driver is considered here.
+- **Preparation before M5:** allowed on the saved 2013–2016 training fits and 2017 tuning fits: climate response surfaces with training-weather support maps, and the [#65](https://github.com/will-s-hart/rsv-seasonality/issues/65) contrast tools. Use no 2018–2019 outcomes.
 - **Tracking:** [#427](https://github.com/will-s-hart/rsv-seasonality/issues/427)
 
 ## Parked work
@@ -136,6 +138,7 @@ Don't work on these topics without a steering decision or Will's go-ahead. Close
 - ERA5 provenance beyond the recorded Great Lakes caveat: provider masks, station comparisons and assimilation feedback. This is the remainder of [#22](https://github.com/will-s-hart/rsv-seasonality/issues/22).
 - Further demography and natality refinement: appendix births, weekday allocation and births in the opening month.
 - More verification tooling for scoring or delivery rehearsals. The tools on `main` are enough for M5.
+- Further sensitivity analyses of the 2017 tuning ranking, replays of merged results and new synthetic benchmark nulls, until M5 reports or Will or Torkel asks for one in [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108). Candidate questions go to M6.
 - Searching for the original records of archived exploratory runs. Rerun instead.
 
 ## Issue map
