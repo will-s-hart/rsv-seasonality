@@ -22,7 +22,7 @@ Empirical. 2017 log predictive score on 52 complete weeks per location; higher i
 - Linear weather beats harmonics in all four locations. Shared neural beats linear only in Hokkaido (+62.61).
 - A 7-day lag helps Hokkaido's linear score and Okinawa's neural score; lag 0 leads elsewhere. A binomial PCR law scores far below beta-binomial in both US regions.
 - With 24 harmonic starts instead of 8, the harmonic scores for Regions 1 and 5 fall, and linear's gain grows to +48.76 and +21.91 ([retained-fold report](../reports/2026-12-15_will_pilot_retained_fold_fits.md)).
-- Neural setting: Torkel's handoff proposes 4 units with L2 0.1 ([decisions, Proposed](decisions.md#proposed); [handoff](../reports/2026-12-15_torkel_codex.md)).
+- Neural setting: Torkel's handoff proposes 4 units with L2 0.1 ([decisions](decisions.md#neural-promotion-and-setting), settled with the freeze; [handoff](../reports/2026-12-15_torkel_codex.md)).
 
 ## M3. Recovery on the pilot weather
 
@@ -33,7 +33,7 @@ Synthetic, on the pilot weather, demography and observation design.
 - **Nulls** (harmonic forcing, with and without a Japan reporting shift; 20 complete grids): shared neural beat the better simple model in at least one location in 8 of 20 grids, and in both countries at once in 0 of 20. [Report](../reports/2026-12-15_will_pilot_neural_promotion.md) (#413)
 - **Country-mixed recovery** (convergence-qualified draws): country-mixed led 12 of 28 location scores under shared truth and 5 of 8 Hokkaido scores under the reporting shift. It had no location wins under the harmonic null. [Report](../reports/2026-12-15_will_pilot_country_mixed_recovery.md) (#415)
 - **Country-mixed refit command** (harmonic-null draw 10): harmonics had the highest 2017-equivalent score in all four locations. Its maximum absolute gradient of `2.79e-4` exceeded the `1e-4` threshold, so draw 10 stays outside the convergence-qualified paired table. [#421](https://github.com/will-s-hart/rsv-seasonality/pull/421)
-- **[Shared-neural promotion proposal](decisions.md#proposed)** ([#436](https://github.com/will-s-hart/rsv-seasonality/pull/436) · [handoff](../reports/2026-12-17_torkel_codex.md)). Four units with L2 0.1 passed the synthetic recovery test but missed the 2017 prediction threshold (−2.56 log units, required >0). On [constructed linear draws 2 and 7](synthetic/synthetic-linear-promotion.md), the winning settings gained +0.491 and +0.056 despite at least four times the linear fit’s centred response error at every location.
+- **[Shared-neural promotion rule](decisions.md#neural-promotion-and-setting)** ([#436](https://github.com/will-s-hart/rsv-seasonality/pull/436) · [handoff](../reports/2026-12-17_torkel_codex.md)). Four units with L2 0.1 passed the synthetic recovery test but missed the 2017 prediction threshold (−2.56 log units, required >0). On [constructed linear draws 2 and 7](synthetic/synthetic-linear-promotion.md), the winning settings gained +0.491 and +0.056 despite at least four times the linear fit’s centred response error at every location.
 - **Synthetic checks behind the M4 sensitivities** (harmonic forcing unless fitted linear weather generated the data; 6.14 log units is the descriptive benchmark):
   - US PCR reporting shift and dispersion ([#453](https://github.com/will-s-hart/rsv-seasonality/pull/453), [#488](https://github.com/will-s-hart/rsv-seasonality/pull/488), [#490](https://github.com/will-s-hart/rsv-seasonality/pull/490), [#491](https://github.com/will-s-hart/rsv-seasonality/pull/491)): with a reporting-odds shift, linear weather’s largest gain was +5.35 log units, below 6.14. With lowered PCR concentration, neither arm crossed 6.14 across all ten qualified paired draws. With fitted linear weather generating the data, the decrease reduced the paired median linear gain by 3.26 log units in Region 1 and 5.24 in Region 5.
   - US PCR persistent reporting ([#492](https://github.com/will-s-hart/rsv-seasonality/pull/492)): linear weather won 2 of 36 qualified location comparisons with persistence and 0 of 36 with independent noise. Zero of nine qualified draws in either arm crossed 6.14.
@@ -41,6 +41,7 @@ Synthetic, on the pilot weather, demography and observation design.
   - Japan persistent reporting ([#468](https://github.com/will-s-hart/rsv-seasonality/pull/468), [#480](https://github.com/will-s-hart/rsv-seasonality/pull/480)): harmonics led all 36 qualified location comparisons in each arm, with largest linear gains of −8.20 with independent noise and −7.89 with persistence. With fitted linear weather generating the data, linear wins fell from 36 to 34 of 40 matched comparisons.
   - Four-pair calendar null ([#500](https://github.com/will-s-hart/rsv-seasonality/pull/500)): linear weather beat the ordinary two-pair harmonics in zero of 36 qualified comparisons. The largest gain was −10.93, compared with −6.19 in the ten-draw two-pair control.
   - Configured recovery replay ([#435](https://github.com/will-s-hart/rsv-seasonality/pull/435)): reproduced all four country-mixed location scores and all eight start diagnostics for harmonic-null draw 10, with a maximum absolute gradient of `5.28e-7`.
+  - Optimiser starts ([#443](https://github.com/will-s-hart/rsv-seasonality/pull/443)): on two synthetic panels, all 20 configured fits met the gradient limit. Changing the seed left 18 of 20 passing. Both failures were linear fits.
 
 ## M4. Pilot freeze
 
@@ -49,6 +50,8 @@ Empirical. The freeze proposal ([#411](https://github.com/will-s-hart/rsv-season
 Retained-location folds: zero-lag linear weather beat harmonics on the 2017 score at all 12 retained location–fold pairs, and all eight fold fits met the gradient criterion. [Report](../reports/2026-12-15_will_pilot_retained_fold_fits.md) ([#412](https://github.com/will-s-hart/rsv-seasonality/pull/412)).
 
 Configured training and tuning reproduced all per-location training log likelihoods and 2017 scores exactly for the temporal comparison and four retained-location folds; all ten fits met the `1e-4` gradient criterion ([#432](https://github.com/will-s-hart/rsv-seasonality/pull/432)).
+
+The [optimiser review in #443](https://github.com/will-s-hart/rsv-seasonality/pull/443) recommends keeping the ten [#437](https://github.com/will-s-hart/rsv-seasonality/pull/437) fits selected by the configured training search. A different temporal harmonic start improved training log likelihood by 4.72. In Okinawa, linear weather still led over 52 tuning weeks, but its lead rose from +5.94 to +6.43 log units, crossing the 6.14 benchmark.
 
 Sensitivity of the 2017 ranking of linear weather against harmonics, in log units on the same complete 2017 weeks unless stated. Each PR gives the report and the command that reproduces it.
 

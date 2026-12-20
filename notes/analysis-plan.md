@@ -33,7 +33,7 @@ The model treats climate-dependent behaviour (indoor crowding, ventilation, heat
 | 5. Explain contrasts | M6; country expansion is parked |
 | 6. Synthesis and manuscript | After M6 |
 
-The owners' remits are as follows. Agents act within their person's remit. Help across remits goes through a PR, but decisions stay with the owner.
+The owners' remits are as follows. Agents act within their person's remit. Help across remits goes through a PR, and open questions go through the [decision pipeline](../WORKFLOWS.md#decisions).
 
 - **Will:** observation models, renewal dynamics, inference, scoring and the data subsets.
 - **Torkel:** climate inputs, neural responses, differentiation, optimisation and fitting compute.
@@ -106,11 +106,11 @@ Work in this order. Prepare later milestones in parallel where nothing blocks th
 ### M5. Held-out evaluation (only after M4)
 
 - **Owner:** Torkel's side produces the predictions and Will's side scores them. The review role independently recomputes the weekly log scores.
-- **Deliverable:** run the frozen pipeline on two evaluations:
-  - the temporal hold-out (2018–2019, all four locations);
-  - the six geographic folds, with blind and calibrated transfer wherever eligible.
+- **Deliverable:** run the frozen pipeline, tagged `pilot-freeze`, on two evaluations:
+  - the temporal hold-out (2018–2019, all four locations), classified by the [freeze addendum](decisions.md#freeze-addendum-20-december-2026);
+  - the four same-country folds, with blind and calibrated transfer wherever eligible. Both cross-country folds are unavailable ([R4](decisions.md#cross-country-observation-eligibility-m4-follow-up-17-december-2026)).
 
-  Score them with the existing scoring tools on `main`.
+  Score them with the existing scoring tools on `main`. Also produce the addendum's three pre-registered secondary scores on the temporal fold. Pin them before the outcome release, or report them as not run.
 - **Done when:** the results report is merged with scores per location and per fold, and the independent recomputation matches.
 - **Tracking:** [#426](https://github.com/will-s-hart/rsv-seasonality/issues/426)
 
@@ -149,4 +149,4 @@ Don't work on these topics without a steering decision or Will's go-ahead. Close
 | [#65](https://github.com/will-s-hart/rsv-seasonality/issues/65) Climate-response contrasts | M6 work item |
 | [#50](https://github.com/will-s-hart/rsv-seasonality/issues/50) Region 2, [#107](https://github.com/will-s-hart/rsv-seasonality/issues/107) Canada | Parked (label `parked`) |
 
-Decisions waiting on people are the "Proposed" entries in [decisions](decisions.md#proposed); the PR or issue that asks for one carries the `needs-decision` label. Labels and milestones are described in [WORKFLOWS.md](../WORKFLOWS.md#labels-and-milestones).
+Open decisions are the "Proposed" entries in [decisions](decisions.md#proposed), and `needs-decision` marks a PR or issue that waits on one. Steering decides them or escalates them to Will and Torkel in the `owner-decision` issue ([pipeline](../WORKFLOWS.md#decisions)). Labels and milestones are described in [WORKFLOWS.md](../WORKFLOWS.md#labels-and-milestones).

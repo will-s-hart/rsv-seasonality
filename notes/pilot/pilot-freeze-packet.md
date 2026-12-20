@@ -1,6 +1,6 @@
 # Four-location retrospective pilot freeze packet
 
-Status for the 20 December 2026 review. The staged inputs and retrospective cutoff rule have been accepted. Will and Torkel still need to record the settings and eligibility for each comparison before final scoring. The release receipt reports `analysis_freeze_status = pending` and `analysis_ready = false`. [Release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108) · [Cutoff decision #34](https://github.com/will-s-hart/rsv-seasonality/issues/34#issuecomment-7671813448) · [13 December steering decision](../../reports/2026-12-13_steering_committee.md)
+Status for the 20 December 2026 review. The staged inputs and retrospective cutoff rule have been accepted. Will and Torkel approved the [pilot freeze](../decisions.md#pilot-freeze), which records the settings, eligibility and fit pins for each comparison. The release receipt reports `analysis_freeze_status = pending` and `analysis_ready = false`. [Release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108) · [Cutoff decision #34](https://github.com/will-s-hart/rsv-seasonality/issues/34#issuecomment-7671813448) · [13 December steering decision](../../reports/2026-12-13_steering_committee.md)
 
 ## Inputs and observation support
 
@@ -36,25 +36,19 @@ The table gives baseline complete weeks by role. Each geographic fold withholds 
 
 | Target | Retained training | Retained tuning | Target calibration | Evaluation | Eligibility status |
 | --- | ---: | ---: | ---: | ---: | --- |
-| All-location temporal | 830 | 208 | — | 414 | Retrospective design accepted. Await frozen comparisons and audited access order. |
-| Hokkaido | 623 | 156 | 207 | 104 | Blind and calibrated comparisons pending agreed target rules. Proposed same-country donor is Okinawa. |
-| Okinawa | 623 | 156 | 207 | 104 | Blind and calibrated comparisons pending agreed target rules. Proposed same-country donor is Hokkaido. |
-| HHS Region 1 | 622 | 156 | 208 | 103 | Blind and calibrated comparisons pending agreed target rules. Proposed same-country donor is Region 5. |
-| HHS Region 5 | 622 | 156 | 208 | 103 | Blind and calibrated comparisons pending agreed target rules. Proposed same-country donor is Region 1. |
-| Japan from the US | 416 | 104 | 414 | 208 | Blind and calibrated comparisons pending a justified Japan observation mapping, target inputs and approved country-transfer rule. |
-| US from Japan | 414 | 104 | 416 | 206 | Blind and calibrated comparisons pending a justified US test-positivity mapping, target inputs and approved country-transfer rule. |
+| All-location temporal | 830 | 208 | — | 414 | Eligible. Carries the primary estimand of the [freeze addendum](../decisions.md#freeze-addendum-20-december-2026). |
+| Hokkaido | 623 | 156 | 207 | 104 | Blind and calibrated eligible. Same-country donor is Okinawa. |
+| Okinawa | 623 | 156 | 207 | 104 | Blind and calibrated eligible. Same-country donor is Hokkaido. |
+| HHS Region 1 | 622 | 156 | 208 | 103 | Blind and calibrated eligible. Same-country donor is Region 5. |
+| HHS Region 5 | 622 | 156 | 208 | 103 | Blind and calibrated eligible. Same-country donor is Region 1. |
+| Japan from the US | 416 | 104 | 414 | 208 | Unavailable in the pilot ([D11](../decisions.md#pilot-freeze)). |
+| US from Japan | 414 | 104 | 416 | 206 | Unavailable in the pilot ([D11](../decisions.md#pilot-freeze)). |
 
 For blind transfer, document the independently justified target initialization, intercept, reporting scale and dispersion or concentration, and background if used. The denominator-only exposure exports contain native dates, model-day indices and either designated sites or total tests. Test totals minus PCR positives use target outcomes. For a separately calibrated comparison, approve one prespecified reporting multiplier per target location, including both locations separately in a country fold. Use only that location's complete 2013–2016 calibration keys. The multiplier acts on expected reports in Japan or positive-to-background odds in the US. Hold background shape, opening, dynamics and climate response fixed. Record each multiplier, calibration receipt and degrees of freedom, and apply the same policy to the calendar comparator. [Geographic protocol](pilot-geographic-holdouts.md#predictions-and-calibration) · [Target opening proposal](../modelling-methodology.md#proposed-target-transmission-intercept-and-opening-state) · [Calibration delivery #283](https://github.com/will-s-hart/rsv-seasonality/pull/283)
 
 ## Decisions for Will and Torkel
 
-| Decision | Evidence and next action |
-| --- | --- |
-| Exact fits and comparator pair | Will and Torkel specify the calendar comparator and simple climate benchmark, any additional eligible climate comparisons, model and code references, and common observation and nuisance freedom. The calendar dispersion and transfer checks used held years within the training window. [Calendar evidence](pilot-reporting-dispersion.md#calendar-baseline) |
-| Observation choices and screens | Will proposes the exact Japan count link and dispersion, US PCR probability link, background and binomial or beta-binomial law, calibration bounds and target assumptions. Will and Torkel record the training, tuning and evaluation screen separately for each comparison. [Observation methods](../modelling-methodology.md#aggregate-observation-interface) |
-| Weather, opening and fit settings | Torkel supplies lag, measured field pins, retained-location scaling, daily propagation support, opening and donor settings, and original producing records for the wide, narrow and lag-seven runs. Will reconciles the native keys and regional contributions. Both owners select the final settings. [Weather #22](https://github.com/will-s-hart/rsv-seasonality/issues/22) · [Training #65](https://github.com/will-s-hart/rsv-seasonality/issues/65#issuecomment-7671813440) |
-| Recovery and numerical acceptance | Will and Torkel specify the recovery scenarios, convergence and gradient criteria, and dispositions for unresolved fits before promoting any exploratory comparison. Torkel supplies the exact #212 and #284 producer receipts and any matched refits. [Opening-ceiling receipt](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-13_will_pilot_opening_score_comparison.md) · [Draft #212](https://github.com/will-s-hart/rsv-seasonality/pull/212) · [Draft #284](https://github.com/will-s-hart/rsv-seasonality/pull/284) |
-| Final score and eligibility | Will and Torkel name the score, scoring window, pooling, uncertainty and reporting rules, and record the disposition of each blind and calibrated fold. Will verifies the observed rows and common native intervals. Torkel supplies actual score inputs and producer evidence after the freeze. [Release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108) |
+Will and Torkel approved the pilot freeze proposal on 16 December, and on 20 December agreed steering's recommendations on its fit pins, cross-country folds and an addendum (#532), which [decisions](../decisions.md#pilot-freeze) implements. The freeze gives the model pair, observation laws, fit settings, recovery criteria, score and eligibility for each fold, and replaces the eligibility column above. [Pilot freeze proposal](../decisions.md#pilot-freeze-m4-proposal-15-december-2026) · [Approval issue](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ## Evaluation access order
 

@@ -31,8 +31,8 @@ Not progress: auditing sources or archive vintages, reconciling denominators, re
 - **Don't wait for the freeze** ([R4](notes/decisions.md#reset-14-december-2026)). Training and tuning work uses the [provisional defaults](notes/decisions.md#provisional-defaults-before-the-freeze).
 - **Protect the held-out years** ([R5](notes/decisions.md#reset-14-december-2026)). Until the freeze, don't fit, score, plot or quality-check anything that uses 2018–2019 outcomes.
 - **Use the time.** A scheduled research run works for 1–2 hours and delivers several PRs or handoffs with up to three parallel workers, unless every remaining item waits on a person ([protocol](.agents/skills/rsv-scheduled-run/SKILL.md#2-time-queue-and-workers)).
-- **Finish before you start.** Deal with review feedback (label `changes-needed`) and conflicts on your open PRs first.
-- **Blocked by a person:** add a "Proposed" entry to [decisions](notes/decisions.md#proposed) with a default and carry on with the default. Label a PR `needs-decision` only if it can't merge until someone decides ([WORKFLOWS](WORKFLOWS.md#review-and-merge)).
+- **Finish before you start.** Deal with review feedback (label `changes-needed`), conflicts on your open PRs and items Will or Torkel approved in the `owner-decision` issue first.
+- **Need a decision:** add a "Proposed" entry to [decisions](notes/decisions.md#proposed) with a default and carry on with the default. Don't say who should decide: steering decides, or escalates to Will and Torkel ([pipeline](WORKFLOWS.md#decisions)). Label a PR `needs-decision` only if it can't merge until then.
 - **Blocked by access:** state the need in general terms and ask any run or person with access ([how](WORKFLOWS.md#access-problems)). Never name machines or runners.
 - **Minimal prompt** (such as "continue"): take the first unblocked milestone in your remit, deliver a PR ready for review, and keep going while time allows.
 
@@ -44,7 +44,7 @@ Not progress: auditing sources or archive vintages, reconciling denominators, re
 | **Torkel** | Climate inputs, neural responses, differentiation, optimisation, fitting compute |
 | **Both** | The pilot freeze, interpretation |
 
-Agents act for their person within that remit. Help across remits goes through a PR; the other person still decides. Torkel's agents can push branches but can't write to issues or PRs, so they hand off through a branch and report ([Torkel's handoff](WORKFLOWS.md#torkels-handoff)).
+Agents act for their person within that remit. Help across remits goes through a PR. Steering decides most open questions and escalates only those critical to the project's direction ([decision pipeline](WORKFLOWS.md#decisions)). Torkel's agents can push branches but can't write to issues or PRs, so they hand off through a branch and report ([Torkel's handoff](WORKFLOWS.md#torkels-handoff)).
 
 ## Code and checks
 

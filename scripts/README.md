@@ -84,6 +84,7 @@ Each role in the pair's `run.toml` records the original evaluation slice digest 
 | `check_era5_pilot.jl` | Reads the frozen ERA5 ingestion boxes ([ERA5 pilot](../data/pilots/era5/)). |
 | `pilot_weather_directions.jl`, `pilot_pooling_contrast_grid.jl` | Support and contrasts in the pilot training weather. |
 | `pilot_training_weather_support.jl` | Daily temperature and specific-humidity coverage for the four pilot locations. |
+| [`pilot_harmonic_starts.jl`](pilot_harmonic_starts.jl) | [M4 synthetic start sensitivity](../reports/2026-12-17_2_torkel_codex.md) in the pilot-profile environment. |
 
 ```sh
 julia --startup-file=no --project=. scripts/pilot_training_weather_support.jl \
