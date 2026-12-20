@@ -72,3 +72,7 @@ The full list of M4 sensitivity results is in the PR list of [#108](https://gith
 ## M5. Held-out evaluation
 
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
+
+## M6. Interpretation
+
+Empirical. On the 2013–2016 training weather, 87 of 133 occupied temperature–specific-humidity cells contain days from both Japan and the US at a resolution of 2 °C by 1 g/kg. Okinawa has 911 of its 1,461 days in those shared cells, compared with 1,448 in Hokkaido, 1,373 in HHS Region 1 and 1,402 in HHS Region 5. These counts describe daily weather coverage at the stated resolution. [#535](https://github.com/will-s-hart/rsv-seasonality/pull/535)
