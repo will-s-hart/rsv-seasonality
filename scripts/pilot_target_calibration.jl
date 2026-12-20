@@ -247,7 +247,12 @@ function calibrate_fixed_distributions(target, observation_path, baseline_path, 
             open(path, "w") do io
                 csv(io, DISTRIBUTION_FIELDS...)
                 for week in file.evaluation
-                    row = adjusted_row(week.row, week.model, fit.log_multiplier)
+                    row = try
+                        adjusted_row(week.row, week.model, fit.log_multiplier)
+                    catch error
+                        error isa ArgumentError || rethrow()
+                        throw(ArgumentError("$target $role calibration failed on evaluation week $(week.start) ($(error.msg))"))
+                    end
                     csv(io, values(row)...)
                 end
             end
