@@ -79,3 +79,5 @@ None before the freeze ([R5](decisions.md#reset-14-december-2026)).
 ## M6. Interpretation
 
 Empirical. On the 2013–2016 training weather, 87 of 133 occupied temperature–specific-humidity cells contain days from both Japan and the US at a resolution of 2 °C by 1 g/kg. Okinawa has 911 of its 1,461 days in those shared cells, compared with 1,448 in Hokkaido, 1,373 in HHS Region 1 and 1,402 in HHS Region 5. These counts describe daily weather coverage at the stated resolution. [#535](https://github.com/will-s-hart/rsv-seasonality/pull/535)
+
+Empirical. At identical 2013–2016 training-weather points, the saved country-mixed neural fit gives a median Japan-to-US weather multiplier ratio of 0.70 across the 87 shared cells. The range is 0.36–2.19. The median is 0.71 across the 59 cells with at least ten location-days from each country. Both curves use the same reference weather pair. The map shows fitted point estimates and coverage. Weekly likelihood profiles are needed to assess whether the observations distinguish the two curves. [Map method](https://github.com/will-s-hart/rsv-seasonality/pull/541)
