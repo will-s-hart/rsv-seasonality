@@ -141,3 +141,46 @@ end
         end
     end
 end
+
+@testset "Saved prediction kernels tolerate roundoff" begin
+    mktempdir() do directory
+        fixture = write_temporal_fixture(directory)
+        fit = prediction_fixture_fit(directory, "no_climate", fixture)
+        input_files = (directory, fixture.weather_path, fixture.exposure_path)
+        run_pin, parameters_pin = digest(fit.run_path), digest(fit.parameters_path)
+        baseline = joinpath(directory, "baseline-output")
+        run_temporal_predictions(fit.config_path, fit.fit, run_pin, parameters_pin,
+                                 input_files..., baseline; fixture.inventory, synthetic=true)
+
+        record = deepcopy(fit.record)
+        for key in ("recovery_mass", "japan_delay_mass")
+            mass = record[key]
+            lag = argmax(mass)
+            mass[lag] = nextfloat(mass[lag])
+        end
+        open(io -> TOML.print(io, record; sorted=true), fit.run_path, "w")
+        rounded = joinpath(directory, "roundoff-output")
+        @test_throws "SHA-256 mismatch" run_temporal_predictions(fit.config_path, fit.fit, run_pin, parameters_pin,
+            input_files..., rounded; fixture.inventory, synthetic=true)
+        run_temporal_predictions(fit.config_path, fit.fit, digest(fit.run_path), parameters_pin,
+                                 input_files..., rounded; fixture.inventory, synthetic=true)
+        @test digest(joinpath(rounded, "distributions.csv")) ==
+              digest(joinpath(baseline, "distributions.csv"))
+
+        mass = copy(fit.record["japan_delay_mass"])
+        lag = argmax(mass)
+        mass[lag] += 1e-9
+        mass[lag + 1] -= 1e-9
+        negative_mass = copy(fit.record["japan_delay_mass"])
+        negative_mass[1] = -negative_mass[1]
+        rejected = joinpath(directory, "rejected-output")
+        for invalid_mass in (mass, mass[1:end-1], fill("invalid", length(mass)), fill(NaN, length(mass)), negative_mass)
+            record["japan_delay_mass"] = invalid_mass
+            open(io -> TOML.print(io, record; sorted=true), fit.run_path, "w")
+            @test_throws "saved fit and predictor kernel disagree: japan_delay_mass" run_temporal_predictions(
+                fit.config_path, fit.fit, digest(fit.run_path), parameters_pin, input_files..., rejected;
+                fixture.inventory, synthetic=true)
+            @test !ispath(rejected)
+        end
+    end
+end
