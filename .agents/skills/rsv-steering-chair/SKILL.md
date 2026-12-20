@@ -16,7 +16,7 @@ The meeting asks three things:
 - What should stop?
 - What comes next?
 
-**Authority.** Steering decides open questions itself and escalates to Will and Torkel only those [WORKFLOWS](../../../WORKFLOWS.md#decisions) lists as critical. It merges any PR whose latest independent review is **Merge** on the current head and whose CI passes, `guidance` PRs included. It opens and closes issues and GitHub milestones. If the runtime blocks one of these writes, report it in the run result as an access problem ([WORKFLOWS](../../../WORKFLOWS.md#access-problems)).
+**Authority.** Steering decides open questions itself and escalates to Will and Torkel only those [WORKFLOWS](../../../WORKFLOWS.md#decisions) lists as critical. It merges any PR that meets [Merging](../../../WORKFLOWS.md#review-and-merge), `guidance` PRs included; a PR that would settle a question on the critical list waits for an approved `owner-decision` item. It opens and closes issues and GitHub milestones. If the runtime blocks one of these writes, report it in the run result as an access problem ([WORKFLOWS](../../../WORKFLOWS.md#access-problems)).
 
 ## 1. Metrics pack (chair)
 
@@ -29,6 +29,7 @@ gh pr list --state closed --search "closed:>=$since is:unmerged" --limit 300 --j
 gh pr list --state open --limit 100 --json number,createdAt,isDraft,labels,milestone
 gh issue list --label tracking --state all --json number,title,body,state   # count "- [x]" under "### Done when" only
 gh pr list --label needs-decision --state open --json number,title,createdAt
+gh issue list --label needs-decision --state open --json number,title,createdAt
 gh issue list --label owner-decision --state all --json number,title,body,state,createdAt
 ```
 
@@ -74,7 +75,7 @@ Spawn four members as subagents: in Codex with `spawn_agent` (`collaboration.spa
 
   One member writes the PR, with the report (section 4) as its last commit, and a different member reviews it. The chair merges it once the review is **Merge** and CI passes.
 - **GitHub.** Apply the decisions directly. Merge the PRs the committee voted through, under [Merging](../../../WORKFLOWS.md#review-and-merge). Close a tracking issue whose *done when* is met, and its milestone; open a tracking issue (label `tracking`, with the checklist) and a milestone for any new milestone. Correct tracking issue bodies that are out of step. Close or park other issues and PRs as decided, with one comment each giving the reason.
-- **Escalations.** If anything was escalated, open the `owner-decision` issue after the PR merges, as [WORKFLOWS](../../../WORKFLOWS.md#decisions) describes. Give each item a checkbox line with its ID, the question, the committee's recommendation and vote, and what it unblocks. Carry over unticked items from the previous issue and close it. Expect few items; most weeks need none.
+- **Escalations.** If anything was escalated, add the items to the open `owner-decision` issue, or open one if none is open, as [WORKFLOWS](../../../WORKFLOWS.md#decisions) describes. Do this before the report commit, so the report can link it. Give each item a checkbox line with its ID, the question, the committee's recommendation and vote, and what it unblocks. Expect few items; most weeks need none.
 
 ## 4. Report
 

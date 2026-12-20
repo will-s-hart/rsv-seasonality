@@ -40,7 +40,7 @@ Do this only if the runtime authorises merging. Otherwise leave approved PRs for
 
 - **Merge a PR only when** your disposition on its current head is **Merge**, CI passes, it merges cleanly and no decision it needs is outstanding. Use a merge commit. Delete the branch if its tip is the merged head.
 - **Don't merge** a PR labelled `guidance`, or one that touches the paths WORKFLOWS lists for Will or steering, unless an approved item in the open `owner-decision` issue covers it. Add the `guidance` label if it's missing.
-- **Approved owner decisions.** Merge the PRs an approved item unblocks, under the rules above, and remove their `needs-decision` label. Then append `Done: #N` to the item's line, reading the issue body just before you edit it. Close the issue when every item is done or rejected ([WORKFLOWS](../../../WORKFLOWS.md#decisions)).
+- **Approved owner decisions.** Merge the PRs an approved item unblocks, under the rules above, and remove their `needs-decision` label. Then append `Done: #N` to the item's line, reading the issue body just before you edit it. Close the issue without a comment once every item is marked `Done` ([WORKFLOWS](../../../WORKFLOWS.md#decisions)).
 - **Stacked PRs merge from the bottom up.** Once the lower PR merges and its branch is deleted, check that the next PR's base is now `main`. If it isn't, retarget it.
 - **After each merge, update the tracking issue** of the PR's milestone by editing its body (`gh issue edit <n> --body-file …`), never by commenting:
   - tick each *done when* item the merged work completes, citing the PR;

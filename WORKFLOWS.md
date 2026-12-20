@@ -52,7 +52,7 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
 - **`needs-decision`** means the PR can't merge until a decision is taken: either merging would itself make the decision (a freeze, the "Settled" or "Reset" sections, scope), or the work depends on the answer. Steering takes the decision or escalates it ([Decisions](#decisions)). A PR that only adds a "Proposed" entry with a default merges normally, without the label. Whoever records the decision removes the label.
 - **Merging.** A PR merges when its latest independent review is **Merge** on the current head, CI passes, it merges cleanly and no decision it needs is outstanding. The review role merges such PRs, and steering can merge any of them, `guidance` PRs included. Once Will or Torkel approves an item in the [`owner-decision` issue](#decisions), the review role and Will's research runs also merge the PRs that item unblocks, `guidance` PRs included, without waiting for steering. Merge with a merge commit, then delete the branch if its tip is the merged head. Merge stacks from the bottom up, retargeting the next PR to `main`. People can merge anything.
 - **Status at merge.** After each merge, the review role edits the milestone's tracking issue body: tick the *done when* items the PR completes, rewrite the dated status line, and add the PR to the list. Merges happen one at a time, so these edits don't collide.
-- **Changes that only Will, steering or an approved owner decision can merge** (label them `guidance`). Steering means the weekly meeting or the mid-week drift check ([its skill](.agents/skills/rsv-steering-chair/SKILL.md)). The review role reviews these, and merges one only when an approved `owner-decision` item covers it:
+- **Changes that only Will, steering or an approved owner decision can merge** (label them `guidance`). Steering means the weekly meeting, or the mid-week drift check within the limits in [its skill](.agents/skills/rsv-steering-chair/SKILL.md#6-mid-week-drift-check). The review role reviews these, and merges one only when an approved `owner-decision` item covers it:
   - the aim, scope or held-out protocol;
   - the "Settled" or "Reset" sections of [decisions](notes/decisions.md);
   - [the plan](notes/analysis-plan.md): definitions, order and the parked list;
@@ -62,7 +62,7 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
 
 Torkel's agents can push branches but cannot write to issues or PRs. A pushed branch with a report is the complete handoff.
 
-1. Torkel's agent pushes `torkel/<YYYY-MM-DD>-<topic>`, branched from current `main` or from the branch it stacks on. The branch carries `reports/YYYY-MM-DD_torkel_<topic>.md`. Its first line is the status: **Ready for review**, **Decision requested** or **Work in progress**. Then it gives the milestone and *done when* item, the base branch, what changed, the result, the command, the checks, and questions for Will or data needs.
+1. Torkel's agent pushes `torkel/<YYYY-MM-DD>-<topic>`, branched from current `main` or from the branch it stacks on. The branch carries `reports/YYYY-MM-DD_torkel_<topic>.md`. Its first line is the status: **Ready for review**, **Decision requested** or **Work in progress**. Then it gives the milestone and *done when* item, the base branch, what changed, the result, the command, the checks, and questions that need a decision (each also a Proposed entry on the branch) or data needs.
 2. The review role acts on the status:
    - **Ready for review:** open a PR from the branch, with the report's title, a link to the report, the milestone and the labels `torkel-handoff` and `owner: torkel`; then review it. A PR on a parked topic is opened and then closed with the reason, so Torkel's agents can read the outcome.
    - **Decision requested:** relay the question once, in plain text, to the tracking issue or PR, and label it `needs-decision`. Steering decides it or escalates it ([Decisions](#decisions)).
@@ -75,7 +75,7 @@ Each GitHub milestone M1–M6 has one **tracking issue** (label `tracking`) whos
 
 | Label | Meaning | Who sets it |
 | --- | --- | --- |
-| `owner: will`, `owner: torkel` | Whose remit and decision | author, or review for handoffs |
+| `owner: will`, `owner: torkel` | Whose remit | author, or review for handoffs |
 | `result` | Delivers a fit, score or recovery number | author |
 | `held-out` | Touches M5 machinery or 2018–2019 data; check R5 | author or review |
 | `guidance` | Only Will, steering (the meeting or the drift check) or an approved owner decision merges | author or review |
@@ -100,14 +100,16 @@ Each GitHub milestone M1–M6 has one **tracking issue** (label `tracking`) whos
 Settled choices, reset rules and pre-freeze defaults are in [decisions](notes/decisions.md). Will and Torkel can decide anything directly. Otherwise a decision goes through this pipeline.
 
 1. **Raise.** An agent that needs a choice adds an entry under [Proposed](notes/decisions.md#proposed) with a default, the evidence, what it blocks and the date. It doesn't say who should decide. It carries on with the default ([R4](notes/decisions.md#reset-14-december-2026)), and the PR merges normally. Use `needs-decision` only as [review](#review-and-merge) defines it.
-2. **Steering decides.** Each weekly meeting takes every Proposed entry, `needs-decision` item and question left in a PR, issue or handoff. It decides each one itself, including methods in either owner's remit and questions put to Will or Torkel, unless the question is critical to the project's direction. The drift check may decide those that block work that week. Critical means:
+2. **Steering decides.** Each weekly meeting takes every Proposed entry, `needs-decision` item and question left in a PR, issue or handoff. It decides each one itself, including methods in either owner's remit and questions put to Will or Torkel, unless the question is critical to the project's direction. The drift check may decide those that block work that week. Only these are critical:
    - the aim, or the scope (countries, regions and years);
-   - the held-out protocol, a freeze, or the order of access to held-out outcomes;
-   - the Reset rules R1–R5;
+   - signing off a freeze, as one item for the whole package. Its contents are steering's to decide: fit pins, optimiser starts and endpoints, benchmarks, fold eligibility, observation rules and the steps of the access order;
+   - anything that would let anyone see held-out outcomes before the frozen predictions are pinned, including loosening R5;
    - commitments outside the repository, such as data agreements, spending, access, publication and authorship.
-3. **Escalate in one issue.** If steering escalates anything, it opens one issue at the end of its run, titled `Decisions for Will and Torkel, YYYY-MM-DD`, with the label `owner-decision`. Each item is a checkbox line with an ID, the question, steering's recommendation and what it unblocks. It carries over unticked items from any earlier `owner-decision` issue and closes that issue, so at most one is open. With nothing to escalate, it opens no issue.
-4. **Will or Torkel answers.** A tick approves the recommendation. A comment that names the item's ID approves it with any change the comment states, or rejects it. Either of them may answer a joint item for both. Agents never tick these boxes or post approvals.
-5. **Agents act.** An approved item is queue work for the next research run whose remit it touches, ahead of new milestone work. That run records it in decisions, makes the change and merges the PRs it unblocks ([Merging](#review-and-merge)). Torkel's agents implement items in his remit on a branch, and the review role merges the PR. Whoever completes or merges an item's work appends `Done: #N` to its line, reading the issue body just before editing. The last one closes the issue when every item is done or rejected.
+
+   A question isn't critical because it mentions the freeze or the held-out years, or because it was addressed to Will or Torkel. If in doubt, decide it and record it: a later meeting, Will or Torkel can reverse it.
+3. **Escalate in one issue.** If steering escalates anything, it adds the items to the open `owner-decision` issue, or opens one if none is open, titled `Decisions for Will and Torkel, YYYY-MM-DD`, with the label `owner-decision`. At most one is open. Each item is a checkbox line with an ID, the question, steering's recommendation and what it unblocks. With nothing to escalate, it opens no issue.
+4. **Will or Torkel answers.** A tick approves the recommendation. A comment that names the item's ID approves it with any change the comment states, or rejects it. Either of them may answer any item for both. Agents never tick these boxes or comment on this issue, even when closing it, because some agents post from Will's account: every comment there is Will's or Torkel's. An agent that appends `Done: #N` changes nothing else in the body.
+5. **Agents act.** An answered item is queue work for the next research run whose remit it touches, ahead of new milestone work. That run records it in decisions, makes the change and merges the PRs it unblocks ([Merging](#review-and-merge)). A rejection is recorded the same way: agents stop using that default, and if the comment gives no alternative, the run raises the question again as a new Proposed entry. Torkel's agents write any new code an item in his remit needs, on a branch, and the review role merges the PR; Will's runs do the rest. Whoever completes or merges an item's work appends `Done: #N` to its line, reading the issue body just before editing. Once every item is marked `Done`, that agent closes the issue without a comment.
 
 ## Reports
 

@@ -23,7 +23,7 @@ You also take any milestone the [plan](../../../notes/analysis-plan.md#current-m
 
 Rank 3–8 deliverables from these sources, in this order:
 
-1. **Approved owner decisions.** Items Will or Torkel approved in the open `owner-decision` issue (`gh issue list --label owner-decision`) that aren't marked `Done`. Items in Torkel's remit that need new code go to his agents; take the rest. Each is a deliverable, done as [WORKFLOWS](../../../WORKFLOWS.md#decisions) describes: record it in decisions, make the change, and merge the PRs it unblocks once each has a **Merge** review on its current head and passing CI. Then mark the item done, and close the issue when every item is done or rejected.
+1. **Answered owner decisions.** Items Will or Torkel approved, changed or rejected in the open `owner-decision` issue (`gh issue list --label owner-decision`) that aren't marked `Done`. Items in Torkel's remit that need new code go to his agents; take the rest. Each is a deliverable, done as [WORKFLOWS](../../../WORKFLOWS.md#decisions) describes: record it in decisions, make the change, and merge the PRs it unblocks once each has a **Merge** review on its current head and passing CI. Then mark the item `Done`, and close the issue without a comment once every item is marked `Done`.
 2. **Your open PRs** (`will/` branches, and `codex/` or `claude/` branches started for Will).
    - **Changes needed:** `gh pr list --label changes-needed --label "owner: will" --search "-label:torkel-handoff -label:guidance"`. Each one is a deliverable. Push the fix; the reviewer clears the label on re-review.
    - **Conflicted:** rebase; you can do this yourself.
