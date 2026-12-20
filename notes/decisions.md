@@ -2,13 +2,12 @@
 
 Settled choices for the project. Check here before you propose, re-check or re-derive anything. Reopen a settled decision only with new evidence, through the weekly steering meeting or by asking Will.
 
-These people decide:
+Who decides ([decision pipeline](../WORKFLOWS.md#decisions)):
 
-- **Will:** aims, scope (countries, regions and years) and the held-out protocol.
-- **Torkel:** methods within his remit.
-- **Will and Torkel together:** the pilot freeze.
+- **Steering** (the weekly meeting, and the drift check for urgent items) decides Proposed entries and other open questions, including methods in either owner's remit.
+- **Will and Torkel** decide what steering escalates as critical to the project's direction: the aim and scope (countries, regions and years), sign-off of a freeze as a whole and any later change to it, anything that would expose held-out outcomes early, and commitments outside the repository. They answer in the open `owner-decision` issue, and can decide anything directly.
 
-Agents propose a change by PR, adding an entry under [Proposed](#proposed) with a default and the evidence. They then carry on with the default for work before the freeze, as [R4](#reset-14-december-2026) allows.
+Agents propose a change by PR, adding an entry under [Proposed](#proposed) with a default and the evidence, without saying who should decide. They then carry on with the default, as [R4](#reset-14-december-2026) allows.
 
 ## Settled
 
@@ -141,6 +140,6 @@ The freeze settles these two entries, which were proposed for M4.
 
 ## Proposed
 
-Agents add an entry here, once, when a choice is needed. Give its owner, default, evidence, what it blocks and the date proposed. The PR that adds an entry merges normally; label it `needs-decision` only if it can't merge until the owner decides ([WORKFLOWS](../WORKFLOWS.md#review-and-merge)). The steering meeting or the owner moves the entry to Settled, or rejects it.
+Agents add an entry here, once, when a choice is needed. Give its default, evidence, what it blocks and the date proposed, but not who should decide. The PR that adds an entry merges normally; label it `needs-decision` only if it can't merge until the decision is taken ([WORKFLOWS](../WORKFLOWS.md#review-and-merge)). Steering moves the entry to Settled, rejects it or escalates it to Will and Torkel; once they answer, the run that implements the answer moves it.
 
 - **Fitting code as a module (15 Dec 2026; owner Torkel; proposed by the repository maintainer).** Move the reusable fitting, scoring and recovery code out of `scripts/pilot_*.jl` (up to about 530 lines each) into a module that tests and entry points share: either a package extension on the fitting dependencies, or a small package under `environments/`. The core package stays dependency-free. Default until decided: leave the code where it is and keep new reusable code in `src/` where it needs no fitting dependency. Blocks nothing now; it makes the M4 frozen configurations and M5 runs easier to review.
