@@ -12,12 +12,14 @@ const TIMING_TEACHER = [1.2 0.3 0.7 -0.19
 # Keep the native calendar and exposure attached to the observation. Reading
 # the earlier seven daily reports is exactly a seven-day shift of the delay law.
 function timing_panel(panel, weather, ref, timing)
-    timing in TIMINGS || throw(ArgumentError("unknown timing"))
+    japan_only = timing in ("japan_weather", "japan_report")
+    timing in TIMINGS || japan_only || throw(ArgumentError("unknown timing"))
     map(panel) do row
-        lag = timing == "weather" ? 7 : 0
+        local_timing = japan_only ? (Geo.is_japan(row.id) ? split(timing, '_')[2] : "baseline") : timing
+        lag = local_timing == "weather" ? 7 : 0
         days = row.days .- Day(lag)
         z = (Geo.weather_matrix(weather[row.id], days) .- ref.centre) ./ ref.scale
-        weeks = timing == "report" ? [first(w)-7:last(w)-7 for w in row.weeks] : row.weeks
+        weeks = local_timing == "report" ? [first(w)-7:last(w)-7 for w in row.weeks] : row.weeks
         first(first(weeks)) >= 1 || error("delay reaches before available daily reports")
         (; row..., standardised_weather=z, weeks)
     end
@@ -25,7 +27,7 @@ end
 
 function timing_fixture(truth, draw)
     weather_seed = 2026122000 + draw
-    observation_seed = 2026122100 + draw + 100 * findfirst(==(truth), TIMINGS)
+    observation_seed = 2026122100 + draw + 100 * findfirst(==(truth), (TIMINGS..., "japan_report"))
     fixture = linear_fixture(weather_seed)
     ref = Geo.weather_reference(fixture.weather, IDS)
     shifted = timing_panel(fixture.panel, fixture.weather, ref, truth)
@@ -56,7 +58,7 @@ function timing_fixture(truth, draw)
         "teacher_concentration" => 350, "sites" => collect(SYNTHETIC_SITES),
         "fixture_sha256" => digest(joinpath(@__DIR__, "synthetic_linear_promotion.jl")),
         "climate_generator_sha256" => digest(joinpath(@__DIR__, "synthetic_two_country.jl")))
-    return (; panel, fixture.weather, ref, settings)
+    return (; panel, fixture.weather, ref, settings, design)
 end
 
 function timing_inputs(demography, training, tuning, regional)
@@ -128,8 +130,9 @@ function timing_fit(data, ids, model, timing)
     abs(sum(r.train for r in rows) - penalty - fit.score) <= 1e-6 || error("objective replay failed")
     objectives = sort([-r.score for r in runs])
     diagnostics = Dict("timing" => timing, "locations" => collect(ids),
-        "weather_lag_days" => timing == "weather" ? 7 : 0,
-        "extra_report_days" => timing == "report" ? 7 : 0,
+        "weather_lag_days" => timing in ("weather", "japan_weather") ? 7 : 0,
+        "extra_report_days" => timing in ("report", "japan_report") ? 7 : 0,
+        "shift_scope" => startswith(timing, "japan_") ? "Japan only" : "all",
         "l2" => l2, "deviation_l2" => deviation, "objective" => -fit.score,
         "gradient_maximum" => fit.gradient_maximum, "converged" => fit.gradient_maximum <= NULL_REFIT_GRADIENT,
         "best_three_spread" => objectives[3] - objectives[1], "optimum" => fit.z,
@@ -137,12 +140,12 @@ function timing_fit(data, ids, model, timing)
     return (; rows, diagnostics)
 end
 
-function run_timing(output, model, args)
+function run_timing(output, model, args; timings=TIMINGS, groups=nothing)
     ispath(output) && throw(ArgumentError("choose a fresh output directory"))
     started = now(UTC)
     data = if length(args) == 2
         truth, draw = args[1], parse(Int, args[2])
-        truth in TIMINGS && 1 <= draw <= 99 || throw(ArgumentError("invalid teacher or draw"))
+        truth in (TIMINGS..., "japan_report") && 1 <= draw <= 99 || throw(ArgumentError("invalid teacher or draw"))
         timing_fixture(truth, draw)
     elseif length(args) == 4
         model == "fixed_hidden" && error("the generating hidden layer is a synthetic control only")
@@ -150,10 +153,10 @@ function run_timing(output, model, args)
     else
         error("supply TRUTH DRAW or DEMOGRAPHY_DIR TRAINING_CSV TUNING_CSV REGIONAL_WEATHER")
     end
-    groups = model == "local_neural" ? (IDS[1:2], IDS[3:4]) : (IDS,)
+    isnothing(groups) && (groups = model == "local_neural" ? (IDS[1:2], IDS[3:4]) : (IDS,))
     archived = !ispath(joinpath(ROOT, ".git"))
     commit = archived ? ENV["RSV_SOURCE_COMMIT"] : Illustration.git_commit()
-    fits = [timing_fit(data, ids, model, timing) for timing in TIMINGS for ids in groups]
+    fits = [timing_fit(data, ids, model, timing) for timing in timings for ids in groups]
     records = [f.diagnostics for f in fits]
     record = Dict{String,Any}("commit" => commit, "tracked_changes" => archived || Illustration.git_dirty(),
         "julia" => string(VERSION), "threads" => Threads.nthreads(), "script_sha256" => digest(@__FILE__),

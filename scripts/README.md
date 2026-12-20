@@ -19,6 +19,7 @@ Julia entry points. Run them from the repository root. The model, fitting, scori
 | Test the neural promotion rule on constructed linear responses | [`synthetic_linear_promotion.jl`](synthetic_linear_promotion.jl) ([example](../notes/synthetic/synthetic-linear-promotion.md)) | pilot-profile |
 | Calibrate both pinned blind models for one same-country target | `pilot_target_calibration.jl` | root |
 | Compare weather lag with reporting delay through 2017 | [`pilot_lag_timing.jl`](pilot_lag_timing.jl), [`synthetic_lag_summary.jl`](synthetic_lag_summary.jl) ([example](../reports/2026-12-20_torkel_codex.md)) | pilot-profile |
+| Compare neural pooling when only Japan has a reporting delay | [`synthetic_country_timing.jl`](synthetic_country_timing.jl) ([example](../reports/2026-12-20_2_torkel_codex.md)) | pilot-profile |
 
 Each run writes a run record ([results conventions](../results/README.md)).
 

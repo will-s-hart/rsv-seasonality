@@ -1,6 +1,6 @@
 module PilotLagTimingTests
 using Test
-include(joinpath(@__DIR__, "..", "scripts", "pilot_lag_timing.jl"))
+include(joinpath(@__DIR__, "..", "scripts", "synthetic_country_timing.jl"))
 
 @testset "Weather lag and reporting delay on the same observations" begin
     data = timing_fixture("report", 1)
@@ -68,5 +68,63 @@ include(joinpath(@__DIR__, "..", "scripts", "pilot_lag_timing.jl"))
     @test loss(weights) ≈ training_objective(timing_model(short, "shared_neural", reference),
         (; weights=vec(TIMING_TEACHER), locals=[nuisance, nuisance], shape=15.0,
            concentration=nothing), true) + 0.1 * sum(abs2, weights)
+end
+
+@testset "Country timing on a shared synthetic response" begin
+    data = timing_fixture("japan_report", 1)
+    (; panel, weather, ref) = data
+    @test data.settings["observation_seed"] == 2026122501
+    for option in ("weather", "report")
+        shifted = timing_panel(panel, weather, ref, "japan_" * option)
+        everywhere = timing_panel(panel, weather, ref, option)
+        for (pair, both, original) in zip(shifted, everywhere, panel)
+            target = Geo.is_japan(pair.id) ? both : original
+            @test pair.weeks == target.weeks
+            @test pair.standardised_weather == target.standardised_weather
+            @test pair.observations === original.observations
+            @test pair.rows === original.rows
+        end
+    end
+    @test timing_group("local_neural", "us") == IDS[3:4]
+    @test_throws ArgumentError timing_group("country_mixed_neural", "jp")
+    @test_throws ArgumentError timing_group("local_neural", "all")
+
+    blocks = [[0.0 2.0; 0.0 0.0], [0.06 0.0; 0.08 3.0]]
+    @test common_weather(blocks, 0.1).points == [0.0 0.06; 0.0 0.08]
+    @test_throws ErrorException common_weather(blocks, 0.09)
+    curves = Dict(zip(IDS, ([0, 2], [1, 3], [2, 2], [4, 4])))
+    @test country_contrast(curves) == [-1, 1]
+    @test country_contrast(Dict(id => [i, i+2] for (i, id) in enumerate(IDS))) == [0, 0]
+
+    jp = first(panel[1].observations)
+    us = USObservation(PCR, 0, ReportedTests(PCR, 15))
+    @test timing_loss(jp, 45.0, 45.0, 15.0) == 0
+    @test timing_loss(us, 0.12, 0.12, 350.0) == 0
+    # At fixed NB2 shape, the log ratio is affine in the count.
+    @test timing_loss(jp, 45.0, 30.0, 15.0) ≈
+          45log(45/30) - 60log(60/45) atol=1e-10
+    exact = sum(0:15) do y
+        obs = USObservation(PCR, y, us.denominator)
+        a = observation_loglikelihood(obs, BetaBinomialPositivity(0.12, 350.0))
+        b = observation_loglikelihood(obs, BetaBinomialPositivity(0.2, 90.0))
+        exp(a) * (a - b)
+    end
+    @test timing_loss(us, 0.12, 0.2, 90.0) ≈ exact atol=1e-10
+
+    # The generating parameters should give zero loss and no country
+    # difference when decoded from a mixed fit with zero deviation.
+    z = vcat(vec(TIMING_TEACHER), zeros(4))
+    for (i, location) in enumerate(Illustration.LOCATIONS)
+        scale = location.ascertainment / (i <= 2 ? SYNTHETIC_SITES[i] : 1)
+        append!(z, encode_local([location.intercept, 0.45, log(1e-5), log(scale)]))
+    end
+    push!(z, unbound(log(15), log.(JAPAN_SHAPE_BOUNDS)...), unbound(log(350), log.(KAPPA_BOUNDS)...))
+    diag = Dict("optimum" => z, "locations" => collect(IDS), "timing" => "japan_report", "gradient_maximum" => 0)
+    model = "country_mixed_neural"
+    record = merge(data.settings, Dict("variant" => model, "fit_diagnostics" => [diag], "history_max" => HISTORY_MAX))
+    replay = country_replay(data, model, "japan_report", IDS, record, ref.standardised[:, 1:100:end])
+    @test all(r -> abs(r.loss) < 1e-7, replay)
+    @test all(r -> r.curve == first(replay).curve, replay)
+    @test_throws ErrorException country_replay(data, model, "baseline", IDS, record, ref.standardised)
 end
 end
