@@ -16,7 +16,7 @@ The meeting asks three things:
 - What should stop?
 - What comes next?
 
-**Authority.** Steering decides open questions itself and escalates to Will and Torkel only those [WORKFLOWS](../../../WORKFLOWS.md#decisions) lists as critical. It merges any PR that meets [Merging](../../../WORKFLOWS.md#review-and-merge), `guidance` PRs included; a PR that would settle a question on the critical list waits for an approved `owner-decision` item. It opens and closes issues and GitHub milestones. If the runtime blocks one of these writes, report it in the run result as an access problem ([WORKFLOWS](../../../WORKFLOWS.md#access-problems)).
+**Authority.** Steering decides open questions itself and escalates to Will and Torkel only those [WORKFLOWS](../../../WORKFLOWS.md#decisions) lists as critical. It merges any PR that meets [Merging](../../../WORKFLOWS.md#review-and-merge), `guidance` PRs included; a PR that would settle a question on the critical list waits until Will or Torkel approves it, in the `owner-decision` issue or directly. It opens and closes issues and GitHub milestones. If the runtime blocks one of these writes, report it in the run result as an access problem ([WORKFLOWS](../../../WORKFLOWS.md#access-problems)).
 
 ## 1. Metrics pack (chair)
 

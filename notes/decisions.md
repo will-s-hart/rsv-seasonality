@@ -5,7 +5,7 @@ Settled choices for the project. Check here before you propose, re-check or re-d
 Who decides ([decision pipeline](../WORKFLOWS.md#decisions)):
 
 - **Steering** (the weekly meeting, and the drift check for urgent items) decides Proposed entries and other open questions, including methods in either owner's remit.
-- **Will and Torkel** decide what steering escalates as critical to the project's direction: the aim and scope (countries, regions and years), sign-off of a freeze as a whole, anything that would expose held-out outcomes early, and commitments outside the repository. They answer in the open `owner-decision` issue, and can decide anything directly.
+- **Will and Torkel** decide what steering escalates as critical to the project's direction: the aim and scope (countries, regions and years), sign-off of a freeze as a whole and any later change to it, anything that would expose held-out outcomes early, and commitments outside the repository. They answer in the open `owner-decision` issue, and can decide anything directly.
 
 Agents propose a change by PR, adding an entry under [Proposed](#proposed) with a default and the evidence, without saying who should decide. They then carry on with the default, as [R4](#reset-14-december-2026) allows.
 
