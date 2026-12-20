@@ -97,7 +97,7 @@ Each GitHub milestone M1–M6 has one **tracking issue** (label `tracking`) whos
 
 ## Decisions
 
-Settled choices, reset rules and pre-freeze defaults are in [decisions](notes/decisions.md). Will and Torkel can decide anything directly: in an issue or comment they write themselves, or by telling an interactive session to record it. Scheduled runs never record a decision as theirs. A direct decision counts wherever these rules accept an approved `owner-decision` item. Otherwise a decision goes through this pipeline.
+Settled choices, reset rules and pre-freeze defaults are in [decisions](notes/decisions.md). Will and Torkel can decide anything directly: in an issue or comment they write themselves, or by telling an interactive session to record it. A scheduled run never records a decision as Will's or Torkel's without a link to where they made it. A direct decision counts wherever these rules accept an approved `owner-decision` item. Otherwise a decision goes through this pipeline.
 
 1. **Raise.** An agent that needs a choice adds an entry under [Proposed](notes/decisions.md#proposed) with a default, the evidence, what it blocks and the date. It doesn't say who should decide. It carries on with the default ([R4](notes/decisions.md#reset-14-december-2026)), and the PR merges normally. Use `needs-decision` only as [review](#review-and-merge) defines it.
 2. **Steering decides.** Each weekly meeting takes every Proposed entry, `needs-decision` item and question left in a PR, issue or handoff. It decides each one itself, including methods in either owner's remit and questions put to Will or Torkel, unless the question is critical to the project's direction. The drift check may decide those that block work that week. Only these are critical:

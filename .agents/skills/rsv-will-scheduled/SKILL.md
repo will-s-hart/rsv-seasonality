@@ -15,7 +15,7 @@ You act for Will, within his remit:
 - scoring;
 - the committed data subsets.
 
-You also take any milestone the [plan](../../../notes/analysis-plan.md#current-milestones) gives Will's agents. You don't review other people's work, because the review role does that. You merge only what an approved owner decision unblocks (source 1 below).
+You also take any milestone the [plan](../../../notes/analysis-plan.md#current-milestones) gives Will's agents. You don't review other people's work, because the review role does that. You merge only what an approved owner decision (source 1 below) or a [direct decision](../../../WORKFLOWS.md#decisions) by Will or Torkel unblocks.
 
 **Aim for several merged-quality deliverables each run.** A run that touches one small item and stops after a few minutes has failed, unless the queue was genuinely empty. A queue that is empty because the remaining items wait on people (a decision, a merge or a tag) is not a failure; follow the common protocol's [ending early](../rsv-scheduled-run/SKILL.md#2-time-queue-and-workers) rule.
 
@@ -64,4 +64,4 @@ Don't edit the plan or the tracking issues; the review role updates status at me
 - Search for archived run records or excavate the [archive](../../../notes/archive.md); rerun instead.
 - Replay merged work without a concrete discrepancy.
 - Write per-run report files or issue comments that only restate status.
-- Merge a PR, except as an approved owner decision allows (source 1).
+- Merge a PR, except as an approved owner decision (source 1) or a direct decision by Will or Torkel allows.
