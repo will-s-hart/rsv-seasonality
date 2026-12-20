@@ -76,19 +76,33 @@
 
     precision_cutoff = BetaBinomialPositivity(prevfloat(1.0, 127), 350)
     precision_shift = 5.537334267018551
-    for (shift, expected) in ((prevfloat(precision_shift), near_one.p), (precision_shift, 1.0))
+    smallest = nextfloat(0.0)
+    near_zero = BetaBinomialPositivity(smallest, 350)
+    twice_smallest = BetaBinomialPositivity(2smallest, 350)
+    # The fast log-odds path gives the same result for both adjacent shifts
+    # in each lower pair. It rounds up for the first pair and down for the second.
+    lower_interior = -0.6931471805599453
+    second_lower_interior = -1.3862943611198906
+    for (fixed, shift, expected) in (
+        (precision_cutoff, prevfloat(precision_shift), near_one.p),
+        (precision_cutoff, precision_shift, 1.0),
+        (near_zero, prevfloat(lower_interior), 0.0),
+        (near_zero, lower_interior, smallest),
+        (twice_smallest, prevfloat(second_lower_interior), 0.0),
+        (twice_smallest, second_lower_interior, smallest),
+    )
         reference = setprecision(BigFloat, 512) do
-            p = BigFloat(precision_cutoff.p)
+            p = BigFloat(fixed.p)
             odds = exp(BigFloat(shift)) * p / (1 - p)
             Float64(odds / (1 + odds))
         end
         @test reference === expected
         for bits in (32, 53, 106, 107, 256)
             setprecision(BigFloat, bits) do
-                if isone(reference)
-                    @test_throws precision_error scale_beta_binomial_odds(precision_cutoff, shift)
+                if iszero(reference) || isone(reference)
+                    @test_throws precision_error scale_beta_binomial_odds(fixed, shift)
                 else
-                    @test scale_beta_binomial_odds(precision_cutoff, shift).p === reference
+                    @test scale_beta_binomial_odds(fixed, shift).p === reference
                 end
                 @test precision(BigFloat) == bits
             end
@@ -123,10 +137,14 @@ end
     # Exercise the threaded regression even when the package tests have one thread.
     probe = quote
         @testset "Cutoff precision across tasks" begin
-            model = BetaBinomialPositivity(prevfloat(1.0, 127), 350)
-            shift = prevfloat(5.537334267018551)
+            cases = (
+                (BetaBinomialPositivity(prevfloat(1.0, 127), 350), prevfloat(5.537334267018551), prevfloat(1.0)),
+                (BetaBinomialPositivity(nextfloat(0.0), 350), -0.6931471805599453, nextfloat(0.0)),
+            )
             setprecision(BigFloat, 106) do
-                @test scale_beta_binomial_odds(model, shift).p === prevfloat(1.0)
+                for (model, shift, expected) in cases
+                    @test scale_beta_binomial_odds(model, shift).p === expected
+                end
                 ready = Channel{Nothing}(4)
                 start = Base.Event()
                 observer = Threads.@spawn begin
@@ -144,8 +162,10 @@ end
                         put!(ready, nothing)
                         wait(start)
                         all(1:1_000) do _
-                            scale_beta_binomial_odds(model, shift).p === prevfloat(1.0) &&
-                                precision(BigFloat) == bits
+                            all(cases) do (model, shift, expected)
+                                scale_beta_binomial_odds(model, shift).p === expected &&
+                                    precision(BigFloat) == bits
+                            end
                         end
                     end
                 end

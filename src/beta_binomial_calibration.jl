@@ -19,7 +19,18 @@ function scale_beta_binomial_odds(model::BetaBinomialPositivity, log_multiplier:
     scaled = log_odds >= 0 ? 1 - tail : tail
     if log_odds >= 0 && _beta_binomial_boundary(1 - tail / 2) &&
        !_beta_binomial_boundary(1 - 2tail)
-        scaled = _beta_binomial_upper_probability(p, log_multiplier, tail)
+        widened = _beta_binomial_cutoff_probability(_beta_binomial_probability_from_inverse_odds,
+                                                    p, log_multiplier, tail)
+        scaled = widened === nothing ?
+            _beta_binomial_probability_from_inverse_odds(oftype(tail, p), oftype(tail, log_multiplier)) :
+            widened
+    elseif log_odds < 0 && _beta_binomial_boundary(tail / 2) &&
+           !_beta_binomial_boundary(exp(log_odds + log(oftype(log_odds, 2))))
+        # Doubling the odds before rounding also detects values just below
+        # the cutoff when the original exponential has already rounded to zero.
+        widened = _beta_binomial_cutoff_probability(_beta_binomial_probability_from_odds,
+                                                    p, log_multiplier, tail)
+        scaled = something(widened, tail)
     end
     (0 < scaled < 1 && !_beta_binomial_boundary(scaled)) ||
         throw(ArgumentError("the scaled probability rounded to a boundary; use higher precision"))
@@ -30,8 +41,8 @@ end
 # types such as ForwardDiff classify a rounded endpoint by its primal value.
 _beta_binomial_boundary(p) = applicable(isinteger, p) ? isinteger(p) : iszero(p) || isone(p)
 
-# Only the upper cutoff needs fixed-precision arithmetic. Use a separate
-# scalar type so duals can widen their value and partials through promotion.
+# Use fixed-precision arithmetic near the rounding cutoffs. A separate
+# scalar type lets duals widen their value and partials through promotion.
 # Every MPFR result has its own precision, including on Julia 1.10 where
 # setprecision would change the process-wide default.
 struct _CalibrationFloat <: Real
@@ -67,13 +78,17 @@ for (op, mpfr_op) in ((:-, :mpfr_neg), (:exp, :mpfr_exp))
     end
 end
 
-function _beta_binomial_upper_probability(p, log_multiplier, tail)
+function _beta_binomial_cutoff_probability(from_odds, p, log_multiplier, tail)
     T = promote_type(typeof(tail), _CalibrationFloat)
     if T !== typeof(tail) && isconcretetype(T)
-        probability = _beta_binomial_probability_from_inverse_odds(convert(T, p), convert(T, log_multiplier))
-        return oftype(tail, probability)
+        return oftype(tail, from_odds(convert(T, p), convert(T, log_multiplier)))
     end
-    return _beta_binomial_probability_from_inverse_odds(oftype(tail, p), oftype(tail, log_multiplier))
+    return nothing
+end
+
+function _beta_binomial_probability_from_odds(p, log_multiplier)
+    odds = exp(log_multiplier) * p / (one(p) - p)
+    return odds / (one(odds) + odds)
 end
 
 function _beta_binomial_probability_from_inverse_odds(p, log_multiplier)

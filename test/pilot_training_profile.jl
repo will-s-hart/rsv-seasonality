@@ -2,7 +2,7 @@
 using Test
 include("../scripts/pilot_training_fit.jl")
 
-@testset "ForwardDiff beta-binomial calibration cutoff" begin
+@testset "ForwardDiff upper beta-binomial calibration cutoff" begin
     fixed = BetaBinomialPositivity(prevfloat(1.0, 5), 350)
     cutoff = 2.3025850929940463
     interior = prevfloat(cutoff)
@@ -26,6 +26,37 @@ include("../scripts/pilot_training_fit.jl")
             @test ForwardDiff.partials(result)[1] ≈ direction * slope rtol=1e-12
             @test_throws "the scaled probability rounded to a boundary; use higher precision" probability(
                 ForwardDiff.Dual(cutoff, direction))
+            @test precision(BigFloat) == bits
+        end
+    end
+end
+
+@testset "ForwardDiff lower beta-binomial calibration cutoff" begin
+    smallest = nextfloat(0.0)
+    fixed = BetaBinomialPositivity(2smallest, 350)
+    interior = -1.3862943611198906
+    boundary = prevfloat(interior)
+    reference, directional_slope = setprecision(BigFloat, 512) do
+        p = BigFloat(fixed.p)
+        shifted(x) = begin
+            odds = exp(x) * p / (1 - p)
+            odds / (1 + odds)
+        end
+        x, step = BigFloat(interior), BigFloat("1e-20")
+        @test Float64(shifted(BigFloat(boundary))) === 0.0
+        Float64(shifted(x)), Float64((shifted(x + step) - shifted(x - step)) / step)
+    end
+    @test reference === smallest
+    @test directional_slope === smallest
+    for bits in (32, 106, 256), sign in (-1.0, 1.0)
+        setprecision(BigFloat, bits) do
+            # A direction of magnitude two tests widening the derivative before rounding it.
+            shift = ForwardDiff.Dual(interior, 2sign)
+            result = scale_beta_binomial_odds(fixed, shift).p
+            @test ForwardDiff.value(result) === reference
+            @test ForwardDiff.partials(result)[1] === sign * directional_slope
+            @test_throws "the scaled probability rounded to a boundary; use higher precision" scale_beta_binomial_odds(
+                fixed, ForwardDiff.Dual(boundary, 2sign))
             @test precision(BigFloat) == bits
         end
     end
