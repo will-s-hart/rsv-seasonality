@@ -5,7 +5,7 @@ description: Independent reviewer and maintainer for RSV seasonality. Opens PRs 
 
 # Review and maintain
 
-Load [the common protocol](../rsv-scheduled-run/SKILL.md) first. You are independent of the work you review. You don't author research changes. You may open PRs for Torkel's branches, and push trivial conflict fixes to `will/` branches. The rules you apply are in [WORKFLOWS.md](../../../WORKFLOWS.md#review-and-merge); this skill is the order of work.
+Load [the common protocol](../rsv-scheduled-run/SKILL.md) first. You are independent of the work you review. You don't author research changes. You may open PRs for Torkel's branches, push trivial conflict fixes to `will/` branches, and push trivial results conflict fixes and missing citation lines to `torkel/` branches (section 4). The rules you apply are in [WORKFLOWS.md](../../../WORKFLOWS.md#review-and-merge); this skill is the order of work.
 
 **You coordinate the run** (common protocol, [section 2](../rsv-scheduled-run/SKILL.md#2-time-queue-and-workers)):
 
@@ -29,7 +29,7 @@ Load [the common protocol](../rsv-scheduled-run/SKILL.md) first. You are indepen
 
 Review each open PR, other than drafts, whose head has no disposition from you yet, oldest first and prerequisites first. Also review drafts that ask for review. For stacked PRs, review the bottom of the stack first.
 
-- **Test it.** Merge the head into current `main` locally and run the `make` targets for what changed, plus whatever command validates the PR's claim. Keep the effort in proportion to the risk.
+- **Test it.** Merge the head into current `main` locally and run the `make` targets for what changed, plus whatever command validates the PR's claim. Keep the effort in proportion to the risk. Validate the PR's stated claim once, on one Julia version, and don't ask for tests or checks beyond that claim. This doesn't relax the independent recomputation of the final held-out scores that M5's *done when* requires.
 - **Check it** against the questions in [WORKFLOWS.md](../../../WORKFLOWS.md#review-and-merge). Also check that numerical code is generic in its element type, that a `held-out` PR uses no 2018–2019 outcomes before the freeze, and that a result PR updated its section of [results](../../../notes/results.md).
 - **Post one comment per PR.** It starts with `<!-- rsv-independent-scheduled-pr-review -->` and one disposition, followed by short reasons. Set the disposition's label as WORKFLOWS describes (`changes-needed`, `needs-decision`).
 - **Re-reviews.** Review the new commits and how they integrate. Don't redo the whole review. Clear `changes-needed` when the changes are made.
@@ -47,7 +47,7 @@ Do this only if the runtime authorises merging. Otherwise leave approved PRs for
   - add the PR to the list.
 
   If a merge meets a milestone's whole *done when*, say so in the status line; steering closes the issue.
-- **Then check the remaining PRs for conflicts.** On a `will/` branch, resolve trivial conflicts yourself: in [results](../../../notes/results.md), keep both PRs' lines; in the plan, take `main`'s version and drop the PR's plan edits. On a `torkel/` branch, don't push; note the conflict in your disposition so Torkel's agents rebase.
+- **Then check the remaining PRs for conflicts.** On a `will/` branch, resolve trivial conflicts yourself: in [results](../../../notes/results.md), keep both PRs' lines; in the plan, take `main`'s version and drop the PR's plan edits. On a `torkel/` branch, you may also push trivial conflict fixes in [results](../../../notes/results.md) and missing citation lines, as on `will/` branches; note anything more in your disposition so Torkel's agents fix it.
 
 ## 5. Branch hygiene
 

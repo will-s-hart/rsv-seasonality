@@ -19,18 +19,14 @@ You can push branches. You can read issues and PRs but not write to them. You ac
 
 Rank 3–8 deliverables from these sources, in this order.
 
-1. **Feedback on your branches.** Read the review comments on PRs opened from your `torkel/` branches (`gh pr list --label torkel-handoff --state all`), especially those labelled `changes-needed`.
-   - **Changes needed, or a conflict:** each one is a deliverable. Push the fix or rebase to the same branch, and update the status line of that branch's report.
+1. **Feedback on your branches.** Read the review comments on PRs opened from your `torkel/` branches (`gh pr list --label torkel-handoff --state all`), especially those labelled `changes-needed`. The top item now is the feedback on [#443](https://github.com/will-s-hart/rsv-seasonality/pull/443), the optimiser review behind the M4 fit pins.
+   - **Changes needed, or a conflict:** each one is a deliverable. Fetch the branch first, since the review role may have pushed a trivial fix. Push the fix or rebase to the same branch, and update the status line of that branch's report.
    - **Close:** don't resubmit that scope unless the plan changes.
-2. **Unticked *done when* items** in the tracking issues (`gh issue list --label tracking`) of milestones Torkel owns or shares, in plan order, split into steps a worker can finish in one run. Use the [provisional defaults](../../../notes/decisions.md#provisional-defaults-before-the-freeze). Typical items in Torkel's remit:
-   - optimiser, start and gradient settings for the fits and refits;
-   - the M3 refits;
-   - reviewing the optimiser settings in the M4 frozen configurations;
-   - Torkel's open proposals in [decisions](../../../notes/decisions.md#proposed).
-3. **Stacked follow-ups and preparation.** While a branch waits for review, build its next step on a branch from it. Say in the report which branch it builds on. Also prepare for the next milestone.
+2. **Unticked *done when* items** in the tracking issues (`gh issue list --label tracking`) of milestones Torkel owns or shares, in plan order, split into steps a worker can finish in one run. Use the [provisional defaults](../../../notes/decisions.md#provisional-defaults-before-the-freeze). Once Will tags the freeze, the next item is M5's blind predictions, from the producers already on `main` (`scripts/pilot_temporal_predictions.jl` and `scripts/pilot_same_country_predictions.jl`) run with the frozen configurations. Until the tag, M4's remaining items wait on people and give no queue items (common protocol, [ending early](../rsv-scheduled-run/SKILL.md#2-time-queue-and-workers)).
+3. **Stacked follow-ups and preparation.** While a branch waits for review, build its next step on a branch from it, within the common protocol's cap of two stacked on unmerged bases. Say in the report which branch it builds on. Before the freeze tag, take at most one M6 preparation item at a time: f(T, q) surfaces with training-weather support maps from the saved fits, using no 2018–2019 outcomes.
 4. **Task issues:** `gh issue list --label task --label "owner: torkel"`. These are housekeeping such as speeding up CI. Give at most one worker a task issue per run, once sources 1 and 2 are assigned. Name the issue in the branch's report.
 
-**Limit on waiting branches.** With six or more of your branches marked ready but not yet merged, give priority to feedback and to rebasing those branches over new scope.
+**Limit on waiting branches.** With three or more of your branches marked ready but not yet merged, take no new scope. This is a hard stop: work only on feedback and rebases for those branches, and end the run when none is left.
 
 ## 2. Handoff, one for each deliverable
 

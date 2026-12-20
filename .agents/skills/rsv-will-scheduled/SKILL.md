@@ -17,7 +17,7 @@ You act for Will, within his remit:
 
 You also take any milestone the [plan](../../../notes/analysis-plan.md#current-milestones) gives Will's agents. You don't review or merge other people's work, because the review role does that.
 
-**Aim for several merged-quality deliverables each run.** A run that touches one small item and stops after a few minutes has failed, unless the queue was genuinely empty.
+**Aim for several merged-quality deliverables each run.** A run that touches one small item and stops after a few minutes has failed, unless the queue was genuinely empty. A queue that is empty because the remaining items wait on people (a decision, a merge or a tag) is not a failure; follow the common protocol's [ending early](../rsv-scheduled-run/SKILL.md#2-time-queue-and-workers) rule.
 
 ## 1. Build the queue (first ten minutes)
 
@@ -28,8 +28,10 @@ Rank 3–8 deliverables from these sources, in this order:
    - **Conflicted:** rebase; you can do this yourself.
    - **Parked or superseded:** close it yourself, saying why in one line, and keep the branch.
 2. **Unticked *done when* items** in the tracking issues of milestones Will owns or shares, in plan order, starting with the first unblocked milestone. Split a large item into steps a worker can finish in one run.
-3. **Preparation the plan allows in parallel,** such as the next milestone's code, so it can start the moment its prerequisite merges.
-4. **Stacked follow-ups.** While a critical-path PR waits for review, build its next step on a branch from it. Base that PR on the earlier branch and say so in the description.
+3. **Preparation the plan allows in parallel,** so the next milestone can start the moment its prerequisite merges. That means:
+   - M5 scoring with the frozen pipeline, once Will tags the freeze;
+   - M6 code on the saved training and tuning fits: response surfaces, support maps and the [#65](https://github.com/will-s-hart/rsv-seasonality/issues/65) contrasts, using no 2018–2019 outcomes.
+4. **Stacked follow-ups.** While a critical-path PR waits for review, build its next step on a branch from it. Base that PR on the earlier branch and say so in the description. Keep within the common protocol's cap of two PRs stacked on unmerged bases.
 5. **Task issues:** `gh issue list --label task --label "owner: will"`. These are housekeeping such as speeding up CI. Give at most one worker a task issue per run, once sources 1 and 2 are assigned. Label the PR `task` and `owner: will`, and close the issue from it (`Closes #N`).
 
 Prefer deliverables that produce a fit, a score or a recovery result, or the code that makes one possible. Use the [provisional defaults](../../../notes/decisions.md#provisional-defaults-before-the-freeze).

@@ -15,7 +15,7 @@ description: Common protocol for every scheduled RSV seasonality run (setup, run
 
 The scheduled agent is the **run coordinator**. Research runs aim for **1–2 hours of real work and several deliverables**, not one quick fix. The project moves only if each run delivers. The time rules here apply to research runs. Review runs use the same limit of three workers but have no time target: they finish when the queue is done. Steering runs its own committee, as its skill describes, and isn't bound by these limits.
 
-- **Build a queue first,** within about ten minutes. Rank 3–8 deliverables from your role's sources. Each deliverable is one PR or handoff that a worker can finish within the run; split large milestone items into steps that fit. Deliverables must touch separate files on separate branches, or be explicitly stacked: branched from another deliverable's branch, with that branch as the PR base.
+- **Build a queue first,** within about ten minutes. Rank 3–8 deliverables from your role's sources. Each deliverable is one PR or handoff that a worker can finish within the run; split large milestone items into steps that fit. Deliverables must touch separate files on separate branches, or be explicitly stacked: branched from another deliverable's branch, with that branch as the PR base. At most two of your role's open PRs or ready branches may be stacked on unmerged bases at any time.
 - **Run up to three workers at once.** Use subagents for this: in Codex, `spawn_agent` (`collaboration.spawn_agent`); in Claude Code, the Agent tool. The prompt may set each worker's model and reasoning effort. Each worker owns one deliverable for as long as it needs, so don't divide the time budget between them. When a worker finishes, start the next deliverable in the queue. The coordinator stays light:
   - it briefs and checks workers;
   - between checks, it handles small items itself (closing a superseded PR, a rebase, answering a question);
@@ -35,7 +35,7 @@ The scheduled agent is the **run coordinator**. Research runs aim for **1–2 ho
 
   Workers follow sections 3–6 of this protocol.
 - **Accept or retry.** When a worker returns, check that its PR or branch exists with a complete description and that CI has started. If a worker failed, relaunch it with a narrower brief, or record the blocker and move on to the next item.
-- **Ending early.** End before 60 minutes only when the queue is genuinely empty. That means every item in your remit is blocked on a person or on review, with no feedback to act on, and there is no preparation for the next milestone, sensitivity run or required test left to do. Being blocked on one milestone isn't an empty queue. If you end early, say why in the run result.
+- **Ending early.** End before 60 minutes only when the queue is genuinely empty. That means every item in your remit is blocked on a person or on review, with no feedback to act on, and there is no preparation the plan names or required test left to do. When every unticked *done when* item of a milestone in your remit waits on a person (a decision, a merge or a tag), that milestone gives no queue items. Take the preparation the plan names, or end the run and report the blocker in the run result. That is a correct run, not a failure. Being blocked on one milestone isn't an empty queue while another milestone or named preparation still gives work.
 - **No subagents?** If the runtime has none, work through the queue one deliverable at a time under the same time rules.
 
 ## 3. Scope check, for each deliverable
