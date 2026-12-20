@@ -188,7 +188,9 @@ function main(output, demography, train_csv, tune_csv, weather)
         if label != "region_1_minus_0_10"
             @assert isapprox(g, fit.gradient_maximum; atol=1e-8, rtol=1e-5)
         end
-        item = record_fit(variant, label, nothing, fit, runs)
+        fixed = label == "region_1_minus_0_10"
+        item = record_fit(variant, fixed ? "hhs1" : "both", fixed ? -0.10 : nothing, fit, runs)
+        item["phase"] = label
         item["unrestricted_gradient_maximum"] = g
         item["optimizer_coordinates"] = z
         item["contrasts"] = Dict(id => response_difference(fit.weights, c) for (id, c) in contrasts)
