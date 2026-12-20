@@ -304,7 +304,7 @@ After independently recomputing both roles, pass the baseline and comparison sco
 
 Link the freeze tag and both independent recomputation receipts in the final M5 report. Include the maximum absolute weekly discrepancy and the count of impossible weeks for each location and role from the receipts.
 
-Sum each role's log masses over the common native weeks by location, using the same observation CSV for exposure totals. The command requires the CSV's SHA-256 digest to match `evaluation_observations_sha256` in both scorer records before printing any rows. It prints Markdown rows for the full hold-out and for each year, assigning native weeks by their midpoint.
+Sum each role's log masses over the common native weeks by location, using the same observation CSV for exposure totals. Before printing rows, the command checks the observation CSV against `evaluation_observations_sha256` in both scorer records and each `weekly-scores.csv` against its role's `evaluation_scores_sha256` and the common native week keys. It prints Markdown rows for the full hold-out and for each year, assigning native weeks by their midpoint.
 
 ```sh
 PYTHONPATH=python python3 -B - "$BASELINE_SCORE" "$COMPARISON_SCORE" \
@@ -319,23 +319,18 @@ from pathlib import Path
 import sys
 import tomllib
 
-from verify_pilot_evaluation_score_totals import location_scores
+from verify_pilot_evaluation_score_totals import location_scores, read_score_member
 from verify_pilot_training_keys import CSV_FIELDS
 
 def read_run(directory):
     with (directory / "run.toml").open("rb") as stream:
         return tomllib.load(stream)
 
-def read_masses(path):
-    with open(path, encoding="utf-8", newline="") as stream:
-        return {tuple(row[field] for field in CSV_FIELDS): float(row["log_mass"])
-                for row in csv.DictReader(stream)}
-
 def midpoint_year(key):
     return (date.fromisoformat(key[2]) + timedelta(days=3)).year
 
 def report_row(period, keys):
-    totals = location_scores(keys, baseline, comparison)
+    totals = location_scores(keys, masses["baseline"], masses["comparison"])
     rows = [observations[key[1:]] for key in keys]
     stream, unit = rows[0]["source_id"], rows[0]["denominator_kind"]
     exposure = sum(int(row["denominator"]) for row in rows)
@@ -365,15 +360,23 @@ for role, run in (("baseline", baseline_run), ("comparison", comparison_run)):
         sys.exit(f"The supplied observation CSV digest disagrees with the {role} run's "
                  "evaluation_observations_sha256.")
 
-baseline = read_masses(baseline_dir / "weekly-scores.csv")
-comparison = read_masses(comparison_dir / "weekly-scores.csv")
 with StringIO(observation_bytes.decode("utf-8"), newline="") as stream:
     observations = {tuple(row[field] for field in CSV_FIELDS[1:]): row
                     for row in csv.DictReader(stream)}
 expected = {(target, *key) for key in observations}
-if not expected or baseline.keys() != comparison.keys() or baseline.keys() != expected:
-    sys.exit("Both roles and the common observation file must cover the same native weeks for the target.")
-for _, weeks in groupby(sorted(baseline), key=itemgetter(1)):
+if not expected:
+    sys.exit("The common observation file must contain native weeks for the target.")
+
+masses = {}
+for role, directory, run in (("baseline", baseline_dir, baseline_run),
+                             ("comparison", comparison_dir, comparison_run)):
+    try:
+        masses[role] = read_score_member(
+            directory / "weekly-scores.csv", run["evaluation_scores_sha256"], expected)
+    except (OSError, ValueError, KeyError, csv.Error) as error:
+        sys.exit(f"{role} score run: {error}")
+
+for _, weeks in groupby(sorted(expected), key=itemgetter(1)):
     keys = list(weeks)
     report_row("All", keys)
     for year, year_keys in groupby(keys, key=midpoint_year):
