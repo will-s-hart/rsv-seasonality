@@ -304,13 +304,15 @@ After independently recomputing both roles, pass the baseline and comparison sco
 
 Link the freeze tag and both independent recomputation receipts in the final M5 report. Include the maximum absolute weekly discrepancy and the count of impossible weeks for each location and role from the receipts.
 
-Sum each role's log masses over the common native weeks by location, using the same observation CSV for exposure totals. The command prints Markdown rows for the full hold-out and for each year, assigning native weeks by their midpoint.
+Sum each role's log masses over the common native weeks by location, using the same observation CSV for exposure totals. The command requires the CSV's SHA-256 digest to match `evaluation_observations_sha256` in both scorer records before printing any rows. It prints Markdown rows for the full hold-out and for each year, assigning native weeks by their midpoint.
 
 ```sh
 PYTHONPATH=python python3 -B - "$BASELINE_SCORE" "$COMPARISON_SCORE" \
     "$EVALUATION_OBSERVATIONS" <<'PY'
 import csv
 from datetime import date, timedelta
+from hashlib import sha256
+from io import StringIO
 from itertools import groupby
 from operator import itemgetter
 from pathlib import Path
@@ -356,9 +358,16 @@ if (mode == "calibrated" and
         baseline_run["calibration_run_sha256"] != comparison_run["calibration_run_sha256"]):
     sys.exit("Both calibrated scores must use the same calibration run.")
 
+observation_bytes = observations_csv.read_bytes()
+observation_digest = sha256(observation_bytes).hexdigest()
+for role, run in (("baseline", baseline_run), ("comparison", comparison_run)):
+    if run.get("evaluation_observations_sha256") != observation_digest:
+        sys.exit(f"The supplied observation CSV digest disagrees with the {role} run's "
+                 "evaluation_observations_sha256.")
+
 baseline = read_masses(baseline_dir / "weekly-scores.csv")
 comparison = read_masses(comparison_dir / "weekly-scores.csv")
-with open(observations_csv, encoding="utf-8", newline="") as stream:
+with StringIO(observation_bytes.decode("utf-8"), newline="") as stream:
     observations = {tuple(row[field] for field in CSV_FIELDS[1:]): row
                     for row in csv.DictReader(stream)}
 expected = {(target, *key) for key in observations}
