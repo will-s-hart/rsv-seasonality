@@ -89,6 +89,48 @@ end
         write(tuning, table(japan_tune))
         @test_throws ArgumentError fit_observations(files, "baseline", locations; tuning=true)
     end
+
+    @testset "Profile CLI and run record with isolated training observations" begin
+        @test profile_arguments(["bundle", "weather", "output"]) ==
+              (("bundle", "weather", "output"), (; screen="baseline", lag=0, starts=6, iterations=500))
+        mktempdir() do directory
+            training, weather, output = joinpath.(directory, ("training.csv", "weather.csv", "profile"))
+            rows = [week_row(id, Geo.opening(id) + Week(1), "train") for id in IDS]
+            write(training, table(reverse(rows)...))
+            args = ["--retained-observations", directory, training, weather, output, "baseline", "7", "8", "1000"]
+            input, options = profile_arguments(args)
+            @test input[1] isa RetainedObservationFiles && input[1].tuning === nothing
+            @test input[2:3] == (weather, output)
+            @test options == (; screen="baseline", lag=7, starts=8, iterations=1000)
+            @test_throws ArgumentError profile_arguments(args[1:4])
+            write(weather, "unverified weather")
+            # A valid retained export reaches the normal weather pin check.
+            @test_throws "Regional CSV digest mismatch" run_profiles(input...; options...)
+            @test !ispath(output)
+
+            loaded = fit_observations(first(input), options.screen, IDS)
+            panel = map(IDS, loaded.rows) do id, row
+                (; id, days=Geo.opening(id):Day(1):Date(row["week_end"]), demography_sha256="fixture")
+            end
+            ref = (; centre=[0.0, 0.0], scale=[1.0, 1.0])
+            geo = (; weak=[0.0, 0.0, 1.0], singular=1.0, rms_per_unit=0.1)
+            origin = (; weights=zeros(3), score=0.0)
+            mkpath(output)
+            write(joinpath(output, "training-observations.csv"), loaded.training)
+            write_profile_record(output, loaded.digests, panel, ref, geo, origin;
+                                 options..., started_at=now(UTC))
+            record = TOML.parsefile(joinpath(output, "run.toml"))
+            @test record["training_observations_sha256"] == digest(training) ==
+                  record["output_sha256"]["training-observations.csv"]
+            @test !haskey(record, "weekly_sha256")
+            @test !haskey(record, "tuning_observations_sha256")
+            @test record["weather_sha256"] == Geo.REGIONAL_SHA
+            @test record["locations"] == collect(IDS)
+            @test record["japan_nb2_shape"] == JAPAN_SHAPE && record["japan_site_adjustment"] == "none"
+            @test record["pcr_laws"] == ["binomial", "beta_binomial"]
+            @test record["history_max"] == HISTORY_MAX && record["local_upper_bounds"] == LOCAL_UPPER
+        end
+    end
 end
 
 @testset "Fast and recurrence likelihoods, AD and profile geometry" begin

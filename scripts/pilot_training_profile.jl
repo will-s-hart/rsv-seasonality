@@ -404,14 +404,16 @@ function write_fit(output, name, panel, fit)
     return sum(r.mass for r in rows), rows
 end
 
-function run_profiles(bundle, weather, output; screen="baseline", lag=0, starts=6, iterations=500)
+function run_profiles(observations, weather, output; screen="baseline", lag=0, starts=6, iterations=500)
     0 <= lag <= 7 || error("Lag must lie between zero and seven")
     starts >= 1 && iterations >= 1 || error("Starts and iterations must be positive")
     0 < HISTORY_MAX < 1 / mean_delay(MODEL.recovery) || error("History bound exceeds the opening infected capacity")
     ispath(output) && error("Choose a new output directory")
-    panel, ref, exported = load_panel(bundle, weather, screen, lag)
+    started_at = now(UTC)
+    inputs = fit_observations(observations, screen, IDS)
+    panel, ref = build_pilot_panel(inputs, Geo.read_weather(weather), lag, IDS)
     mkpath(output)
-    write(joinpath(output, "training-observations.csv"), exported)
+    write(joinpath(output, "training-observations.csv"), inputs.training)
     geo = geometry(panel)
     identity_affine = (; offset=zeros(3), basis=Matrix{Float64}(I, 3, 3))
     initial = starting_fits(panel, starts)
@@ -496,14 +498,24 @@ function run_profiles(bundle, weather, output; screen="baseline", lag=0, starts=
             csv(io, "none", r.id, r.week["week_start"], r.week["week_end"])
         end
     end
-    record = Dict(
+    write_profile_record(output, inputs.digests, panel, ref, geo, origin;
+                         screen, lag, starts, iterations, started_at)
+    return all_fits
+end
+
+function write_profile_record(output, observation_digests, panel, ref, geo, origin;
+                              screen, lag, starts, iterations, started_at)
+    record = Dict{String,Any}(
         "commit" => readchomp(`git -C $ROOT rev-parse HEAD`), "julia" => string(VERSION),
-        "tracked_changes" => !isempty(readchomp(`git -C $ROOT status --porcelain`)),
+        "tracked_changes" => !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`)),
         "script_sha256" => digest(@__FILE__), "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
-        "weekly_sha256" => digest(joinpath(bundle, "weekly.csv")), "weather_sha256" => digest(weather),
+        observation_digests..., "weather_sha256" => Geo.REGIONAL_SHA,
         "demography_sha256" => Dict(row.id => row.demography_sha256 for row in panel),
+        "started_at_utc" => started_at, "finished_at_utc" => now(UTC),
         "screen" => screen, "lag_days" => lag, "seed" => SEED, "synthetic" => false,
         "training_only" => true, "target" => "none", "design" => "mixed", "starts" => starts,
+        "locations" => [row.id for row in panel],
+        "training_bounds" => [string(first(Geo.REFERENCE)), string(last(Geo.REFERENCE))],
         "maximum_iterations" => iterations, "weak_direction" => geo.weak, "weak_singular_value" => geo.singular,
         "weak_rms_per_unit" => geo.rms_per_unit, "binomial_origin" => origin.weights,
         "binomial_origin_score" => origin.score, "weather_mean" => vec(ref.centre), "weather_sd" => vec(ref.scale),
@@ -511,7 +523,8 @@ function run_profiles(bundle, weather, output; screen="baseline", lag=0, starts=
         "susceptible_parameter" => "share of opening population outside infected pool; physical fraction saved separately",
         "history_max" => HISTORY_MAX,
         "concentration_bounds" => collect(KAPPA_BOUNDS), "climate_guard" => CLIMATE_GUARD,
-        "japan_nb2_shape" => JAPAN_SHAPE, "japan_site_adjustment" => "none",
+        "japan_law" => "nb2_legacy", "japan_nb2_shape" => JAPAN_SHAPE, "japan_site_adjustment" => "none",
+        "pcr_laws" => ["binomial", "beta_binomial"],
         "pcr_background" => "reported_tests", "immunity_time_days" => 300,
         "importation_daily_fraction" => IMPORTATION_FRACTION, "prehistory_days" => HISTORY_DAYS,
         "generation_mass" => MODEL.generation.mass, "recovery_mass" => MODEL.recovery.mass,
@@ -524,14 +537,21 @@ function run_profiles(bundle, weather, output; screen="baseline", lag=0, starts=
         "output_sha256" => Dict(name => digest(joinpath(output, name)) for name in readdir(output)),
     )
     open(io -> TOML.print(io, record; sorted=true), joinpath(output, "run.toml"), "w")
-    return all_fits
+end
+
+function profile_arguments(args)
+    observations, positional = fit_observation_args(args)
+    2 <= length(positional) <= 6 ||
+        throw(ArgumentError("usage: pilot_training_profile.jl {BUNDLE | --retained-observations DEMOGRAPHY TRAINING_CSV} WEATHER NEW_OUTPUT [SCREEN LAG STARTS ITERATIONS]"))
+    options = (; screen=get(positional, 3, "baseline"),
+                 lag=parse(Int, get(positional, 4, "0")),
+                 starts=parse(Int, get(positional, 5, "6")),
+                 iterations=parse(Int, get(positional, 6, "500")))
+    return (observations, positional[1], positional[2]), options
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
     BLAS.set_num_threads(1)
-    3 <= length(ARGS) <= 7 || error("usage: pilot_training_profile.jl BUNDLE WEATHER NEW_OUTPUT [SCREEN LAG STARTS ITERATIONS]")
-    run_profiles(ARGS[1:3]...; screen=length(ARGS) >= 4 ? ARGS[4] : "baseline",
-                 lag=length(ARGS) >= 5 ? parse(Int, ARGS[5]) : 0,
-                 starts=length(ARGS) >= 6 ? parse(Int, ARGS[6]) : 6,
-                 iterations=length(ARGS) >= 7 ? parse(Int, ARGS[7]) : 500)
+    input, options = profile_arguments(ARGS)
+    run_profiles(input...; options...)
 end
