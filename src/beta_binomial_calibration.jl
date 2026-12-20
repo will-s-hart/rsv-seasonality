@@ -30,25 +30,57 @@ end
 # types such as ForwardDiff classify a rounded endpoint by its primal value.
 _beta_binomial_boundary(p) = applicable(isinteger, p) ? isinteger(p) : iszero(p) || isone(p)
 
+# Only the upper cutoff needs fixed-precision arithmetic. Use a separate
+# scalar type so duals can widen their value and partials through promotion.
+# Every MPFR result has its own precision, including on Julia 1.10 where
+# setprecision would change the process-wide default.
+struct _CalibrationFloat <: Real
+    value::BigFloat
+
+    _CalibrationFloat(x::Real) = new(BigFloat(x, RoundNearest; precision=256))
+end
+
+_CalibrationFloat(x::_CalibrationFloat) = x
+_CalibrationFloat(x::Rational) = _CalibrationFloat(numerator(x)) / _CalibrationFloat(denominator(x))
+Base.promote_rule(::Type{_CalibrationFloat}, ::Type{<:Base.IEEEFloat}) = _CalibrationFloat
+Base.promote_rule(::Type{_CalibrationFloat}, ::Type{BigFloat}) = BigFloat
+(::Type{T})(x::_CalibrationFloat) where {T<:Base.IEEEFloat} = T(x.value, RoundNearest)
+Base.iszero(x::_CalibrationFloat) = iszero(x.value)
+
+for (op, mpfr_op) in ((:+, :mpfr_add), (:-, :mpfr_sub), (:*, :mpfr_mul), (:/, :mpfr_div))
+    @eval function Base.$op(x::_CalibrationFloat, y::_CalibrationFloat)
+        result = _CalibrationFloat(0)
+        ccall(($(QuoteNode(mpfr_op)), Base.MPFR.libmpfr), Cint,
+              (Ref{BigFloat}, Ref{BigFloat}, Ref{BigFloat}, Base.MPFR.MPFRRoundingMode),
+              result.value, x.value, y.value, Base.MPFR.MPFRRoundNearest)
+        return result
+    end
+end
+
+for (op, mpfr_op) in ((:-, :mpfr_neg), (:exp, :mpfr_exp))
+    @eval function Base.$op(x::_CalibrationFloat)
+        result = _CalibrationFloat(0)
+        ccall(($(QuoteNode(mpfr_op)), Base.MPFR.libmpfr), Cint,
+              (Ref{BigFloat}, Ref{BigFloat}, Base.MPFR.MPFRRoundingMode),
+              result.value, x.value, Base.MPFR.MPFRRoundNearest)
+        return result
+    end
+end
+
 function _beta_binomial_upper_probability(p, log_multiplier, tail)
-    # Use a fixed working precision near the cutoff so the final conversion
-    # back to the original probability type does not depend on ambient precision.
-    T = promote_type(typeof(tail), BigFloat)
-    if tail isa Base.IEEEFloat || (T !== BigFloat && T !== typeof(tail) && isconcretetype(T))
-        function widened()
-            probability = _beta_binomial_probability_from_inverse_odds(convert(T, p), convert(T, log_multiplier))
-            return oftype(tail, probability)
-        end
-        return precision(BigFloat) == 256 ? widened() : setprecision(widened, BigFloat, 256)
+    T = promote_type(typeof(tail), _CalibrationFloat)
+    if T !== typeof(tail) && isconcretetype(T)
+        probability = _beta_binomial_probability_from_inverse_odds(convert(T, p), convert(T, log_multiplier))
+        return oftype(tail, probability)
     end
     return _beta_binomial_probability_from_inverse_odds(oftype(tail, p), oftype(tail, log_multiplier))
 end
 
 function _beta_binomial_probability_from_inverse_odds(p, log_multiplier)
     # Split the exponential to keep the odds in range for tiny input probabilities.
-    half_scale = exp(-log_multiplier / 2)
-    odds = half_scale * (half_scale * (1 - p) / p)
-    return 1 - odds / (1 + odds)
+    half_scale = exp(-log_multiplier / oftype(log_multiplier, 2))
+    odds = half_scale * (half_scale * (one(p) - p) / p)
+    return one(odds) - odds / (one(odds) + odds)
 end
 
 function _beta_binomial_scale_score(observations, models, log_multiplier)

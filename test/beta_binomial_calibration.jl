@@ -118,3 +118,48 @@
     varied = [predictions[1], BetaBinomialPositivity(0.95, 20)]
     @test_throws ArgumentError fit(counts, varied; log_bounds=bounds)
 end
+
+@testset "Concurrent beta-binomial cutoff precision" begin
+    # Exercise the threaded regression even when the package tests have one thread.
+    probe = quote
+        @testset "Cutoff precision across tasks" begin
+            model = BetaBinomialPositivity(prevfloat(1.0, 127), 350)
+            shift = prevfloat(5.537334267018551)
+            setprecision(BigFloat, 106) do
+                @test scale_beta_binomial_odds(model, shift).p === prevfloat(1.0)
+                ready = Channel{Nothing}(4)
+                start = Base.Event()
+                observer = Threads.@spawn begin
+                    bits = precision(BigFloat)
+                    put!(ready, nothing)
+                    wait(start)
+                    all(1:10_000) do _
+                        yield()
+                        precision(BigFloat(1)) == bits
+                    end
+                end
+                calibrators = map(1:3) do _
+                    Threads.@spawn begin
+                        bits = precision(BigFloat)
+                        put!(ready, nothing)
+                        wait(start)
+                        all(1:1_000) do _
+                            scale_beta_binomial_odds(model, shift).p === prevfloat(1.0) &&
+                                precision(BigFloat) == bits
+                        end
+                    end
+                end
+                foreach(_ -> take!(ready), 1:4)
+                notify(start)
+                @test all(fetch.(calibrators))
+                @test fetch(observer)
+                @test precision(BigFloat) == 106
+            end
+        end
+    end
+    script = "using Test, RSVSeasonality\n" * string(probe)
+    julia = Base.julia_cmd()
+    project = dirname(dirname(@__FILE__))
+    @test success(pipeline(`$julia --startup-file=no --threads=4 --project=$project -e $script`;
+                           stdout, stderr))
+end

@@ -19,12 +19,15 @@ include("../scripts/pilot_training_fit.jl")
     end
     @test reference === prevfloat(1.0)
     @test boundary === 1.0
-    for direction in (-1.0, 1.0)
-        result = probability(ForwardDiff.Dual(interior, direction))
-        @test ForwardDiff.value(result) === reference
-        @test ForwardDiff.partials(result)[1] ≈ direction * slope rtol=1e-12
-        @test_throws "the scaled probability rounded to a boundary; use higher precision" probability(
-            ForwardDiff.Dual(cutoff, direction))
+    for bits in (32, 106, 256), direction in (-1.0, 1.0)
+        setprecision(BigFloat, bits) do
+            result = probability(ForwardDiff.Dual(interior, direction))
+            @test ForwardDiff.value(result) === reference
+            @test ForwardDiff.partials(result)[1] ≈ direction * slope rtol=1e-12
+            @test_throws "the scaled probability rounded to a boundary; use higher precision" probability(
+                ForwardDiff.Dual(cutoff, direction))
+            @test precision(BigFloat) == bits
+        end
     end
 end
 
