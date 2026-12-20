@@ -134,12 +134,7 @@ function fit_observations(files::RetainedObservationFiles, screen, locations; tu
     return (; rows, training, digests, demography=files.demography)
 end
 
-function pilot_predictor_row(id, days, weeks, weather, ref, lag, demography)
-    predicted_days = days .- Day(lag)
-    z = (Geo.weather_matrix(weather[id], predicted_days) .- ref.centre) ./ ref.scale
-    x = climate_response([1 0 0 1], z, ref.standardised)
-    joint = climate_response([0.5 0.5 0 1], z, ref.standardised)
-    features = permutedims(hcat(x, joint))
+function pilot_daily_demography(id, days, demography)
     demography_path = joinpath(demography, "$id.csv")
     demography_rows = plain_csv(read(demography_path, String))
     # Rebuild the deterministic demographic output from its committed pins.
@@ -155,13 +150,21 @@ function pilot_predictor_row(id, days, weeks, weather, ref, lag, demography)
         for i in 1:length(days)+1) || error("Demography native dates disagree")
     demo = Demography([parse(Float64, r["population"]) for r in demography_rows[1:length(days)+1]],
                       [parse(Float64, r["births"]) for r in demography_rows[1:length(days)]])
-    return (; id, days, weeks, features, standardised_weather=z, demo,
-            demography_sha256=digest(demography_path))
+    return (; demo, demography_sha256=digest(demography_path))
 end
 
-function build_pilot_panel(inputs, weather, lag, locations; tuning=false)
+function pilot_predictor_row(id, days, weeks, weather, ref, lag, demography)
+    predicted_days = days .- Day(lag)
+    z = (Geo.weather_matrix(weather[id], predicted_days) .- ref.centre) ./ ref.scale
+    x = climate_response([1 0 0 1], z, ref.standardised)
+    joint = climate_response([0.5 0.5 0 1], z, ref.standardised)
+    features = permutedims(hcat(x, joint))
+    daily = pilot_daily_demography(id, days, demography)
+    return (; id, days, weeks, features, standardised_weather=z, daily...)
+end
+
+function build_pilot_panel(inputs, weather, lag, locations; tuning=false, ref=Geo.weather_reference(weather, locations))
     (; rows, demography) = inputs
-    ref = Geo.weather_reference(weather, locations)
     panel = map(locations) do id
         selected = filter(r -> r["location_id"] == id, rows)
         isempty(selected) && error("No training observations for $id")

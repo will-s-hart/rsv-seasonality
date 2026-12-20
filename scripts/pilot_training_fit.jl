@@ -223,7 +223,7 @@ end
 function run_training_fit(observations, weather, output; variant, japan_law, pcr_law, lag, locations,
                           starts=8, iterations=1000, seed=SEED, hidden_units=nothing, l2_penalty=nothing,
                           deviation_l2_penalty=nothing, screen="baseline", history_max=HISTORY_MAX,
-                          configuration=nothing)
+                          configuration=nothing, build_panel=build_pilot_panel, extra_record=NamedTuple())
     variant in TRAINING_VARIANTS || throw(ArgumentError("unknown model variant: $variant"))
     japan_law in JAPAN_LAWS || throw(ArgumentError("unknown Japan observation law: $japan_law"))
     pcr_law in PCR_LAWS || throw(ArgumentError("unknown US PCR observation law: $pcr_law"))
@@ -242,14 +242,14 @@ function run_training_fit(observations, weather, output; variant, japan_law, pcr
     tracked_changes = !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`))
     requested = filter(in(locations), IDS)
     inputs = fit_observations(observations, screen, requested)
-    panel, ref = build_pilot_panel(inputs, Geo.read_weather(weather), lag, requested)
+    panel, ref = build_panel(inputs, Geo.read_weather(weather), lag, requested)
     panel = training_fit_panel(panel, variant; hidden_units, reference=ref.standardised)
     fit, runs = unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations, seed,
                                           l2_penalty=something(l2_penalty, 0),
                                           deviation_l2_penalty=something(deviation_l2_penalty, 0))
 
     record = Dict{String,Any}(
-        "commit" => commit, "julia" => string(VERSION), "tracked_changes" => tracked_changes,
+        extra_record..., "commit" => commit, "julia" => string(VERSION), "tracked_changes" => tracked_changes,
         "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
         inputs.digests..., "weather_sha256" => Geo.REGIONAL_SHA,
         "demography_sha256" => Dict(row.id => row.demography_sha256 for row in panel),
@@ -306,7 +306,7 @@ function read_training_fit_configuration(path)
     return configuration
 end
 
-function run_configured_training_fit(observations, weather, output, path)
+function run_configured_training_fit(observations, weather, output, path; kwargs...)
     configuration = read_training_fit_configuration(path)
     config = configuration.config
     return run_training_fit(observations, weather, output; configuration,
@@ -315,7 +315,7 @@ function run_configured_training_fit(observations, weather, output, path)
                             iterations=config["maximum_iterations"], seed=config["seed"], screen=config["screen"],
                             history_max=config["history_max"], hidden_units=get(config, "hidden_units", nothing),
                             l2_penalty=get(config, "l2_penalty", nothing),
-                            deviation_l2_penalty=get(config, "deviation_l2_penalty", nothing))
+                            deviation_l2_penalty=get(config, "deviation_l2_penalty", nothing), kwargs...)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__

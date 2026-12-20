@@ -6,9 +6,10 @@ PYTHON ?= python3
 JL = $(JULIA) --startup-file=no
 PROFILE = --project=environments/pilot-profile
 PROFILE_REFITS = test-profile-pilot_recovery_null_refit test-profile-pilot_recovery_grid_summary
+PROFILE_SECONDARIES = test-profile-pilot_temporal_seasonal_profile
 PROFILE_FIT_AND_PREDICT = test-profile-pilot_training_profile test-profile-pilot_tuning_score \
 	test-profile-pilot_temporal_predictions test-profile-pilot_same_country_predictions
-PROFILE_TARGETS = test-profile-pilot_recovery_scenarios $(PROFILE_REFITS) $(PROFILE_FIT_AND_PREDICT)
+PROFILE_TARGETS = test-profile-pilot_recovery_scenarios $(PROFILE_REFITS) $(PROFILE_FIT_AND_PREDICT) $(PROFILE_SECONDARIES)
 
 .PHONY: help check test-profile test-profile-setup test-profile-refits test-profile-fit-and-predict \
 	$(PROFILE_TARGETS) test-python docs all
@@ -29,7 +30,7 @@ test-profile: $(PROFILE_TARGETS)
 
 # CI runs recovery scenarios, refits and fitted predictions on separate runners.
 test-profile-refits: $(PROFILE_REFITS)
-test-profile-fit-and-predict: $(PROFILE_FIT_AND_PREDICT)
+test-profile-fit-and-predict: $(PROFILE_FIT_AND_PREDICT) $(PROFILE_SECONDARIES)
 
 test-profile-setup:
 	$(JL) $(PROFILE) -e 'using Pkg; Pkg.instantiate()'
