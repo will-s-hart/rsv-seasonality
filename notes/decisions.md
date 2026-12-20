@@ -2,13 +2,12 @@
 
 Settled choices for the project. Check here before you propose, re-check or re-derive anything. Reopen a settled decision only with new evidence, through the weekly steering meeting or by asking Will.
 
-These people decide:
+Who decides ([decision pipeline](../WORKFLOWS.md#decisions)):
 
-- **Will:** aims, scope (countries, regions and years) and the held-out protocol.
-- **Torkel:** methods within his remit.
-- **Will and Torkel together:** the pilot freeze.
+- **Steering** (the weekly meeting, and the drift check for urgent items) decides Proposed entries and other open questions, including methods in either owner's remit.
+- **Will and Torkel** decide what steering escalates as critical to the project's direction: the aim and scope (countries, regions and years), the held-out protocol, any freeze, the Reset rules and commitments outside the repository. They answer in the open `owner-decision` issue, and can decide anything directly.
 
-Agents propose a change by PR, adding an entry under [Proposed](#proposed) with a default and the evidence. They then carry on with the default for work before the freeze, as [R4](#reset-14-december-2026) allows.
+Agents propose a change by PR, adding an entry under [Proposed](#proposed) with a default and the evidence, without saying who should decide. They then carry on with the default, as [R4](#reset-14-december-2026) allows.
 
 ## Settled
 
@@ -54,7 +53,7 @@ Use these defaults for M1–M3 unless the milestone says otherwise. Will and Tor
 
 ## Proposed
 
-Agents add an entry here, once, when a choice is needed. Give its owner, default, evidence, what it blocks and the date proposed. The PR that adds an entry merges normally; label it `needs-decision` only if it can't merge until the owner decides ([WORKFLOWS](../WORKFLOWS.md#review-and-merge)). The steering meeting or the owner moves the entry to Settled, or rejects it.
+Agents add an entry here, once, when a choice is needed. Give its default, evidence, what it blocks and the date proposed, but not who should decide. The PR that adds an entry merges normally; label it `needs-decision` only if it can't merge until the decision is taken ([WORKFLOWS](../WORKFLOWS.md#review-and-merge)). Steering moves the entry to Settled, rejects it or escalates it to Will and Torkel; once they approve it, the run that implements it moves it.
 
 - **M3 shared-neural promotion (proposed 15 Dec 2026, revised 16 Dec for Will and Torkel at M4).** Keep harmonics and zero-lag linear weather primary. Promotion requires **both** tests below. The [2017 grid](synthetic/synthetic-linear-promotion.md#empirical-prediction-test) fails the first (−2.556 log units). Country-mixed remains secondary.
   1. **Prediction.** Require P8 convergence for both simple fits and all four shared-neural settings (width 2 or 4, L2 0.1 or 1). On the same 52 complete weeks per location, subtract the better simple log score at that location. For each setting take the best gain in each country, then the smaller of those two. The largest of the four statistics must strictly exceed the greater of zero and the maximum across complete, fully converged [harmonic and reporting-shift null grids](../reports/2026-12-15_will_pilot_neural_promotion.md). The current threshold is **0 log units**. A tie at the threshold keeps the simple models.
