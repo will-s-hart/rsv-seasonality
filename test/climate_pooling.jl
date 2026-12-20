@@ -2,6 +2,30 @@ module ClimatePoolingTests
 using Test
 include("../scripts/synthetic_us_readout_profile.jl")
 include("dual_number.jl")
+using RSVSeasonality: paired_climate_contrast
+
+@testset "Pair curves at the same weather before comparing countries" begin
+    # The Japanese curve is higher at every point but sees cooler days.
+    j = [0.5 0.7; 0.4 0.6]
+    u = reshape([1.6, 1.5], 2, 1)
+    c = paired_climate_contrast(j, u)
+    @test c.japan ≈ 1.1
+    @test c.us ≈ 1
+    @test c.paired ≈ 0.1
+    @test c.own ≈ -0.9
+    @test c.composition ≈ -1
+    @test c.own ≈ c.paired + c.composition
+    @test c.paired ≈ (c.paired_on_japan + c.paired_on_us) / 2
+    @test paired_climate_contrast(j, hcat(u, u, u)).paired ≈ c.paired
+    @test paired_climate_contrast(reverse(u; dims=1), reverse(j; dims=1)).paired ≈ -c.paired
+    @test paired_climate_contrast(j, j).composition == 0
+    @test paired_climate_contrast(j[[1, 1], :], u[[1, 1], :]).paired == 0
+    @test_throws ArgumentError paired_climate_contrast(j, zeros(2, 0))
+    @test_throws ArgumentError paired_climate_contrast(j[1:1, :], u)
+    @test_throws ArgumentError paired_climate_contrast(j, u .* NaN)
+    contrast(x) = paired_climate_contrast(reshape(x, 2, 2), u).paired
+    @test dual_gradient(contrast, vec(j)) ≈ central_difference_gradient(contrast, vec(j)) atol=1e-9
+end
 
 @testset "Centred neural response and its likelihood gradient" begin
     weather = [sin(i / 4) + row * cos(i / 7) for row in 1:2, i in 1:28]

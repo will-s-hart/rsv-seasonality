@@ -18,6 +18,8 @@ include("../scripts/pilot_tuning_score.jl")
     @test_throws ArgumentError check_tuning_training_input(bundled, changed_weekly)
 end
 
+include("pilot_mixed_weather_map.jl")
+
 struct FixtureWeather
     series::Dict{String,Dict{Date,NTuple{2,Float64}}}
 end
