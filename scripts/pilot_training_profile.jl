@@ -134,6 +134,31 @@ function fit_observations(files::RetainedObservationFiles, screen, locations; tu
     return (; rows, training, digests, demography=files.demography)
 end
 
+function pilot_predictor_row(id, days, weeks, weather, ref, lag, demography)
+    predicted_days = days .- Day(lag)
+    z = (Geo.weather_matrix(weather[id], predicted_days) .- ref.centre) ./ ref.scale
+    x = climate_response([1 0 0 1], z, ref.standardised)
+    joint = climate_response([0.5 0.5 0 1], z, ref.standardised)
+    features = permutedims(hcat(x, joint))
+    demography_path = joinpath(demography, "$id.csv")
+    demography_rows = plain_csv(read(demography_path, String))
+    # Rebuild the deterministic demographic output from its committed pins.
+    sidecar = TOML.parsefile(demography_path * ".toml")
+    digest(demography_path) == sidecar["output_sha256"] || error("Demography digest mismatch")
+    country = Geo.is_japan(id) ? "jp" : "us"
+    for kind in ("population", "births")
+        digest(joinpath(ROOT, "data", "pilots", "demography", "$country-$kind.csv")) ==
+            sidecar[kind * "_sha256"] || error("Demography source digest mismatch")
+    end
+    length(demography_rows) > length(days) || error("Missing terminal population")
+    all(Date(demography_rows[i]["date"]) == first(days) + Day(i - 1)
+        for i in 1:length(days)+1) || error("Demography native dates disagree")
+    demo = Demography([parse(Float64, r["population"]) for r in demography_rows[1:length(days)+1]],
+                      [parse(Float64, r["births"]) for r in demography_rows[1:length(days)]])
+    return (; id, days, weeks, features, standardised_weather=z, demo,
+            demography_sha256=digest(demography_path))
+end
+
 function build_pilot_panel(inputs, weather, lag, locations; tuning=false)
     (; rows, demography) = inputs
     ref = Geo.weather_reference(weather, locations)
@@ -154,26 +179,7 @@ function build_pilot_panel(inputs, weather, lag, locations; tuning=false)
             first(period) <= Date(r["week_start"]) <= Date(r["week_end"]) <= last(period) ||
                 error("Export contains a week outside its complete-interval period for $id")
         end
-        predicted_days = days .- Day(lag)
-        z = (Geo.weather_matrix(weather[id], predicted_days) .- ref.centre) ./ ref.scale
-        x = climate_response([1 0 0 1], z, ref.standardised)
-        joint = climate_response([0.5 0.5 0 1], z, ref.standardised)
-        features = permutedims(hcat(x, joint))
-        demography_path = joinpath(demography, "$id.csv")
-        demography_rows = plain_csv(read(demography_path, String))
-        # Rebuild the deterministic demographic output from its committed pins.
-        sidecar = TOML.parsefile(demography_path * ".toml")
-        digest(demography_path) == sidecar["output_sha256"] || error("Demography digest mismatch")
-        country = Geo.is_japan(id) ? "jp" : "us"
-        for kind in ("population", "births")
-            digest(joinpath(ROOT, "data", "pilots", "demography", "$country-$kind.csv")) ==
-                sidecar[kind * "_sha256"] || error("Demography source digest mismatch")
-        end
-        length(demography_rows) > length(days) || error("Missing terminal population")
-        all(Date(demography_rows[i]["date"]) == first(days) + Day(i - 1)
-            for i in 1:length(days)+1) || error("Demography native dates disagree")
-        demo = Demography([parse(Float64, r["population"]) for r in demography_rows[1:length(days)+1]],
-                          [parse(Float64, r["births"]) for r in demography_rows[1:length(days)]])
+        predictor = pilot_predictor_row(id, days, weeks, weather, ref, lag, demography)
         observations = if Geo.is_japan(id)
             [JapanObservation(parse(Int, r["count"]), SentinelSites(parse(Int, r["denominator"]), ReportingUnknown))
              for r in selected]
@@ -189,8 +195,7 @@ function build_pilot_panel(inputs, weather, lag, locations; tuning=false)
             [observation_loglikelihood(obs, BinomialPositivity(0.5)) + obs.denominator.tests * log(2)
              for obs in observations]
         end
-        (; id, days, weeks, features, standardised_weather=z, demo, observations, constants, rows=selected,
-           demography_sha256=digest(demography_path))
+        (; predictor..., observations, constants, rows=selected)
     end
     return panel, ref
 end

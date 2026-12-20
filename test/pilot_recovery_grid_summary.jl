@@ -59,3 +59,8 @@ end
         @test all(id -> tied_row["winner_$id"] == "tie", IDS)
     end
 end
+
+# The standalone control includes the grid script and its fitting dependencies.
+module LinearPromotionTests
+include("synthetic_linear_promotion.jl")
+end

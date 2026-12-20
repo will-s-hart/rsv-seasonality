@@ -27,6 +27,8 @@ test-profile:
 	$(JL) $(PROFILE) test/pilot_recovery_scenarios.jl
 	$(JL) $(PROFILE) test/pilot_recovery_null_refit.jl
 	$(JL) $(PROFILE) test/pilot_recovery_grid_summary.jl
+	$(JL) $(PROFILE) test/pilot_temporal_predictions.jl
+	$(JL) $(PROFILE) test/pilot_same_country_predictions.jl
 
 test-python:
 	$(PYTHON) -B -m unittest discover -s python -p 'test_*.py'

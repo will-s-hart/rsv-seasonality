@@ -12,7 +12,7 @@ recovery_week_key(week) = (week["location_id"], Date(week["week_start"]),
 
 function load_null_replicates(scenarios, replicates; teacher_variant="no_climate")
     record = TOML.parsefile(joinpath(scenarios, "run.toml"))
-    labels = teacher_variant == "no_climate" ? ("fitted", "japan_reporting_shift") : ("fitted",)
+    labels = teacher_variant == "no_climate" ? ("fitted", "japan_reporting_shift", "us_pcr_odds_shift") : ("fitted",)
     record["synthetic"] && record["scenario"] in labels &&
         record["source_fit"]["variant"] == teacher_variant ||
         throw(ArgumentError("synthetic scenario does not match the requested generating model"))

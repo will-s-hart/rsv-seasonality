@@ -81,3 +81,24 @@ using .PilotRecoveryObservations: draw_pilot_recovery_observations
     @test_throws ArgumentError draw_pilot_recovery_observations(seed, []; laws...)
     @test_throws ArgumentError draw_pilot_recovery_observations(seed, weeks; laws..., replicates=0)
 end
+
+@testset "US PCR odds shift on complete native weeks" begin
+    japan = (location_id="JP-01", week_start=Date(2016, 7, 4),
+             exposure=SentinelSites(30, ReportingUnknown), expected=20.0)
+    us = (location_id="hhs1", week_start=Date(2016, 6, 26),
+          exposure=ReportedTests(PCR, 400), expected=0.3)
+    after = (; us..., week_start=Date(2016, 7, 3))
+    zero_p = (; after..., location_id="hhs5", expected=0.0)
+    one_p = (; zero_p..., week_start=Date(2016, 7, 10), expected=1.0)
+    shape, concentration = 9.0, 120.0
+    seed = 202612173
+    rng = Xoshiro(seed)
+    shifted = only(draw_pilot_recovery_observations(seed, [japan, us, after, zero_p, one_p];
+        japan_shape=shape, pcr_concentration=concentration, replicates=1, us_pcr_odds_shift=true))
+    shifted_p = 0.3 / (0.3 + 1.5 * 0.7)
+    @test shifted[1].observation.cases == sample_reports(rng, NB2(20.0, shape))
+    @test shifted[2].observation.positives == sample_positives(rng, 400, BetaBinomialPositivity(0.3, concentration))
+    @test shifted[3].observation.positives == sample_positives(rng, 400, BetaBinomialPositivity(shifted_p, concentration))
+    @test shifted[4].observation.positives == 0
+    @test shifted[5].observation.positives == 400
+end

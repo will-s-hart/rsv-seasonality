@@ -70,13 +70,14 @@ function score_parameter(text; probability=false)
     return value
 end
 
-function score_distribution(location, family, mean, shape, probability, concentration)
+function score_distribution(location, family, mean, shape, probability, concentration; allow_binomial=true)
     if is_japan_score(location) && family == "nb2" && isempty(probability) && isempty(concentration)
         return NB2(score_parameter(mean), score_parameter(shape))
     elseif !is_japan_score(location) && isempty(mean) && isempty(shape)
         if family == "beta_binomial"
             return BetaBinomialPositivity(score_parameter(probability; probability=true), score_parameter(concentration))
         elseif family == "binomial" && isempty(concentration)
+            allow_binomial || throw(ArgumentError("$location: configured evaluation requires beta_binomial"))
             return BinomialPositivity(score_parameter(probability; probability=true))
         end
     end
@@ -131,14 +132,13 @@ function run_evaluation_score(target, screen, role, producer_file, producer_pin,
         prediction_pin == distributions_pin ||
             throw(ArgumentError("calibrated distributions differ from the producer prediction SHA-256"))
     else
-        if configuration !== nothing
-            haskey(producer, "role") && haskey(producer, "screen") ||
-                throw(ArgumentError("configured blind scoring requires producer role and screen"))
-            producer["role"] == role && producer["screen"] == screen ||
-                throw(ArgumentError("blind producer uses a different role or screen"))
-            if length(locations) == 1 && !haskey(producer, "evaluation_score_inputs_sha256")
-                throw(ArgumentError("configured same-country blind scoring requires the producer evaluation distribution SHA-256"))
-            end
+        if configuration !== nothing && !(haskey(producer, "role") && haskey(producer, "screen"))
+            throw(ArgumentError("configured blind scoring requires producer role and screen"))
+        end
+        get(producer, "role", role) == role && get(producer, "screen", screen) == screen ||
+            throw(ArgumentError("blind producer uses a different role or screen"))
+        if configuration !== nothing && length(locations) == 1 && !haskey(producer, "evaluation_score_inputs_sha256")
+            throw(ArgumentError("configured same-country blind scoring requires the producer evaluation distribution SHA-256"))
         end
         evaluation_pin = get(producer, "evaluation_score_inputs_sha256", prediction_pin)
         evaluation_pin isa AbstractString && occursin(r"\A[a-f0-9]{64}\z", evaluation_pin) ||
@@ -147,11 +147,12 @@ function run_evaluation_score(target, screen, role, producer_file, producer_pin,
             throw(ArgumentError("blind distributions differ from the producer evaluation distribution SHA-256"))
     end
 
+    allow_binomial = configuration === nothing
     distributions = read_scoring_weeks(read_score_input(distributions_file, distributions_pin),
                                        SCORE_DISTRIBUTION_HEADER, "distributions") do row
         row[1] == target || throw(ArgumentError("distribution row uses a different target"))
         key = score_week_key(row[2:4]..., locations)
-        return key, score_distribution(key[1], row[5:end]...)
+        return key, score_distribution(key[1], row[5:end]...; allow_binomial)
     end
     observations_accessed_at = now(UTC)
     observations = read_scoring_weeks(read_score_input(observations_file, observations_pin),

@@ -2,8 +2,8 @@
 # Run with --project=environments/pilot-profile on saved training-only fits.
 include("pilot_training_fit.jl")
 
-function fixed_fit_predictions(row, parameters, fit_record)
-    local_fit = parameters["locations"][row.id]
+function fixed_fit_predictions(row, parameters, fit_record; site_counts=nothing, fitted_location=row.id)
+    local_fit = parameters["locations"][fitted_location]
     delay = Geo.is_japan(row.id) ? DELAYS.japan : DELAYS.us
     weights, features = model_features(local_fit["weights"], row.features)
     result = training_reports(weights, features, row.demo, MODEL, delay;
@@ -15,7 +15,8 @@ function fixed_fit_predictions(row, parameters, fit_record)
                               prehistory_days=HISTORY_DAYS)
     means = weekly_totals(result.daily, row.weeks)
     if Geo.is_japan(row.id) && fit_record["japan_law"] == "nb2_offset"
-        means = [mean * obs.sites.network_sites for (mean, obs) in zip(means, row.observations)]
+        sites = site_counts === nothing ? [obs.sites.network_sites for obs in row.observations] : site_counts
+        means = means .* sites
     end
     return (; result..., means)
 end
@@ -39,6 +40,12 @@ end
 
 function read_pilot_tuning_fit(fit_directory; expected_config=nothing)
     fit_record = TOML.parsefile(joinpath(fit_directory, "run.toml"))
+    parameters = TOML.parsefile(joinpath(fit_directory, "parameters.toml"))
+    check_pilot_tuning_fit(fit_directory, fit_record, parameters; expected_config)
+    return (; fit_record, parameters)
+end
+
+function check_pilot_tuning_fit(fit_directory, fit_record, parameters; expected_config=nothing, synthetic=false)
     if expected_config !== nothing
         for (key, expected_value) in expected_config.config
             actual_value = get(fit_record, key, nothing)
@@ -52,9 +59,8 @@ function read_pilot_tuning_fit(fit_directory; expected_config=nothing)
                 throw(ArgumentError("$fit_directory does not match its tuning configuration: $key"))
         end
     end
-    parameters = TOML.parsefile(joinpath(fit_directory, "parameters.toml"))
-    fit_record["training_only"] && !fit_record["synthetic"] ||
-        throw(ArgumentError("expected an empirical training-only fit"))
+    fit_record["training_only"] === true && fit_record["synthetic"] === synthetic ||
+        throw(ArgumentError("expected a training-only fit matching the synthetic setting"))
     fit_record["training_bounds"] == [string(first(Geo.REFERENCE)), string(last(Geo.REFERENCE))] ||
         throw(ArgumentError("fit did not use the provisional training period"))
     variant, japan_law, pcr_law = (fit_record[key] for key in ("variant", "japan_law", "pcr_law"))
@@ -79,7 +85,7 @@ function read_pilot_tuning_fit(fit_directory; expected_config=nothing)
     (japan_law != "nb2_offset" || !any(Geo.is_japan, locations) || haskey(parameters, "japan_nb2_shape")) &&
         (pcr_law != "beta_binomial" || all(Geo.is_japan, locations) || haskey(parameters, "pcr_concentration")) ||
         throw(ArgumentError("missing fitted observation dispersion"))
-    return (; fit_record, parameters)
+    return nothing
 end
 
 function load_pilot_tuning_fit(observations, weather, fit_directory; expected_config=nothing)

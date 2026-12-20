@@ -1,0 +1,75 @@
+# M4 pilot freeze configuration candidate
+
+This directory stages the settings for the temporal comparison and four same-country folds. Will recorded joint approval of the M4 proposal at `b04ea3b`. Cross-country folds await their target observation rules, and the Japan-donor harmonic fit requires resolution of its gradient before use. [Approved proposal](https://github.com/will-s-hart/rsv-seasonality/blob/b04ea3b5a69f333cf15bdcf57c4542ca49f30d33/notes/decisions.md#pilot-freeze-m4-proposal-15-december-2026) · [Approval in #108](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7769698502)
+
+The snapshot contains 10 training configurations, five 2017 tuning pairs, four target calibration configurations and 18 evaluation scoring roles. The baseline role uses harmonics and the comparison role uses zero-lag linear weather. Each tuning file resolves its two training files relative to this directory. The TOMLs preserve the reviewed `configs/m4` bytes, including comments, so their digests and recorded settings carry over unchanged.
+
+| Fold and target | Fit filename suffix and 2017 score pair | Same-country donor and calibration | Evaluation score configurations |
+| --- | --- | --- | --- |
+| Temporal (`none`) | [`temporal`](score-temporal.toml) | — | [Blind baseline](score-temporal-baseline.toml) / [blind comparison](score-temporal-comparison.toml) |
+| Hokkaido (`JP-01`) | [`hold-hokkaido`](score-hold-hokkaido.toml) | Okinawa · [Calibration](calibration-hokkaido.toml) | `score-hold-hokkaido-{blind,calibrated}-{baseline,comparison}.toml` |
+| Okinawa (`JP-47`) | [`hold-okinawa`](score-hold-okinawa.toml) | Hokkaido · [Calibration](calibration-okinawa.toml) | `score-hold-okinawa-{blind,calibrated}-{baseline,comparison}.toml` |
+| HHS Region 1 (`hhs1`) | [`hold-hhs1`](score-hold-hhs1.toml) | Region 5 · [Calibration](calibration-hhs1.toml) | `score-hold-hhs1-{blind,calibrated}-{baseline,comparison}.toml` |
+| HHS Region 5 (`hhs5`) | [`hold-hhs5`](score-hold-hhs5.toml) | Region 1 · [Calibration](calibration-hhs5.toml) | `score-hold-hhs5-{blind,calibrated}-{baseline,comparison}.toml` |
+
+## Merge and tag the configuration set
+
+The fixed-distribution scorer, configured score entry point and calibration binding are on `main`. Will or steering merges the approved proposal. Will and Torkel record the selected `run.toml` and `parameters.toml` SHA-256 values for each fold and role in the M4 tracking issue. Once the pins are recorded and both the proposal and the frozen configurations are on `main`, Will tags the configuration set. Use the tagged configuration files unchanged for M5. [Scorer #420](https://github.com/will-s-hart/rsv-seasonality/pull/420) · [Configured scorer #434](https://github.com/will-s-hart/rsv-seasonality/pull/434) · [Freeze proposal #411](https://github.com/will-s-hart/rsv-seasonality/pull/411) · [M4 tracking #108](https://github.com/will-s-hart/rsv-seasonality/issues/108) · [Calibration binding #438](https://github.com/will-s-hart/rsv-seasonality/pull/438)
+
+## Select the fits and pin blind distributions
+
+Use the saved all-location fits for the temporal comparison. Each geographic pair fits all three retained locations on isolated baseline-screened 2013–2016 training exports. Use Japan NB2 with a sentinel-site offset, US beta-binomial PCR, lag zero and an opening prehistory cap of 0.02. Use 24 starts for temporal, Hokkaido-held and HHS Region 5-held harmonics, and eight starts for every other fit. The 2017 check compares harmonics first and linear second on the same retained weeks. [Isolated export commands](../../notes/pilot/pilot-geographic-holdouts.md#observation-files-for-fitting-and-tuning)
+
+The configurations specify the fit recipes. Before predicting, Will and Torkel identify the selected saved `run.toml` and `parameters.toml` and record their SHA-256 values for each fold and role. The records from #432 are candidates with matching configuration digests and maximum absolute gradients below `1e-4`. The tuning records list both fit digests under `fits` in role order. Report the spread of the best three objectives from `start_diagnostics` with each selected gradient. Rerunning a recipe creates a new run record. [Fit records and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/432) · [Candidate digests](https://github.com/will-s-hart/rsv-seasonality/pull/437)
+
+For a retained fit, set `FOLD` to the filename suffix above and supply only the matching training and tuning exports, the daily demography inputs and the pinned regional weather. This example uses Julia 1.12.6 and new output directories. Use the same two role directories in the 2017 scoring command.
+
+```sh
+FROZEN=configs/frozen
+for model in harmonic linear; do
+  julia --startup-file=no --threads=1 --project=environments/pilot-profile \
+    scripts/pilot_training_fit.jl --retained-observations \
+    "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$REGIONAL_WEATHER" "$FIT_OUTPUT/$model" \
+    --config "$FROZEN/$model-$FOLD.toml" || exit 1
+done
+julia --startup-file=no --threads=1 --project=environments/pilot-profile \
+  scripts/pilot_tuning_score.jl --retained-observations \
+  "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV" "$REGIONAL_WEATHER" "$TUNING_OUTPUT" \
+  --config "$FROZEN/score-$FOLD.toml" "$FIT_OUTPUT/harmonic" "$FIT_OUTPUT/linear"
+```
+
+Torkel produces both blind distributions from the pinned fits, outcome-free target exposures, weather and demography. For a same-country fold use the named donor's intercept, opening fractions, reporting scale and dispersion. Keep the fitted calendar phase and the fold's retained weather reference. Supply a dated producer TOML for each role with `target`, `role`, `screen = "baseline"`, `weekly_sha256`, `prediction_exposure_sha256`, producing code, fit pins and distribution digests. [Donor and opening-state rules](../../notes/modelling-methodology.md#proposed-target-transmission-intercept-and-opening-state) · [Outcome-free exposure export](../../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions) · [Distribution schema](../../notes/pilot/pilot-geographic-holdouts.md#recompute-individual-weekly-log-masses)
+
+| Fold | Blind delivery per role |
+| --- | --- |
+| Temporal | One evaluation-only weekly distribution CSV. Pin it in `prediction_sha256`, or give its exact digest in `evaluation_score_inputs_sha256` if the producer also has another prediction artifact. |
+| Same-country | One full distribution CSV on complete calibration and evaluation weeks, pinned in `prediction_sha256`, plus a separate evaluation-only CSV pinned in `evaluation_score_inputs_sha256`. Keep the header and exact field text from the full file, order the slice by native week and write LF line endings so calibration can reconstruct the pinned slice. |
+
+The temporal and same-country producers are on `main`. Torkel runs them once the freeze tag and selected fit pins are recorded. Will releases target calibration outcomes after Torkel publishes both weekly distributions and role records. [Temporal producer](../../scripts/README.md#produce-the-temporal-distributions) · [Same-country producer](../../scripts/README.md#produce-the-same-country-blind-distributions)
+
+## Calibrate the target pair
+
+After both blind roles are pinned, Will supplies the `--purpose calibration --screen baseline` export for a same-country target. Set `CALIBRATION_CONFIG` to the matching file in the table and pass each role's full blind CSV, its independently published SHA-256, and the independently pinned producer TOML. Use a fresh output directory. [Calibration observation exporter](../../python/export_pilot_fit_observations.py)
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_target_calibration.jl \
+  "$CALIBRATION_CSV" \
+  "$BASELINE_BLIND_CSV" "$BASELINE_BLIND_SHA256" "$BASELINE_PRODUCER" "$BASELINE_PRODUCER_SHA256" \
+  "$COMPARISON_BLIND_CSV" "$COMPARISON_BLIND_SHA256" "$COMPARISON_PRODUCER" "$COMPARISON_PRODUCER_SHA256" \
+  "$CALIBRATION_OUTPUT" --config "$CALIBRATION_CONFIG"
+```
+
+The command changes one reporting multiplier per role and keeps the fitted dispersion. Pin the output `run.toml` and each role's `<role>-producer.toml` and `<role>-distributions.csv` before evaluation outcomes are released. If either multiplier is unavailable, record the calibrated pair as unavailable and carry forward the blind pair. [Calibration inputs and outputs](../../scripts/README.md#produce-a-calibrated-pair)
+
+## Score the released outcomes
+
+Will releases evaluation observations after the blind and eligible calibrated distributions are pinned. Use the same baseline-screened observation CSV for both roles in a fold. Set `SCORE_CONFIG` to the matching fold, mode and role above. For blind runs use the original producer record and evaluation-only distributions. For calibrated runs use the adjusted per-role files from the calibration output. [Evaluation observation exporter](../../python/export_pilot_evaluation_observations.py)
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_evaluation_score.jl \
+  --config "$SCORE_CONFIG" "$PRODUCER" "$PRODUCER_SHA256" \
+  "$EVALUATION_DISTRIBUTIONS" "$EVALUATION_DISTRIBUTIONS_SHA256" \
+  "$EVALUATION_OBSERVATIONS" "$EVALUATION_OBSERVATIONS_SHA256" "$SCORE_OUTPUT"
+```
+
+Pass each role's pinned scorer record, distribution CSV and `weekly-scores.csv` to the independent reviewer for the two per-role log-mass recomputations. Use the paired reporting command to generate the location rows for each fold and mode, including exposure, week counts and midpoint-year subtotals. [Paired report command](../../notes/pilot/pilot-geographic-holdouts.md#report-paired-scores-by-fold-and-location) · [Independent recomputation](../../notes/pilot/pilot-geographic-holdouts.md#recompute-individual-weekly-log-masses)

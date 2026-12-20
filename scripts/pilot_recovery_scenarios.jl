@@ -3,7 +3,7 @@
 include("pilot_tuning_score.jl")
 include("pilot_recovery_observations.jl")
 using .PilotRecoveryObservations: draw_pilot_recovery_observations, REPORTING_SHIFT_START,
-                                  REPORTING_SHIFT_MULTIPLIER
+                                  REPORTING_SHIFT_MULTIPLIER, PCR_ODDS_SHIFT_MULTIPLIER
 
 function fitted_recovery_design(panel, parameters, fit_record)
     return mapreduce(vcat, panel) do row
@@ -40,12 +40,16 @@ end
 
 function run_pilot_recovery_scenario(observations, weather, fit_directory, output, scenario, seed;
                                      replicates=10, configuration=nothing)
-    scenario in ("fitted", "japan_reporting_shift") || throw(ArgumentError("unknown recovery scenario: $scenario"))
+    scenario in ("fitted", "japan_reporting_shift", "us_pcr_odds_shift") ||
+        throw(ArgumentError("unknown recovery scenario: $scenario"))
     seed >= 0 || throw(ArgumentError("seed must be nonnegative"))
     replicates > 0 || throw(ArgumentError("replicates must be positive"))
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started_at = now(UTC)
     (; fit_record, parameters) = read_pilot_tuning_fit(fit_directory)
+    us_shift = scenario == "us_pcr_odds_shift"
+    us_shift && fit_record["variant"] != "no_climate" &&
+        throw(ArgumentError("the US PCR odds shift requires a no-climate generating fit"))
     if configuration !== nothing
         for (configured, recorded) in (("source_variant", "variant"),
                                        ("source_hidden_units", "hidden_units"),
@@ -69,11 +73,11 @@ function run_pilot_recovery_scenario(observations, weather, fit_directory, outpu
         throw(ArgumentError("recovery scenarios require a fit with the provisional observation laws"))
     (; panel, observation_digests) = load_pilot_tuning_fit(observations, weather, fit_record, parameters)
     design = fitted_recovery_design(panel, parameters, fit_record)
-    shifted = scenario == "japan_reporting_shift"
+    japan_shift = scenario == "japan_reporting_shift"
     japan_shape = get(parameters, "japan_nb2_shape", nothing)
     pcr_concentration = get(parameters, "pcr_concentration", nothing)
     draws = draw_pilot_recovery_observations(seed, design; japan_shape, pcr_concentration, replicates,
-                                           japan_reporting_shift=shifted)
+                                           japan_reporting_shift=japan_shift, us_pcr_odds_shift=us_shift)
     source_fit = Dict(key => fit_record[key] for key in
                       ("commit", "tracked_changes", "variant", "seed", "starts", "selected_fit", "start_diagnostics"))
     source_fit["run_sha256"] = digest(joinpath(fit_directory, "run.toml"))
@@ -94,9 +98,13 @@ function run_pilot_recovery_scenario(observations, weather, fit_directory, outpu
     end
     japan_shape !== nothing && (run["japan_nb2_shape"] = japan_shape)
     pcr_concentration !== nothing && (run["pcr_concentration"] = pcr_concentration)
-    if shifted
+    if japan_shift
         run["japan_reporting_shift"] = Dict("first_week_start" => string(REPORTING_SHIFT_START),
                                            "mean_multiplier" => REPORTING_SHIFT_MULTIPLIER)
+    end
+    if us_shift
+        run["us_pcr_odds_shift"] = Dict("first_week_start" => string(REPORTING_SHIFT_START),
+                                       "odds_multiplier" => PCR_ODDS_SHIFT_MULTIPLIER)
     end
     if configuration === nothing
         run["run_configuration"] = Dict("scenario" => scenario, "source_variant" => fit_record["variant"],

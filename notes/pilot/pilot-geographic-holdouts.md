@@ -246,20 +246,20 @@ The historical paired totals command (`python/verify_pilot_evaluation_score_tota
 
 ### Score pinned weekly distributions
 
-After the joint freeze and the prediction handoff, supply the scorer with the pinned producer record, weekly distributions and common-screen evaluation observations. Supply one distribution per released native interval using the schema in the next section. Obtain the three file digests through the handoff. [Observation exporter](../../python/export_pilot_evaluation_observations.py)
+After the joint freeze, prediction handoff and evaluation outcome release, supply the scorer with the pinned producer record, weekly distributions and common-screen evaluation observations. Supply one distribution per released native interval using the schema in the next section. Obtain the three file digests through the handoff. Set `SCORE_CONFIG` to the matching fold, mode and role file from the approved freeze tag’s `configs/frozen/` directory. [Frozen scoring configurations](../../configs/frozen/README.md#score-the-released-outcomes) · [Observation exporter](../../python/export_pilot_evaluation_observations.py)
 
-The configuration sets `target`, `screen`, `role` and `mode`. The scorer checks that `mode` agrees with whether the producer records a calibration run, and verifies the target, distribution digest and any required producer metadata before reading evaluation observations. The run record embeds the resolved settings and the SHA-256 of the supplied TOML. [Provisional evaluation configurations](../../configs/m4/evaluation.md)
+The configuration sets `target`, `screen`, `role` and `mode`. The scorer checks that `mode` agrees with whether the producer records a calibration run, and verifies the target, distribution digest and any required producer metadata before reading evaluation observations. The run record embeds the resolved settings and the SHA-256 of the supplied TOML.
 
 ```sh
 julia --startup-file=no --project=. scripts/pilot_evaluation_score.jl \
-    --config configs/m4/score-temporal-baseline.toml "$BASELINE_PRODUCER" "$BASELINE_PRODUCER_SHA256" \
+    --config "$SCORE_CONFIG" "$BASELINE_PRODUCER" "$BASELINE_PRODUCER_SHA256" \
     "$BASELINE_DISTRIBUTIONS" "$BASELINE_DISTRIBUTIONS_SHA256" \
     "$EVALUATION_OBSERVATIONS" "$EVALUATION_OBSERVATIONS_SHA256" results/baseline-score
 ```
 
-For positional use, replace `--config configs/m4/score-temporal-baseline.toml` with `TARGET SCREEN ROLE`. The positional command derives the mode from the producer record.
+For a positional run outside M5, replace `--config "$SCORE_CONFIG"` with `TARGET SCREEN ROLE`. The positional command derives the mode from the producer record.
 
-Run once per comparator on the same released observations, using the roles `baseline` and `comparison`. Use a new output directory for each run. The scorer writes `keys.csv`, `weekly-scores.csv` and `run.toml`.
+Run once per comparator on the same released observations. For the comparison run, select the comparison configuration and supply its own producer record, distributions and digests. Use a new output directory for each run. The scorer writes `keys.csv`, `weekly-scores.csv` and `run.toml`.
 
 For configured blind scoring, the producer record must specify `role` and `screen` matching the configuration. A configured single-location run also requires the producer to pin the evaluation-only distribution CSV in `evaluation_score_inputs_sha256`. The temporal and positional commands accept `prediction_sha256` as the distribution digest if it pins the exact supplied CSV. Before opening observations, the scorer checks that the chosen digest matches the supplied CSV's bytes.
 
@@ -277,7 +277,7 @@ Keep the exact distribution CSV passed to each scoring run alongside its `weekly
 | `binomial` | US PCR test-positive `probability` after any reporting or calibration adjustment |
 | `beta_binomial` | The same US PCR `probability`, plus finite positive `concentration` |
 
-Leave the unused parameter fields empty. Use round-trippable numeric precision. The released panel supplies the count and PCR test denominator. Japan's recorded expectation is already a total for the week. Use `binomial` when the scorer selects the binomial limit. Exact boundary probabilities and zero expected reports are supported. A score on an impossible observation must be `-Inf`.
+Leave the unused parameter fields empty. Use round-trippable numeric precision. The released panel supplies the count and PCR test denominator. Japan's recorded expectation is already a total for the week. Configured scoring requires `nb2` for Japan and `beta_binomial` for US PCR. Positional diagnostic scoring also accepts `binomial` for US PCR. Exact boundary probabilities and zero expected reports are supported. A score on an impossible observation must be `-Inf`.
 
 ```sh
 python3 -B python/verify_pilot_evaluation_log_masses.py \
@@ -297,6 +297,82 @@ Run the command once per role with that role's independently published score run
 ### Compare independently recomputed scores
 
 The independent recomputation handoff ends with `baseline-log-mass-receipt.json` and `comparison-log-mass-receipt.json` for the same fold and screen. Keep both receipts with the pinned inputs, native keys and weekly scores. The receiver checks each role against the same released intervals. For a single-location comparison, use the corresponding target in both recomputation commands.
+
+### Report paired scores by fold and location
+
+After independently recomputing both roles, pass the baseline and comparison scorer output directories in that order, along with the common observations supplied to the scorer. The command reads the target, screen, role and mode from `run_configuration` in each `run.toml`. Both runs must agree on the target, screen and mode. A calibrated pair must share the same calibration run digest.
+
+Link the freeze tag and both independent recomputation receipts in the final M5 report. Include the maximum absolute weekly discrepancy and the count of impossible weeks for each location and role from the receipts.
+
+Sum each role's log masses over the common native weeks by location, using the same observation CSV for exposure totals. The command prints Markdown rows for the full hold-out and for each year, assigning native weeks by their midpoint.
+
+```sh
+PYTHONPATH=python python3 -B - "$BASELINE_SCORE" "$COMPARISON_SCORE" \
+    "$EVALUATION_OBSERVATIONS" <<'PY'
+import csv
+from datetime import date, timedelta
+from itertools import groupby
+from operator import itemgetter
+from pathlib import Path
+import sys
+import tomllib
+
+from verify_pilot_evaluation_score_totals import location_scores
+from verify_pilot_training_keys import CSV_FIELDS
+
+def read_run(directory):
+    with (directory / "run.toml").open("rb") as stream:
+        return tomllib.load(stream)
+
+def read_masses(path):
+    with open(path, encoding="utf-8", newline="") as stream:
+        return {tuple(row[field] for field in CSV_FIELDS): float(row["log_mass"])
+                for row in csv.DictReader(stream)}
+
+def midpoint_year(key):
+    return (date.fromisoformat(key[2]) + timedelta(days=3)).year
+
+def report_row(period, keys):
+    totals = location_scores(keys, baseline, comparison)
+    rows = [observations[key[1:]] for key in keys]
+    stream, unit = rows[0]["source_id"], rows[0]["denominator_kind"]
+    exposure = sum(int(row["denominator"]) for row in rows)
+    gap = totals["comparison_minus_baseline"]
+    print(f"| {target} | {mode} | {keys[0][1]} | {stream} | {period} | {totals['weeks']} | "
+          f"{exposure} | {unit} | {totals['baseline_log_mass']} | "
+          f"{totals['comparison_log_mass']} | {'Undefined' if gap is None else gap} |")
+
+baseline_dir, comparison_dir, observations_csv = map(Path, sys.argv[1:])
+baseline_run, comparison_run = read_run(baseline_dir), read_run(comparison_dir)
+baseline_settings = baseline_run["run_configuration"]
+comparison_settings = comparison_run["run_configuration"]
+if (baseline_settings["role"], comparison_settings["role"]) != ("baseline", "comparison"):
+    sys.exit("Pass the baseline score directory first and the comparison score directory second.")
+for setting in ("target", "screen", "mode"):
+    if baseline_settings[setting] != comparison_settings[setting]:
+        sys.exit(f"Both score runs must use the same {setting}.")
+target, mode = baseline_settings["target"], baseline_settings["mode"]
+if (mode == "calibrated" and
+        baseline_run["calibration_run_sha256"] != comparison_run["calibration_run_sha256"]):
+    sys.exit("Both calibrated scores must use the same calibration run.")
+
+baseline = read_masses(baseline_dir / "weekly-scores.csv")
+comparison = read_masses(comparison_dir / "weekly-scores.csv")
+with open(observations_csv, encoding="utf-8", newline="") as stream:
+    observations = {tuple(row[field] for field in CSV_FIELDS[1:]): row
+                    for row in csv.DictReader(stream)}
+expected = {(target, *key) for key in observations}
+if not expected or baseline.keys() != comparison.keys() or baseline.keys() != expected:
+    sys.exit("Both roles and the common observation file must cover the same native weeks for the target.")
+for _, weeks in groupby(sorted(baseline), key=itemgetter(1)):
+    keys = list(weeks)
+    report_row("All", keys)
+    for year, year_keys in groupby(keys, key=midpoint_year):
+        report_row(year, list(year_keys))
+PY
+```
+
+Use the columns `Target`, `Mode`, `Location`, `Stream`, `Period`, `Common weeks`, `Total exposure`, `Exposure kind`, `Harmonics`, `Linear weather` and `Linear minus harmonics`. Exposure is site-weeks for Japan and reported PCR tests for the US. Keep the four temporal locations in the table under `none`, and show each same-country target (`JP-01`, `JP-47`, `hhs1`, `hhs5`) with separate blind and calibrated scores where eligible. Include the cross-country directions (`japan` for US-to-Japan, `us` for Japan-to-US). Give the reason for each unavailable fold or mode. Each sum stays on its own observation stream's scale. An impossible observation yields a `-Inf` score for its period. The gap is undefined when both scores are `-Inf`. [M5 tracking](https://github.com/will-s-hart/rsv-seasonality/issues/426) · [Freeze decisions](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ### Verify the declared temporal score access order
 

@@ -236,13 +236,23 @@ function calibrate_fixed_distributions(target, observation_path, baseline_path, 
     mktempdir(mkpath(dirname(destination))) do scratch
         staged = mkdir(joinpath(scratch, "calibration"))
         for (role, file, producer_pin) in zip(roles, files, producer_sha256)
-            fit = fit_multiplier([observations[week.start] for week in file.training],
-                                 [week.model for week in file.training]; log_bounds, score_atol)
+            fit = try
+                fit_multiplier([observations[week.start] for week in file.training],
+                               [week.model for week in file.training]; log_bounds, score_atol)
+            catch error
+                error isa ArgumentError || rethrow()
+                throw(ArgumentError("$target $role calibration failed ($(error.msg))"))
+            end
             path = joinpath(staged, "$role-distributions.csv")
             open(path, "w") do io
                 csv(io, DISTRIBUTION_FIELDS...)
                 for week in file.evaluation
-                    row = adjusted_row(week.row, week.model, fit.log_multiplier)
+                    row = try
+                        adjusted_row(week.row, week.model, fit.log_multiplier)
+                    catch error
+                        error isa ArgumentError || rethrow()
+                        throw(ArgumentError("$target $role calibration failed on evaluation week $(week.start) ($(error.msg))"))
+                    end
                     csv(io, values(row)...)
                 end
             end

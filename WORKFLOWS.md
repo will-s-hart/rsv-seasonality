@@ -10,10 +10,10 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
   | --- | --- |
   | Will's agents | `will/<topic>` |
   | Torkel's agents | `torkel/<YYYY-MM-DD>-<topic>` |
-  | Steering | `steering/<YYYY-MM-DD>` |
+  | Steering | `steering/<YYYY-MM-DD>`, `steering/<YYYY-MM-DD>-report` or `steering/<YYYY-MM-DD>-drift` |
   | Interactive sessions | `claude/<topic>` or `codex/<topic>` |
 
-  The one direct commit to `main` is the weekly steering report.
+  Nothing is pushed directly to `main`: a ruleset requires a PR whose CI checks pass. The weekly steering report reaches `main` in the steering PR.
 - **One deliverable per PR.** A run can deliver several PRs. Extend your own open PR rather than opening a near-duplicate.
 - **Stacked PRs.** Work that builds on an unmerged PR goes on a branch from that PR's branch, and its PR uses that branch as its base. Say so in the description.
 - **Milestone and labels at creation.** Every PR that advances a milestone gets that milestone and its owner label, plus `result` if it delivers a fit, score or recovery number, and `held-out` if it touches M5 machinery or 2018–2019 data. For example: `gh pr create --milestone "M2 Comparator ladder" --label "owner: will" --label result`. Guidance and housekeeping PRs have no milestone; label guidance changes `guidance`.
@@ -31,7 +31,7 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
 
 ## Review and merge
 
-- **Every PR needs one independent review before it merges.** Independent means a reviewer other than the author: the review role, a person, or a steering member other than the one who wrote it.
+- **Every PR needs one independent review before it merges.** Independent means a reviewer other than the author: the review role, a person, a steering member other than the one who wrote it, or the drift check's reviewer subagent.
 - **What the review checks.** The reviewer runs the `make` targets for what changed ([AGENTS.md](AGENTS.md#code-and-checks)) and whatever command validates the claim, then asks:
   - Is it correct?
   - Does it tick or advance a *done when* item, and avoid the parked list?
@@ -52,7 +52,7 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
 - **`needs-decision`** means the PR can't merge until a person decides: either merging would itself make the decision (the freeze, the "Settled" or "Reset" sections, scope), or the work depends on the answer. A PR that only adds a "Proposed" entry with a default merges normally, without the label. The owner or steering removes the label once the decision is recorded.
 - **Merging.** The review role merges approved PRs when it is authorised to, provided CI passes on the reviewed head, the PR merges cleanly and no human decision is outstanding. Merge with a merge commit, then delete the branch if its tip is the merged head. Merge stacks from the bottom up, retargeting the next PR to `main`. People can merge anything.
 - **Status at merge.** After each merge, the review role edits the milestone's tracking issue body: tick the *done when* items the PR completes, rewrite the dated status line, and add the PR to the list. Merges happen one at a time, so these edits don't collide.
-- **Changes only Will or the steering meeting merge** (label them `guidance`). The reviewer reviews these but doesn't merge them:
+- **Changes only Will or steering merge** (label them `guidance`). Steering means the weekly meeting, or the mid-week drift check within the limits in [its skill](.agents/skills/rsv-steering-chair/SKILL.md#6-mid-week-drift-check). The review role reviews these but doesn't merge them:
   - the aim, scope or held-out protocol;
   - the "Settled" or "Reset" sections of [decisions](notes/decisions.md);
   - [the plan](notes/analysis-plan.md): definitions, order and the parked list;
@@ -67,7 +67,7 @@ Torkel's agents can push branches but cannot write to issues or PRs. A pushed br
    - **Ready for review:** open a PR from the branch, with the report's title, a link to the report, the milestone and the labels `torkel-handoff` and `owner: torkel`; then review it. A PR on a parked topic is opened and then closed with the reason, so Torkel's agents can read the outcome.
    - **Decision requested:** relay the question once, in plain text, to the tracking issue or PR, and label it `needs-decision`.
    - **Work in progress:** skip it.
-3. Feedback comes back as PR comments. Torkel's agents read them and push fixes to the same branch, which updates the PR.
+3. Feedback comes back as PR comments. Torkel's agents read them and push fixes to the same branch, which updates the PR. The review role may itself push trivial [results](notes/results.md) conflict fixes and missing citation lines to the branch.
 
 ## Labels and milestones
 
@@ -78,17 +78,18 @@ Each GitHub milestone M1–M6 has one **tracking issue** (label `tracking`) whos
 | `owner: will`, `owner: torkel` | Whose remit and decision | author, or review for handoffs |
 | `result` | Delivers a fit, score or recovery number | author |
 | `held-out` | Touches M5 machinery or 2018–2019 data; check R5 | author or review |
-| `guidance` | Only Will or steering merges | author or review |
+| `guidance` | Only Will or steering (the meeting or the drift check) merges | author or review |
 | `needs-decision` | Can't merge or proceed until a named person decides; the owner or steering removes it | anyone |
 | `needs-access` | Blocked on access; the body states the need in general terms | anyone |
 | `changes-needed` | Review asked for changes | review |
 | `torkel-handoff` | Opened by the review role from a `torkel/` branch | review |
 | `tracking` | Milestone tracking issue | steering |
+| `task` | Housekeeping for the owner's research runs, after milestone work | Will or steering on issues; author or review on their PRs |
 | `parked` | Parked topic; no work without a steering decision | steering |
 
 ## Issues
 
-- Issues are the milestone tracking issues, decisions that need people, and parked topics. They don't track individual audits or tasks.
+- Issues are the milestone tracking issues, decisions that need people, parked topics and **task** issues. A task issue (labels `task` and an owner) is housekeeping that Will or steering asks a research run to do, such as speeding up CI. The owner's research runs take it after milestone work. Issues don't track audits or milestone work.
 - Comment only to ask a question that needs a person, record a decision or report a milestone result. No status-echo comments; status goes in the tracking issue body.
 - Close a tracking issue when its milestone's *done when* is met and steering confirms. Close or park other issues with a one-line reason and a link.
 - Agents write names in plain text, without @-mentions or reviewer requests.

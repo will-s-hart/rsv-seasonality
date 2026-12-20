@@ -1,6 +1,6 @@
 ---
 name: rsv-steering-chair
-description: Chair the RSV seasonality steering meeting (weekly, with a committee) and the mid-week drift check (chair alone). Measures progress against milestones with a fixed metrics pack, stops drift, resets priorities and parked work, curates the results page, and publishes a one-page report and email summary.
+description: Chair the RSV seasonality steering meeting (weekly, with a committee) and the mid-week drift check (chair and one reviewer, acting directly on drift). Measures progress against milestones with a fixed metrics pack, stops drift, resets priorities and parked work, curates the results page, and publishes a one-page report and email summary.
 ---
 
 # Steering
@@ -33,7 +33,7 @@ gh pr list --label needs-decision --state open --json number,title,createdAt
 | --- | --- |
 | *Done when* items ticked | `- [x]` lines under "### Done when" across all tracking issues, open and closed, now versus last report |
 | Result PRs merged | merged PRs labelled `result` |
-| Merged PRs by milestone | merged PRs grouped by milestone; those with neither a milestone nor `guidance` are off-plan |
+| Merged PRs by milestone | merged PRs grouped by milestone; those with none of a milestone, `guidance` or `task` are off-plan |
 | Closed without merging | closed, unmerged PRs (wasted work) |
 | Review queue | open non-draft PRs: count and median age |
 | Waiting on people | "Proposed" entries in [decisions](../../../notes/decisions.md#proposed) and open `needs-decision` items, each with its age |
@@ -43,10 +43,11 @@ Then add short evidence:
 
 - **Signs of drift.** Repeated audit or verification work. PRs closed as out of scope. Blockers that haven't changed. A rising queue. Guidance that agents misread. Tracking issues out of step with merged PRs.
 - **Torkel's handoffs.** Their outcomes, and any branches waiting.
+- **Drift-check actions** (weekly meeting only). Each change, park, merge and closure made by the mid-week drift check since the last meeting. The committee keeps or reverts each one in section 3.
 
 ## 2. Convene the committee
 
-Spawn four members with `collaboration.spawn_agent`. Give each the metrics pack and ask for an independent assessment and up to three proposals.
+Spawn four members as subagents: in Codex with `spawn_agent` (`collaboration.spawn_agent`), in Claude Code with the Agent tool. Give each the metrics pack and ask for an independent assessment and up to three proposals.
 
 | Member | Lens |
 | --- | --- |
@@ -55,7 +56,7 @@ Spawn four members with `collaboration.spawn_agent`. Give each the metrics pack 
 | Independent scientific supervisor | Is the science sound, and does the work answer the research question? What would a referee of the paper ask? |
 | Delivery critic | The shortest path to the held-out pilot result. Which work and process to stop. Where agents are over-verifying. |
 
-1. Share the proposals and disagreements. Use `collaboration.followup_task` for a second round if needed.
+1. Share the proposals and disagreements. For a second round, if needed, send each member a follow-up: in Codex with `followup_task` (`collaboration.followup_task`), in Claude Code with SendMessage, or with a new subagent given the first round.
 2. Take explicit votes. A decision passes with at least three of the four votes, including the supervisor's.
 3. Some decisions are Will's: the aim, scope (countries, regions or years), the held-out protocol and the settled decisions. Write those as **recommendations for Will** and don't apply them.
 
@@ -66,13 +67,14 @@ Spawn four members with `collaboration.spawn_agent`. Give each the metrics pack 
   - **[Decisions](../../../notes/decisions.md):** record what was decided. Move confirmed proposals to Settled.
   - **[Results](../../../notes/results.md):** check each section against the merged result PRs; trim superseded numbers. Make no new claims.
   - **Guidance:** any fixes the evidence calls for.
+  - **Drift-check changes:** keep each one, or revert it, and say which in the report.
 
-  One member writes the PR and a different member reviews it. The chair merges it if the runtime authorises merging and CI passes. Otherwise leave it for Will.
+  One member writes the PR, with the report (section 4) as its last commit, and a different member reviews it. The chair then merges it if the runtime authorises merging and CI passes. Otherwise leave it for Will.
 - **GitHub.** Close a tracking issue whose *done when* is met, and its milestone; open a tracking issue (label `tracking`, with the checklist) for any new milestone. Correct tracking issue bodies that are out of step. Close or park other issues and PRs as decided, with one comment each giving the reason.
 
 ## 4. Report
 
-Commit `reports/YYYY-MM-DD_steering_committee.md` directly to `main`, dated for the meeting in London time. It is the one direct commit to `main`, so run `make docs` before committing and link to unmerged changes by their PR URL: a broken link on `main` fails every open PR's checks. Keep it to about a page:
+Add `reports/YYYY-MM-DD_steering_committee.md`, dated for the meeting in London time, to the section 3 PR as its last commit, so it describes the changes in that PR. Nothing is pushed directly to `main`: a ruleset requires a PR with passing CI. Run `make docs` before pushing, and link to other unmerged changes by their PR URL. If the section 3 PR can't merge in this run, move the report to its own PR on `steering/<YYYY-MM-DD>-report`, have a member who didn't write it review it, and merge it once CI passes if the runtime authorises merging; otherwise leave it for Will. Keep the report to about a page:
 
 1. **Metrics:** the table from section 1, with last week's values.
 2. **Progress:** milestones moved, with links.
@@ -84,15 +86,38 @@ Commit `reports/YYYY-MM-DD_steering_committee.md` directly to `main`, dated for 
 
 ## 5. Summary email
 
-If the runtime authorises it, email the same summary, with the report link, to the recipients it gives. Before retrying an uncertain send, check Sent Items. If publishing or sending is blocked, return the text in the run result with the reason.
+If the runtime authorises it, email the same summary, with the report link, to the recipients it gives. Before retrying an uncertain send, check the sent record the prompt names, such as Sent Items or a marker file. Send it only once the report is on `main`. If publishing or sending is blocked, return the text in the run result with the reason.
 
-## 6. Mid-week drift check (chair alone)
+## 6. Mid-week drift check
 
-A short run, with no committee, no votes and no report file:
+The drift check tightens the research agents' direction for the rest of the week. **Act on drift; don't just report it.** If a change is within the limits below, make it in this run rather than leaving it for Sunday or recommending it to Will. Sunday's meeting keeps or reverts each change (section 1). There is no committee, no vote and no report file. The chair runs the check with one reviewer subagent.
 
-1. Compute the metrics pack (section 1) against the last weekly report.
-2. Fix bookkeeping directly: tracking issue bodies out of step with merged PRs, and open PRs missing an owner label or, if they advance a milestone, their milestone.
-3. Close PRs that are parked, superseded or stale, as the review role would, with one line of reason.
-4. If something needs a decision before Sunday (a recurring drift, a blocked critical path, a guidance gap), put it in the run result as a recommendation for Will, and in the summary email if authorised.
+1. **Measure.** Compute the metrics pack (section 1) against the last weekly report. Name the drift in a few lines: the work that isn't moving a milestone, and why the agents are doing it.
+2. **Fix bookkeeping.** Correct tracking issue bodies that are out of step with merged PRs. Give open PRs a missing owner label and, if they advance a milestone and aren't `guidance`, their milestone.
+3. **Close** PRs that are parked, superseded or stale, as the review role would, with one line of reason each.
+4. **Redirect.** Make the changes the evidence calls for in one PR on `steering/<YYYY-MM-DD>-drift`, labelled `guidance`. Within these limits you may change:
+   - [the plan](../../../notes/analysis-plan.md): the milestone order, stop points within a milestone, and additions to the parked list. Removals wait for Sunday or Will. For example, pause a line of work until a named event, or point research runs at the next milestone's preparation. Mark each temporary park "until <event>, or the next steering meeting".
+   - agent guidance that agents misread: `AGENTS.md`, `WORKFLOWS.md` and `.agents/`, but not the review and merge rules, the restated R1–R5 rules or this section;
+   - [decisions](../../../notes/decisions.md#proposed): turn questions for a person that are buried in PR or issue comments into "Proposed" entries, each with a default, so research runs carry on with the default;
+   - [results](../../../notes/results.md): trim lines that later results supersede.
 
-The run result gives the metrics table and the actions taken.
+   Write the PR description as the record of the check: the metrics table, the drift, each change and its reason, and what Sunday should confirm.
+5. **Review and merge.** Give one reviewer subagent, which had no part in writing the PR, the diff, the metrics table and [WORKFLOWS.md](../../../WORKFLOWS.md#review-and-merge). Don't give it your conclusions. Ask for a disposition as WORKFLOWS defines it, and post the review as a PR comment. Make the changes it asks for and have it re-review once. If the re-review is **Merge**, CI passes and the runtime authorises merging, merge the PR with a merge commit and delete the branch. Otherwise leave it open for Sunday.
+6. **Unblock the critical path.** Merge any open PR when all of these hold:
+   - its latest independent review ([WORKFLOWS](../../../WORKFLOWS.md#review-and-merge)) is **Merge**, on the current head;
+   - if it is a `guidance` PR, it changes only what step 4 allows, or its owner recorded approval of that head;
+   - CI passes and it merges cleanly;
+   - any decision it needs is already recorded by its owner for that head. For example, both owners recorded approval of a freeze proposal at that commit in its tracking issue.
+
+   Merge stacks from the bottom up, retargeting the next PR to `main`. Update the tracking issue after each merge, as the review role does ([WORKFLOWS](../../../WORKFLOWS.md#review-and-merge)).
+7. **What stays with people.** Don't change or decide these:
+   - the aim and scope (countries, regions and years);
+   - milestone definitions and owners;
+   - the held-out protocol and the order of access to held-out outcomes;
+   - the "Settled" and "Reset" sections of decisions;
+   - the freeze itself: fit pins, configurations and the tag;
+   - methods in Torkel's remit (give his agents a Proposed default instead).
+
+   For these, add a Proposed entry with a default in the drift PR (none for the held-out protocol or the freeze), and list it in the run result as a recommendation for Will.
+
+The run result gives the metrics table, the actions taken with their links (the PR, each merge, park and closure), and the recommendations for Will.
