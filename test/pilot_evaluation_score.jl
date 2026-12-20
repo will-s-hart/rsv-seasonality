@@ -3,6 +3,7 @@ using Test
 include(joinpath(@__DIR__, "..", "scripts", "pilot_evaluation_score.jl"))
 
 const SCORE_CONFIGS = joinpath(SCORE_ROOT, "configs", "m4")
+const FROZEN_SCORE_CONFIGS = joinpath(SCORE_ROOT, "configs", "frozen")
 
 @testset "Primary pilot evaluation score on synthetic observations" begin
     mktempdir() do folder
@@ -31,7 +32,7 @@ const SCORE_CONFIGS = joinpath(SCORE_ROOT, "configs", "m4")
             none,hhs1,2018-01-07,2018-01-13,beta_binomial,,,0.5,2
             none,JP-01,2018-01-01,2018-01-07,nb2,4,2,,
             none,JP-47,2018-01-01,2018-01-07,nb2,0,2,,
-            none,hhs5,2018-01-07,2018-01-13,binomial,,,0.5,
+            none,hhs5,2018-01-07,2018-01-13,beta_binomial,,,0.5,4
             """
         write(observations, observations_text)
         write(distributions, distributions_text)
@@ -61,7 +62,7 @@ const SCORE_CONFIGS = joinpath(SCORE_ROOT, "configs", "m4")
         @test masses[1] ≈ log(4 / 27)
         @test masses[2] == -Inf
         @test masses[3] ≈ log(1 / 5)
-        @test masses[4] ≈ log(3 / 8)
+        @test masses[4] ≈ log(9 / 35)
         @test masses[5] == 0
         record = TOML.parsefile(joinpath(output, "run.toml"))
         expected = Dict(
@@ -102,6 +103,24 @@ const SCORE_CONFIGS = joinpath(SCORE_ROOT, "configs", "m4")
 
         invalid = joinpath(folder, "invalid")
         unreleased = joinpath(folder, "unreleased.csv")
+        diagnostic = joinpath(folder, "diagnostic.csv")
+        write(diagnostic, replace(distributions_text, "beta_binomial,,,0.5,4" => "binomial,,,0.5,"))
+        diagnostic_pin = score_digest(read(diagnostic))
+        diagnostic_producer_path = joinpath(folder, "producer-diagnostic.toml")
+        diagnostic_producer = merge(producer, Dict("role" => "baseline", "screen" => "baseline",
+                                                    "evaluation_score_inputs_sha256" => diagnostic_pin))
+        diagnostic_producer_pin = write_producer(diagnostic_producer, diagnostic_producer_path)
+        diagnostic_inputs = (diagnostic_producer_path, diagnostic_producer_pin, diagnostic, diagnostic_pin)
+        diagnostic_output = run_evaluation_score("none", "baseline", "baseline", diagnostic_inputs...,
+            observations, observations_pin, joinpath(folder, "diagnostic-score"))
+        diagnostic_scores = readlines(joinpath(diagnostic_output, "weekly-scores.csv"))
+        @test parse(Float64, last(rsplit(diagnostic_scores[5], ','; limit=2))) ≈ log(3 / 8)
+        frozen_config = joinpath(FROZEN_SCORE_CONFIGS, "score-temporal-baseline.toml")
+        @test_throws "hhs5: configured evaluation requires beta_binomial" run_configured_evaluation_score(
+            frozen_config, diagnostic_inputs..., unreleased, observations_pin, invalid,
+        )
+        @test !ispath(invalid)
+
         comparison_config = joinpath(SCORE_CONFIGS, "score-temporal-comparison.toml")
         @test_throws "blind producer uses a different role or screen" run_configured_evaluation_score(
             comparison_config, temporal_producer_paths["baseline"], temporal_producer_pins["baseline"],
@@ -141,7 +160,7 @@ const SCORE_CONFIGS = joinpath(SCORE_ROOT, "configs", "m4")
             joinpath(folder, "configured-direct"))
         @test read(joinpath(configured_direct, "weekly-scores.csv")) == read(score_path)
 
-        original = "none,hhs5,2018-01-07,2018-01-13,binomial,,,0.5,"
+        original = "none,hhs5,2018-01-07,2018-01-13,beta_binomial,,,0.5,4"
         write(distributions, replace(distributions_text, original => replace(original, "0.5" => "0.25")))
         replacement_pin = score_digest(read(distributions))
         @test_throws "blind distributions differ from the producer evaluation distribution SHA-256" score(
@@ -165,13 +184,13 @@ const SCORE_CONFIGS = joinpath(SCORE_ROOT, "configs", "m4")
         @test !ispath(invalid)
 
         for (old, new) in (
-            "none,hhs5,2018-01-07,2018-01-13,binomial,,,0.5,\n" => "",
+            "$original\n" => "",
             "2018-01-14,2018-01-20" => "2018-01-21,2018-01-27",
             "2018-01-14,2018-01-20" => "2018-01-07,2018-01-13",
             "2018-01-14,2018-01-20" => "2018-01-15,2018-01-21",
             "none,JP-01" => "JP-01,JP-01",
             "nb2,4,2,," => "nb2,4,2,0.5,",
-            "binomial,,,0.5," => "binomial,,,0.99999999999999999,",
+            "beta_binomial,,,0.5,4" => "beta_binomial,,,0.99999999999999999,4",
         )
             write(distributions, replace(distributions_text, old => new))
             amended_pin = score_digest(read(distributions))
@@ -335,6 +354,15 @@ end
         write(distributions, replace(read(distributions, String), ",0.5,2" => ",0.25,2"))
         @test_throws "blind distributions differ from the producer evaluation distribution SHA-256" configured(
             blind_producer, "blind"; pin=score_digest(read(distributions)),
+        )
+        write(distributions, replace(read(distributions, String), "beta_binomial,,,0.25,2" => "binomial,,,0.25,"))
+        binomial_pin = score_digest(read(distributions))
+        binomial_producer = merge(producer, Dict("prediction_sha256" => binomial_pin))
+        open(io -> TOML.print(io, binomial_producer; sorted=true), producer_path, "w")
+        frozen_config = joinpath(FROZEN_SCORE_CONFIGS, "score-hold-hhs5-calibrated-baseline.toml")
+        @test_throws "hhs5: configured evaluation requires beta_binomial" run_configured_evaluation_score(
+            frozen_config, producer_path, score_digest(read(producer_path)), distributions,
+            binomial_pin, unreleased, observations_pin, invalid,
         )
         @test !ispath(invalid)
     end
