@@ -1,6 +1,7 @@
 using Test
 
 include(joinpath(@__DIR__, "..", "scripts", "pilot_recovery_null_refit.jl"))
+include("pilot_lag_timing.jl")
 
 @testset "Harmonic null observation replacement and tuning split" begin
     days = Date(2016, 12, 25):Day(1):Date(2017, 1, 14)

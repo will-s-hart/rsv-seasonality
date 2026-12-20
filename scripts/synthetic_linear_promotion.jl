@@ -20,7 +20,7 @@ function linear_fixture(weather_seed=WEATHER_SEED)
     weather = Dict(zip(IDS, map(Illustration.LOCATIONS) do location
         w = Illustration.synthetic_weather(rng, location)
         Dict(d => (w.temperature[i], w.humidity[i]) for (i, d) in enumerate(Illustration.DATES)
-             if Geo.opening("hhs1") <= d <= last(TUNING_PERIOD))
+             if Geo.opening("hhs1") - Day(7) <= d <= last(TUNING_PERIOD))
     end))
     reference = Geo.weather_reference(weather, IDS)
     panel = map(enumerate(IDS)) do (i, id)
@@ -51,7 +51,7 @@ function linear_fixture(weather_seed=WEATHER_SEED)
             (; location_id=row.id, week_start=row.days[first(w)], exposure, expected)
         end
     end
-    return (; panel, design, reference=reference.standardised)
+    return (; panel, design, reference=reference.standardised, weather)
 end
 
 function linear_draw(fixture, replicate)
