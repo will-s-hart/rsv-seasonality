@@ -300,22 +300,29 @@ The independent recomputation handoff ends with `baseline-log-mass-receipt.json`
 
 ### Report paired scores by fold and location
 
-After scoring both roles, use the weekly score CSVs and the common observations supplied to the scorer. Take the target and mode from the scoring configurations. Link the freeze tag and both independent recomputation receipts in the final M5 report. Include the maximum absolute weekly discrepancy and the count of impossible weeks for each location and role from the receipts.
+After independently recomputing both roles, pass the baseline and comparison scorer output directories in that order, along with the common observations supplied to the scorer. The command reads the target, screen, role and mode from `run_configuration` in each `run.toml`. Both runs must agree on the target, screen and mode. A calibrated pair must share the same calibration run digest.
+
+Link the freeze tag and both independent recomputation receipts in the final M5 report. Include the maximum absolute weekly discrepancy and the count of impossible weeks for each location and role from the receipts.
 
 Sum each role's log masses over the common native weeks by location, using the same observation CSV for exposure totals. The command prints Markdown rows for the full hold-out and for each year, assigning native weeks by their midpoint.
 
 ```sh
-PYTHONPATH=python python3 -B - "$TARGET" "$MODE" \
-    "$BASELINE_SCORE/weekly-scores.csv" "$COMPARISON_SCORE/weekly-scores.csv" \
+PYTHONPATH=python python3 -B - "$BASELINE_SCORE" "$COMPARISON_SCORE" \
     "$EVALUATION_OBSERVATIONS" <<'PY'
 import csv
 from datetime import date, timedelta
 from itertools import groupby
 from operator import itemgetter
+from pathlib import Path
 import sys
+import tomllib
 
 from verify_pilot_evaluation_score_totals import location_scores
 from verify_pilot_training_keys import CSV_FIELDS
+
+def read_run(directory):
+    with (directory / "run.toml").open("rb") as stream:
+        return tomllib.load(stream)
 
 def read_masses(path):
     with open(path, encoding="utf-8", newline="") as stream:
@@ -335,8 +342,22 @@ def report_row(period, keys):
           f"{exposure} | {unit} | {totals['baseline_log_mass']} | "
           f"{totals['comparison_log_mass']} | {'Undefined' if gap is None else gap} |")
 
-target, mode, baseline_csv, comparison_csv, observations_csv = sys.argv[1:]
-baseline, comparison = read_masses(baseline_csv), read_masses(comparison_csv)
+baseline_dir, comparison_dir, observations_csv = map(Path, sys.argv[1:])
+baseline_run, comparison_run = read_run(baseline_dir), read_run(comparison_dir)
+baseline_settings = baseline_run["run_configuration"]
+comparison_settings = comparison_run["run_configuration"]
+if (baseline_settings["role"], comparison_settings["role"]) != ("baseline", "comparison"):
+    sys.exit("Pass the baseline score directory first and the comparison score directory second.")
+for setting in ("target", "screen", "mode"):
+    if baseline_settings[setting] != comparison_settings[setting]:
+        sys.exit(f"Both score runs must use the same {setting}.")
+target, mode = baseline_settings["target"], baseline_settings["mode"]
+if (mode == "calibrated" and
+        baseline_run["calibration_run_sha256"] != comparison_run["calibration_run_sha256"]):
+    sys.exit("Both calibrated scores must use the same calibration run.")
+
+baseline = read_masses(baseline_dir / "weekly-scores.csv")
+comparison = read_masses(comparison_dir / "weekly-scores.csv")
 with open(observations_csv, encoding="utf-8", newline="") as stream:
     observations = {tuple(row[field] for field in CSV_FIELDS[1:]): row
                     for row in csv.DictReader(stream)}
