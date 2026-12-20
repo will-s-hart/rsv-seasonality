@@ -1,6 +1,6 @@
 # Optional analysis-environment tests, separate from the dependency-free package.
 using Test
-include("../scripts/pilot_training_fit.jl")
+include("../scripts/pilot_training_country_contrast.jl")
 
 # The sensitivity includes the recovery stack, which loads its own fitter.
 module HarmonicStartTests
@@ -207,6 +207,39 @@ end
         (f(initial + step) - f(initial - step)) / 2e-5
     end
     @test ForwardDiff.gradient(f, initial) ≈ fd atol=1e-6 rtol=1e-5
+
+    @testset "Fixed-mixed country profile" begin
+        fixed = training_fit_panel(raw, "fixed_mixed")
+        unrestricted = training_decoder(3, length(fixed), true, true)
+        full = vcat([0.2, -0.1, 0.3], encode_local(local_parameters), encode_local(local_parameters),
+                    unbound(log(10.0), log.(JAPAN_SHAPE_BOUNDS)...),
+                    unbound(log(200.0), log.(KAPPA_BOUNDS)...))
+        original = unrestricted(full)
+        free = country_profile_start(full)
+        for difference in (-0.3, 0.0, 0.3)
+            decode = country_profile_decoder(length(fixed), difference)
+            constrained = decode(free)
+            @test constrained.weights[1] == original.weights[1]
+            @test mean(constrained.weights[2:3]) ≈ mean(original.weights[2:3])
+            @test constrained.weights[3] - constrained.weights[2] ≈ difference atol=1e-14
+            @test constrained.locals == original.locals
+            @test constrained.shape == original.shape
+            @test constrained.concentration == original.concentration
+        end
+        equal = country_profile_decoder(length(fixed), 0.0)(free)
+        @test equal.weights[2] == equal.weights[3]
+        pooled = (; equal..., weights=equal.weights[1:2])
+        @test training_objective(fixed, equal, true) == training_objective(panel, pooled, true)
+
+        decode = country_profile_decoder(length(fixed), 0.3)
+        loss(z) = training_objective(fixed, decode(z), true)
+        profile_fd = map(eachindex(free)) do k
+            step = zeros(length(free))
+            step[k] = 1e-5
+            (loss(free + step) - loss(free - step)) / 2e-5
+        end
+        @test ForwardDiff.gradient(loss, free) ≈ profile_fd atol=1e-6 rtol=1e-5
+    end
 
     reference = hcat(weather, weather .+ 0.1)
     neural = training_fit_panel(raw, "shared_neural"; hidden_units=2, reference)
