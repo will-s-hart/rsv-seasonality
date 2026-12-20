@@ -153,6 +153,8 @@ Linear weather led both US regions over all 52 tuning weeks under each of three 
 
 Averaging the input weather or the fitted response changed the country-mixed 2017 ranking in both US regions. Its daily-weather gains over the input and response controls were −66.96 and +26.31 in Region 1 and +35.29 and −11.60 in Region 5. The shared network kept the same ranking against both controls at each location, with Hokkaido gains of +195.07 and +88.30. All four fits passed P8. The scores use 52 matched 2017 weeks per location. [Matched scores and reproduction](../reports/2026-12-20_will_empirical_neural_seasonal_controls.md) · [#525](https://github.com/will-s-hart/rsv-seasonality/pull/525)
 
+With Hokkaido and Okinawa as the only outcome sources, the free linear and shared neural fits gave negative warm-minus-mild contrasts on measured HHS Regions 1 and 5 weather. Fixing +0.10 cost 101.75 and 105.24 training objective units for linear and 14.56 and 6.28 for neural. Every +0.10 fit improved Hokkaido’s score and lowered Okinawa’s on 52 complete 2017 weeks each. [Empirical Japan-to-US profiles and reproduction](../reports/2026-12-20_will_empirical_us_transfer_profile.md)
+
 ## M5. Held-out evaluation
 
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
