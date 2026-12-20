@@ -327,6 +327,39 @@ end
         end
     end
 
+    @testset "Unrepresentable evaluation distributions" begin
+        nb2_boundary = "nb2,0.0,5.0,,"
+        nb2_error = "scaled NB2 mean is outside the working precision"
+        for (target, counts, role, original, replacement, cause) in (
+            ("JP-01", nothing, "baseline", nb2_boundary, "nb2,$(floatmax(Float64)),5.0,,", nb2_error),
+            ("JP-01", [4, 6, 9], "comparison", nb2_boundary, "nb2,$(nextfloat(0.0)),5.0,,", nb2_error),
+            ("hhs1", nothing, "comparison", "beta_binomial,,,1.0,12.0",
+             "beta_binomial,,,$(prevfloat(1.0)),12.0", "the scaled probability rounded to a boundary"),
+        )
+            mktempdir() do directory
+                inputs = synthetic_target_inputs(directory, target; counts)
+                path = role == "baseline" ? first(inputs.blind) : last(inputs.blind)
+                write(path, replace(read(path, String), original => replacement))
+                out = joinpath(directory, "calibrated")
+                week = last(inputs.evaluation)
+                diagnostic = "$target $role calibration failed on evaluation week $week ($cause"
+                @test_throws diagnostic calibrate_fixture(target, inputs, out)
+                @test !ispath(out)
+            end
+        end
+
+        mktempdir() do directory
+            inputs = synthetic_target_inputs(directory, "JP-01"; counts=[4, 6, 9])
+            path = last(inputs.blind)
+            subnormal = nextfloat(0.0)
+            write(path, replace(read(path, String), "nb2,28.0,5.0,," => "nb2,$(4 * subnormal),5.0,,"))
+            out = joinpath(directory, "calibrated")
+            calibrate_fixture("JP-01", inputs, out)
+            output = read_numeric_csv(joinpath(out, "comparison-distributions.csv"), DISTRIBUTION_FIELDS)
+            @test parse.(Float64, getproperty.(output.rows, :expected_reports)) == [subnormal, 0.0]
+        end
+    end
+
     @testset "No partial calibrated pair" begin
         mktempdir() do directory
             # Move an out-of-bounds NB2 root between roles, including the case where
