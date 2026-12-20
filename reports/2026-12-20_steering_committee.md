@@ -103,7 +103,7 @@ R1–R5 are recommendations and need his decision; R1–R3 are joint with Torkel
 
 1. **Freeze.** *Will, with Torkel:* merge #411 and #447, record the pins, and tag (R1, R2, R4). *Done when:* M4 items 1 and 2.
 2. **Temporal hold-out.** *Torkel's run* produces the blind distributions, *Will's run* scores them, and the *review role* recomputes them. *Done when:* M5 item 1 is ticked, ideally before the 27 December meeting.
-3. **#443 merged.** *Torkel's agents* fix the citation and rebase. Until the tag, research runs do only #443 feedback and M6 preparation on saved fits.
+3. **#443 merged.** *Torkel's agents* fix the citation and rebase. Until the tag, research runs do only #443 feedback and M6 preparation on saved fits. *Done when:* #443 is merged, giving the optimiser review behind M4 item 2.
 
 ## 6. Waiting on people
 
