@@ -237,6 +237,13 @@ new directory. Only complete 2013–2016 retained weeks enter the objective.
 The script verifies the pinned weekly and regional weather files, the
 demography output sidecars and the committed demographic source digests.
 
+To use an isolated training export, replace `"$PILOT_BUNDLE"` with
+`--retained-observations "$DEMOGRAPHY_DIR" "$TRAINING_CSV"`. Supply the
+baseline training export for all four locations. The same regional weather
+and demography checks apply. The run record gives the SHA-256 of the training
+export and includes the broader weekly panel digest when run from the bundle.
+Both input forms use the historical profile model and nuisance settings below.
+
 The first implementation fits the all-location mixed two-feature model. It
 profiles the weakest centred daily weather direction in signed RMS units
 around the binomial training fit, and the direct US-minus-Japan joint-feature
