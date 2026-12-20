@@ -27,6 +27,7 @@ from verify_pilot_training_keys import CSV_FIELDS, INTERVAL_FIELDS
 
 
 INPUT_FIELDS = (*CSV_FIELDS, "family", "expected_reports", "nb2_shape", "probability", "concentration")
+TEMPORAL_SECONDARY_ROLES = ("seasonal-profile-linear", "shared-neural")
 
 
 def nb2_score(count, mean, shape):
@@ -96,7 +97,12 @@ def observation_score(observation, parameters, where):
 def read_verified_log_masses(released, run_file, parameter_file, score_file, run_pin, target, screen, inventory):
     """Verify score members against a released observation CSV already checked by the caller."""
     run = tomllib.loads(read_pinned(run_file, run_pin))
-    if run.get("role") not in ROLES or not re.fullmatch(r"[0-9a-f]{40}", run.get("commit", "")):
+    role = run.get("role")
+    secondary = (
+        role in TEMPORAL_SECONDARY_ROLES and target == "none" and screen == "baseline"
+        and run.get("run_configuration") == {"role": role, "target": target, "screen": screen, "mode": "blind"}
+    )
+    if (role not in ROLES and not secondary) or not re.fullmatch(r"[0-9a-f]{40}", run.get("commit", "")):
         raise ValueError(f"{run_file.name}: expected a scorer role and a full Git commit")
 
     expected = {
@@ -151,7 +157,7 @@ def read_verified_log_masses(released, run_file, parameter_file, score_file, run
         raise ValueError(f"{parameter_file.name}: {len(missing)} missing evaluation intervals")
     receipt = {
         **expected,
-        "role": run["role"],
+        "role": role,
         "commit": run["commit"],
         "run_sha256": run_pin,
         "evaluation_score_inputs_sha256": run["evaluation_score_inputs_sha256"],

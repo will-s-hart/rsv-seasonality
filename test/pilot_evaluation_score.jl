@@ -103,6 +103,32 @@ const FROZEN_SCORE_CONFIGS = joinpath(SCORE_ROOT, "configs", "frozen")
 
         invalid = joinpath(folder, "invalid")
         unreleased = joinpath(folder, "unreleased.csv")
+        for role in TEMPORAL_SECONDARY_SCORE_ROLES
+            role_config = joinpath(SCORE_ROOT, "configs", "m5", "score-temporal-$role.toml")
+            secondary_path = joinpath(folder, "producer-$role.toml")
+            secondary_producer = merge(producer, Dict("role" => role, "screen" => "baseline"))
+            secondary_pin = write_producer(secondary_producer, secondary_path)
+            inputs = (secondary_path, secondary_pin, distributions, distributions_pin)
+            secondary_output = run_configured_evaluation_score(
+                role_config, inputs..., observations, observations_pin, joinpath(folder, role),
+            )
+            @test read(joinpath(secondary_output, "weekly-scores.csv")) == read(score_path)
+            @test TOML.parsefile(joinpath(secondary_output, "run.toml"))["role"] == role
+            @test_throws "secondary scoring requires the configured baseline-screened temporal fold" run_evaluation_score(
+                "none", "baseline", role, inputs..., unreleased, observations_pin, invalid,
+            )
+            configuration = read_pilot_run_config(role_config, (target=String, screen=String, role=String, mode=String))
+            @test_throws "secondary scoring requires the configured baseline-screened temporal fold" run_evaluation_score(
+                "JP-01", "baseline", role, inputs..., unreleased, observations_pin, invalid; configuration,
+            )
+            secondary_producer["calibration_run_sha256"] = repeat("2", 64)
+            calibrated_pin = write_producer(secondary_producer, secondary_path)
+            @test_throws "secondary scoring requires a blind producer" run_configured_evaluation_score(
+                role_config, secondary_path, calibrated_pin, distributions, distributions_pin,
+                unreleased, observations_pin, invalid,
+            )
+        end
+        @test !ispath(invalid)
         diagnostic = joinpath(folder, "diagnostic.csv")
         write(diagnostic, replace(distributions_text, "beta_binomial,,,0.5,4" => "binomial,,,0.5,"))
         diagnostic_pin = score_digest(read(diagnostic))
