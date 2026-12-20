@@ -70,13 +70,14 @@ function score_parameter(text; probability=false)
     return value
 end
 
-function score_distribution(location, family, mean, shape, probability, concentration)
+function score_distribution(location, family, mean, shape, probability, concentration; allow_binomial=true)
     if is_japan_score(location) && family == "nb2" && isempty(probability) && isempty(concentration)
         return NB2(score_parameter(mean), score_parameter(shape))
     elseif !is_japan_score(location) && isempty(mean) && isempty(shape)
         if family == "beta_binomial"
             return BetaBinomialPositivity(score_parameter(probability; probability=true), score_parameter(concentration))
         elseif family == "binomial" && isempty(concentration)
+            allow_binomial || throw(ArgumentError("$location: configured evaluation requires beta_binomial"))
             return BinomialPositivity(score_parameter(probability; probability=true))
         end
     end
@@ -146,11 +147,12 @@ function run_evaluation_score(target, screen, role, producer_file, producer_pin,
             throw(ArgumentError("blind distributions differ from the producer evaluation distribution SHA-256"))
     end
 
+    allow_binomial = configuration === nothing
     distributions = read_scoring_weeks(read_score_input(distributions_file, distributions_pin),
                                        SCORE_DISTRIBUTION_HEADER, "distributions") do row
         row[1] == target || throw(ArgumentError("distribution row uses a different target"))
         key = score_week_key(row[2:4]..., locations)
-        return key, score_distribution(key[1], row[5:end]...)
+        return key, score_distribution(key[1], row[5:end]...; allow_binomial)
     end
     observations_accessed_at = now(UTC)
     observations = read_scoring_weeks(read_score_input(observations_file, observations_pin),

@@ -277,7 +277,7 @@ Keep the exact distribution CSV passed to each scoring run alongside its `weekly
 | `binomial` | US PCR test-positive `probability` after any reporting or calibration adjustment |
 | `beta_binomial` | The same US PCR `probability`, plus finite positive `concentration` |
 
-Leave the unused parameter fields empty. Use round-trippable numeric precision. The released panel supplies the count and PCR test denominator. Japan's recorded expectation is already a total for the week. Use `binomial` when the scorer selects the binomial limit. Exact boundary probabilities and zero expected reports are supported. A score on an impossible observation must be `-Inf`.
+Leave the unused parameter fields empty. Use round-trippable numeric precision. The released panel supplies the count and PCR test denominator. Japan's recorded expectation is already a total for the week. Configured scoring requires `nb2` for Japan and `beta_binomial` for US PCR. Positional diagnostic scoring also accepts `binomial` for US PCR. Exact boundary probabilities and zero expected reports are supported. A score on an impossible observation must be `-Inf`.
 
 ```sh
 python3 -B python/verify_pilot_evaluation_log_masses.py \
