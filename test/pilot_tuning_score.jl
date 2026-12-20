@@ -1,5 +1,5 @@
 using Test
-include("../scripts/pilot_tuning_score.jl")
+include("../scripts/pilot_fitted_weather_response.jl")
 
 @testset "Tuning binds the fit to its training observations" begin
     retained = Dict("training_observations_sha256" => "export-digest",
@@ -198,3 +198,5 @@ end
         @test fixed_fit_predictions(mixed_row, parameters, record).means ≈ expected
     end
 end
+
+include("pilot_fitted_weather_response.jl")
