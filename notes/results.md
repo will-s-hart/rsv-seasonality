@@ -74,6 +74,8 @@ The full list of M4 sensitivity results is in the PR list of [#108](https://gith
 
 ## M5. Held-out evaluation
 
+Empirical preparation. The seasonal-profile linear refit converged on 830 training weeks (log likelihood −3333.42, maximum absolute gradient 6.12e−8). The pinned blind distributions cover 414 complete native weeks. [#548](https://github.com/will-s-hart/rsv-seasonality/pull/548)
+
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
 
 ## M6. Interpretation
