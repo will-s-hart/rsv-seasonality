@@ -106,11 +106,11 @@ Work in this order. Prepare later milestones in parallel where nothing blocks th
 ### M5. Held-out evaluation (only after M4)
 
 - **Owner:** Torkel's side produces the predictions and Will's side scores them. The review role independently recomputes the weekly log scores.
-- **Deliverable:** run the frozen pipeline on two evaluations:
-  - the temporal hold-out (2018–2019, all four locations);
-  - the six geographic folds, with blind and calibrated transfer wherever eligible.
+- **Deliverable:** run the frozen pipeline, tagged `pilot-freeze`, on two evaluations:
+  - the temporal hold-out (2018–2019, all four locations), classified by the [freeze addendum](decisions.md#freeze-addendum-20-december-2026);
+  - the four same-country folds, with blind and calibrated transfer wherever eligible. Both cross-country folds are unavailable ([R4](decisions.md#cross-country-observation-eligibility-m4-follow-up-17-december-2026)).
 
-  Score them with the existing scoring tools on `main`.
+  Score them with the existing scoring tools on `main`. Also produce the addendum's three pre-registered secondary scores on the temporal fold. Pin them before the outcome release, or report them as not run.
 - **Done when:** the results report is merged with scores per location and per fold, and the independent recomputation matches.
 - **Tracking:** [#426](https://github.com/will-s-hart/rsv-seasonality/issues/426)
 
