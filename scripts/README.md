@@ -101,6 +101,47 @@ with counts for each location and country totals in location-days. A cell is
 marked as occupied in both countries if each contributes at least one day.
 This rule describes weather coverage at the chosen resolution.
 
+## Country-mixed climate response on common weather (M6)
+
+Use the [saved country-mixed fit](../reports/2026-12-14_will_pilot_comparator_scores.md#reproduce-the-table)
+(`run.toml` and `parameters.toml`) and the [pinned regional weather CSV](../data/analysis-inputs.toml).
+The [map command](pilot_mixed_weather_map.jl) takes a converged all-location training fit at lag zero.
+It needs no surveillance file. Choose a new output directory.
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile scripts/pilot_mixed_weather_map.jl \
+  "$MIXED_FIT_DIRECTORY" "$REGIONAL_WEATHER" results/pilot_mixed_weather_map/"$RUN_ID"
+```
+
+- `map.svg` shows the Japanese and US climate multipliers, their ratio and the smaller of the two country counts. Hover over a cell for both counts. Each location supplies its 1,461 local days in 2013–2016. Cells are 2 °C by 1 g/kg, starting at multiples of those widths and including the lower edge. One-country cells show coverage only.
+- `cells.csv` gives one row per occupied cell, with the lower edges, counts by location and natural log contrasts. Empty fields indicate no comparison. The colour scale in the first three panels applies the exponential function to the mean log values.
+- `run.toml` records the source fit, input digests, settings and exact reference weather pair.
+
+### Reading the maps
+
+For the [daily climate multiplier](../notes/modelling-methodology.md#central-hypothesis-and-estimand),
+each curve uses its own value at the **same observed reference point**. Choose the cell with the largest
+minimum country count, breaking ties by lower temperature then lower humidity. Within it, choose the
+observed point nearest the average of the two country mean coordinates in training-standardised units.
+Ties use location order (`JP-01`, `JP-47`, `hhs1`, `hhs5`), then date. Only weather enters this choice.
+
+Within a shared cell, evaluate both curves on every observed pair of temperature and specific humidity.
+Subtract each curve's value at the reference point. Average the resulting log multipliers over each
+country's location-days separately, then give the two samples equal weight. Panels A and B show
+these geometric mean multipliers. Panel C divides A by B. A ratio above one means a larger relative
+climate multiplier in the Japanese curve at the same weather.
+
+The [paired comparison](../src/climate_response.jl) separates the difference between curves from
+differences in weather *within* a cell. In `cells.csv`, `own_weather_log_ratio` compares the Japanese
+curve on Japanese days with the US curve on US days. It equals `paired_log_ratio` plus
+`composition_log_difference`. The latter measures the change in the average of the two log curves
+between the two weather samples. The last two columns show the paired contrast on each sample separately.
+
+Shared occupancy can rest on a single day or one location per country. It does not establish exact
+matches or identify the fitted difference from weekly surveillance. The curves exclude local
+intercepts, susceptible depletion and reporting effects. Use the [training likelihood profiles](../notes/modelling-methodology.md#what-the-training-weather-can-identify-in-the-two-feature-ude)
+to investigate which differences the observations can resolve.
+
 ## Synthetic experiments (completed)
 
 `synthetic_two_country.jl` and the other `synthetic_*.jl` scripts, with `compare_synthetic_generation_scores.jl`, reproduce the synthetic experiments recorded in [notes/synthetic](../notes/synthetic/). M3 uses the `pilot_recovery_*` scripts instead.

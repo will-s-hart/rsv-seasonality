@@ -26,3 +26,32 @@ function climate_response(parameters::AbstractMatrix{<:Real}, weather::AbstractM
     centre = sum(surface, eachcol(reference)) / size(reference, 2)
     return [surface(day) - centre for day in eachcol(weather)]
 end
+
+"""
+    paired_climate_contrast(on_japan, on_us)
+
+Compare two fitted climate responses on a common weather distribution.
+Each matrix contains log multipliers relative to the same weather pair.
+Rows are the Japanese and US curves, in that order. Columns are the weather
+points observed in the country named by the argument, within one cell.
+
+Weight the two samples equally, with equal weights on days within each.
+The difference between each curve on its own sample (`own`) splits into
+the mean paired response difference (`paired`) and the change in the mean
+of the two curves due to different weather samples (`composition`).
+All differences use Japan minus US and are on the log scale.
+"""
+function paired_climate_contrast(on_japan::AbstractMatrix, on_us::AbstractMatrix)
+    for sample in (on_japan, on_us)
+        size(sample, 1) == 2 && size(sample, 2) > 0 ||
+            throw(ArgumentError("both weather samples need two curves and at least one day"))
+        all(isfinite, sample) || throw(ArgumentError("log multipliers must be finite"))
+    end
+    averages(sample) = map(row -> sum(row) / length(row), eachrow(sample))
+    jj, uj = averages(on_japan)
+    ju, uu = averages(on_us)
+    japan, us = (jj + ju) / 2, (uj + uu) / 2
+    return (; japan, us, paired=japan - us, own=jj - uu,
+            composition=((jj - ju) + (uj - uu)) / 2,
+            paired_on_japan=jj - uj, paired_on_us=ju - uu)
+end

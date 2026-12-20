@@ -25,7 +25,8 @@ export JapanObservation, SentinelSites, SentinelReporting,
        interpolate_population, spread_period_births, combine_demography,
        delayed_infections, weekly_totals, expected_weekly_reports,
        conditional_test_positivity, scale_observation, fit_observation_scale, total_loglikelihood,
-       sample_poisson, sample_reports, sample_positives, climate_response, training_reports
+       sample_poisson, sample_reports, sample_positives, climate_response,
+       paired_climate_contrast, training_reports
 
 include("observations.jl")
 include("beta_binomial_calibration.jl")
