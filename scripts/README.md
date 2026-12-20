@@ -83,7 +83,23 @@ Each role in the pair's `run.toml` records the original evaluation slice digest 
 | `build_daily_demography.jl` | Turns annual population and monthly births into daily renewal inputs; `python/stage_first_panel.py` calls it. |
 | `check_era5_pilot.jl` | Reads the frozen ERA5 ingestion boxes ([ERA5 pilot](../data/pilots/era5/)). |
 | `pilot_weather_directions.jl`, `pilot_pooling_contrast_grid.jl` | Support and contrasts in the pilot training weather. |
+| `pilot_training_weather_support.jl` | Daily temperature and specific-humidity coverage for the four pilot locations. |
 | [`pilot_harmonic_starts.jl`](pilot_harmonic_starts.jl) | [M4 synthetic start sensitivity](../reports/2026-12-17_2_torkel_codex.md) in the pilot-profile environment. |
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_training_weather_support.jl \
+  "$REGIONAL_CSV" results/pilot_training_weather_support/"$RUN_ID"
+```
+
+Supply the pinned regional weather CSV. The command writes a run record and
+`training_weather_support.csv` for 1 January 2013 through 31 December 2016.
+The default cell widths are 2 °C and 1 g/kg. To change them, pass both widths
+as positive integers after the output directory. Bin edges are multiples of the
+width from zero, with the lower edge included and the upper edge excluded.
+The table includes all cells in the occupied grid's rectangular extent,
+with counts for each location and country totals in location-days. A cell is
+marked as occupied in both countries if each contributes at least one day.
+This rule describes weather coverage at the chosen resolution.
 
 ## Synthetic experiments (completed)
 
