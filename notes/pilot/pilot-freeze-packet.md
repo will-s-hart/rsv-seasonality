@@ -1,6 +1,6 @@
 # Four-location retrospective pilot freeze packet
 
-Status for the 20 December 2026 review. The staged inputs and retrospective cutoff rule have been accepted. Will and Torkel still need to record the settings and eligibility for each comparison before final scoring. The release receipt reports `analysis_freeze_status = pending` and `analysis_ready = false`. [Release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108) · [Cutoff decision #34](https://github.com/will-s-hart/rsv-seasonality/issues/34#issuecomment-7671813448) · [13 December steering decision](../../reports/2026-12-13_steering_committee.md)
+Status for the 20 December 2026 review. The staged inputs and retrospective cutoff rule have been accepted. Will and Torkel approved the [pilot freeze](../decisions.md#pilot-freeze), which records the settings, eligibility and fit pins for each comparison. The release receipt reports `analysis_freeze_status = pending` and `analysis_ready = false`. [Release #108](https://github.com/will-s-hart/rsv-seasonality/issues/108) · [Cutoff decision #34](https://github.com/will-s-hart/rsv-seasonality/issues/34#issuecomment-7671813448) · [13 December steering decision](../../reports/2026-12-13_steering_committee.md)
 
 ## Inputs and observation support
 
@@ -36,19 +36,19 @@ The table gives baseline complete weeks by role. Each geographic fold withholds 
 
 | Target | Retained training | Retained tuning | Target calibration | Evaluation | Eligibility status |
 | --- | ---: | ---: | ---: | ---: | --- |
-| All-location temporal | 830 | 208 | — | 414 | Retrospective design accepted. Await frozen comparisons and audited access order. |
-| Hokkaido | 623 | 156 | 207 | 104 | Blind and calibrated comparisons pending agreed target rules. Proposed same-country donor is Okinawa. |
-| Okinawa | 623 | 156 | 207 | 104 | Blind and calibrated comparisons pending agreed target rules. Proposed same-country donor is Hokkaido. |
-| HHS Region 1 | 622 | 156 | 208 | 103 | Blind and calibrated comparisons pending agreed target rules. Proposed same-country donor is Region 5. |
-| HHS Region 5 | 622 | 156 | 208 | 103 | Blind and calibrated comparisons pending agreed target rules. Proposed same-country donor is Region 1. |
-| Japan from the US | 416 | 104 | 414 | 208 | Blind and calibrated comparisons pending a justified Japan observation mapping, target inputs and approved country-transfer rule. |
-| US from Japan | 414 | 104 | 416 | 206 | Blind and calibrated comparisons pending a justified US test-positivity mapping, target inputs and approved country-transfer rule. |
+| All-location temporal | 830 | 208 | — | 414 | Eligible. Carries the primary estimand of the [freeze addendum](../decisions.md#freeze-addendum-20-december-2026). |
+| Hokkaido | 623 | 156 | 207 | 104 | Blind and calibrated eligible. Same-country donor is Okinawa. |
+| Okinawa | 623 | 156 | 207 | 104 | Blind and calibrated eligible. Same-country donor is Hokkaido. |
+| HHS Region 1 | 622 | 156 | 208 | 103 | Blind and calibrated eligible. Same-country donor is Region 5. |
+| HHS Region 5 | 622 | 156 | 208 | 103 | Blind and calibrated eligible. Same-country donor is Region 1. |
+| Japan from the US | 416 | 104 | 414 | 208 | Unavailable in the pilot ([D11](../decisions.md#pilot-freeze)). |
+| US from Japan | 414 | 104 | 416 | 206 | Unavailable in the pilot ([D11](../decisions.md#pilot-freeze)). |
 
 For blind transfer, document the independently justified target initialization, intercept, reporting scale and dispersion or concentration, and background if used. The denominator-only exposure exports contain native dates, model-day indices and either designated sites or total tests. Test totals minus PCR positives use target outcomes. For a separately calibrated comparison, approve one prespecified reporting multiplier per target location, including both locations separately in a country fold. Use only that location's complete 2013–2016 calibration keys. The multiplier acts on expected reports in Japan or positive-to-background odds in the US. Hold background shape, opening, dynamics and climate response fixed. Record each multiplier, calibration receipt and degrees of freedom, and apply the same policy to the calendar comparator. [Geographic protocol](pilot-geographic-holdouts.md#predictions-and-calibration) · [Target opening proposal](../modelling-methodology.md#proposed-target-transmission-intercept-and-opening-state) · [Calibration delivery #283](https://github.com/will-s-hart/rsv-seasonality/pull/283)
 
 ## Decisions for Will and Torkel
 
-The pilot freeze proposal gives the model pair, observation laws, fit settings, recovery criteria, score and proposed eligibility for each fold. Before the held-out evaluation, Will or Torkel confirms in #108 that they have conferred and both approve. [Pilot freeze proposal](../decisions.md#pilot-freeze-m4-proposal-15-december-2026) · [Approval issue](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+Will and Torkel approved the pilot freeze proposal on 16 December, and on 20 December agreed its fit pins, cross-country disposition and addendum. The freeze gives the model pair, observation laws, fit settings, recovery criteria, score and eligibility for each fold, and replaces the eligibility column above. [Pilot freeze proposal](../decisions.md#pilot-freeze-m4-proposal-15-december-2026) · [Approval issue](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ## Evaluation access order
 
