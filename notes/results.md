@@ -149,7 +149,7 @@ Jointly refitting the mean trajectories and the July 2016 PCR concentration spli
 
 Linear weather led both US regions over all 52 tuning weeks under each of three PCR concentration rules. Late-year 13-week omissions reversed all six comparisons. At each fit’s own concentration, omitting 1 October–30 December changed gains from +48.76 to −5.70 in Region 1 and from +21.91 to −14.80 in Region 5. [All 40 omissions per comparison and reproduction](../reports/2026-12-19_will_us_tuning_blocks.md) · [#499](https://github.com/will-s-hart/rsv-seasonality/pull/499)
 
-Averaging the input weather or the fitted response changed the country-mixed 2017 ranking in both US regions. Its daily-weather gains over the input and response controls were −66.96 and +26.31 in Region 1 and +35.29 and −11.60 in Region 5. The shared network kept the same ranking against both controls at each location, with Hokkaido gains of +195.07 and +88.30. All four fits passed P8. The scores use 52 matched 2017 weeks per location. [Matched scores and reproduction](../reports/2026-12-20_will_empirical_neural_seasonal_controls.md)
+Averaging the input weather or the fitted response changed the country-mixed 2017 ranking in both US regions. Its daily-weather gains over the input and response controls were −66.96 and +26.31 in Region 1 and +35.29 and −11.60 in Region 5. The shared network kept the same ranking against both controls at each location, with Hokkaido gains of +195.07 and +88.30. All four fits passed P8. The scores use 52 matched 2017 weeks per location. [Matched scores and reproduction](../reports/2026-12-20_will_empirical_neural_seasonal_controls.md) · [#525](https://github.com/will-s-hart/rsv-seasonality/pull/525)
 
 ## M5. Held-out evaluation
 
