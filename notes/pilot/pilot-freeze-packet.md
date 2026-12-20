@@ -48,7 +48,7 @@ For blind transfer, document the independently justified target initialization, 
 
 ## Decisions for Will and Torkel
 
-Will and Torkel approved the pilot freeze proposal on 16 December, and on 20 December agreed its fit pins, cross-country disposition and addendum. The freeze gives the model pair, observation laws, fit settings, recovery criteria, score and eligibility for each fold, and replaces the eligibility column above. [Pilot freeze proposal](../decisions.md#pilot-freeze-m4-proposal-15-december-2026) · [Approval issue](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+Will and Torkel approved the pilot freeze proposal on 16 December, and on 20 December agreed steering's recommendations on its fit pins, cross-country folds and an addendum (#532), which [decisions](../decisions.md#pilot-freeze) implements. The freeze gives the model pair, observation laws, fit settings, recovery criteria, score and eligibility for each fold, and replaces the eligibility column above. [Pilot freeze proposal](../decisions.md#pilot-freeze-m4-proposal-15-december-2026) · [Approval issue](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ## Evaluation access order
 
