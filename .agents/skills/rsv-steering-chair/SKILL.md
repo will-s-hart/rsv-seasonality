@@ -110,9 +110,9 @@ The drift check tightens the research agents' direction for the rest of the week
 5. **Review and merge.** Give one reviewer subagent, which had no part in writing the PR, the diff, the metrics table and [WORKFLOWS.md](../../../WORKFLOWS.md#review-and-merge). Don't give it your conclusions. Ask for a disposition as WORKFLOWS defines it, and post the review as a PR comment. Make the changes it asks for and have it re-review once. If the re-review is **Merge** and CI passes, merge the PR with a merge commit and delete the branch. Otherwise leave it open for Sunday.
 6. **Unblock the critical path.** Merge any open PR when all of these hold:
    - its latest independent review ([WORKFLOWS](../../../WORKFLOWS.md#review-and-merge)) is **Merge**, on the current head;
-   - if it is a `guidance` PR that changes the review and merge rules, the restated R1–R5 rules or this section, the weekly meeting voted it through or an approved `owner-decision` item covers it;
+   - if it is a `guidance` PR that changes the review and merge rules, the restated R1–R5 rules or this section, the weekly meeting voted it through, or an approved `owner-decision` item or a direct decision by Will or Torkel covers it;
    - CI passes and it merges cleanly;
-   - any decision it needs is recorded, by steering or in an approved `owner-decision` item.
+   - any decision it needs is recorded: by steering, in an approved `owner-decision` item, or directly by Will or Torkel.
 
    Merge stacks from the bottom up, retargeting the next PR to `main`. Update the tracking issue after each merge, as the review role does ([WORKFLOWS](../../../WORKFLOWS.md#review-and-merge)).
 7. **What the drift check leaves.** Milestone definitions and owners wait for Sunday. Questions on the critical list in [WORKFLOWS](../../../WORKFLOWS.md#decisions) go to Will and Torkel, with a recommendation as the default, as in section 3: add them to the open `owner-decision` issue, or open one if there is none.

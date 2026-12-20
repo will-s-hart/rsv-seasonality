@@ -1,6 +1,6 @@
 # Neural promotion under a known linear weather response
 
-**Keep harmonics and zero-lag linear weather as the primary comparison.** The leading neural setting passed the positive-control recovery test but fell 2.56 log units short on the two-country tuning comparison. The [proposed M3 rule](../decisions.md#neural-promotion-and-setting) requires both tests.
+**Keep harmonics and zero-lag linear weather as the primary comparison.** The leading neural setting passed the positive-control recovery test but fell 2.56 log units short on the two-country tuning comparison. The [M3 promotion rule](../decisions.md#neural-promotion-and-setting), settled with the freeze, requires both tests.
 
 [17 December handoff](../../reports/2026-12-17_torkel_codex.md) · [PR #436](https://github.com/will-s-hart/rsv-seasonality/pull/436) · [M3 #425](https://github.com/will-s-hart/rsv-seasonality/issues/425)
 
