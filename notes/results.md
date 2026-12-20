@@ -41,6 +41,7 @@ Synthetic, on the pilot weather, demography and observation design.
   - Japan persistent reporting ([#468](https://github.com/will-s-hart/rsv-seasonality/pull/468), [#480](https://github.com/will-s-hart/rsv-seasonality/pull/480)): harmonics led all 36 qualified location comparisons in each arm, with largest linear gains of −8.20 with independent noise and −7.89 with persistence. With fitted linear weather generating the data, linear wins fell from 36 to 34 of 40 matched comparisons.
   - Four-pair calendar null ([#500](https://github.com/will-s-hart/rsv-seasonality/pull/500)): linear weather beat the ordinary two-pair harmonics in zero of 36 qualified comparisons. The largest gain was −10.93, compared with −6.19 in the ten-draw two-pair control.
   - Configured recovery replay ([#435](https://github.com/will-s-hart/rsv-seasonality/pull/435)): reproduced all four country-mixed location scores and all eight start diagnostics for harmonic-null draw 10, with a maximum absolute gradient of `5.28e-7`.
+  - Optimiser starts ([#443](https://github.com/will-s-hart/rsv-seasonality/pull/443)): on two synthetic panels, all 20 configured fits met the gradient limit. Changing the seed left 18 of 20 passing. Both failures were linear fits.
 
 ## M4. Pilot freeze
 
@@ -49,6 +50,8 @@ Empirical. The freeze proposal ([#411](https://github.com/will-s-hart/rsv-season
 Retained-location folds: zero-lag linear weather beat harmonics on the 2017 score at all 12 retained location–fold pairs, and all eight fold fits met the gradient criterion. [Report](../reports/2026-12-15_will_pilot_retained_fold_fits.md) ([#412](https://github.com/will-s-hart/rsv-seasonality/pull/412)).
 
 Configured training and tuning reproduced all per-location training log likelihoods and 2017 scores exactly for the temporal comparison and four retained-location folds; all ten fits met the `1e-4` gradient criterion ([#432](https://github.com/will-s-hart/rsv-seasonality/pull/432)).
+
+The [optimiser review in #443](https://github.com/will-s-hart/rsv-seasonality/pull/443) recommends keeping the ten [#437](https://github.com/will-s-hart/rsv-seasonality/pull/437) fits selected by the configured training search. A different temporal harmonic start improved training log likelihood by 4.72. In Okinawa, linear weather still led over 52 tuning weeks, but its lead rose from +5.94 to +6.43 log units, crossing the 6.14 benchmark.
 
 Sensitivity of the 2017 ranking of linear weather against harmonics, in log units on the same complete 2017 weeks unless stated. Each PR gives the report and the command that reproduces it.
 

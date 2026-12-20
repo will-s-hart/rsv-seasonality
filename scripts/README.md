@@ -83,6 +83,7 @@ Each role in the pair's `run.toml` records the original evaluation slice digest 
 | `build_daily_demography.jl` | Turns annual population and monthly births into daily renewal inputs; `python/stage_first_panel.py` calls it. |
 | `check_era5_pilot.jl` | Reads the frozen ERA5 ingestion boxes ([ERA5 pilot](../data/pilots/era5/)). |
 | `pilot_weather_directions.jl`, `pilot_pooling_contrast_grid.jl` | Support and contrasts in the pilot training weather. |
+| [`pilot_harmonic_starts.jl`](pilot_harmonic_starts.jl) | [M4 synthetic start sensitivity](../reports/2026-12-17_2_torkel_codex.md) in the pilot-profile environment. |
 
 ## Synthetic experiments (completed)
 
