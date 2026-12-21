@@ -146,16 +146,24 @@ function run_country_refit(shared_dir, mixed_dir, fixed_dir, training_csv, demog
         error("The retained fixed-basis equality point did not reproduce")
 
     projected = vcat(mixed_source.z[1:4units], mixed_source.z[5units+1:end])
-    from_fixed = country_refit_continue("shared_from_fixed_equality", shared, fixed_seed)
+    from_fixed_task = Threads.@spawn country_refit_continue("shared_from_fixed_equality", shared, fixed_seed)
     from_mixed = country_refit_continue("shared_from_mixed", shared, projected)
-    best_shared = argmin(r -> r.objective, filter(r -> r.qualified, (shared_saved, from_fixed, from_mixed)))
+    from_fixed = fetch(from_fixed_task)
+    shared_refits = (from_fixed, from_mixed)
+    lowest_shared = argmin(r -> r.objective, (shared_saved, shared_refits...))
+    # Reinitialize the optimizer once if a better objective still misses the gradient cutoff.
+    if !lowest_shared.qualified
+        restart = country_refit_continue("restart_" * lowest_shared.name, shared, lowest_shared.z)
+        shared_refits = (shared_refits..., restart)
+    end
+    best_shared = argmin(r -> r.objective, filter(r -> r.qualified, (shared_saved, shared_refits...)))
     embedded = vcat(best_shared.z[1:4units], zeros(eltype(best_shared.z), units), best_shared.z[4units+1:end])
     isapprox(mixed.loss(embedded), best_shared.objective; atol=FIXED_HIDDEN_SEED_TOL, rtol=0) ||
         error("The zero-deviation embedding changed the shared objective")
     from_shared = country_refit_continue("mixed_from_shared", mixed, embedded)
     best_mixed = argmin(r -> r.objective, filter(r -> r.qualified, (mixed_saved, from_shared)))
 
-    endpoints = (fixed_anchor, shared_saved, from_fixed, from_mixed, mixed_saved, from_shared)
+    endpoints = (fixed_anchor, shared_saved, shared_refits..., mixed_saved, from_shared)
     record = Dict{String,Any}(
         "commit" => readchomp(`git -C $ROOT rev-parse HEAD`),
         "tracked_changes" => !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`)),
@@ -168,6 +176,7 @@ function run_country_refit(shared_dir, mixed_dir, fixed_dir, training_csv, demog
         "fixed_profile_sha256" => digest(fixed_path),
         "training_recipe" => shared_source.record, "deviation_l2_penalty" => COUNTRY_REFIT_DEVIATION_L2,
         "maximum_iterations" => COUNTRY_REFIT_ITERATIONS, "starts_per_continuation" => 1,
+        "shared_restart_limit" => 1, "threads" => Threads.nthreads(),
         "optimizer" => "L-BFGS, BFGS and Newton trust-region polish with ForwardDiff",
         "gradient_tolerance" => FIXED_HIDDEN_GRADIENT_TOL,
         "best_shared" => best_shared.name, "best_mixed" => best_mixed.name,
@@ -178,7 +187,7 @@ function run_country_refit(shared_dir, mixed_dir, fixed_dir, training_csv, demog
             "iterations" => r.start.iterations, "polished_objective" => r.objective,
             "polished_gradient_maximum" => r.gradient, "polished_converged" => r.qualified,
             "polished_iterations" => r.iterations,
-        ) for r in (from_fixed, from_mixed, from_shared)],
+        ) for r in (shared_refits..., from_shared)],
     )
     destination = abspath(output)
     mktempdir(mkpath(dirname(destination))) do temp
