@@ -10,6 +10,7 @@ PROFILE_FIT_AND_PREDICT = test-profile-pilot_training_profile test-profile-pilot
 	test-profile-pilot_temporal_predictions test-profile-pilot_same_country_predictions \
 	test-profile-pilot_temporal_shared_neural
 PROFILE_TARGETS = test-profile-pilot_recovery_scenarios $(PROFILE_REFITS) $(PROFILE_FIT_AND_PREDICT)
+PROFILE_FIT_AND_PREDICT += test-profile-pilot_nested_temperature_map
 PROFILE_TARGETS += test-profile-pilot_temporal_seasonal_profile
 
 PROFILE_FIT_AND_PREDICT += test-profile-pilot_temperature_contrast test-profile-pilot_joint_country_profile
