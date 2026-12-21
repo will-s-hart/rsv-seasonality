@@ -8,7 +8,7 @@
 
 ## Synthetic replay
 
-I repeated the [synthetic fit](../test/neural_cell_fixture.jl) on the combined code because #565 changes the shared fitting routines. On 830 synthetic 2013–2016 training weeks, the four-unit network estimated that the log Japan-to-US weather multiplier ratio changed by **+0.697** between its two extreme cells. The generating change on that pair was **−0.009**. With fresh counts and identical weather, the estimate on that pair fell to **+0.257**. The second fit chose a different pair, with a fitted change of +0.552 and a generating change of +0.408.
+I repeated the [synthetic fit](../test/neural_cell_fixture.jl) on Julia 1.13.5 because #565 changes the shared fitting routines. See the [#569 follow-up](2026-12-21_8_torkel_codex.md) for the selected fits and the different result reported on Julia 1.12.7. On 830 synthetic 2013–2016 training weeks, the four-unit network estimated that the log Japan-to-US weather multiplier ratio changed by **+0.697** between its two extreme cells. The generating change on that pair was **−0.009**. With fresh counts and identical weather, the estimate on that pair fell to **+0.257**. The second fit chose a different pair, with a fitted change of +0.552 and a generating change of +0.408.
 
 The draft figure shows the initial four-start profiles. Forcing the two cells to have the same ratio still allowed the ratio to vary elsewhere. Losses are relative to the eight-start unconstrained fit.
 

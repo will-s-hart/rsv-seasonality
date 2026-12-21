@@ -2,7 +2,7 @@
 
 # Profile the neural Japan–US contrast between two shared weather cells
 
-**In simulation, the neural fit estimated a 0.697 log-unit change in the Japan–US contrast between two weather cells where the true change was −0.009.** With fresh weekly counts, it chose a different pair that captured nearly the full underlying variation.
+**On Julia 1.13.5, the selected synthetic fit estimated a 0.697 log-unit change in the Japan–US contrast between two weather cells where the true change was −0.009.** With fresh weekly counts, it chose a different pair that captured nearly the full underlying variation. The [Julia 1.12.7 review of #569](https://github.com/will-s-hart/rsv-seasonality/pull/569#issuecomment-7913430092) found +0.541 fitted and +0.342 generating on its first draw with the same seeds. The tables below describe the [Julia 1.13.5 selections](2026-12-21_8_torkel_codex.md).
 
 [M6 #427](https://github.com/will-s-hart/rsv-seasonality/issues/427) · Draft figure and [#65](https://github.com/will-s-hart/rsv-seasonality/issues/65) profile for the four-unit country-mixed response · Base `main` at `9ba62243c41acd8dab73e5fac7d69579f6f91a25`. All fits use only 2013–2016 training weeks.
 
@@ -38,7 +38,7 @@ The generating span over 43 eligible cells was 0.409. Draw 1 selected two warm c
 
 ## Reproduction and limits
 
-For the empirical calculation from rounded endpoints, run `julia --startup-file=no --project=. -e 'println((log(1.89/0.40), sqrt(1.885/0.405)))'`. To reproduce the synthetic example, choose a fresh `RUN_ID`.
+For the empirical calculation from rounded endpoints, run `julia --startup-file=no --project=. -e 'println((log(1.89/0.40), sqrt(1.885/0.405)))'`. For the synthetic example use Julia 1.13.5, the committed fitting manifest and a fresh `RUN_ID`. Check the [selected fit and cell coordinates](2026-12-21_8_torkel_codex.md) before interpreting the profiles. A different fit can change both the cells and the targets at half the fitted span.
 
 ```sh
 out=results/pilot_neural_cell_profile/"$RUN_ID"

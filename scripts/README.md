@@ -211,8 +211,13 @@ diagnostics and the selected coordinates. The CSV includes unpenalised
 log likelihoods at the penalised optima. Retain the gradient flags.
 
 The [synthetic example](../reports/2026-12-21_3_torkel_codex.md#reproduction-and-limits)
-produces the figure from the initial four-start profiles. The report also
-shows how the estimates changed after restarting the optimiser.
+produces the figure from the initial four-start profiles. The published
+example used Julia 1.13.5. With the same seeds, a [Julia 1.12.7 replay](https://github.com/will-s-hart/rsv-seasonality/pull/569#issuecomment-7913430092)
+gave a different contrast. Compare the selected cells and generating
+difference with the [reference fit](../reports/2026-12-21_8_torkel_codex.md)
+before comparing losses. If the pair changes, the profile answers a
+different question. The [restarts](../reports/2026-12-21_3_torkel_codex.md#synthetic-result)
+keep the original pair fixed.
 
 **Draft caption.** Among 2 °C by 1 g/kg cells containing at least ten 2013–2016
 location-days from each country, select the highest and lowest [paired log
