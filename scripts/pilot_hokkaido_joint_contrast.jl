@@ -1,10 +1,12 @@
 #!/usr/bin/env julia
-# Compare two equal-sized joint-feature splits on the same isolated training observations.
+# Compare joint-feature splits on the same isolated training observations.
 include("pilot_training_fit.jl")
 
-function hokkaido_split_panel(mixed)
+function hokkaido_split_panel(mixed; partner=nothing)
+    partner in (nothing, "hhs1", "hhs5") ||
+        throw(ArgumentError("Hokkaido's partner must be hhs1 or hhs5"))
     return map(mixed) do row
-        (; row..., weights=row.id == "JP-01" ? (1:2) : [1, 3])
+        (; row..., weights=row.id in ("JP-01", partner) ? (1:2) : [1, 3])
     end
 end
 
@@ -17,7 +19,7 @@ function saved_location_scores(rows, panel)
 end
 
 function run_hokkaido_joint_contrast(observations::RetainedObservationFiles, weather, benchmark, output;
-                                     starts=8, iterations=1000)
+                                     starts=8, iterations=1000, partner=nothing)
     starts >= 8 && iterations > 0 || throw(ArgumentError("use at least eight starts and positive iterations"))
     HISTORY_MAX == 0.02 || throw(ArgumentError("baseline prehistory ceiling must be 0.02"))
     destination = abspath(output)
@@ -25,7 +27,10 @@ function run_hokkaido_joint_contrast(observations::RetainedObservationFiles, wea
     started_at = now(UTC)
     inputs = fit_observations(observations, "baseline", IDS)
     raw, reference = build_pilot_panel(inputs, Geo.read_weather(weather), 0, IDS)
-    panel = hokkaido_split_panel(training_fit_panel(raw, "fixed_mixed"))
+    panel = hokkaido_split_panel(training_fit_panel(raw, "fixed_mixed"); partner)
+    split = partner === nothing ? "hokkaido" : "hokkaido_$partner"
+    other_joint = partner === nothing ? "okinawa_and_us_joint" : "other_pair_joint"
+    joint_coefficients = ["$(split)_joint", other_joint]
 
     common = Dict{String,Any}(
         inputs.digests..., "weather_sha256" => Geo.REGIONAL_SHA,
@@ -61,8 +66,12 @@ function run_hokkaido_joint_contrast(observations::RetainedObservationFiles, wea
         "script_sha256" => digest(@__FILE__),
         "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
         "started_at_utc" => started_at, "threads" => Threads.nthreads(),
-        "variant" => "fixed_mixed_hokkaido",
-        "coefficient_order" => ["shared_temperature", "hokkaido_joint", "okinawa_and_us_joint"],
+        "variant" => "fixed_mixed_$split",
+        "coefficient_order" => ["shared_temperature"; joint_coefficients],
+        "joint_weight_groups" => Dict(
+            coefficient => [row.id for row in panel if last(row.weights) == i + 1]
+            for (i, coefficient) in enumerate(joint_coefficients)
+        ),
         "seed" => SEED, "starts" => starts, "maximum_iterations" => iterations, "gradient_tolerance" => 1e-4,
         "optimizer" => "L-BFGS, BFGS and Newton trust-region polish with ForwardDiff",
         "benchmarks" => Dict(
@@ -79,28 +88,34 @@ function run_hokkaido_joint_contrast(observations::RetainedObservationFiles, wea
         total = write_training_fit(result, panel, fit, runs, record)
         abs(total - fit.score) <= 1e-6 || error("Native and optimized training likelihoods differ")
         fitted_rows = plain_csv(read(joinpath(result, "locations.csv"), String))
-        hokkaido = saved_location_scores(fitted_rows, panel)
+        split_scores = saved_location_scores(fitted_rows, panel)
         open(joinpath(result, "comparison.csv"), "w") do io
-            csv(io, "location_id", "training_weeks", "equality", "country_split", "hokkaido_split",
-                "hokkaido_minus_equality", "hokkaido_minus_country")
+            csv(io, "location_id", "training_weeks", "equality", "country_split", "$(split)_split",
+                "$(split)_minus_equality", "$(split)_minus_country")
             for row in panel
                 id = row.id
-                csv(io, id, length(row.weeks), equality[id], country[id], hokkaido[id],
-                    hokkaido[id] - equality[id], hokkaido[id] - country[id])
+                csv(io, id, length(row.weeks), equality[id], country[id], split_scores[id],
+                    split_scores[id] - equality[id], split_scores[id] - country[id])
             end
         end
         mv(result, destination)
-        println("Hokkaido split training log likelihood = ", total, ", maximum gradient = ", fit.gradient_maximum)
+        label = partner === nothing ? "Hokkaido split" : "Hokkaido and $partner split"
+        println(label, " training log likelihood = ", total, ", maximum gradient = ", fit.gradient_maximum)
         return record
     end
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
     BLAS.set_num_threads(1)
-    observations, args = fit_observation_args(ARGS)
+    partner = nothing
+    fit_args = ARGS
+    if get(fit_args, 1, "") == "--partner" && length(fit_args) >= 2
+        partner, fit_args = fit_args[2], fit_args[3:end]
+    end
+    observations, args = fit_observation_args(fit_args)
     observations isa RetainedObservationFiles && 3 <= length(args) <= 5 ||
-        throw(ArgumentError("usage: pilot_hokkaido_joint_contrast.jl --retained-observations DEMOGRAPHY TRAINING_CSV WEATHER COUNTRY_PROFILE NEW_OUTPUT [STARTS ITERATIONS]"))
+        throw(ArgumentError("usage: pilot_hokkaido_joint_contrast.jl [--partner {hhs1|hhs5}] --retained-observations DEMOGRAPHY TRAINING_CSV WEATHER COUNTRY_PROFILE NEW_OUTPUT [STARTS ITERATIONS]"))
     run_hokkaido_joint_contrast(observations, args[1:3]...;
                                starts=parse(Int, get(args, 4, "8")),
-                               iterations=parse(Int, get(args, 5, "1000")))
+                               iterations=parse(Int, get(args, 5, "1000")), partner)
 end

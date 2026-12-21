@@ -43,4 +43,22 @@ include("../scripts/pilot_hokkaido_joint_contrast.jl")
         return (loss(z + step) - loss(z - step)) / 2e-5
     end
     @test ForwardDiff.gradient(loss, z) ≈ finite atol=2e-6 rtol=1e-5
+
+    @test_throws ArgumentError hokkaido_split_panel(country; partner="JP-47")
+    @testset "Balanced split with Hokkaido and $partner" for (partner, expected_weights) in (
+        ("hhs1", [1:2, [1, 3], 1:2, [1, 3]]),
+        ("hhs5", [1:2, [1, 3], [1, 3], 1:2]),
+    )
+        split = hokkaido_split_panel(country; partner)
+        @test [row.weights for row in split] == expected_weights
+        @test hokkaido_split_panel(reverse(country); partner) == reverse(split)
+        balanced_loss(x) = training_objective(split, decode(x), true)
+        @test balanced_loss(equality) == training_objective(country, decode(equality), true)
+        finite_difference = map(eachindex(z)) do i
+            step = zeros(length(z))
+            step[i] = 1e-5
+            return (balanced_loss(z + step) - balanced_loss(z - step)) / 2e-5
+        end
+        @test ForwardDiff.gradient(balanced_loss, z) ≈ finite_difference atol=2e-6 rtol=1e-5
+    end
 end
