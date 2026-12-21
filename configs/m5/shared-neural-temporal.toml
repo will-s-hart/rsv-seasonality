@@ -1,0 +1,13 @@
+# M5 temporal secondary fit from the freeze addendum (R3).
+variant = "shared_neural"
+japan_law = "nb2_offset"
+pcr_law = "beta_binomial"
+lag_days = 0
+locations = ["JP-01", "JP-47", "hhs1", "hhs5"]
+screen = "baseline"
+history_max = 0.02
+seed = 20261209
+starts = 8
+maximum_iterations = 1000
+hidden_units = 4
+l2_penalty = 0.1
