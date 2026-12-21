@@ -174,6 +174,53 @@ matches or identify the fitted difference from weekly surveillance. The curves e
 intercepts, susceptible depletion and reporting effects. Use the [training likelihood profiles](../notes/modelling-methodology.md#what-the-training-weather-can-identify-in-the-two-feature-ude)
 to investigate which differences the observations can resolve.
 
+## Can the neural fit distinguish two weather cells? (M6)
+
+The [cell profile](pilot_neural_cell_profile.jl) asks how much training fit a
+country-mixed network gives up when its Japan–US contrast must be the same
+in two cells. Use the four-unit [M2 fit](../reports/2026-12-14_will_pilot_comparator_scores.md#reproduce-the-table)
+with L2 penalties 0.1 and 0.4, including `locations.csv`. Supply the isolated
+baseline temporal training export, flat daily demography and the same pinned
+regional weather as for the [fixed readout profile](pilot_fixed_hidden_country_profile.jl).
+
+```sh
+julia --startup-file=no --threads=4 --project=environments/pilot-profile \
+  scripts/pilot_neural_cell_profile.jl "$MIXED_FIT_DIRECTORY" "$TRAINING_CSV" \
+  "$DEMOGRAPHY_DIR" "$REGIONAL_WEATHER" results/pilot_neural_cell_profile/"$RUN_ID"
+```
+
+Use a fresh output name. The command first reproduces the saved training
+likelihood by location. It writes `profile.csv`, `profile.svg` and `run.toml`.
+The record includes the two cells’ lower edges and location counts, start
+diagnostics and the selected coordinates. The CSV includes unpenalised
+log likelihoods at the penalised optima. Retain the gradient flags.
+
+**Draft caption.** Among 2 °C by 1 g/kg cells containing at least ten 2013–2016
+location-days from each country, select the highest and lowest [paired log
+ratios](#reading-the-maps) in the saved fit. Hold these cells fixed. High minus
+low measures how much the fitted Japan-to-US weather multiplier ratio changes
+between them. The common reference cancels. Each row constrains this difference
+to half the original value, zero or half the original value with its sign
+reversed. Fixed retains the saved hidden features. Refitted allows all four
+hidden units to change. Both re-estimate the common readout, the other three
+country-deviation coordinates, local intercepts, openings, reporting scales
+and both dispersions. Loss is the increase in negative training log likelihood
+plus the change in weight penalties. The last column measures the largest
+minus smallest log ratio across the eligible cells **after** each fit. The
+largest contrast can move to a different cell pair. The weather cells were
+chosen with the fitted model, so this exploratory profile gives no confidence
+limits or test of a national difference.
+
+**Constraint.** For each hidden unit, take the mean activation on Japanese
+days plus the mean on US days in the high cell, then subtract the same sum
+for the low cell. Call the four differences `g`. Each country supplies half
+the weather weight, and the two readouts differ by twice the deviation `d`.
+The target is therefore `dot(g, d)`. The [decoder](pilot_neural_cell_profile.jl)
+sets the component parallel to `g` and fits three perpendicular components,
+recomputing the basis whenever the hidden weights change. It excludes trials
+with `norm(g) ≤ 1e-10`, where this parametrisation becomes singular. Equality
+on this pair still permits a country difference on other weather.
+
 ## Synthetic experiments (completed)
 
 `synthetic_two_country.jl` and the other `synthetic_*.jl` scripts, with `compare_synthetic_generation_scores.jl`, reproduce the synthetic experiments recorded in [notes/synthetic](../notes/synthetic/). M3 uses the `pilot_recovery_*` scripts instead.
