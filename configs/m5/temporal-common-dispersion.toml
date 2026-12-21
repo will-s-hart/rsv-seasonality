@@ -1,0 +1,10 @@
+# The temporal fit pins at pilot-freeze, from configs/frozen/README.md.
+# See temporal-common-dispersion.md for the producer and scoring commands.
+
+[baseline]
+training_run_sha256 = "a746091ac8ac5f7a9638fc25c4a013cacbfde2851b7186386d4823cb96099adc"
+training_parameters_sha256 = "9da07a3a05105c14a56d8f14a0789e9aba3c8bf6fa6a5deace181d374dabc3a2"
+
+[comparison]
+training_run_sha256 = "62b47a0487a01424f3b0e05eb99fae4dfdca8c1ed6abe520361b19781ffda28d"
+training_parameters_sha256 = "9224e28d1494da122950a0fb9b546323d288bed4114ffb7a9856461c9ca19821"

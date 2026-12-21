@@ -1,0 +1,119 @@
+#!/usr/bin/env julia
+# Run with --project=environments/pilot-profile and isolated baseline training observations.
+include("pilot_training_fit.jl")
+
+const COUNTRY_CONTRAST = [0, -1, 1]
+const COUNTRY_BASIS = [1.0 0.0; 0.0 inv(sqrt(2)); 0.0 inv(sqrt(2))]
+const COUNTRY_UNIT = COUNTRY_CONTRAST / sum(abs2, COUNTRY_CONTRAST)
+
+function country_contrast_rms(matrix)
+    # Remove the portion of a unit contrast that the two shared weights can match.
+    common_response = matrix * COUNTRY_BASIS
+    unit_response = matrix * COUNTRY_UNIT
+    residual = unit_response - common_response * (common_response \ unit_response)
+    return norm(residual) / sqrt(size(matrix, 1))
+end
+
+function country_profile_decoder(nlocations, difference)
+    decode_training = training_decoder(3, nlocations, true, true)
+    offset = difference * COUNTRY_UNIT
+    return z -> decode_training(vcat(offset + COUNTRY_BASIS * z[1:2], z[3:end]))
+end
+
+function country_profile_start(z)
+    # Orthogonal projection, leaving all transformed nuisance parameters intact.
+    return vcat(COUNTRY_BASIS' * z[1:3], z[4:end])
+end
+
+function save_country_point(output, name, panel, fit, runs, summary; rms)
+    difference = dot(COUNTRY_CONTRAST, fit.weights)
+    folder = mkdir(joinpath(output, name))
+    point = Dict{String,Any}("signed_daily_rms" => rms, "us_minus_japan" => difference)
+    score = write_training_fit(folder, panel, fit, runs, point)
+    csv(summary, name, rms, difference, score, fit.gradient_maximum,
+        fit.gradient_maximum <= 1e-4, fit.shape, fit.concentration)
+    println(name, " contrast=", difference, " log likelihood=", score,
+            " maximum gradient=", fit.gradient_maximum)
+    flush(stdout)
+end
+
+function run_training_country_contrast(observations::RetainedObservationFiles, weather, output;
+                                       starts=8, iterations=1000)
+    starts > 0 && iterations > 0 || throw(ArgumentError("starts and iterations must be positive"))
+    HISTORY_MAX == 0.02 || throw(ArgumentError("baseline prehistory ceiling must be 0.02"))
+    destination = abspath(output)
+    ispath(destination) && throw(ArgumentError("choose a new output directory"))
+    record = Dict{String,Any}(
+        "commit" => readchomp(`git -C $ROOT rev-parse HEAD`), "julia" => string(VERSION),
+        "tracked_changes" => !isempty(readchomp(`git -C $ROOT status --porcelain`)),
+        "script_sha256" => digest(@__FILE__),
+        "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
+        "started_at_utc" => now(UTC), "synthetic" => false, "training_only" => true,
+        "variant" => "fixed_mixed", "japan_law" => "nb2_offset", "pcr_law" => "beta_binomial",
+        "screen" => "baseline", "lag_days" => 0, "locations" => collect(IDS),
+        "training_bounds" => string.([first(Geo.REFERENCE), last(Geo.REFERENCE)]),
+        "local_lower_bounds" => LOCAL_LOWER, "local_upper_bounds" => LOCAL_UPPER,
+        "pcr_background" => "reported_tests", "history_max" => HISTORY_MAX,
+        "japan_shape_bounds" => collect(JAPAN_SHAPE_BOUNDS),
+        "pcr_concentration_bounds" => collect(KAPPA_BOUNDS), "climate_guard" => CLIMATE_GUARD,
+        "generation_mass" => MODEL.generation.mass, "recovery_mass" => MODEL.recovery.mass,
+        "japan_delay_mass" => DELAYS.japan.mass, "us_delay_mass" => DELAYS.us.mass,
+        "daily_waning" => WANING, "daily_importation_fraction" => IMPORTATION_FRACTION,
+        "prehistory_days" => HISTORY_DAYS, "gradient_tolerance" => 1e-4,
+        "optimizer" => "L-BFGS, BFGS and Newton trust-region polish with ForwardDiff",
+        "seed" => SEED, "unrestricted_starts" => starts, "starts_per_point" => starts + 1,
+        "maximum_iterations" => iterations, "threads" => Threads.nthreads(),
+    )
+    inputs = fit_observations(observations, "baseline", IDS)
+    raw, reference = build_pilot_panel(inputs, Geo.read_weather(weather), 0, IDS)
+    panel = training_fit_panel(raw, "fixed_mixed")
+    design = geometry(panel).matrix
+    rms_per_unit = country_contrast_rms(design)
+    merge!(record, inputs.digests, Dict(
+        "weather_sha256" => Geo.REGIONAL_SHA,
+        "demography_sha256" => Dict(row.id => row.demography_sha256 for row in panel),
+        "weather_mean" => vec(reference.centre), "weather_sd" => vec(reference.scale),
+        "propagation_start" => Dict(row.id => string(first(row.days)) for row in panel),
+        "propagation_end" => Dict(row.id => string(last(row.days)) for row in panel),
+        "geometry_location_days" => size(design, 1), "signed_daily_rms_grid" => RMS_GRID,
+        "daily_rms_per_unit_difference" => rms_per_unit,
+    ))
+
+    return mktempdir(mkpath(dirname(destination))) do scratch
+        result = mkdir(joinpath(scratch, "profile"))
+        open(joinpath(result, "profiles.csv"), "w") do summary
+            csv(summary, "fit", "signed_daily_rms_from_equality", "us_minus_japan", "log_likelihood",
+                "gradient_maximum", "converged", "japan_nb2_shape", "pcr_concentration")
+            reference_fit, runs = unrestricted_training_fit(panel, "nb2_offset", "beta_binomial";
+                                                           starts, iterations)
+            unrestricted_rms = dot(COUNTRY_CONTRAST, reference_fit.weights) * rms_per_unit
+            save_country_point(result, "unrestricted", panel, reference_fit, runs, summary; rms=unrestricted_rms)
+
+            # Project the polished reference and all seeded endpoints into every constrained fit.
+            # Use the original bounds on the local and stream parameters through training_decoder.
+            initial = [country_profile_start(fit.z) for fit in (reference_fit, runs...)]
+            for (index, rms) in enumerate(RMS_GRID)
+                difference = rms / rms_per_unit
+                decode = country_profile_decoder(length(panel), difference)
+                objective(z) = training_objective(panel, decode(z), true)
+                fit, point_runs = fit_model(objective, decode, initial; iterations)
+                isapprox(dot(COUNTRY_CONTRAST, fit.weights), difference; atol=1e-12, rtol=0) ||
+                    error("country contrast was not retained")
+                save_country_point(result, "profile-$index", panel, fit, point_runs, summary; rms)
+            end
+        end
+        record["finished_at_utc"] = now(UTC)
+        open(io -> TOML.print(io, record; sorted=true), joinpath(result, "run.toml"), "w")
+        return mv(result, destination)
+    end
+end
+
+if abspath(PROGRAM_FILE) == @__FILE__
+    BLAS.set_num_threads(1)
+    observations, args = fit_observation_args(ARGS)
+    observations isa RetainedObservationFiles && 2 <= length(args) <= 4 ||
+        throw(ArgumentError("usage: pilot_training_country_contrast.jl --retained-observations DEMOGRAPHY TRAINING_CSV WEATHER NEW_OUTPUT [STARTS ITERATIONS]"))
+    run_training_country_contrast(observations, args[1:2]...;
+                                  starts=parse(Int, get(args, 3, "8")),
+                                  iterations=parse(Int, get(args, 4, "1000")))
+end

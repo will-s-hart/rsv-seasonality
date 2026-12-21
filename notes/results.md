@@ -74,10 +74,18 @@ The full list of M4 sensitivity results is in the PR list of [#108](https://gith
 
 ## M5. Held-out evaluation
 
+Empirical preparation. The seasonal-profile linear refit converged on 830 training weeks (log likelihood −3333.42, maximum absolute gradient 6.12e−8). The pinned blind distributions cover 414 complete native weeks. [#548](https://github.com/will-s-hart/rsv-seasonality/pull/548)
+
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
+
+- **Four-unit shared neural secondary.** The 2013–2016 empirical fit with L2 0.1 reached a training log likelihood of −3,130.35 over 830 weeks. The selected maximum absolute gradient was `3.66e-5` after polish, below the `1e-4` cutoff. [#545](https://github.com/will-s-hart/rsv-seasonality/pull/545)
 
 ## M6. Interpretation
 
-Empirical. The saved shared linear and four-unit neural responses differ by 0.234–0.290 log units of daily reproduction potential in root-mean-square across the four locations on 2013–2016 weather. Restricting to cells occupied in both countries reduces the fit-centred disagreement most in Okinawa (0.236 to 0.182 across 911 of 1,461 paired days). After subtracting each model’s mean over the full local training calendar, Okinawa’s shape RMSE falls from 0.216 to 0.209. [#552](https://github.com/will-s-hart/rsv-seasonality/pull/552)
+Empirical. The 2013–2016 fixed-mixed profile changed joint training log likelihood by −72.88, −34.09, 0, +25.32 and +41.06 at signed daily RMS contrasts of −0.020, −0.010, 0, +0.010 and +0.020 from equality. The unrestricted joint-feature coefficient difference (US minus Japan) was +0.15546, equivalent to +0.03822 RMS and beyond the positive grid endpoint. It gained 50.53 log units over equality, including 47.22 from Hokkaido. All six selected fits met the gradient tolerance with site-offset NB2 and beta-binomial dispersions refit. The comparison describes this feature and training panel. [#550](https://github.com/will-s-hart/rsv-seasonality/pull/550)
 
 Empirical. On the 2013–2016 training weather, 87 of 133 occupied temperature–specific-humidity cells contain days from both Japan and the US at a resolution of 2 °C by 1 g/kg. Okinawa has 911 of its 1,461 days in those shared cells, compared with 1,448 in Hokkaido, 1,373 in HHS Region 1 and 1,402 in HHS Region 5. These counts describe daily weather coverage at the stated resolution. [#535](https://github.com/will-s-hart/rsv-seasonality/pull/535)
+
+Empirical. The saved shared linear and four-unit neural responses differ by 0.234–0.290 log units of daily reproduction potential in root-mean-square across the four locations on 2013–2016 weather. Restricting to cells occupied in both countries reduces the fit-centred disagreement most in Okinawa (0.236 to 0.182 across 911 of 1,461 paired days). After subtracting each model’s mean over the full local training calendar, Okinawa’s shape RMSE falls from 0.216 to 0.209. [#552](https://github.com/will-s-hart/rsv-seasonality/pull/552)
+
+Empirical. At identical 2013–2016 training-weather points, the saved country-mixed neural fit gives a median Japan-to-US weather multiplier ratio of 0.70 across the 87 shared cells. The range is 0.36–2.19. The median is 0.71 across the 59 cells with at least ten location-days from each country. Both curves use the same reference weather pair. The map shows fitted point estimates and coverage. Weekly likelihood profiles are needed to assess whether the observations distinguish the two curves. [#544](https://github.com/will-s-hart/rsv-seasonality/pull/544)
