@@ -74,6 +74,8 @@ The full list of M4 sensitivity results is in the PR list of [#108](https://gith
 
 ## M5. Held-out evaluation
 
+Empirical preparation. The seasonal-profile linear refit converged on 830 training weeks (log likelihood −3333.42, maximum absolute gradient 6.12e−8). The pinned blind distributions cover 414 complete native weeks. [#548](https://github.com/will-s-hart/rsv-seasonality/pull/548)
+
 None before the freeze ([R5](decisions.md#reset-14-december-2026)).
 
 - **Four-unit shared neural secondary.** The 2013–2016 empirical fit with L2 0.1 reached a training log likelihood of −3,130.35 over 830 weeks. The selected maximum absolute gradient was `3.66e-5` after polish, below the `1e-4` cutoff. [#545](https://github.com/will-s-hart/rsv-seasonality/pull/545)
