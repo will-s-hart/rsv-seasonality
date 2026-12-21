@@ -1,6 +1,6 @@
 module NeuralCellProfileTests
 using Test
-include("../scripts/pilot_neural_cell_profile.jl")
+include("neural_cell_fixture.jl")
 
 @testset "Refitting a fixed pair of weather cells" begin
     # Two supported cells with unequal samples, a nine-day cell and a one-country cell.
@@ -72,6 +72,29 @@ include("../scripts/pilot_neural_cell_profile.jl")
     flipped = cell_diagnostics(grid, pair, reflected, -pair.span)
     @test flipped.range ≈ pair.span
     @test cell_pair(grid, reflected).lo == pair.hi
+
+    @testset "Synthetic replay on the selected pair" begin
+        truth = mixed_weather_map(grid, CELL_TRUTH)
+        difference = truth[pair.hi].contrast.paired - truth[pair.lo].contrast.paired
+        selected = cell_selection(grid, weights)
+        @test selected["high_cell"] == collect(cells[pair.hi].key)
+        @test selected["low_cell"] == collect(cells[pair.lo].key)
+        @test selected["fitted_difference"] ≈ pair.span
+        @test selected["generating_difference"] ≈ difference
+        @test cell_selection(grid, reflected)["generating_difference"] ≈ -difference
+
+        original = cell_input_digests(panel, grid)
+        changed = deepcopy(panel)
+        changed[1].standardised_weather[1, 1] += 0.01
+        weather = cell_input_digests(changed, grid)
+        @test weather["standardised_weather_sha256"] != original["standardised_weather_sha256"]
+        @test weather["counts_and_exposures_sha256"] == original["counts_and_exposures_sha256"]
+        changed = deepcopy(panel)
+        changed[2].observations[1] = USObservation(PCR, 3, ReportedTests(PCR, 102))
+        redraw = cell_input_digests(changed, grid)
+        @test redraw["standardised_weather_sha256"] == original["standardised_weather_sha256"]
+        @test redraw["counts_and_exposures_sha256"] != original["counts_and_exposures_sha256"]
+    end
 
     # Reject a failed point in the visual comparison, keeping its diagnostic.
     record = Dict("synthetic" => true, "eligible_cells" => 2, "saved_span" => pair.span,

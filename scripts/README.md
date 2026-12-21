@@ -219,6 +219,27 @@ before comparing losses. If the pair changes, the profile answers a
 different question. The [restarts](../reports/2026-12-21_3_torkel_codex.md#synthetic-result)
 keep the original pair fixed.
 
+To check whether the starting point changes the selected cells, run the
+[synthetic fixture](../test/neural_cell_fixture.jl) on the first draw with
+a fresh output name.
+
+```sh
+julia --startup-file=no --threads=4 --project=environments/pilot-profile \
+  test/neural_cell_fixture.jl --by-start results/pilot_neural_cell_profile/"$RUN_ID"/fit
+```
+
+Compare the SHA-256 values in `run.toml` for standardised weather (including
+run-in), counts with exposures and initial coordinates before comparing
+fits across versions. The usual fit chooses the lowest penalised objective
+before final refinement. This command also refines the other seven starts
+without changing that choice. In `polished_starts`, compare each fit’s
+`selection` with `on_selected_pair`, its signed estimate on the original
+winner’s high and low cells. Use only rows with `qualified = true` for
+the comparison. The [same-input replay](../reports/2026-12-21_9_torkel_codex.md)
+also gives the continuation commands for two flagged starts. After further
+refinement, start 6 matched the reviewer’s rounded contrasts on Julia 1.13.5.
+The standard fit and figure still use start 1 on the documented run.
+
 **Draft caption.** Among 2 °C by 1 g/kg cells containing at least ten 2013–2016
 location-days from each country, select the highest and lowest [paired log
 ratios](#reading-the-maps) in the saved fit. Hold these cells fixed. High minus

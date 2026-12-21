@@ -75,7 +75,53 @@ function compare_cell_draws(grid, first_fit, second_fit)
     end
 end
 
-function fit_cell_fixture(output; first_fit=nothing)
+# Use the same two byte sequences as the original #569 replay. Seeds alone
+# do not establish that two Julia versions fitted the same inputs.
+function cell_input_digests(panel, grid)
+    weather = hcat(grid.ref.standardised, (r.standardised_weather for r in panel)...)
+    counts(o) = o isa JapanObservation ? (o.cases, o.sites.network_sites) :
+                                         (o.positives, o.denominator.tests)
+    weeks = [join(counts(o), ',') for r in panel for o in r.observations]
+    return Dict("standardised_weather_sha256" => bytes2hex(sha256(join(bitstring.(vec(weather))))),
+                "counts_and_exposures_sha256" => bytes2hex(sha256(join(weeks, '\n'))))
+end
+
+function cell_selection(grid, weights)
+    pair = cell_pair(grid, weights)
+    return Dict("high_cell" => collect(grid.cells[pair.hi].key),
+                "low_cell" => collect(grid.cells[pair.lo].key),
+                "fitted_difference" => pair.span,
+                "generating_difference" => dot(cell_direction(CELL_TRUTH[1:12], pair), CELL_TRUTH[17:20]))
+end
+
+# Give each of the original starts the same final polish as the winner.
+# Still select on the *pre-polish* objective, exactly as fit_model does.
+function cell_start_replay(panel, grid, initial, record)
+    decode = training_decoder(20, length(panel), true, true)
+    loss(z) = cell_loss(panel, decode(z))
+    results = fetch.([Threads.@spawn fit_model(loss, decode, [z]; iterations=record["maximum_iterations"])
+                      for z in initial])
+    runs = [only(raw) for (_, raw) in results]
+    winner = argmax([r.score for r in runs])
+    fit = first(results[winner])
+    pair = cell_pair(grid, fit.weights)
+    record["polished_starts"] = map(eachindex(results)) do i
+        candidate = first(results[i])
+        total = sum(r.log_likelihood for r in fixed_hidden_scores(panel, candidate))
+        penalty = fit_penalty(candidate.weights, first(panel).features, 0.1, 0.4)
+        isapprox(penalty - total, -candidate.score; atol=1e-6, rtol=0) || error("native scores disagree")
+        w = candidate.weights
+        fixed = dot(cell_direction(w[1:12], pair), w[17:20])
+        cell_diagnostics(grid, pair, w, fixed)
+        Dict("start" => i, "objective" => -candidate.score, "log_likelihood" => total,
+             "gradient_maximum" => candidate.gradient_maximum, "iterations" => candidate.iterations,
+             "qualified" => candidate.gradient_maximum <= FIXED_HIDDEN_GRADIENT_TOL,
+             "weights" => w, "on_selected_pair" => fixed, "selection" => cell_selection(grid, w))
+    end
+    return fit, runs
+end
+
+function fit_cell_fixture(output; first_fit=nothing, by_start=false)
     ispath(output) && error("choose a new fit directory")
     started = now(UTC)
     draw_seed = isnothing(first_fit) ? CELL_DRAW_SEED : CELL_DRAW_SEED + 1
@@ -96,8 +142,20 @@ function fit_cell_fixture(output; first_fit=nothing)
         "history_max" => HISTORY_MAX, "l2_penalty" => 0.1, "deviation_l2_penalty" => 0.4,
         "seed" => SEED, "starts" => 8, "maximum_iterations" => 1000, "threads" => Threads.nthreads(),
         "started_at_utc" => started)
-    fit, runs = unrestricted_training_fit(panel, "nb2_offset", "beta_binomial";
-        starts=8, iterations=1000, l2_penalty=0.1, deviation_l2_penalty=0.4)
+    merge!(record, cell_input_digests(panel, grid))
+    initial = training_starts(panel, 20, true, true; starts=record["starts"], seed=SEED)
+    record["initial_coordinates_sha256"] = bytes2hex(sha256(join(bitstring.(reduce(vcat, initial)))))
+    record["blas_threads"] = BLAS.get_num_threads()
+    record["gradient_tolerance"] = FIXED_HIDDEN_GRADIENT_TOL
+    fit, runs = if by_start
+        cell_start_replay(panel, grid, initial, record)
+    else
+        unrestricted_training_fit(panel, "nb2_offset", "beta_binomial";
+            starts=record["starts"], iterations=record["maximum_iterations"],
+            l2_penalty=0.1, deviation_l2_penalty=0.4)
+    end
+    record["selected_start"] = argmax([r.score for r in runs])
+    record["selection"] = cell_selection(grid, fit.weights)
     if !isnothing(first_fit)
         path = joinpath(first_fit, "run.toml")
         run = TOML.parsefile(path)
@@ -240,6 +298,8 @@ if abspath(PROGRAM_FILE) == @__FILE__
     BLAS.set_num_threads(1)
     if length(ARGS) == 4 && first(ARGS) in ("--polish", "--newton")
         polish_cell_fixture(ARGS[2:end]...; exact_step=first(ARGS) == "--newton")
+    elseif length(ARGS) == 2 && first(ARGS) == "--by-start"
+        fit_cell_fixture(ARGS[2]; by_start=true)
     elseif length(ARGS) == 3 && first(ARGS) == "--redraw"
         fit_cell_fixture(ARGS[3]; first_fit=ARGS[2])
     else
