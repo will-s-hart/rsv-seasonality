@@ -11,7 +11,8 @@ const ROOT = dirname(@__DIR__)
 const IDS = Geo.LOCATIONS
 const JAPAN_SHAPE = 15.0
 const HISTORY_DAYS = 40
-const WANING = 1 - exp(-1 / 300)
+const WANING_DAYS = 300
+const WANING = 1 - exp(-1 / WANING_DAYS)
 const IMPORTATION_FRACTION = 2e-6
 const RMS_GRID = [-0.020, -0.010, 0.0, 0.010, 0.020]
 const HISTORY_MAX = parse(Float64, get(ENV, "RSV_PROFILE_HISTORY_MAX", "0.02"))
@@ -214,12 +215,12 @@ function local_predictions(row, weights, nuisance)
     return local_predictions(row, coefficients, nuisance, row.features)
 end
 
-function local_predictions(row, coefficients, nuisance, features)
+function local_predictions(row, coefficients, nuisance, features; waning=WANING)
     delay = Geo.is_japan(row.id) ? DELAYS.japan : DELAYS.us
     result = training_reports(coefficients, features, row.demo, MODEL, delay;
                               intercept=nuisance[1], susceptible_fraction=opening_susceptible_fraction(nuisance),
                               prehistory_daily_fraction=exp(nuisance[3]), log_reporting=nuisance[4],
-                              waning=WANING, importation_fraction=IMPORTATION_FRACTION,
+                              waning, importation_fraction=IMPORTATION_FRACTION,
                               prehistory_days=HISTORY_DAYS)
     return weekly_totals(result.daily, row.weeks), result.trajectory
 end
