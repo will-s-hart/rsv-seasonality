@@ -83,8 +83,10 @@ function check_joint_profile_source(source)
 end
 
 function run_joint_country_profile(observations::RetainedObservationFiles, source_directory, weather, output;
-                                   iterations=1000)
+                                   iterations=1000, rms_radius=JOINT_PROFILE_RMS)
     iterations > 0 || throw(ArgumentError("iterations must be positive"))
+    isfinite(rms_radius) && rms_radius > 0 ||
+        throw(ArgumentError("RMS radius must be finite and positive"))
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started = now(UTC)
     source_path = joinpath(source_directory, "run.toml")
@@ -140,7 +142,7 @@ function run_joint_country_profile(observations::RetainedObservationFiles, sourc
             (source_text, fit_text, parameter_text, location_text))),
         "run_configuration" => merge(source["run_configuration"], Dict(
             "variant" => "fixed_separate", "starts" => 2, "maximum_iterations" => iterations,
-            "gradient_tolerance" => JOINT_PROFILE_GRADIENT_TOL, "profile_signed_daily_rms" => [-JOINT_PROFILE_RMS, JOINT_PROFILE_RMS],
+            "gradient_tolerance" => JOINT_PROFILE_GRADIENT_TOL, "profile_signed_daily_rms" => [-rms_radius, rms_radius],
             "start_methods" => ["shift country contrast", "shift contrast and compensate common weights"],
         )),
         "threads" => Threads.nthreads(), "location_days" => size(design, 1),
@@ -151,7 +153,7 @@ function run_joint_country_profile(observations::RetainedObservationFiles, sourc
     )
     # The two starts are deterministic shifts of the qualified endpoint.
     delete!(record["run_configuration"], "seed")
-    steps = JOINT_PROFILE_RMS * sqrt(size(design, 1)) ./ singular_values
+    steps = rms_radius * sqrt(size(design, 1)) ./ singular_values
     destination = abspath(output)
     return mktempdir(mkpath(dirname(destination))) do temp
         result = mkdir(joinpath(temp, "profile"))
@@ -189,7 +191,7 @@ function run_joint_country_profile(observations::RetainedObservationFiles, sourc
                 error("Country contrast constraint was lost for $label")
             fit.gradient_maximum <= JOINT_PROFILE_GRADIENT_TOL || error("Gradient criterion failed for $label")
             fit_record = Dict{String,Any}(
-                "fit" => label, "axis" => name, "signed_daily_rms" => sign * JOINT_PROFILE_RMS,
+                "fit" => label, "axis" => name, "signed_daily_rms" => sign * rms_radius,
                 "projection_displacement" => displacement, "projection" => projection,
                 "orthogonal_projection" => dot(directions[:, 3 - axis], contrast),
             )
@@ -214,7 +216,8 @@ end
 if abspath(PROGRAM_FILE) == @__FILE__
     BLAS.set_num_threads(1)
     observations, args = fit_observation_args(ARGS)
-    observations isa RetainedObservationFiles && length(args) == 3 ||
-        error("usage: pilot_joint_country_profile.jl --retained-observations DEMOGRAPHY TRAINING_CSV SOURCE_FIT WEATHER NEW_OUTPUT")
-    run_joint_country_profile(observations, args...)
+    observations isa RetainedObservationFiles && length(args) in (3, 4) ||
+        error("usage: pilot_joint_country_profile.jl --retained-observations DEMOGRAPHY TRAINING_CSV SOURCE_FIT WEATHER NEW_OUTPUT [RMS_RADIUS]")
+    rms_radius = length(args) == 4 ? parse(Float64, args[4]) : JOINT_PROFILE_RMS
+    run_joint_country_profile(observations, args[1:3]...; rms_radius)
 end
