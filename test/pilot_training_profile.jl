@@ -137,25 +137,29 @@ end
         end
     end
 
-    @testset "Country contrast with Hokkaido omitted" begin
+    @testset "Country contrast with one Japan location omitted" begin
         mktempdir() do directory
             training, weather, output = joinpath.(directory, ("training.csv", "weather.csv", "contrast"))
             args = ["--retained-observations", directory, training, weather, output]
-            input, options = country_contrast_arguments([args; "2"; "5"; "--omit-hokkaido"])
-            @test options == (; starts=2, iterations=5, japan_shape=nothing, omit_hokkaido=true)
             @test last(country_contrast_arguments(args)) ==
-                  (; starts=8, iterations=1000, japan_shape=nothing, omit_hokkaido=false)
+                  (; starts=8, iterations=1000, japan_shape=nothing, omitted_location=nothing)
             @test last(country_contrast_arguments([args; "--fixed-japan-shape"; "3.5"])) ==
-                  (; starts=8, iterations=1000, japan_shape=3.5, omit_hokkaido=false)
-            retained = [week_row(id, Geo.opening(id) + Week(1), "train")
-                        for id in ("JP-47", "hhs1", "hhs5")]
-            extra = week_row("JP-01", Geo.opening("JP-01") + Week(1), "train")
+                  (; starts=8, iterations=1000, japan_shape=3.5, omitted_location=nothing)
             write(weather, "unverified weather")
-            write(training, table(retained..., extra))
-            @test_throws "unexpected location JP-01 in retained train observations" run_training_country_contrast(input...; options...)
-            write(training, table(retained...))
-            @test_throws "Regional CSV digest mismatch" run_training_country_contrast(input...; options...)
-            @test !ispath(output)
+
+            for (option, omitted, japan) in (("--omit-hokkaido", "JP-01", "JP-47"),
+                                             ("--omit-okinawa", "JP-47", "JP-01"))
+                input, options = country_contrast_arguments([args; "2"; "5"; option])
+                @test options == (; starts=2, iterations=5, japan_shape=nothing, omitted_location=omitted)
+                retained = [week_row(id, Geo.opening(id) + Week(1), "train")
+                            for id in (japan, "hhs1", "hhs5")]
+                extra = week_row(omitted, Geo.opening(omitted) + Week(1), "train")
+                write(training, table(retained..., extra))
+                @test_throws "unexpected location $omitted in retained train observations" run_training_country_contrast(input...; options...)
+                write(training, table(retained...))
+                @test_throws "Regional CSV digest mismatch" run_training_country_contrast(input...; options...)
+                @test !ispath(output)
+            end
         end
     end
 end
