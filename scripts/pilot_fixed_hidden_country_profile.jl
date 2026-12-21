@@ -189,12 +189,7 @@ function write_fixed_hidden_country_profiles(output, results, record)
     open(io -> TOML.print(io, record; sorted=true), joinpath(output, "run.toml"), "w")
 end
 
-function run_fixed_hidden_country_profile(fit_directory, training_csv, demography, weather_path, output;
-                                          starts=8, iterations=1000, seed=SEED)
-    ispath(output) && throw(ArgumentError("choose a new output directory"))
-    starts > 0 && iterations > 0 && seed >= 0 ||
-        throw(ArgumentError("starts and iterations must be positive and the seed nonnegative"))
-    started = now(UTC)
+function mixed_profile_inputs(fit_directory, training_csv, demography, weather_path)
     fit_text, parameters_text, locations_text =
         map(file -> read(joinpath(fit_directory, file), String),
             ("run.toml", "parameters.toml", "locations.csv"))
@@ -218,6 +213,17 @@ function run_fixed_hidden_country_profile(fit_directory, training_csv, demograph
         throw(ArgumentError("demography differs from the saved training fit"))
     panel = training_fit_panel(raw, source["variant"]; hidden_units=source["hidden_units"],
                                reference=ref.standardised)
+    return (; panel, weather, inputs, parameters, source, fit_text, parameters_text, locations_text)
+end
+
+function run_fixed_hidden_country_profile(fit_directory, training_csv, demography, weather_path, output;
+                                          starts=8, iterations=1000, seed=SEED)
+    ispath(output) && throw(ArgumentError("choose a new output directory"))
+    starts > 0 && iterations > 0 && seed >= 0 ||
+        throw(ArgumentError("starts and iterations must be positive and the seed nonnegative"))
+    started = now(UTC)
+    (; panel, inputs, parameters, source, fit_text, parameters_text, locations_text) =
+        mixed_profile_inputs(fit_directory, training_csv, demography, weather_path)
     panel = fixed_hidden_country_panel(panel, parameters["weights"])
     results, seed_match = fit_fixed_hidden_country_profiles(panel, parameters, source, plain_csv(locations_text);
                                                             starts, iterations, seed)
