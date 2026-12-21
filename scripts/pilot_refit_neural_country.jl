@@ -65,9 +65,12 @@ function country_refit_evaluate(name, problem, z, gradient; iterations=0, gradie
     isapprox(objective, -likelihood + penalty; atol=FIXED_HIDDEN_SEED_TOL, rtol=0) ||
         error("Fast and exact likelihoods disagree at $name")
     qualified = gradient <= FIXED_HIDDEN_GRADIENT_TOL
-    println("$name: objective=$objective, log likelihood=$likelihood, penalty=$penalty, max |gradient|=$gradient")
+    max_weight = maximum(abs, fit.weights)
+    println("$name: objective=$objective, log likelihood=$likelihood, penalty=$penalty, " *
+            "max |gradient|=$gradient, max |weight|=$max_weight")
     flush(stdout)
-    return (; name, z, locations, likelihood, penalty, objective, gradient, gradient_scope, qualified, iterations)
+    return (; name, z, locations, likelihood, penalty, objective, gradient, gradient_scope,
+            max_weight, qualified, iterations)
 end
 
 function country_refit_check_saved(candidate, source)
@@ -95,9 +98,10 @@ end
 function write_country_refit(output, endpoints, record)
     open(joinpath(output, "endpoints.csv"), "w") do io
         csv(io, "endpoint", "objective", "training_log_likelihood", "penalty",
-            "max_abs_gradient", "gradient_scope", "qualified", "iterations")
+            "max_abs_gradient", "gradient_scope", "max_abs_weight", "qualified", "iterations")
         for r in endpoints
-            csv(io, r.name, r.objective, r.likelihood, r.penalty, r.gradient, r.gradient_scope, r.qualified, r.iterations)
+            csv(io, r.name, r.objective, r.likelihood, r.penalty, r.gradient, r.gradient_scope,
+                r.max_weight, r.qualified, r.iterations)
         end
     end
     open(joinpath(output, "locations.csv"), "w") do io
@@ -176,7 +180,7 @@ function run_country_refit(shared_dir, mixed_dir, fixed_dir, training_csv, demog
         "fixed_profile_sha256" => digest(fixed_path),
         "training_recipe" => shared_source.record, "deviation_l2_penalty" => COUNTRY_REFIT_DEVIATION_L2,
         "maximum_iterations" => COUNTRY_REFIT_ITERATIONS, "starts_per_continuation" => 1,
-        "shared_restart_limit" => 1, "threads" => Threads.nthreads(),
+        "shared_restart_limit" => 1, "threads" => Threads.nthreads(), "climate_weight_guard" => CLIMATE_GUARD,
         "optimizer" => "L-BFGS, BFGS and Newton trust-region polish with ForwardDiff",
         "gradient_tolerance" => FIXED_HIDDEN_GRADIENT_TOL,
         "best_shared" => best_shared.name, "best_mixed" => best_mixed.name,
