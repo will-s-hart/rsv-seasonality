@@ -136,6 +136,28 @@ end
             @test record["history_max"] == HISTORY_MAX && record["local_upper_bounds"] == LOCAL_UPPER
         end
     end
+
+    @testset "Country contrast with Hokkaido omitted" begin
+        mktempdir() do directory
+            training, weather, output = joinpath.(directory, ("training.csv", "weather.csv", "contrast"))
+            args = ["--retained-observations", directory, training, weather, output]
+            input, options = country_contrast_arguments([args; "2"; "5"; "--omit-hokkaido"])
+            @test options == (; starts=2, iterations=5, japan_shape=nothing, omit_hokkaido=true)
+            @test last(country_contrast_arguments(args)) ==
+                  (; starts=8, iterations=1000, japan_shape=nothing, omit_hokkaido=false)
+            @test last(country_contrast_arguments([args; "--fixed-japan-shape"; "3.5"])) ==
+                  (; starts=8, iterations=1000, japan_shape=3.5, omit_hokkaido=false)
+            retained = [week_row(id, Geo.opening(id) + Week(1), "train")
+                        for id in ("JP-47", "hhs1", "hhs5")]
+            extra = week_row("JP-01", Geo.opening("JP-01") + Week(1), "train")
+            write(weather, "unverified weather")
+            write(training, table(retained..., extra))
+            @test_throws "unexpected location JP-01 in retained train observations" run_training_country_contrast(input...; options...)
+            write(training, table(retained...))
+            @test_throws "Regional CSV digest mismatch" run_training_country_contrast(input...; options...)
+            @test !ispath(output)
+        end
+    end
 end
 
 @testset "Fast and recurrence likelihoods, AD and profile geometry" begin

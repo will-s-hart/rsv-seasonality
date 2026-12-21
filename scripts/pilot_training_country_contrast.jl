@@ -55,12 +55,16 @@ function save_country_point(output, name, panel, fit, runs, summary; rms)
 end
 
 function run_training_country_contrast(observations::RetainedObservationFiles, weather, output;
-                                       starts=8, iterations=1000, japan_shape=nothing)
+                                       starts=8, iterations=1000, japan_shape=nothing, omit_hokkaido=false)
     starts > 0 && iterations > 0 || throw(ArgumentError("starts and iterations must be positive"))
     japan_shape === nothing || JAPAN_SHAPE_BOUNDS[1] <= japan_shape <= JAPAN_SHAPE_BOUNDS[2] ||
         throw(ArgumentError("fixed Japan NB2 shape must be within the baseline shape bounds"))
     fixed_shape = japan_shape !== nothing
-    grid = fixed_shape ? [0.0] : RMS_GRID
+    omit_hokkaido && fixed_shape &&
+        throw(ArgumentError("the omit-Hokkaido contrast refits the Japan NB2 shape"))
+    locations = omit_hokkaido ? Geo.retained_locations("JP-01") : IDS
+    equality_only = fixed_shape || omit_hokkaido
+    grid = equality_only ? [0.0] : RMS_GRID
     HISTORY_MAX == 0.02 || throw(ArgumentError("baseline prehistory ceiling must be 0.02"))
     destination = abspath(output)
     ispath(destination) && throw(ArgumentError("choose a new output directory"))
@@ -71,7 +75,7 @@ function run_training_country_contrast(observations::RetainedObservationFiles, w
         "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
         "started_at_utc" => now(UTC), "synthetic" => false, "training_only" => true,
         "variant" => "fixed_mixed", "japan_law" => "nb2_offset", "pcr_law" => "beta_binomial",
-        "screen" => "baseline", "lag_days" => 0, "locations" => collect(IDS),
+        "screen" => "baseline", "lag_days" => 0, "locations" => collect(locations),
         "training_bounds" => string.([first(Geo.REFERENCE), last(Geo.REFERENCE)]),
         "local_lower_bounds" => LOCAL_LOWER, "local_upper_bounds" => LOCAL_UPPER,
         "pcr_background" => "reported_tests", "history_max" => HISTORY_MAX,
@@ -90,8 +94,8 @@ function run_training_country_contrast(observations::RetainedObservationFiles, w
         record["fixed_japan_nb2_shape"] = japan_shape
         record["equality_starts"] = "orthogonal projection of unrestricted seeded starts"
     end
-    inputs = fit_observations(observations, "baseline", IDS)
-    raw, reference = build_pilot_panel(inputs, Geo.read_weather(weather), 0, IDS)
+    inputs = fit_observations(observations, "baseline", locations)
+    raw, reference = build_pilot_panel(inputs, Geo.read_weather(weather), 0, locations)
     panel = training_fit_panel(raw, "fixed_mixed")
     design = geometry(panel).matrix
     rms_per_unit = country_contrast_rms(design)
@@ -118,7 +122,7 @@ function run_training_country_contrast(observations::RetainedObservationFiles, w
             else
                 reference_fit, runs = unrestricted_training_fit(panel, "nb2_offset", "beta_binomial";
                                                                starts, iterations)
-                # Use the polished reference and all seeded endpoints for the dispersion-refitted grid.
+                # Use the polished reference and all seeded endpoints for the constrained fits.
                 initial = [country_profile_start(fit.z) for fit in (reference_fit, runs...)]
             end
             unrestricted_rms = dot(COUNTRY_CONTRAST, reference_fit.weights) * rms_per_unit
@@ -130,7 +134,7 @@ function run_training_country_contrast(observations::RetainedObservationFiles, w
                 fit, point_runs = fit_country_point(panel, decode, initial; iterations)
                 isapprox(dot(COUNTRY_CONTRAST, fit.weights), difference; atol=1e-12, rtol=0) ||
                     error("country contrast was not retained")
-                name = fixed_shape ? "equality" : "profile-$index"
+                name = equality_only ? "equality" : "profile-$index"
                 save_country_point(result, name, panel, fit, point_runs, summary; rms)
             end
         end
@@ -140,17 +144,25 @@ function run_training_country_contrast(observations::RetainedObservationFiles, w
     end
 end
 
-if abspath(PROGRAM_FILE) == @__FILE__
-    BLAS.set_num_threads(1)
-    observations, args = fit_observation_args(ARGS)
+function country_contrast_arguments(argv)
+    observations, args = fit_observation_args(argv)
+    omit_hokkaido = !isempty(args) && last(args) == "--omit-hokkaido"
     japan_shape = nothing
-    if length(args) >= 2 && args[end - 1] == "--fixed-japan-shape"
+    if omit_hokkaido
+        args = args[1:end - 1]
+    elseif length(args) >= 2 && args[end - 1] == "--fixed-japan-shape"
         japan_shape = parse(Float64, args[end])
         args = args[1:end - 2]
     end
     observations isa RetainedObservationFiles && 2 <= length(args) <= 4 ||
-        throw(ArgumentError("usage: pilot_training_country_contrast.jl --retained-observations DEMOGRAPHY TRAINING_CSV WEATHER NEW_OUTPUT [STARTS ITERATIONS] [--fixed-japan-shape SHAPE]"))
-    run_training_country_contrast(observations, args[1:2]...;
-                                  starts=parse(Int, get(args, 3, "8")),
-                                  iterations=parse(Int, get(args, 4, "1000")), japan_shape)
+        throw(ArgumentError("usage: pilot_training_country_contrast.jl --retained-observations DEMOGRAPHY TRAINING_CSV WEATHER NEW_OUTPUT [STARTS ITERATIONS] [--fixed-japan-shape SHAPE | --omit-hokkaido]"))
+    options = (; starts=parse(Int, get(args, 3, "8")), iterations=parse(Int, get(args, 4, "1000")),
+               japan_shape, omit_hokkaido)
+    return (observations, args[1], args[2]), options
+end
+
+if abspath(PROGRAM_FILE) == @__FILE__
+    BLAS.set_num_threads(1)
+    inputs, options = country_contrast_arguments(ARGS)
+    run_training_country_contrast(inputs...; options...)
 end
