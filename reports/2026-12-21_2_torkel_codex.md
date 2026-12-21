@@ -36,8 +36,6 @@ Let A and B be the squared fit-centred RMSEs for all and shared days, and C and 
 
 **Next action.** Anyone with the three [pinned training exports](../scripts/pilot_shared_response_agreement.jl) can append `"$ARCHIVE_DIR"` to the command with a fresh output name to plot direct estimates for typesetting. The original daily responses and cell counts were unavailable together.
 
-**M5 access.** To unblock [#426](https://github.com/will-s-hart/rsv-seasonality/issues/426), please run the [blind producers](../scripts/README.md#produce-the-temporal-distributions) with the [ten saved fits](../configs/frozen/README.md#select-the-fits-and-pin-blind-distributions), daily temperature (°C), specific humidity (g/kg) and flat demography from the four December 2012 openings through 2019, and the five outcome-free weekly site or PCR test exports. These inputs were unavailable together. Share distributions privately and publish dated producer and file digests before release. The temporal pair enables common dispersion. Geographic folds need both full and evaluation-only files.
-
 Run: 2026-12-21 07:19
 
 ## Publication record
