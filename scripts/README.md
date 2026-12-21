@@ -215,6 +215,24 @@ each model's Japan-minus-US log contrast and the two day counts in each shared
 cell. `run.toml` records the input digests, reference and settings. Contrasts
 describe fitted weather response shape relative to the reference.
 
+For a seasonal table, join the indexed `cells.csv` from #556 to the same
+zero-lag daily weather export. Each 2013–2016 calendar day counts once within
+its location and season. The four seasons pool their calendar months across
+years, with December, January and February counted together. `seasonal_counts.csv`
+uses all calendar days as the denominator. Days in cells with fewer than ten
+location-days from either country have no sign comparison and are counted
+separately according to whether both countries occupy the cell.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_country_contrast_calendar.jl \
+  "$WEATHER_EXPORT_DIR" "$CONTRAST_DIR" \
+  results/pilot_country_contrast_calendar/"$RUN_ID"
+```
+
+`CONTRAST_DIR` is the indexed #556 output directory. The command reads no
+weekly outcomes. The table counts occurrences of cell-average contrast signs
+and does not estimate signs separately for each day.
+
 ## Synthetic experiments (completed)
 
 `synthetic_two_country.jl` and the other `synthetic_*.jl` scripts, with `compare_synthetic_generation_scores.jl`, reproduce the synthetic experiments recorded in [notes/synthetic](../notes/synthetic/). M3 uses the `pilot_recovery_*` scripts instead.
