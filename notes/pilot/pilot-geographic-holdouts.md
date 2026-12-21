@@ -267,6 +267,8 @@ For a calibrated score, supply the per-role producer TOML and adjusted distribut
 
 The run record timestamps this invocation’s observation read. The dated access evidence records when the distributions were pinned and when scoring access first occurred. [Access order](pilot-freeze-packet.md#evaluation-access-order)
 
+For the pre-registered temporal secondary scores, select the configuration for [seasonal-profile linear](../../configs/m5/score-temporal-seasonal-profile-linear.toml) or [four-unit shared neural](../../configs/m5/score-temporal-shared-neural.toml). Supply the model's pinned blind producer and distribution and the same released observations used for the temporal primary pair. Use the frozen baseline and comparison scoring configurations for each common-dispersion pair. Include a secondary score only when its blind predictions were pinned before the evaluation outcome release. [Freeze addendum](../decisions.md#freeze-addendum-20-december-2026)
+
 ### Recompute individual weekly log masses
 
 Keep the exact distribution CSV passed to each scoring run alongside its `weekly-scores.csv`. Use `target,location_id,week_start,week_end,family,expected_reports,nb2_shape,probability,concentration` as the input header. The scorer records the CSV digest as `evaluation_score_inputs_sha256` alongside `evaluation_observations_sha256` and `evaluation_scores_sha256` in `run.toml`.
@@ -300,7 +302,7 @@ The independent recomputation handoff ends with `baseline-log-mass-receipt.json`
 
 ### Report paired scores by fold and location
 
-After independently recomputing both roles, pass the baseline and comparison scorer output directories in that order, along with the common observations supplied to the scorer. The command reads the target, screen, role and mode from `run_configuration` in each `run.toml`. Both runs must agree on the target, screen and mode. A calibrated pair must share the same calibration run digest.
+After independently recomputing both roles, pass the baseline and comparison scorer output directories in that order, along with the common observations supplied to the scorer. For a temporal secondary contrast, pass either primary role first and the secondary role second. The command reads the target, screen, role and mode from `run_configuration` in each `run.toml`. Both runs must agree on the target, screen and mode. A calibrated pair must share the same calibration run digest.
 
 Link the freeze tag and both independent recomputation receipts in the final M5 report. Include the maximum absolute weekly discrepancy and the count of impossible weeks for each location and role from the receipts.
 
@@ -363,12 +365,16 @@ primary_temporal = args.primary_temporal is not None
 baseline_run, comparison_run = read_run(args.baseline_dir), read_run(args.comparison_dir)
 baseline_settings = baseline_run["run_configuration"]
 comparison_settings = comparison_run["run_configuration"]
-if (baseline_settings["role"], comparison_settings["role"]) != ("baseline", "comparison"):
-    sys.exit("Pass the baseline score directory first and the comparison score directory second.")
 for setting in ("target", "screen", "mode"):
     if baseline_settings[setting] != comparison_settings[setting]:
         sys.exit(f"Both score runs must use the same {setting}.")
 target, mode = baseline_settings["target"], baseline_settings["mode"]
+roles = baseline_settings["role"], comparison_settings["role"]
+secondary_pair = (target == "none" and mode == "blind" and baseline_settings["screen"] == "baseline"
+                  and roles[0] in ("baseline", "comparison")
+                  and roles[1] in ("seasonal-profile-linear", "shared-neural"))
+if roles != ("baseline", "comparison") and not secondary_pair:
+    sys.exit("Pass a baseline and comparison pair or a temporal primary and secondary pair.")
 if (mode == "calibrated" and
         baseline_run["calibration_run_sha256"] != comparison_run["calibration_run_sha256"]):
     sys.exit("Both calibrated scores must use the same calibration run.")
@@ -418,6 +424,8 @@ PY
 ```
 
 Use the columns `Target`, `Mode`, `Location`, `Stream`, `Period`, `Common weeks`, `Total exposure`, `Exposure kind`, `Harmonics`, `Linear weather` and `Linear minus harmonics`. Exposure is site-weeks for Japan and reported PCR tests for the US. Keep the four temporal locations in the table under `none`, and show each same-country target (`JP-01`, `JP-47`, `hhs1`, `hhs5`) with separate blind and calibrated scores where eligible. Include the cross-country directions (`japan` for US-to-Japan, `us` for Japan-to-US). Give the reason for each unavailable fold or mode. Each sum stays on its own observation stream's scale. An impossible observation yields a `-Inf` score for its period. The gap is undefined when both scores are `-Inf`. [M5 tracking](https://github.com/will-s-hart/rsv-seasonality/issues/426) · [Freeze decisions](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+For a temporal secondary contrast, name the actual models in the last three columns. The printed difference is the second role minus the first. Reverse that sign when reporting actual-weather linear minus seasonal-profile linear. For the common-dispersion pairs, identify the training fit that supplied the common dispersion.
 
 ### Verify the declared temporal score access order
 

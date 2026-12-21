@@ -81,7 +81,7 @@ class EvaluationLogMassTests(unittest.TestCase):
         write_rows(self.scores, SCORE_FIELDS, reversed(self.score_rows))
         self.write_run()
 
-    def write_run(self, **overrides):
+    def write_run(self, *, mode=None, **overrides):
         fields = {
             "role": "baseline",
             "commit": "1" * 40,
@@ -94,8 +94,12 @@ class EvaluationLogMassTests(unittest.TestCase):
             "evaluation_scores_sha256": file_digest(self.scores),
             **overrides,
         }
-        self.run.write_text("".join(f"{name} = {json.dumps(value)}\n" for name, value in fields.items()),
-                            encoding="utf-8")
+        document = "".join(f"{name} = {json.dumps(value)}\n" for name, value in fields.items())
+        if mode is not None:
+            configuration = {name: fields[name] for name in ("role", "target", "screen")} | {"mode": mode}
+            document += "\n[run_configuration]\n"
+            document += "".join(f"{name} = {json.dumps(value)}\n" for name, value in configuration.items())
+        self.run.write_text(document, encoding="utf-8")
         self.run_pin = file_digest(self.run)
 
     def verify(self):
@@ -127,6 +131,21 @@ class EvaluationLogMassTests(unittest.TestCase):
         self.write_run()
         with self.assertRaisesRegex(ValueError, "log mass disagrees"):
             self.verify()
+
+    def test_recomputes_temporal_secondary_score_members(self):
+        parameter_rows = self.parameter_rows.copy()
+        score_rows = self.score_rows.copy()
+        parameter_rows[2] = (*parameter_rows[2][:4], *parameter_rows[3][4:])
+        score_rows[2] = (*score_rows[2][:4], score_rows[3][4])
+        write_rows(self.inputs, INPUT_FIELDS, parameter_rows)
+        write_rows(self.scores, SCORE_FIELDS, score_rows)
+        for role in ("seasonal-profile-linear", "shared-neural"):
+            with self.subTest(role=role):
+                self.write_run(role=role, mode="blind")
+                self.assertEqual(self.verify()["role"], role)
+                self.write_run(role=role, mode="calibrated")
+                with self.assertRaisesRegex(ValueError, "expected a scorer role"):
+                    self.verify()
 
     def test_rejects_key_or_family_substitution_after_repinning(self):
         rows = self.parameter_rows
