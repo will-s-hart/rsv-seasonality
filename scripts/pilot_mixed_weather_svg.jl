@@ -1,6 +1,20 @@
-# Dependency-free plot for pilot_mixed_weather_map.jl. Cell titles give exact
-# counts and the multiplier plotted, including for one-country support.
+# Dependency-free plots for the training-weather maps. Cell titles give
+# exact support counts and the plotted value.
 function write_mixed_weather_svg(io, rows, reference, synthetic)
+    kind = synthetic ? "SYNTHETIC CHECK" : "PILOT TRAINING WEATHER"
+    write_training_weather_svg(io, rows, reference;
+        kind, title="Climate multipliers at the same temperature and humidity",
+        description="Three maps compare fitted daily reproduction multipliers on common weather. The fourth shows the smaller of the two country counts in each cell.",
+        subtitle=mark -> "Relative to the marked weather pair $mark. Each country supplies half the weight in a shared cell.",
+        panels=((:japan, "A   Japan"), (:us, "B   United States"),
+                (:paired, "C   Japan / United States")),
+        format_value=v -> "×$(round(exp(v); sigdigits=4))",
+        footer=("A–C show geometric means on observed points in 2 °C × 1 g/kg cells occupied by both countries. Blank cells lack paired support.",
+                "D counts location-days. A shared cell can contain different weather in each country. The maps show point estimates only."))
+end
+
+function write_training_weather_svg(io, rows, reference;
+                                    kind, title, description, subtitle, panels, format_value, footer)
     t0, t1 = extrema(r -> r.key[1], rows)
     q0, q1 = extrema(r -> r.key[2], rows)
     t1 += 2
@@ -10,9 +24,9 @@ function write_mixed_weather_svg(io, rows, reference, synthetic)
     fmt(v) = round(v; sigdigits=4)
     label(x, y, text; size=14, anchor="start", weight=400) = println(io,
         """<text x="$x" y="$y" font-size="$size" text-anchor="$anchor" font-weight="$weight">$text</text>""")
-    # A single symmetric log scale makes the three panels comparable.
-    limit = maximum(r -> max(abs(r.contrast.japan), abs(r.contrast.us), abs(r.contrast.paired)),
-                    filter(r -> r.support > 0, rows))
+    # A single symmetric log scale makes the response panels comparable.
+    limit = maximum(abs(getproperty(row.contrast, field))
+                    for row in rows if row.support > 0 for (field, _) in panels)
     limit = max(0.01, round(limit, RoundUp; sigdigits=2))
     function colour(v)
         fraction = min(1, abs(v) / limit)
@@ -22,12 +36,10 @@ function write_mixed_weather_svg(io, rows, reference, synthetic)
     end
     support_colours = ("#d9e0e7", "#bbdfd4", "#53ab9c", "#095d5e")
     support_index(n) = n == 0 ? 1 : n < 5 ? 2 : n < 20 ? 3 : 4
-    kind = synthetic ? "SYNTHETIC CHECK" : "PILOT TRAINING WEATHER"
     println(io, """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 950" width="1160" height="950"
         font-family="DejaVu Sans, sans-serif" fill="#172d42">
-        <title>$kind · Country-mixed climate response</title>
-        <desc>Three maps compare fitted daily reproduction multipliers on common weather.
-        The fourth shows the smaller of the two country counts in each cell.</desc>
+        <title>$title</title>
+        <desc>$description</desc>
         <defs><linearGradient id="multipliers">
           <stop offset="0%" stop-color="$(colour(-limit))"/>
           <stop offset="50%" stop-color="$(colour(0))"/>
@@ -36,14 +48,14 @@ function write_mixed_weather_svg(io, rows, reference, synthetic)
         <rect width="1160" height="950" fill="white"/>
         <style>.cell:hover { stroke: #172d42; stroke-width: 2; }</style>""")
     label(48, 34, "$kind   /   2013–2016", size=14, weight=700)
-    label(48, 74, "Climate multipliers at the same temperature and humidity", size=29, weight=700)
-    label(48, 103, "Relative to the marked weather pair ($(fmt(reference[1])) °C, $(fmt(reference[2])) g/kg). Each country supplies half the weight in a shared cell.", size=16)
-    for (i, (field, title)) in enumerate(((:japan, "A   Japan"), (:us, "B   United States"),
-                                          (:paired, "C   Japan / United States"), (:support, "D   Days in the less represented country")))
+    label(48, 74, title, size=29, weight=700)
+    mark = "($(fmt(reference[1])) °C, $(fmt(reference[2])) g/kg)"
+    label(48, 103, subtitle(mark), size=16)
+    for (i, (field, heading)) in enumerate((panels..., (:support, "D   Days in the less represented country")))
         left = isodd(i) ? 86 : 644
         top = i <= 2 ? 164 : 544
         println(io, """<g transform="translate($left $top)">""")
-        label(0, -20, title, size=19, weight=700)
+        label(0, -20, heading, size=19, weight=700)
         println(io, """<rect width="464" height="238" fill="white" stroke="#a6b4bf"/>""")
         for row in rows
             field != :support && row.support == 0 && continue
@@ -54,7 +66,7 @@ function write_mixed_weather_svg(io, rows, reference, synthetic)
             else
                 v = getproperty(row.contrast, field)
                 fill = colour(v)
-                detail = "×$(fmt(exp(v)))"
+                detail = format_value(v)
             end
             jp, us = sum(row.counts[1:2]), sum(row.counts[3:4])
             println(io, """<rect class="cell" x="$(x(t))" y="$(y(q+1))" width="$(x(t0+2))" height="$(y(q1-1))"
@@ -78,12 +90,13 @@ function write_mixed_weather_svg(io, rows, reference, synthetic)
         else
             println(io, """<rect y="294" width="464" height="10" fill="url(#multipliers)"/>""")
             for (pos, v) in ((0, -limit), (232, 0.0), (464, limit))
-                label(pos, 323, "×$(fmt(exp(v)))", anchor="middle", size=13)
+                label(pos, 323, format_value(v), anchor="middle", size=13)
             end
         end
         println(io, "</g>")
     end
-    label(48, 903, "A–C show geometric means on observed points in 2 °C × 1 g/kg cells occupied by both countries. Blank cells lack paired support.")
-    label(48, 927, "D counts location-days. A shared cell can contain different weather in each country. The maps show point estimates only.")
+    for (y, text) in zip((903, 927), footer)
+        label(48, y, text)
+    end
     println(io, "</svg>")
 end
