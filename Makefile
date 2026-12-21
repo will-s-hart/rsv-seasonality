@@ -8,7 +8,7 @@ PROFILE = --project=environments/pilot-profile
 PROFILE_REFITS = test-profile-pilot_recovery_null_refit test-profile-pilot_recovery_grid_summary
 PROFILE_FIT_AND_PREDICT = test-profile-pilot_training_profile test-profile-pilot_tuning_score \
 	test-profile-pilot_temporal_predictions test-profile-pilot_same_country_predictions \
-	test-profile-pilot_temporal_shared_neural
+	test-profile-pilot_temporal_shared_neural test-profile-pilot_hokkaido_joint_contrast
 PROFILE_TARGETS = test-profile-pilot_recovery_scenarios $(PROFILE_REFITS) $(PROFILE_FIT_AND_PREDICT)
 PROFILE_TARGETS += test-profile-pilot_temporal_seasonal_profile
 
