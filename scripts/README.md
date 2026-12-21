@@ -169,19 +169,15 @@ curve on Japanese days with the US curve on US days. It equals `paired_log_ratio
 `composition_log_difference`. The latter measures the change in the average of the two log curves
 between the two weather samples. The last two columns show the paired contrast on each sample separately.
 
-Shared occupancy can rest on a single day or one location per country. It does not establish exact
-matches or identify the fitted difference from weekly surveillance. The curves exclude local
-intercepts, susceptible depletion and reporting effects. Use the [training likelihood profiles](../notes/modelling-methodology.md#what-the-training-weather-can-identify-in-the-two-feature-ude)
-to investigate which differences the observations can resolve.
+### Can the neural fit distinguish two weather cells? (M6)
 
-## Can the neural fit distinguish two weather cells? (M6)
-
-The [cell profile](pilot_neural_cell_profile.jl) asks how much training fit a
-country-mixed network gives up when its Japan–US contrast must be the same
-in two cells. Use the four-unit [M2 fit](../reports/2026-12-14_will_pilot_comparator_scores.md#reproduce-the-table)
-with L2 penalties 0.1 and 0.4, including `locations.csv`. Supply the isolated
-baseline temporal training export, flat daily demography and the same pinned
-regional weather as for the [fixed readout profile](pilot_fixed_hidden_country_profile.jl).
+The [cell profile](pilot_neural_cell_profile.jl) measures how much penalised
+training log likelihood the model loses when two weather cells must have the
+same Japan–US contrast. Use the four-unit [M2 fit](../reports/2026-12-14_will_pilot_comparator_scores.md#reproduce-the-table)
+with L2 penalties 0.1 and 0.4. Keep `run.toml`, `parameters.toml` and
+`locations.csv` together. Supply the isolated baseline temporal training
+export, flat daily demography and the same pinned regional weather as for
+the [fixed readout profile](pilot_fixed_hidden_country_profile.jl).
 
 ```sh
 julia --startup-file=no --threads=4 --project=environments/pilot-profile \
@@ -195,16 +191,20 @@ The record includes the two cells’ lower edges and location counts, start
 diagnostics and the selected coordinates. The CSV includes unpenalised
 log likelihoods at the penalised optima. Retain the gradient flags.
 
+The [synthetic example](../reports/2026-12-21_3_torkel_codex.md#reproduction-and-limits)
+produces the figure from the initial four-start profiles. The report also
+shows how the estimates changed after restarting the optimiser.
+
 **Draft caption.** Among 2 °C by 1 g/kg cells containing at least ten 2013–2016
 location-days from each country, select the highest and lowest [paired log
 ratios](#reading-the-maps) in the saved fit. Hold these cells fixed. High minus
-low measures how much the fitted Japan-to-US weather multiplier ratio changes
-between them. The common reference cancels. Each row constrains this difference
-to half the original value, zero or half the original value with its sign
-reversed. Fixed retains the saved hidden features. Refitted allows all four
-hidden units to change. Both re-estimate the common readout, the other three
-country-deviation coordinates, local intercepts, openings, reporting scales
-and both dispersions. Loss is the increase in negative training log likelihood
+low gives the difference between their log ratios. The common reference
+cancels. The first row shows the saved fit. The next three pairs of rows
+fix the difference at half its original value, zero or half its original value
+with the sign reversed. Fixed retains the saved hidden features. Refitted
+allows all four hidden units to change. Both re-estimate the common readout,
+the other three country-deviation coordinates, local intercepts, openings,
+reporting scales and both dispersions. Loss is the increase in negative training log likelihood
 plus the change in weight penalties. The last column measures the largest
 minus smallest log ratio across the eligible cells **after** each fit. The
 largest contrast can move to a different cell pair. The weather cells were
@@ -220,6 +220,13 @@ sets the component parallel to `g` and fits three perpendicular components,
 recomputing the basis whenever the hidden weights change. It excludes trials
 with `norm(g) ≤ 1e-10`, where this parametrisation becomes singular. Equality
 on this pair still permits a country difference on other weather.
+
+### Limits of the weather maps
+
+Shared occupancy can rest on a single day or one location per country. It does not establish exact
+matches or identify the fitted difference from weekly surveillance. The curves exclude local
+intercepts, susceptible depletion and reporting effects. Use the [training likelihood profiles](../notes/modelling-methodology.md#what-the-training-weather-can-identify-in-the-two-feature-ude)
+to investigate which differences the observations can resolve.
 
 ## Synthetic experiments (completed)
 

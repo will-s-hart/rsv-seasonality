@@ -63,8 +63,6 @@ The [fixture](../test/neural_cell_fixture.jl) uses constructed weather, demograp
 
 **Empirical profile.** Anyone with the [saved mixed fit](2026-12-14_will_pilot_comparator_scores.md), isolated training export, flat demography and [pinned regional weather](../data/analysis-inputs.toml) can run the [empirical command](../scripts/README.md#can-the-neural-fit-distinguish-two-weather-cells-m6). Those inputs were unavailable together. Two constructed draws cannot estimate how often this happens in the pilot.
 
-**M5 access.** For [#426](https://github.com/will-s-hart/rsv-seasonality/issues/426), please run the [blind producers](../scripts/README.md#produce-the-temporal-distributions) with the [ten pinned fits](../configs/frozen/README.md#select-the-fits-and-pin-blind-distributions), daily temperature (°C), specific humidity (g/kg) and flat demography from the native December 2012 openings through 2019 for Hokkaido, Okinawa and HHS Regions 1 and 5, plus five outcome-free weekly sentinel-site or PCR test exports. Share distributions privately and publish dated producer records and digests. The temporal pair enables common dispersion. Each geographic role needs both full and evaluation-only files before calibration release.
-
 Run: 2026-12-21 07:36
 
 ## Publication record
