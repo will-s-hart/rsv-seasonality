@@ -32,13 +32,13 @@ function temperature_profile_decoder(nlocations, difference)
     return z -> decode(separate_temperature_start(z, difference))
 end
 
-function check_temperature_equality(mixed, separate, mixed_fit, equality)
+function check_temperature_equality(mixed, separate, mixed_fit, equality; waning=WANING)
     for (mixed_row, separate_row, nuisance) in zip(mixed, separate, mixed_fit.locals)
-        mixed_means, _ = fit_expected_reports(mixed_row, mixed_fit.weights, nuisance, true)
-        separate_means, _ = fit_expected_reports(separate_row, equality.weights, nuisance, true)
+        mixed_means, _ = fit_expected_reports(mixed_row, mixed_fit.weights, nuisance, true; waning)
+        separate_means, _ = fit_expected_reports(separate_row, equality.weights, nuisance, true; waning)
         mixed_means == separate_means || error("Temperature equality changed weekly predictions")
     end
-    training_objective(mixed, mixed_fit, true) == training_objective(separate, equality, true) ||
+    training_objective(mixed, mixed_fit, true; waning) == training_objective(separate, equality, true; waning) ||
         error("Temperature equality changed the training objective")
     return nothing
 end
@@ -51,10 +51,17 @@ function temperature_design(panel, design)
     end
 end
 
+function temperature_daily_waning(days)
+    days isa Real && !(days isa Bool) && isfinite(days) && days > 0 ||
+        throw(ArgumentError("waning days must be finite and positive"))
+    return 1 - exp(-1 / days)
+end
+
 function run_temperature_contrast(observations::RetainedObservationFiles, weather, output;
-                                  starts=8, iterations=1000)
+                                  starts=8, iterations=1000, waning_days=WANING_DAYS)
     starts > 0 && iterations > 0 || throw(ArgumentError("starts and iterations must be positive"))
     ispath(output) && throw(ArgumentError("choose a new output directory"))
+    waning = temperature_daily_waning(waning_days)
     started_at = now(UTC)
     commit = readchomp(`git -C $ROOT rev-parse HEAD`)
     tracked_changes = !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`))
@@ -66,14 +73,14 @@ function run_temperature_contrast(observations::RetainedObservationFiles, weathe
     coefficient_per_rms = PoolingGrid.contrast_per_rms(separate_design, TEMPERATURE_CONTRAST)
 
     equality, equality_runs = unrestricted_training_fit(mixed, "nb2_offset", "beta_binomial";
-                                                         starts, iterations)
+                                                         starts, iterations, waning)
     decode = training_decoder(4, length(IDS), true, true)
-    check_temperature_equality(mixed, separate, equality, decode(separate_temperature_start(equality.z, 0)))
+    check_temperature_equality(mixed, separate, equality, decode(separate_temperature_start(equality.z, 0)); waning)
     println("Temperature equality objective = ", -equality.score,
             ", maximum gradient = ", equality.gradient_maximum)
     flush(stdout)
 
-    separate_loss(z) = training_objective(separate, decode(z), true)
+    separate_loss(z) = training_objective(separate, decode(z), true; waning)
     equality_starts = [equality.z, (run.z for run in equality_runs)...]
     warm = [separate_temperature_start(z, 0) for z in unique(equality_starts)]
     unrestricted, unrestricted_runs = fit_model(separate_loss, decode, warm; iterations)
@@ -87,6 +94,7 @@ function run_temperature_contrast(observations::RetainedObservationFiles, weathe
         "screen" => "baseline", "japan_law" => "nb2_offset", "pcr_law" => "beta_binomial",
         "lag_days" => 0, "history_max" => HISTORY_MAX, "seed" => SEED, "starts" => starts,
         "maximum_iterations" => iterations, "gradient_tolerance" => 1e-4,
+        "waning_days" => waning_days, "start_reporting_waning_days" => WANING_DAYS,
         "profile_signed_daily_rms" => [-0.010, 0.010],
     )
     record = Dict{String,Any}(
@@ -104,7 +112,8 @@ function run_temperature_contrast(observations::RetainedObservationFiles, weathe
         "japan_shape_bounds" => collect(JAPAN_SHAPE_BOUNDS), "pcr_concentration_bounds" => collect(KAPPA_BOUNDS),
         "generation_mass" => MODEL.generation.mass, "recovery_mass" => MODEL.recovery.mass,
         "japan_delay_mass" => DELAYS.japan.mass, "us_delay_mass" => DELAYS.us.mass,
-        "daily_waning" => WANING, "daily_importation_fraction" => IMPORTATION_FRACTION,
+        "waning_days" => waning_days, "daily_waning" => waning,
+        "daily_importation_fraction" => IMPORTATION_FRACTION,
         "prehistory_days" => HISTORY_DAYS, "pcr_background" => "reported_tests",
         "optimizer" => "L-BFGS, BFGS and Newton trust-region polish with ForwardDiff",
         "run_configuration" => configuration,
@@ -116,7 +125,7 @@ function run_temperature_contrast(observations::RetainedObservationFiles, weathe
         function write_endpoint(label, design, fit, runs, difference, signed_rms, start_source)
             fit_record = Dict{String,Any}("fit" => label, "temperature_difference" => difference,
                                          "signed_daily_rms" => signed_rms, "start_source" => start_source)
-            exact = write_training_fit(mkdir(joinpath(result, label)), design, fit, runs, fit_record)
+            exact = write_training_fit(mkdir(joinpath(result, label)), design, fit, runs, fit_record; waning)
             abs(exact - fit.score) <= 1e-6 || error("Native and optimized likelihoods differ for $label")
             return fit_record
         end
@@ -132,7 +141,7 @@ function run_temperature_contrast(observations::RetainedObservationFiles, weathe
         for (label, signed_rms) in zip(("minus", "plus"), configuration["profile_signed_daily_rms"])
             difference = coefficient_per_rms * signed_rms
             decode_profile = temperature_profile_decoder(length(IDS), difference)
-            loss(z) = training_objective(separate, decode_profile(z), true)
+            loss(z) = training_objective(separate, decode_profile(z), true; waning)
             profile, runs = fit_model(loss, decode_profile, profile_starts; iterations)
             isapprox(dot(TEMPERATURE_CONTRAST, profile.weights), difference; atol=1e-12, rtol=0) ||
                 error("Temperature contrast constraint was not retained")
@@ -151,9 +160,16 @@ end
 if abspath(PROGRAM_FILE) == @__FILE__
     BLAS.set_num_threads(1)
     observations, args = fit_observation_args(ARGS)
+    waning_days = WANING_DAYS
+    option = findfirst(==("--waning-days"), args)
+    if option !== nothing
+        option < length(args) || throw(ArgumentError("--waning-days requires a time constant in days"))
+        waning_days = parse(Float64, args[option + 1])
+        deleteat!(args, option:option+1)
+    end
     observations isa RetainedObservationFiles && 2 <= length(args) <= 4 ||
-        error("usage: pilot_temperature_contrast.jl --retained-observations DEMOGRAPHY TRAINING_CSV WEATHER NEW_OUTPUT [STARTS ITERATIONS]")
+        error("usage: pilot_temperature_contrast.jl --retained-observations DEMOGRAPHY TRAINING_CSV WEATHER NEW_OUTPUT [STARTS ITERATIONS] [--waning-days DAYS]")
     run_temperature_contrast(observations, args[1], args[2];
                              starts=parse(Int, get(args, 3, "8")),
-                             iterations=parse(Int, get(args, 4, "1000")))
+                             iterations=parse(Int, get(args, 4, "1000")), waning_days)
 end

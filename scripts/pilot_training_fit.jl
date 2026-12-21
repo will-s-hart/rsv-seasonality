@@ -81,9 +81,9 @@ function training_fit_panel(panel, variant; hidden_units=nothing, reference=noth
     end
 end
 
-function fit_expected_reports(row, weights, nuisance, japan_offset)
+function fit_expected_reports(row, weights, nuisance, japan_offset; waning=WANING)
     local_weights, features = model_features(view(weights, row.weights), row.features)
-    means, trajectory = local_predictions(row, local_weights, nuisance, features)
+    means, trajectory = local_predictions(row, local_weights, nuisance, features; waning)
     if japan_offset && Geo.is_japan(row.id)
         means = [mean * obs.sites.network_sites for (mean, obs) in zip(means, row.observations)]
     end
@@ -108,11 +108,11 @@ function fit_penalty(weights, features::CountryMixedNeuralWeather, l2, deviation
            deviation_l2 * sum(abs2, view(weights, common+1:length(weights)))
 end
 
-function training_objective(panel, fit, japan_offset; l2_penalty=0, deviation_l2_penalty=0)
+function training_objective(panel, fit, japan_offset; l2_penalty=0, deviation_l2_penalty=0, waning=WANING)
     maximum(abs, fit.weights) > CLIMATE_GUARD && return 1e12 + sum(abs2, fit.weights)
     score = zero(first(fit.weights))
     for (row, nuisance) in zip(panel, fit.locals)
-        means, _ = fit_expected_reports(row, fit.weights, nuisance, japan_offset)
+        means, _ = fit_expected_reports(row, fit.weights, nuisance, japan_offset; waning)
         score += sum(training_logmass(obs, mean, constant, fit.shape, fit.concentration)
                      for (obs, mean, constant) in zip(row.observations, means, row.constants))
     end
@@ -161,14 +161,15 @@ function training_starts(panel, nweights, offset, beta; starts, seed)
 end
 
 function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations, seed=SEED,
-                                   l2_penalty=0, deviation_l2_penalty=0)
+                                   l2_penalty=0, deviation_l2_penalty=0, waning=WANING)
     nweights = maximum(row -> maximum(row.weights), panel)
     nlocations = length(panel)
     offset = japan_law == "nb2_offset" && any(row -> Geo.is_japan(row.id), panel)
     beta = pcr_law == "beta_binomial" && any(row -> !Geo.is_japan(row.id), panel)
     decode = training_decoder(nweights, nlocations, offset, beta)
+    # Use the same baseline reporting-scale initialization for every waning setting.
     initial = training_starts(panel, nweights, offset, beta; starts, seed)
-    f(z) = training_objective(panel, decode(z), offset; l2_penalty, deviation_l2_penalty)
+    f(z) = training_objective(panel, decode(z), offset; l2_penalty, deviation_l2_penalty, waning)
     return fit_model(f, decode, initial; iterations)
 end
 
@@ -182,7 +183,7 @@ function exact_training_mass(obs::USObservation, mean, fit)
     return observation_loglikelihood(obs, law)
 end
 
-function write_training_fit(output, panel, fit, runs, record)
+function write_training_fit(output, panel, fit, runs, record; waning=WANING)
     parameters = Dict{String,Any}("weights" => fit.weights, "locations" => Dict())
     japan_offset = fit.shape !== nothing
     any(row -> Geo.is_japan(row.id), panel) &&
@@ -192,7 +193,7 @@ function write_training_fit(output, panel, fit, runs, record)
     total = open(joinpath(output, "locations.csv"), "w") do io
         csv(io, "location_id", "training_weeks", "log_likelihood")
         sum(zip(panel, fit.locals)) do (row, nuisance)
-            means, trajectory = fit_expected_reports(row, fit.weights, nuisance, japan_offset)
+            means, trajectory = fit_expected_reports(row, fit.weights, nuisance, japan_offset; waning)
             population_balance_error(trajectory, row.demo) < 1e-10 || error("Population balance failed")
             score = sum(exact_training_mass(obs, mean, fit) for (obs, mean) in zip(row.observations, means))
             csv(io, row.id, length(row.weeks), score)

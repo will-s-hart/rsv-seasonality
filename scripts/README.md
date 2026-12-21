@@ -21,6 +21,25 @@ Julia entry points. Run them from the repository root. The model, fitting, scori
 
 Each run writes a run record ([results conventions](../results/README.md)).
 
+### Reproduce a frozen blind handoff
+
+Use the [frozen fold and fit-pin table](../configs/frozen/README.md#select-the-fits-and-pin-blind-distributions)
+to select the training configuration and the two fit digests for each role.
+`FIT_DIRECTORY` must contain the selected fit's exact `run.toml` and `parameters.toml`.
+A rerun of the training recipe writes new timestamps in `run.toml` and fails the
+original fit-record pin.
+
+In the [repository handoff report](../WORKFLOWS.md#torkels-handoff), give the
+repository paths or byte-for-byte recovery instructions for both fit TOMLs and the
+original blind producer `run.toml` for each fold and role. Record the producing
+commit, the prediction command with its input releases, and the SHA-256 values of
+the producer TOML and each distribution CSV. Use the commands below to reproduce
+the distribution CSVs. Each replay writes a newly dated producer TOML. Pass the
+original producer TOML with its published digest to
+[common-dispersion prediction](pilot_temporal_common_dispersion.jl),
+[calibration](#produce-a-calibrated-pair) and
+[scoring](../configs/frozen/README.md#score-the-released-outcomes).
+
 ### Produce the temporal distributions
 
 After the freeze configurations are tagged, Torkel runs one producer per comparator using the selected, saved 2013–2016 fit. Supply that role's frozen training configuration and the independently published SHA-256 values of the fit's `run.toml` and `parameters.toml`. The training record must pin the exact configuration bytes. Obtain the outcome-free exposure for `--target none` with the [release exporter](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions). Run in a prediction workspace containing the released exposure, demography and regional weather.
@@ -227,6 +246,28 @@ Shared occupancy can rest on a single day or one location per country. It does n
 matches or identify the fitted difference from weekly surveillance. The curves exclude local
 intercepts, susceptible depletion and reporting effects. Use the [training likelihood profiles](../notes/modelling-methodology.md#what-the-training-weather-can-identify-in-the-two-feature-ude)
 to investigate which differences the observations can resolve.
+
+## Country contrast agreement on common weather (M6)
+
+Use the indexed 2013–2016 weather exports from #535 and #536, the country-mixed
+neural map from #544, and the unrestricted fixed-mixed profile fit from #550.
+Give the [comparison command](pilot_country_response_agreement.jl) the three
+artifact directories and a new output directory.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_country_response_agreement.jl \
+  "$WEATHER_EXPORT_DIR" "$NEURAL_MAP_DIR" "$FIXED_PROFILE_DIR" \
+  results/pilot_country_response_agreement/"$RUN_ID"
+```
+
+The command keeps the neural map's observed reference and evaluates the
+fixed-mixed contrast on the same archived daily weather pairs. Each country
+supplies half the weight within a cell. Each cell receives equal weight in
+the summary. The two rows of `agreement.csv` cover all shared cells and the
+subset with at least ten location-days from each country. `cells.csv` gives
+each model's Japan-minus-US log contrast and the two day counts in each shared
+cell. `run.toml` records the input digests, reference and settings. Contrasts
+describe fitted weather response shape relative to the reference.
 
 ## Synthetic experiments (completed)
 

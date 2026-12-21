@@ -25,7 +25,20 @@ include("../scripts/pilot_temperature_contrast.jl")
     mixed_design = temperature_design(mixed, :mixed)
 
     @test separate_design * separate_temperature_start(z, 0)[1:4] ≈ mixed_design * z[1:3]
-    for difference in (0.0, -0.19, 0.19)
+    @test temperature_daily_waning(300) == WANING
+    @test temperature_daily_waning(250) > WANING > temperature_daily_waning(375)
+    for days in (0, -1, Inf, NaN, true)
+        @test_throws ArgumentError temperature_daily_waning(days)
+    end
+    @test training_objective(mixed, mixed_fit, true; waning=WANING) == mixed_loss(z)
+    for days in (250, 375)
+        waning = temperature_daily_waning(days)
+        @test training_objective(mixed, mixed_fit, true; waning) != mixed_loss(z)
+        equality = temperature_profile_decoder(2, 0)(z)
+        @test isnothing(check_temperature_equality(mixed, separate, mixed_fit, equality; waning))
+    end
+    for (difference, days) in ((0.0, 300), (-0.19, 250), (0.19, 375))
+        waning = temperature_daily_waning(days)
         decode_profile = temperature_profile_decoder(2, difference)
         fit = decode_profile(z)
         @test dot(TEMPERATURE_CONTRAST, fit.weights) ≈ difference
@@ -34,7 +47,7 @@ include("../scripts/pilot_temperature_contrast.jl")
         @test fit.shape == mixed_fit.shape
         @test fit.concentration == mixed_fit.concentration
 
-        loss(x) = training_objective(separate, decode_profile(x), true)
+        loss(x) = training_objective(separate, decode_profile(x), true; waning)
         ad = ForwardDiff.gradient(loss, z)
         fd = map(eachindex(z)) do k
             step = zeros(length(z))
