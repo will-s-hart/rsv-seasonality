@@ -78,6 +78,8 @@ None before the freeze ([R5](decisions.md#reset-14-december-2026)).
 
 ## M6. Interpretation
 
+Empirical. In the matched 2013–2016 reporting sensitivity, fixing Japan's site-offset NB2 shape at the equality estimate of 3.6173641885385144 left a training log-likelihood gain of 43.93 when the country contrast was free. The gains were 35.12 in Hokkaido, 9.27 in Okinawa, 0.26 in HHS Region 1 and −0.71 in HHS Region 5. Both selected fits passed the gradient tolerance. Hokkaido still supplied most of the gain at the common reporting dispersion used in this sensitivity. [Baseline profile](https://github.com/will-s-hart/rsv-seasonality/pull/550)
+
 Empirical. The 2013–2016 fixed-mixed profile changed joint training log likelihood by −72.88, −34.09, 0, +25.32 and +41.06 at signed daily RMS contrasts of −0.020, −0.010, 0, +0.010 and +0.020 from equality. The unrestricted joint-feature coefficient difference (US minus Japan) was +0.15546, equivalent to +0.03822 RMS and beyond the positive grid endpoint. It gained 50.53 log units over equality, including 47.22 from Hokkaido. All six selected fits met the gradient tolerance with site-offset NB2 and beta-binomial dispersions refit. The comparison describes this feature and training panel. [#550](https://github.com/will-s-hart/rsv-seasonality/pull/550)
 
 Empirical. On the 2013–2016 training weather, 87 of 133 occupied temperature–specific-humidity cells contain days from both Japan and the US at a resolution of 2 °C by 1 g/kg. Okinawa has 911 of its 1,461 days in those shared cells, compared with 1,448 in Hokkaido, 1,373 in HHS Region 1 and 1,402 in HHS Region 5. These counts describe daily weather coverage at the stated resolution. [#535](https://github.com/will-s-hart/rsv-seasonality/pull/535)
