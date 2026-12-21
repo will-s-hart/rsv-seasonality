@@ -68,7 +68,7 @@ function matches_prediction_kernel(saved, expected)
     end
 end
 
-function blind_fit_role(fit_record, retained)
+function blind_fit_role(fit_record, retained; temporal=false)
     fit_record["japan_law"] == "nb2_offset" && fit_record["pcr_law"] == "beta_binomial" &&
         fit_record["lag_days"] == 0 && fit_record["screen"] == "baseline" &&
         Set(fit_record["locations"]) == Set(retained) ||
@@ -90,7 +90,8 @@ function blind_fit_role(fit_record, retained)
     variant = fit_record["variant"]
     variant == "no_climate" && return "baseline"
     variant == "linear" && return "comparison"
-    throw(ArgumentError("the pilot comparison uses harmonics and linear weather"))
+    variant == "shared_neural" && temporal && return "shared-neural"
+    throw(ArgumentError("unsupported blind prediction variant for this fold"))
 end
 
 function blind_distribution_rows(target, id, fitted_location, weeks, weather, reference, demography,
@@ -102,7 +103,8 @@ function blind_distribution_rows(target, id, fitted_location, weeks, weather, re
     if target == "none" && row.demography_sha256 != fit_record["demography_sha256"][id]
         throw(ArgumentError("the prediction demography differs from the pinned fit demography for $id"))
     end
-    fitted_row = only(training_fit_panel([row], fit_record["variant"]))
+    fitted_row = only(training_fit_panel([row], fit_record["variant"];
+        hidden_units=get(fit_record, "hidden_units", nothing), reference=reference.standardised))
     japan = Geo.is_japan(id)
     site_counts = japan ? [week.denominator for week in weeks] : nothing
     prediction = fixed_fit_predictions(fitted_row, parameters, fit_record; site_counts, fitted_location)
@@ -151,7 +153,13 @@ function run_blind_predictions(target, config_path, fit_directory, run_pin, para
     check_pilot_tuning_fit(fit_directory, fit_record, parameters; expected_config=configuration, synthetic)
     get(fit_record, "run_configuration_sha256", nothing) == configuration.sha256 ||
         throw(ArgumentError("the fit recipe differs from the supplied training configuration"))
-    role = blind_fit_role(fit_record, retained)
+    role = blind_fit_role(fit_record, retained; temporal)
+    if role == "shared-neural"
+        linear_config = TOML.parsefile(joinpath(ROOT, "configs", "frozen", "linear-temporal.toml"))
+        neural_config = merge(linear_config, Dict("variant" => "shared_neural", "hidden_units" => 4, "l2_penalty" => 0.1))
+        configuration.config == neural_config ||
+            throw(ArgumentError("expected the preregistered four-unit shared-neural temporal configuration"))
+    end
     weekly_pin = inventory["unresolved"]["climate"]["weekly_panel_sha256"]
     get(fit_record, "weekly_sha256", weekly_pin) == weekly_pin ||
         throw(ArgumentError("the prediction fit uses a different weekly release"))

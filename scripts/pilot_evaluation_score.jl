@@ -14,6 +14,7 @@ const SCORE_TARGETS = Dict(
 )
 const SCORE_SCREENS = ("baseline", "unflagged", "min_25_tests", "unflagged_min_25_tests",
                        "min_100_tests", "unflagged_min_100_tests")
+const TEMPORAL_SECONDARY_SCORE_ROLES = ("seasonal-profile-linear", "shared-neural")
 const SCORE_KEY_HEADER = "target,location_id,week_start,week_end"
 const SCORE_DISTRIBUTION_HEADER = "$SCORE_KEY_HEADER,family,expected_reports,nb2_shape,probability,concentration"
 const SCORE_OBSERVATION_HEADER = "location_id,source_id,source_version,source_week_code,week_start,week_end," *
@@ -104,7 +105,11 @@ function run_evaluation_score(target, screen, role, producer_file, producer_pin,
                               configuration=nothing)
     haskey(SCORE_TARGETS, target) || throw(ArgumentError("unknown pilot target $target"))
     screen in SCORE_SCREENS || throw(ArgumentError("unknown pilot screen $screen"))
-    role in ("baseline", "comparison") || throw(ArgumentError("expected baseline or comparison role"))
+    secondary = role in TEMPORAL_SECONDARY_SCORE_ROLES
+    role in ("baseline", "comparison") || secondary || throw(ArgumentError("unknown evaluation score role"))
+    if secondary && (configuration === nothing || target != "none" || screen != "baseline")
+        throw(ArgumentError("secondary scoring requires the configured baseline-screened temporal fold"))
+    end
     ispath(output) && throw(ArgumentError("choose a new scoring output directory"))
     started_at = now(UTC)
     locations = SCORE_TARGETS[target]
@@ -120,6 +125,7 @@ function run_evaluation_score(target, screen, role, producer_file, producer_pin,
         throw(ArgumentError("invalid producer prediction SHA-256"))
     calibration_pin = get(producer, "calibration_run_sha256", nothing)
     mode = isnothing(calibration_pin) ? "blind" : "calibrated"
+    secondary && mode != "blind" && throw(ArgumentError("secondary scoring requires a blind producer"))
     settings = Dict("target" => target, "screen" => screen, "role" => role, "mode" => mode)
     if configuration !== nothing && configuration.config != settings
         throw(ArgumentError("configured scoring settings do not match the run"))

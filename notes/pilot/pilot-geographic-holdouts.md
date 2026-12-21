@@ -267,6 +267,8 @@ For a calibrated score, supply the per-role producer TOML and adjusted distribut
 
 The run record timestamps this invocation’s observation read. The dated access evidence records when the distributions were pinned and when scoring access first occurred. [Access order](pilot-freeze-packet.md#evaluation-access-order)
 
+For the pre-registered temporal secondary scores, select the configuration for [seasonal-profile linear](../../configs/m5/score-temporal-seasonal-profile-linear.toml) or [four-unit shared neural](../../configs/m5/score-temporal-shared-neural.toml). Supply the model's pinned blind producer and distribution and the same released observations used for the temporal primary pair. Use the frozen baseline and comparison scoring configurations for each common-dispersion pair. Include a secondary score only when its blind predictions were pinned before the evaluation outcome release. [Freeze addendum](../decisions.md#freeze-addendum-20-december-2026)
+
 ### Recompute individual weekly log masses
 
 Keep the exact distribution CSV passed to each scoring run alongside its `weekly-scores.csv`. Use `target,location_id,week_start,week_end,family,expected_reports,nb2_shape,probability,concentration` as the input header. The scorer records the CSV digest as `evaluation_score_inputs_sha256` alongside `evaluation_observations_sha256` and `evaluation_scores_sha256` in `run.toml`.
@@ -300,17 +302,23 @@ The independent recomputation handoff ends with `baseline-log-mass-receipt.json`
 
 ### Report paired scores by fold and location
 
-After independently recomputing both roles, pass the baseline and comparison scorer output directories in that order, along with the common observations supplied to the scorer. The command reads the target, screen, role and mode from `run_configuration` in each `run.toml`. Both runs must agree on the target, screen and mode. A calibrated pair must share the same calibration run digest.
+After independently recomputing both roles, pass the baseline and comparison scorer output directories in that order, along with the common observations supplied to the scorer. For a temporal secondary contrast, pass either primary role first and the secondary role second. The command reads the target, screen, role and mode from `run_configuration` in each `run.toml`. Both runs must agree on the target, screen and mode. A calibrated pair must share the same calibration run digest.
 
 Link the freeze tag and both independent recomputation receipts in the final M5 report. Include the maximum absolute weekly discrepancy and the count of impossible weeks for each location and role from the receipts.
 
 Sum each role's log masses over the common native weeks by location, using the same observation CSV for exposure totals. The command prints Markdown rows for the full hold-out and for each year, assigning native weeks by their midpoint.
 
+For the primary temporal report, add `--primary-temporal "$BASELINE_PRODUCER_SHA256" "$COMPARISON_PRODUCER_SHA256"` to the command before `<<'PY'`. Use the independently published producer digests for the original frozen blind harmonic and linear-weather distributions, in that order. Run from the repository root with the frozen scorer TOMLs in `configs/frozen/`. Use the command without the option for geographic folds and temporal secondaries.
+
+The option adds a `Benchmark B` column to the table. Each location's `All` row includes 6.14 × common weeks / 52, with the 2018 and 2019 differences on the next two rows. The command prints one support class below the rows, using the unrounded totals and benchmarks. A difference of `+Inf` exceeds both thresholds. An undefined difference leaves that location's positive-difference requirement unmet. [Registered support rule](../decisions.md#freeze-addendum-20-december-2026)
+
 ```sh
 PYTHONPATH=python python3 -B - "$BASELINE_SCORE" "$COMPARISON_SCORE" \
     "$EVALUATION_OBSERVATIONS" <<'PY'
+import argparse
 import csv
 from datetime import date, timedelta
+from hashlib import sha256
 from itertools import groupby
 from operator import itemgetter
 from pathlib import Path
@@ -332,47 +340,92 @@ def read_masses(path):
 def midpoint_year(key):
     return (date.fromisoformat(key[2]) + timedelta(days=3)).year
 
-def report_row(period, keys):
+def report_row(period, keys, benchmark=None):
     totals = location_scores(keys, baseline, comparison)
     rows = [observations[key[1:]] for key in keys]
     stream, unit = rows[0]["source_id"], rows[0]["denominator_kind"]
     exposure = sum(int(row["denominator"]) for row in rows)
     gap = totals["comparison_minus_baseline"]
+    benchmark_cell = f" {benchmark if benchmark is not None else ''} |" if primary_temporal else ""
     print(f"| {target} | {mode} | {keys[0][1]} | {stream} | {period} | {totals['weeks']} | "
           f"{exposure} | {unit} | {totals['baseline_log_mass']} | "
-          f"{totals['comparison_log_mass']} | {'Undefined' if gap is None else gap} |")
+          f"{totals['comparison_log_mass']} | {'Undefined' if gap is None else gap} |{benchmark_cell}")
+    return gap
 
-baseline_dir, comparison_dir, observations_csv = map(Path, sys.argv[1:])
-baseline_run, comparison_run = read_run(baseline_dir), read_run(comparison_dir)
+def exceeds(gap, threshold):
+    return gap is not None and float(gap) > threshold
+
+parser = argparse.ArgumentParser()
+parser.add_argument("baseline_dir", type=Path)
+parser.add_argument("comparison_dir", type=Path)
+parser.add_argument("observations_csv", type=Path)
+parser.add_argument("--primary-temporal", nargs=2, metavar=("BASELINE_SHA256", "COMPARISON_SHA256"))
+args = parser.parse_args()
+primary_temporal = args.primary_temporal is not None
+baseline_run, comparison_run = read_run(args.baseline_dir), read_run(args.comparison_dir)
 baseline_settings = baseline_run["run_configuration"]
 comparison_settings = comparison_run["run_configuration"]
-if (baseline_settings["role"], comparison_settings["role"]) != ("baseline", "comparison"):
-    sys.exit("Pass the baseline score directory first and the comparison score directory second.")
 for setting in ("target", "screen", "mode"):
     if baseline_settings[setting] != comparison_settings[setting]:
         sys.exit(f"Both score runs must use the same {setting}.")
 target, mode = baseline_settings["target"], baseline_settings["mode"]
+roles = baseline_settings["role"], comparison_settings["role"]
+secondary_pair = (target == "none" and mode == "blind" and baseline_settings["screen"] == "baseline"
+                  and roles[0] in ("baseline", "comparison")
+                  and roles[1] in ("seasonal-profile-linear", "shared-neural"))
+if roles != ("baseline", "comparison") and not secondary_pair:
+    sys.exit("Pass a baseline and comparison pair or a temporal primary and secondary pair.")
 if (mode == "calibrated" and
         baseline_run["calibration_run_sha256"] != comparison_run["calibration_run_sha256"]):
     sys.exit("Both calibrated scores must use the same calibration run.")
 
-baseline = read_masses(baseline_dir / "weekly-scores.csv")
-comparison = read_masses(comparison_dir / "weekly-scores.csv")
-with open(observations_csv, encoding="utf-8", newline="") as stream:
+countries = (("JP-01", "JP-47"), ("hhs1", "hhs5"))
+if primary_temporal:
+    for role, run, pin in zip(("baseline", "comparison"), (baseline_run, comparison_run),
+                              args.primary_temporal, strict=True):
+        config = Path(f"configs/frozen/score-temporal-{role}.toml").read_bytes()
+        if (run["run_configuration"] != tomllib.loads(config.decode("utf-8")) or
+                run.get("run_configuration_sha256") != sha256(config).hexdigest() or
+                run.get("prediction_run_sha256") != pin):
+            sys.exit("Use the frozen blind temporal scores with the published primary producer digests.")
+
+baseline = read_masses(args.baseline_dir / "weekly-scores.csv")
+comparison = read_masses(args.comparison_dir / "weekly-scores.csv")
+with open(args.observations_csv, encoding="utf-8", newline="") as stream:
     observations = {tuple(row[field] for field in CSV_FIELDS[1:]): row
                     for row in csv.DictReader(stream)}
 expected = {(target, *key) for key in observations}
 if not expected or baseline.keys() != comparison.keys() or baseline.keys() != expected:
     sys.exit("Both roles and the common observation file must cover the same native weeks for the target.")
-for _, weeks in groupby(sorted(baseline), key=itemgetter(1)):
-    keys = list(weeks)
-    report_row("All", keys)
+location_keys = {location: list(weeks) for location, weeks in groupby(sorted(baseline), key=itemgetter(1))}
+if primary_temporal and (
+    location_keys.keys() != {location for country in countries for location in country} or
+    any({midpoint_year(key) for key in keys} != {2018, 2019} for keys in location_keys.values())
+):
+    sys.exit("The primary temporal report needs all four pilot locations and both midpoint years.")
+
+benchmarks, gaps = {}, {}
+for location, keys in location_keys.items():
+    if primary_temporal:
+        benchmarks[location] = 6.14 * len(keys) / 52
+    gaps[location] = report_row("All", keys, benchmarks.get(location))
     for year, year_keys in groupby(keys, key=midpoint_year):
         report_row(year, list(year_keys))
+
+if primary_temporal:
+    supported_countries = sum(
+        all(exceeds(gaps[location], 0) for location in country) and
+        any(exceeds(gaps[location], benchmarks[location]) for location in country)
+        for country in countries
+    )
+    support = ("Not supported", "Supported in one country only", "Shared climate response supported")
+    print(f"\n**{support[supported_countries]}**")
 PY
 ```
 
 Use the columns `Target`, `Mode`, `Location`, `Stream`, `Period`, `Common weeks`, `Total exposure`, `Exposure kind`, `Harmonics`, `Linear weather` and `Linear minus harmonics`. Exposure is site-weeks for Japan and reported PCR tests for the US. Keep the four temporal locations in the table under `none`, and show each same-country target (`JP-01`, `JP-47`, `hhs1`, `hhs5`) with separate blind and calibrated scores where eligible. Include the cross-country directions (`japan` for US-to-Japan, `us` for Japan-to-US). Give the reason for each unavailable fold or mode. Each sum stays on its own observation stream's scale. An impossible observation yields a `-Inf` score for its period. The gap is undefined when both scores are `-Inf`. [M5 tracking](https://github.com/will-s-hart/rsv-seasonality/issues/426) · [Freeze decisions](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+
+For a temporal secondary contrast, name the actual models in the last three columns. The printed difference is the second role minus the first. Reverse that sign when reporting actual-weather linear minus seasonal-profile linear. For the common-dispersion pairs, identify the training fit that supplied the common dispersion.
 
 ### Verify the declared temporal score access order
 

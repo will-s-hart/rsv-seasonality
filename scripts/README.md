@@ -101,6 +101,38 @@ with counts for each location and country totals in location-days. A cell is
 marked as occupied in both countries if each contributes at least one day.
 This rule describes weather coverage at the chosen resolution.
 
+## Shared climate response and training-weather support (M6)
+
+Use the default [training-weather support export](pilot_training_weather_support.jl)
+and the [fitted-response exports](pilot_fitted_weather_response.jl) for the saved
+four-location, zero-lag linear and four-unit shared-neural fits (L2 penalty 0.1).
+Pass the three producer directories, each containing its CSV and `run.toml`.
+The [figure command](pilot_primary_weather_figure.jl) matches the daily weather
+pairs across models and checks their cell counts against the support table.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_primary_weather_figure.jl \
+  "$SUPPORT_DIR" "$LINEAR_RESPONSE_DIR" "$SHARED_NEURAL_RESPONSE_DIR" \
+  results/pilot_primary_weather_figure/"$RUN_ID"
+```
+
+The new directory contains `figure.svg` and a `run.toml` with input digests,
+producer records and the response scale.
+
+**Draft caption.** A–B count observed location-days in Japan (Hokkaido and
+Okinawa) and the United States (HHS Regions 1 and 5) over 2013–2016. Each
+location contributes 1,461 days. A country occupies a cell when at least one
+of its locations contributes a day. C–D show the mean fitted weather term in
+log daily reproduction potential at the observed temperature and specific
+humidity pairs. Each observed location-day in a cell receives equal weight
+across the pooled panel. The linear fit uses pooled training-standardised
+weather, and the neural fit centres its features on the same pooled training
+weather. A value of zero is the fit-centred weather contribution, with the
+location intercept and susceptible fraction outside this term. All panels
+use 2 °C by 1 g/kg cells with lower-inclusive edges. Blank cells have no
+observed days for the country in A–B or the pooled panel in C–D. C–D use the
+same colour scale and show training-fit point estimates.
+
 ## Country-mixed climate response on common weather (M6)
 
 Use the [saved country-mixed fit](../reports/2026-12-14_will_pilot_comparator_scores.md#reproduce-the-table)
