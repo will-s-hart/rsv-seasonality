@@ -174,6 +174,28 @@ matches or identify the fitted difference from weekly surveillance. The curves e
 intercepts, susceptible depletion and reporting effects. Use the [training likelihood profiles](../notes/modelling-methodology.md#what-the-training-weather-can-identify-in-the-two-feature-ude)
 to investigate which differences the observations can resolve.
 
+## Country contrast agreement on common weather (M6)
+
+Use the indexed 2013–2016 weather exports from #535 and #536, the country-mixed
+neural map from #544, and the unrestricted fixed-mixed profile fit from #550.
+Give the [comparison command](pilot_country_response_agreement.jl) the three
+artifact directories and a new output directory.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_country_response_agreement.jl \
+  "$WEATHER_EXPORT_DIR" "$NEURAL_MAP_DIR" "$FIXED_PROFILE_DIR" \
+  results/pilot_country_response_agreement/"$RUN_ID"
+```
+
+The command keeps the neural map's observed reference and evaluates the
+fixed-mixed contrast on the same archived daily weather pairs. Each country
+supplies half the weight within a cell. Each cell receives equal weight in
+the summary. The two rows of `agreement.csv` cover all shared cells and the
+subset with at least ten location-days from each country. `cells.csv` gives
+each model's Japan-minus-US log contrast and the two day counts in each shared
+cell. `run.toml` records the input digests, reference and settings. Contrasts
+describe fitted weather response shape relative to the reference.
+
 ## Synthetic experiments (completed)
 
 `synthetic_two_country.jl` and the other `synthetic_*.jl` scripts, with `compare_synthetic_generation_scores.jl`, reproduce the synthetic experiments recorded in [notes/synthetic](../notes/synthetic/). M3 uses the `pilot_recovery_*` scripts instead.
