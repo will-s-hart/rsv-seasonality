@@ -1,6 +1,13 @@
 using Test
 include("../scripts/pilot_joint_country_profile.jl")
 
+@testset "Joint country profile radius validation" begin
+    observations = RetainedObservationFiles("", "", nothing)
+    for rms_radius in (0.0, -0.01, Inf, NaN)
+        @test_throws ArgumentError run_joint_country_profile(observations, "", "", ""; rms_radius)
+    end
+end
+
 @testset "Simultaneous country contrasts with fixed weather features" begin
     days = Date(2013, 1, 1):Day(1):Date(2013, 3, 11)
     demo = constant_demography(100_000.0, length(days); births_per_day=5)
