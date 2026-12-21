@@ -34,8 +34,6 @@ Set `RUN_ID` to a fresh name. In a snapshot without Git, set `RSV_SOURCE_COMMIT`
 
 **Next action.** Use the separately trained shared network as the comparator in the draft and label the fixed-feature result as conditional. Before final typesetting, use the [second command](../scripts/README.md#country-contrasts-and-the-shared-neural-comparator-m6) with the original shared fit, profile and weather map directories.
 
-**M5 access.** The [freeze tag](https://github.com/will-s-hart/rsv-seasonality/tree/pilot-freeze) and [ten fit pins](../configs/frozen/README.md#select-the-fits-and-pin-blind-distributions) are available. To unblock [#426](https://github.com/will-s-hart/rsv-seasonality/issues/426), anyone with private access can run the [blind producers](../scripts/README.md#produce-the-temporal-distributions) on the saved fit files, daily temperature (°C), specific humidity (g/kg) and flat demography from the native December 2012 openings through 2019 for all four locations, with the five outcome-free exports of weekly sentinel sites or PCR tests. These inputs were unavailable together. Please share the distributions privately and publish dated producer and file digests. The temporal pair enables common dispersion. Each geographic pair needs full and evaluation-only files before calibration release.
-
 Run: 2026-12-21 07:00
 
 ## Publication record
