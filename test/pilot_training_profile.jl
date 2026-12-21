@@ -239,6 +239,36 @@ end
             (loss(free + step) - loss(free - step)) / 2e-5
         end
         @test ForwardDiff.gradient(loss, free) ≈ profile_fd atol=1e-6 rtol=1e-5
+
+        @testset "Common fixed Japan shape" begin
+            parent_starts = training_starts(fixed, 3, true, true; starts=2, seed=SEED)
+            fixed_starts = fixed_shape_country_starts(fixed, 2)
+            fixed_decode = country_training_decoder(length(fixed), original.shape)
+            equal_decode = country_profile_decoder(length(fixed), 0.0; japan_shape=original.shape)
+            for (parent, start) in zip(parent_starts, fixed_starts)
+                baseline = unrestricted(parent)
+                fit = fixed_decode(start)
+                equal_fit = equal_decode(country_profile_start(start))
+                @test length(start) == length(parent) - 1
+                @test fit.weights == baseline.weights
+                @test equal_fit.weights[2] == equal_fit.weights[3]
+                @test fit.locals == equal_fit.locals == baseline.locals
+                @test fit.concentration == equal_fit.concentration == baseline.concentration
+                @test fit.shape === equal_fit.shape === original.shape
+            end
+
+            fixed_start = deleteat!(copy(full), length(full) - 1)
+            for (decoder, initial) in ((fixed_decode, fixed_start),
+                                       (equal_decode, country_profile_start(fixed_start)))
+                objective(z) = training_objective(fixed, decoder(z), true)
+                finite_difference = map(eachindex(initial)) do k
+                    step = zeros(length(initial))
+                    step[k] = 1e-5
+                    (objective(initial + step) - objective(initial - step)) / 2e-5
+                end
+                @test ForwardDiff.gradient(objective, initial) ≈ finite_difference atol=1e-6 rtol=1e-5
+            end
+        end
     end
 
     reference = hcat(weather, weather .+ 0.1)

@@ -132,20 +132,14 @@ function training_decoder(nweights, nlocations, offset, beta)
     return decode
 end
 
-function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations, seed=SEED,
-                                   l2_penalty=0, deviation_l2_penalty=0)
-    nweights = maximum(row -> maximum(row.weights), panel)
-    nlocations = length(panel)
-    offset = japan_law == "nb2_offset" && any(row -> Geo.is_japan(row.id), panel)
-    beta = pcr_law == "beta_binomial" && any(row -> !Geo.is_japan(row.id), panel)
+function training_starts(panel, nweights, offset, beta; starts, seed)
     shape_bounds = log.(JAPAN_SHAPE_BOUNDS)
     concentration_bounds = log.(KAPPA_BOUNDS)
-    decode = training_decoder(nweights, nlocations, offset, beta)
     rng = Xoshiro(seed)
     mixed_neural = first(panel).features isa CountryMixedNeuralWeather
     neural = mixed_neural || first(panel).features isa SharedNeuralWeather
     ndeviation = mixed_neural ? nweights ÷ 5 : 0
-    initial = map(1:starts) do i
+    return map(1:starts) do i
         # An all-zero neural layer is stationary for all of its weights.
         weights = !neural && i == 1 ? zeros(nweights) : 0.2 .* randn(rng, nweights - ndeviation)
         # Start both countries at the same readout, matching the shared starts.
@@ -164,7 +158,16 @@ function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations
         beta && push!(z, unbound(log((350.0, 20.0, 5000.0)[mod1(i, 3)]), concentration_bounds...))
         return z
     end
+end
 
+function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations, seed=SEED,
+                                   l2_penalty=0, deviation_l2_penalty=0)
+    nweights = maximum(row -> maximum(row.weights), panel)
+    nlocations = length(panel)
+    offset = japan_law == "nb2_offset" && any(row -> Geo.is_japan(row.id), panel)
+    beta = pcr_law == "beta_binomial" && any(row -> !Geo.is_japan(row.id), panel)
+    decode = training_decoder(nweights, nlocations, offset, beta)
+    initial = training_starts(panel, nweights, offset, beta; starts, seed)
     f(z) = training_objective(panel, decode(z), offset; l2_penalty, deviation_l2_penalty)
     return fit_model(f, decode, initial; iterations)
 end
