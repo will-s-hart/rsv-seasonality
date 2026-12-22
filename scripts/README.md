@@ -494,6 +494,27 @@ The CSV gives positive, negative and net contributions by location and
 midpoint year, plus all-year totals. Each endpoint retains its saved opening
 states and observation parameters. The comparison uses 2013–2016 training fits.
 
+## Fixed-mixed country contrast by location omission (M6)
+
+The [figure command](pilot_country_location_omission_figure.jl) uses the
+reported 2013–2016 training summaries for the full panel and all four
+single-location omissions. It needs no saved fits or surveillance files.
+[Full panel](https://github.com/will-s-hart/rsv-seasonality/pull/550) ·
+[Hokkaido omission](https://github.com/will-s-hart/rsv-seasonality/pull/557) ·
+[Okinawa omission](https://github.com/will-s-hart/rsv-seasonality/pull/562) ·
+[US region omissions](https://github.com/will-s-hart/rsv-seasonality/pull/591)
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_country_location_omission_figure.jl \
+  results/pilot_country_location_omission_figure/"$RUN_ID"
+```
+
+The new directory contains `figure.svg`, a draft manuscript `caption.md` and
+`run.toml` with source provenance. Each figure row shows the retained week
+count, the location and joint training log-likelihood gains from freeing the
+country contrast, and the fitted coefficient and signed daily RMS within
+that row's training-weather geometry.
+
 ## Fixed-mixed country contrast by training-year omission (M6)
 
 Use the same isolated temporal training export, released demography and
