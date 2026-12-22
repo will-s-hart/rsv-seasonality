@@ -152,6 +152,33 @@ use 2 °C by 1 g/kg cells with lower-inclusive edges. Blank cells have no
 observed days for the country in A–B or the pooled panel in C–D. C–D use the
 same colour scale and show training-fit point estimates.
 
+## Recurrence of training weather across years (M6)
+
+Use `linear-weather-response.csv` from the indexed M6 training-weather figure
+exports. The [recurrence command](pilot_recurrent_weather_support.jl) uses
+the location, local date, temperature and specific humidity columns from that
+export. Choose a new output directory.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_recurrent_weather_support.jl \
+  "$WEATHER_RESPONSE_CSV" results/pilot_recurrent_weather_support/"$RUN_ID"
+```
+
+`cells.csv` lists the two country year counts for each occupied cell.
+`cell_summary.csv` groups occupied cells by the smaller count.
+`location_summary.csv` gives the share of the full local training calendar in
+pooled shared cells (at least one year in each country) and in cells occupied in
+all four years in each country. `run.toml` records the input digest and settings.
+
+**Draft supplement caption for `figure.svg`.** Each 2 °C by 1 g/kg cell shows
+the smaller of the numbers of calendar years with at least one local day in
+Japan (Hokkaido and Okinawa) and in the United States (HHS Regions 1 and 5)
+from 2013 through 2016. Cell edges start at multiples of the bin widths and
+include the lower edge. Grey cells were occupied in one country and white
+cells were unoccupied. For counts of one to three, the contributing years
+can differ between countries. A single day can establish occupancy for a
+country in a year. The panel describes historical weather coverage.
+
 ## Country-mixed climate response on common weather (M6)
 
 Use the [saved country-mixed fit](../reports/2026-12-14_will_pilot_comparator_scores.md#reproduce-the-table)
