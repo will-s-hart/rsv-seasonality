@@ -197,8 +197,8 @@ RSV_PROFILE_HISTORY_MAX=0.02 julia --startup-file=no --threads=4 \
 Each ray fixes both projections, including a zero displacement on the other
 axis for a signed-axis ray. The diagonal rays have equal absolute signed RMS
 on each axis. The search starts at 0.008 daily RMS from the center, steps
-out by 0.004 as needed up to 0.032, and bisects a pair bracketing a loss of two training
-log-likelihood units to a width of at most 0.001 RMS. The two deterministic
+out by 0.004 as needed up to 0.032, and bisects a pair bracketing a loss of
+two training log-likelihood units to a width of at most 0.001 RMS. The two deterministic
 starts and gradient and native-score checks are the same as for the four
 corners. The individual fits and top-level `run.toml` record every probe.
 `radius-brackets.svg` marks the two fitted endpoints for each ray. The
