@@ -300,6 +300,27 @@ matches or identify the fitted difference from weekly surveillance. The curves e
 intercepts, susceptible depletion and reporting effects. Use the [training likelihood profiles](../notes/modelling-methodology.md#what-the-training-weather-can-identify-in-the-two-feature-ude)
 to investigate which differences the observations can resolve.
 
+## Local Japan dispersion in the country contrast (M6)
+
+Use the isolated 2013–2016 temporal training CSV, released demography and
+pinned regional weather from [#550](https://github.com/will-s-hart/rsv-seasonality/pull/550).
+
+```sh
+julia --startup-file=no --threads=4 --project=environments/pilot-profile \
+  scripts/pilot_training_country_contrast.jl --retained-observations \
+  "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$REGIONAL_WEATHER" "$NEW_OUTPUT" \
+  8 1000 --local-japan-shapes
+```
+
+The two endpoints fit a separate NB2 shape for Hokkaido and Okinawa with the
+same sentinel-site offset in each mean. Both refit the shared US
+beta-binomial concentration and the location nuisance parameters. Equality pools
+the joint temperature–specific-humidity weight. The unrestricted endpoint
+fits one joint-feature weight per country. The temperature weight is shared
+in both endpoints. Each endpoint writes exact training likelihoods in
+`locations.csv` and `location_years.csv`. The year is the calendar year of
+the complete native week's midpoint.
+
 ## Country contrast agreement on common weather (M6)
 
 Use the indexed 2013–2016 weather exports from #535 and #536, the country-mixed
