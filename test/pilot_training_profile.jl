@@ -137,7 +137,7 @@ end
         end
     end
 
-    @testset "Country contrast with one Japan location omitted" begin
+    @testset "Country contrast with one pilot location omitted" begin
         mktempdir() do directory
             training, weather, output = joinpath.(directory, ("training.csv", "weather.csv", "contrast"))
             args = ["--retained-observations", directory, training, weather, output]
@@ -153,12 +153,14 @@ end
                 local_japan_shapes=true, omitted_location="JP-01")
             write(weather, "unverified weather")
 
-            for (option, omitted, japan) in (("--omit-hokkaido", "JP-01", "JP-47"),
-                                             ("--omit-okinawa", "JP-47", "JP-01"))
+            for (option, omitted, retained_ids) in (("--omit-hokkaido", "JP-01", ("JP-47", "hhs1", "hhs5")),
+                                                    ("--omit-okinawa", "JP-47", ("JP-01", "hhs1", "hhs5")),
+                                                    ("--omit-hhs1", "hhs1", ("JP-01", "JP-47", "hhs5")),
+                                                    ("--omit-hhs5", "hhs5", ("JP-01", "JP-47", "hhs1")))
                 input, options = country_contrast_arguments([args; "2"; "5"; option])
                 @test options == (; starts=2, iterations=5, japan_shape=nothing, omitted_location=omitted, omitted_year=nothing, local_japan_shapes=false)
                 retained = [week_row(id, Geo.opening(id) + Week(1), "train")
-                            for id in (japan, "hhs1", "hhs5")]
+                            for id in retained_ids]
                 extra = week_row(omitted, Geo.opening(omitted) + Week(1), "train")
                 write(training, table(retained..., extra))
                 @test_throws "unexpected location $omitted in retained train observations" run_training_country_contrast(input...; options...)
