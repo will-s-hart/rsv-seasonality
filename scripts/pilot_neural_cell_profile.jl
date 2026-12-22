@@ -118,7 +118,7 @@ function fit_cell_profiles(panel, grid, initial; starts=8, iterations=1000, seed
     results = NamedTuple[]
     prior = Dict(true => initial, false => initial)
     for scale in scales, fixed in bases
-        target = scale * pair.span
+        target = iszero(scale) ? 0.0 : scale * pair.span
         model = fixed ? conditional : panel
         decode = cell_decoder(pair, target, fixed ? weights[1:12] : nothing, length(panel))
         # Include the entire saved readout scaled as in #551. The flexible
