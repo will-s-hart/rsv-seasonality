@@ -6,7 +6,12 @@ const COUNTRY_CONTRAST = [0, -1, 1]
 const COUNTRY_BASIS = [1.0 0.0; 0.0 inv(sqrt(2)); 0.0 inv(sqrt(2))]
 const COUNTRY_UNIT = COUNTRY_CONTRAST / sum(abs2, COUNTRY_CONTRAST)
 const COUNTRY_JAPAN_LOCATIONS = Tuple(Symbol(id) for id in IDS if Geo.is_japan(id))
-const COUNTRY_OMISSIONS = Dict("--omit-hokkaido" => "JP-01", "--omit-okinawa" => "JP-47")
+const COUNTRY_OMISSIONS = Dict(
+    "--omit-hokkaido" => "JP-01",
+    "--omit-okinawa" => "JP-47",
+    "--omit-hhs1" => "hhs1",
+    "--omit-hhs5" => "hhs5",
+)
 
 function country_contrast_rms(matrix)
     # Remove the portion of a unit contrast that the two shared weights can match.
@@ -81,10 +86,10 @@ function run_training_country_contrast(observations::RetainedObservationFiles, w
     fixed_shape = japan_shape !== nothing
     retained_fold = omitted_location !== nothing
     local_japan_shapes && (fixed_shape || retained_fold) &&
-        throw(ArgumentError("local Japan shapes require both Japan locations and freely fitted shapes"))
+        throw(ArgumentError("local Japan shapes require the full panel and freely fitted shapes"))
     if retained_fold
         omitted_location in values(COUNTRY_OMISSIONS) ||
-            throw(ArgumentError("the retained contrast omits one Japan location"))
+            throw(ArgumentError("the retained contrast must omit one pilot location"))
         fixed_shape && throw(ArgumentError("the retained contrast refits the Japan NB2 shape"))
     end
     locations = retained_fold ? Geo.retained_locations(omitted_location) : IDS
@@ -190,7 +195,9 @@ function country_contrast_arguments(argv)
         args = args[1:end - 2]
     end
     observations isa RetainedObservationFiles && 2 <= length(args) <= 4 ||
-        throw(ArgumentError("usage: pilot_training_country_contrast.jl --retained-observations DEMOGRAPHY TRAINING_CSV WEATHER NEW_OUTPUT [STARTS ITERATIONS] [--fixed-japan-shape SHAPE | --omit-hokkaido | --omit-okinawa | --local-japan-shapes]"))
+        throw(ArgumentError("usage: pilot_training_country_contrast.jl --retained-observations " *
+                            "DEMOGRAPHY TRAINING_CSV WEATHER NEW_OUTPUT [STARTS ITERATIONS] " *
+                            "[--fixed-japan-shape SHAPE | --omit-hokkaido | --omit-okinawa | --omit-hhs1 | --omit-hhs5 | --local-japan-shapes]"))
     options = (; starts=parse(Int, get(args, 3, "8")), iterations=parse(Int, get(args, 4, "1000")),
                japan_shape, omitted_location, local_japan_shapes)
     return (observations, args[1], args[2]), options
