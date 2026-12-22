@@ -142,9 +142,9 @@ end
             training, weather, output = joinpath.(directory, ("training.csv", "weather.csv", "contrast"))
             args = ["--retained-observations", directory, training, weather, output]
             @test last(country_contrast_arguments(args)) ==
-                  (; starts=8, iterations=1000, japan_shape=nothing, omitted_location=nothing, local_japan_shapes=false)
+                  (; starts=8, iterations=1000, japan_shape=nothing, omitted_location=nothing, omitted_year=nothing, local_japan_shapes=false)
             @test last(country_contrast_arguments([args; "--fixed-japan-shape"; "3.5"])) ==
-                  (; starts=8, iterations=1000, japan_shape=3.5, omitted_location=nothing, local_japan_shapes=false)
+                  (; starts=8, iterations=1000, japan_shape=3.5, omitted_location=nothing, omitted_year=nothing, local_japan_shapes=false)
             @test last(country_contrast_arguments([args; "--local-japan-shapes"])).local_japan_shapes
             files = first(first(country_contrast_arguments(args)))
             @test_throws ArgumentError run_training_country_contrast(files, weather, output;
@@ -158,7 +158,7 @@ end
                                                     ("--omit-hhs1", "hhs1", ("JP-01", "JP-47", "hhs5")),
                                                     ("--omit-hhs5", "hhs5", ("JP-01", "JP-47", "hhs1")))
                 input, options = country_contrast_arguments([args; "2"; "5"; option])
-                @test options == (; starts=2, iterations=5, japan_shape=nothing, omitted_location=omitted, local_japan_shapes=false)
+                @test options == (; starts=2, iterations=5, japan_shape=nothing, omitted_location=omitted, omitted_year=nothing, local_japan_shapes=false)
                 retained = [week_row(id, Geo.opening(id) + Week(1), "train")
                             for id in retained_ids]
                 extra = week_row(omitted, Geo.opening(omitted) + Week(1), "train")
@@ -168,7 +168,36 @@ end
                 @test_throws "Regional CSV digest mismatch" run_training_country_contrast(input...; options...)
                 @test !ispath(output)
             end
+            input, options = country_contrast_arguments([args; "--omit-year"; "2013"])
+            @test options == (; starts=8, iterations=1000, japan_shape=nothing, omitted_location=nothing, omitted_year=2013, local_japan_shapes=false)
+            @test_throws "omit a calendar year from the pilot training window" run_training_country_contrast(input...; omitted_year=2017)
+            @test_throws "the year omission uses all four locations and refits both dispersions" run_training_country_contrast(input...; options..., omitted_location="JP-01")
+            @test_throws "with a common Japan shape" run_training_country_contrast(input...; options..., local_japan_shapes=true)
         end
+    end
+end
+
+@testset "Country contrast omits native weeks by midpoint and keeps propagation" begin
+    for (id, start, omitted_year, keep) in (("JP-01", Date(2013, 12, 23), 2013, [2, 3]),
+                                             ("hhs1", Date(2013, 12, 22), 2013, [2, 3]),
+                                             ("hhs5", Date(2015, 12, 20), 2016, [1, 2]))
+        days = start:Day(1):start+Day(20)
+        features = [sin(t / (8 + 2k)) for k in 1:2, t in eachindex(days)]
+        demo = constant_demography(100_000.0, length(days); births_per_day=5)
+        weeks = [1:7, 8:14, 15:21]
+        observations = Geo.is_japan(id) ?
+            [JapanObservation(i, SentinelSites(25 + i, ReportingUnknown)) for i in 1:3] :
+            [USObservation(PCR, i, ReportedTests(PCR, 100 + i)) for i in 1:3]
+        row = (; id, days, features, demo, weeks, observations, weights=1:2,
+               constants=[1.0, 2.0, 3.0], rows=days[first.(weeks)])
+        retained = only(omit_country_training_year([row], omitted_year))
+        @test retained.days === days && retained.demo === demo && retained.features === features
+        @test all(key -> getproperty(retained, key) == getproperty(row, key)[keep],
+                  (:weeks, :observations, :constants, :rows))
+        nuisance = [log(1.8), 0.55, log(1e-4), -6.0]
+        complete_means, _ = fit_expected_reports(row, [0.2, -0.1], nuisance, true)
+        kept_means, _ = fit_expected_reports(retained, [0.2, -0.1], nuisance, true)
+        @test kept_means == complete_means[keep]
     end
 end
 

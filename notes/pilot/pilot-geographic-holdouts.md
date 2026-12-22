@@ -95,7 +95,7 @@ python3 -B scripts/verify_pilot_predictor_inputs.py "$PILOT_BUNDLE" --target hhs
     --producer-run-sha256 "$PREDICTION_RUN_SHA256" > results/predictor-delivery-receipt.json
 ```
 
-Keep the delivery receipt and its `prediction_sha256` field with the fixed prediction. The `prediction` entry verifies the producer’s recorded screens, input hashes and output bytes. Torkel can supply the producing settings and record. Will can verify the delivered files after the joint decision on the fold and screens. [Rehearsal](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-12_will_pilot_predictor_delivery.md)
+Keep the delivery receipt and its `prediction_sha256` field with the fixed prediction. The `prediction` entry verifies the producer’s recorded screens, input hashes and output bytes. The producing side supplies the settings and record. Will can verify the delivered files after the joint decision on the fold and screens. [Rehearsal](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/Reports/2026-12-12_will_pilot_predictor_delivery.md)
 
 ### Verify a fixed prediction across paired scores
 

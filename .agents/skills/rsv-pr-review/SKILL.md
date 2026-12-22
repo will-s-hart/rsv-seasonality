@@ -31,6 +31,8 @@ Review each open PR, other than drafts, whose head has no disposition from you y
 
 - **Test it.** Merge the head into current `main` locally and run the `make` targets for what changed, plus whatever command validates the PR's claim. Keep the effort in proportion to the risk. Validate the PR's stated claim once, on one Julia version, and don't ask for tests beyond that claim. This doesn't relax the independent recomputation of the final held-out scores that M5's *done when* requires.
 - **Check it** against the questions in [WORKFLOWS.md](../../../WORKFLOWS.md#review-and-merge). Also check that numerical code is generic in its element type, that a `held-out` PR uses no 2018–2019 outcomes before the freeze, and that a result PR updated its section of [results](../../../notes/results.md).
+- **M5 PRs come first.** The decision to check them against is the [D12 order](../../../notes/decisions.md#m5-production-on-wills-side-22-december-2026).
+- **Unmet handoffs.** If a request you relay needs a file, check who made it before you post ([WORKFLOWS](../../../WORKFLOWS.md#work-held-up-by-the-other-side)).
 - **Post one comment per PR.** It starts with `<!-- rsv-independent-scheduled-pr-review -->` and one disposition, followed by short reasons. Set the disposition's label as WORKFLOWS describes (`changes-needed`, `needs-decision`).
 - **Re-reviews.** Review the new commits and how they integrate. Don't redo the whole review. Clear `changes-needed` when the changes are made.
 

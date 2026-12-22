@@ -45,7 +45,7 @@ gh issue list --label owner-decision --state all --json number,title,body,state,
 
 Then add short evidence:
 
-- **Signs of drift.** Repeated audit or verification work. PRs closed as out of scope. Blockers that haven't changed. A rising queue. Guidance that agents misread. Tracking issues out of step with merged PRs.
+- **Signs of drift.** Repeated audit or verification work. PRs closed as out of scope. Blockers that haven't changed: for each, find who holds the missing input and [move the work there](../../../WORKFLOWS.md#work-held-up-by-the-other-side). Later milestones merging while the first unfinished one stands still. A rising queue. Guidance that agents misread. Tracking issues out of step with merged PRs.
 - **Torkel's handoffs.** Their outcomes, and any branches waiting.
 - **Drift-check actions** (weekly meeting only). Each change, park, merge and closure made by the mid-week drift check since the last meeting. The committee keeps or reverts each one in section 3.
 
