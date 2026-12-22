@@ -80,6 +80,8 @@ Empirical preparation. No 2018–2019 outcome has been released to M5 scoring.
 - **Seasonal-profile linear secondary.** The refit converged on 830 training weeks (log likelihood −3333.42, maximum absolute gradient `6.12e-8`), and its blind distributions cover the same 414 weeks. [#548](https://github.com/will-s-hart/rsv-seasonality/pull/548)
 - **Four-unit shared neural secondary.** The 2013–2016 empirical fit with L2 0.1 reached a training log likelihood of −3,130.35 over 830 weeks. The selected maximum absolute gradient was `3.66e-5` after polish, below the `1e-4` cutoff. [#545](https://github.com/will-s-hart/rsv-seasonality/pull/545)
 
+Both secondary fits and their predictions for all 414 primary weeks are [pinned with producer records and digests](../data/pilots/m5-secondaries/README.md).
+
 ## M6. Interpretation
 
 Empirical. On the same 830 training weeks, freeing the country temperature weights gained 7.720 log-likelihood units at a 250-day waning time constant and 6.157 at 375 days, compared with 7.095 at the saved 300-day baseline. The US-minus-Japan weight differences were +0.506 and +0.434 at the two sensitivity settings, corresponding to signed minimum within-location daily RMS of +0.02583 and +0.02216. Both settings improved the training fit in Okinawa and HHS Regions 1 and 5 and lowered it in Hokkaido. The profile favoured a positive difference at both settings. All eight selected endpoints met the gradient tolerance, with fewer starts near the best objectives at 375 days. [#565](https://github.com/will-s-hart/rsv-seasonality/pull/565) · [Baseline #555](https://github.com/will-s-hart/rsv-seasonality/pull/555)
