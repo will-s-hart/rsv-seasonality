@@ -47,7 +47,7 @@ end
         @test displacement ≈ signed_rms * PoolingGrid.contrast_per_rms(design, vcat(-direction, direction))
         @test norm(residual * (displacement * direction)) / sqrt(size(design, 1)) ≈ abs(signed_rms)
         target = center[2 + axis] + displacement
-        decode = joint_profile_decoder(2, directions, axis, target)
+        decode = joint_profile_decoder(2, direction * target, directions[:, [3 - axis]])
         z = vcat(center[1:2], center[2 + (3 - axis)], center[5:end])
         fit = decode(z)
         @test dot(direction, fit.weights[3:4] - fit.weights[1:2]) ≈ target
@@ -67,5 +67,32 @@ end
             (loss(z + step) - loss(z - step)) / 2e-5
         end
         @test ForwardDiff.gradient(loss, z) ≈ fd atol=2e-6 rtol=1e-5
+    end
+
+    @testset "Both projections fixed" begin
+        for strong in (-JOINT_PROFILE_RMS, JOINT_PROFILE_RMS), weak in (-JOINT_PROFILE_RMS, JOINT_PROFILE_RMS)
+            displacement = [strong, weak] .* sqrt(size(design, 1)) ./ singular_values
+            @test norm(residual * directions * displacement) / sqrt(size(design, 1)) ≈ hypot(strong, weak)
+            targets = center[3:4] + displacement
+            decode = joint_profile_decoder(2, directions * targets, directions[:, Int[]])
+            z = vcat(center[1:2], center[5:end])
+            fit = decode(z)
+            @test directions' * (fit.weights[3:4] - fit.weights[1:2]) ≈ targets
+            @test fit.locals == native_fit.locals
+            @test fit.shape == native_fit.shape
+            @test fit.concentration == native_fit.concentration
+
+            compensated = copy(z)
+            compensated[1:2] -= common_shift * directions * displacement
+            @test design * (decode(compensated).weights - native_fit.weights) ≈ residual * directions * displacement
+
+            loss(x) = training_objective(panel, decode(x), true)
+            fd = map(eachindex(z)) do k
+                step = zeros(length(z))
+                step[k] = 1e-5
+                (loss(z + step) - loss(z - step)) / 2e-5
+            end
+            @test ForwardDiff.gradient(loss, z) ≈ fd atol=2e-6 rtol=1e-5
+        end
     end
 end

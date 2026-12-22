@@ -142,7 +142,6 @@ use 2 °C by 1 g/kg cells with lower-inclusive edges. Blank cells have no
 observed days for the country in A–B or the pooled panel in C–D. C–D use the
 same colour scale and show training-fit point estimates.
 
-
 ## Shared weather terms across the training calendar (M6)
 
 Use the indexed **Training weather and saved responses** directory from the
@@ -172,6 +171,37 @@ reference. Bars give the percentage of all days in each location and month
 in these cells. Cells are 2 °C by 1 g/kg with zero-origin, lower-inclusive
 edges. Okinawa contributes one shared-cell day in each of July and August.
 The panels describe fitted weather terms and historical support.
+
+## Separate fixed-feature country profiles (M6)
+
+Use the [saved separate fit](https://github.com/will-s-hart/rsv-seasonality/pull/555)
+as `SOURCE_FIT`, including the parent run record and its `unrestricted/` fit.
+Supply the isolated 2013–2016 temporal training observations, their released
+daily demography and the [pinned regional weather CSV](../data/analysis-inputs.toml).
+Choose a new output directory.
+
+```sh
+RSV_PROFILE_HISTORY_MAX=0.02 julia --startup-file=no --threads=4 \
+  --project=environments/pilot-profile scripts/pilot_joint_country_profile.jl \
+  --simultaneous --retained-observations "$DEMOGRAPHY_DIR" "$TRAINING_CSV" \
+  "$SOURCE_FIT" "$REGIONAL_WEATHER" results/pilot_joint_country_profile/"$RUN_ID"
+```
+
+The command fits all four sign combinations at 0.010 signed daily RMS per
+axis. The strong and weak axes describe the US-minus-Japan contrast in the
+fixed temperature and temperature–humidity weights. The design centers
+within location and projects out the mean-weight span, so the minimum RMS
+change across the two axes is `sqrt(2) * 0.010`. Each fit fixes both contrast
+projections and refits the mean weights, local intercepts, opening states,
+reporting scales and both dispersions. Omit `--simultaneous` to fix one
+projection per fit and refit the other. An optional final argument sets a
+positive RMS radius per constrained axis.
+
+The output contains the saved center and each constrained fit with native
+location likelihoods, parameters and per-start diagnostics. The top-level
+`run.toml` records the input digests, coordinates and likelihood changes.
+These are local diagnostics on the training likelihood conditional on the
+features and observation laws.
 
 ## Recurrence of training weather across years (M6)
 
