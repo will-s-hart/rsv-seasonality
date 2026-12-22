@@ -1,0 +1,24 @@
+japan_nb2_shape = 4.6637666660893276
+pcr_concentration = 85.9132266181652
+weights = [-0.0401113738657318, -0.03275914747857415]
+
+[locations.JP-01]
+daily_prehistory_fraction = 0.0023426218569703593
+log_intercept = 0.7473909744721368
+opening_susceptible_fraction = 0.3560714067818133
+reporting_scale = 1.1538261870674214e-5
+weights = [-0.0401113738657318, -0.03275914747857415]
+
+[locations.hhs1]
+daily_prehistory_fraction = 0.009863952885761702
+log_intercept = 0.6276744056941171
+opening_susceptible_fraction = 0.5411966380248425
+reporting_scale = 0.00010512449724870175
+weights = [-0.0401113738657318, -0.03275914747857415]
+
+[locations.hhs5]
+daily_prehistory_fraction = 0.0035473417418245357
+log_intercept = 0.6698753429995721
+opening_susceptible_fraction = 0.6696398644714658
+reporting_scale = 0.00020886718309902992
+weights = [-0.0401113738657318, -0.03275914747857415]

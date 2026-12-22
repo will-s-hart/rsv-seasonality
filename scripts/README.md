@@ -23,19 +23,9 @@ Each run writes a run record ([results conventions](../results/README.md)).
 
 ### Reproduce a frozen blind handoff
 
-Use the [frozen fold and fit-pin table](../configs/frozen/README.md#select-the-fits-and-pin-blind-distributions)
-to select the training configuration and the two fit digests for each role.
-`FIT_DIRECTORY` must contain the selected fit's exact `run.toml` and `parameters.toml`.
-A rerun of the training recipe writes new timestamps in `run.toml` and fails the
-original fit-record pin.
+The pinned fits, the original producer records and every distribution CSV are committed in [data/pilots/m5-blind](../data/pilots/m5-blind/README.md), with their digests in `SHA256SUMS`. For a replay, set `FIT_DIRECTORY` to `fits/<fold>/<model>` there, and take the configuration and the two fit digests from the [frozen fold and fit-pin table](../configs/frozen/README.md#select-the-fits-and-pin-blind-distributions).
 
-In the [repository handoff report](../WORKFLOWS.md#torkels-handoff), give the
-repository paths or byte-for-byte recovery instructions for both fit TOMLs and the
-original blind producer `run.toml` for each fold and role. Record the producing
-commit, the prediction command with its input releases, and the SHA-256 values of
-the producer TOML and each distribution CSV. Use the commands below to reproduce
-the distribution CSVs. Each replay writes a newly dated producer TOML. Pass the
-original producer TOML with its published digest to
+The commands below reproduce the CSVs byte for byte. A rerun writes new timestamps in `run.toml`, so its digest never matches a pin. Always pass the committed producer TOML, with its published digest, to
 [common-dispersion prediction](pilot_temporal_common_dispersion.jl),
 [calibration](#produce-a-calibrated-pair) and
 [scoring](../configs/frozen/README.md#score-the-released-outcomes).
