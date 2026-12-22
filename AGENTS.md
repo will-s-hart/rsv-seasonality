@@ -34,6 +34,7 @@ Not progress: auditing sources or archive vintages, reconciling denominators, re
 - **Finish before you start.** Deal with review feedback (label `changes-needed`), conflicts on your open PRs and items Will or Torkel approved in the `owner-decision` issue first.
 - **Need a decision:** add a "Proposed" entry to [decisions](notes/decisions.md#proposed) with a default and carry on with the default. Don't say who should decide: steering decides, or escalates to Will and Torkel ([pipeline](WORKFLOWS.md#decisions)). Label a PR `needs-decision` only if it can't merge until then.
 - **Blocked by access:** state the need in general terms and ask any run or person with access ([how](WORKFLOWS.md#access-problems)). Never name machines or runners.
+- **Waiting on the other side isn't a blocker** until you have checked who holds the inputs. If your side can do the step, do it ([how](WORKFLOWS.md#work-held-up-by-the-other-side)).
 - **Minimal prompt** (such as "continue"): take the first unblocked milestone in your remit, deliver a PR ready for review, and keep going while time allows.
 
 ## Ownership
@@ -72,7 +73,7 @@ Agents act for their person within that remit. Help across remits goes through a
 | Scientific design | [Methodology](notes/modelling-methodology.md) |
 | Data | Full datasets in the ignored `data/raw/` and `data/processed/`; only small redistributable subsets are committed ([data conventions](data/README.md)). |
 
-Never commit credentials, provider transcripts or generated results.
+Never commit credentials, provider transcripts or generated results. The one exception is small [pinned files](results/README.md#pinned-files) that a later step or the other side needs.
 
 ## Scheduled runs
 
