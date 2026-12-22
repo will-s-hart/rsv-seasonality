@@ -237,6 +237,16 @@ The record includes the two cells’ lower edges and location counts, start
 diagnostics and the selected coordinates. The CSV includes unpenalised
 log likelihoods at the penalised optima. Retain the gradient flags.
 
+Add `--common-support` before the fit directory to select a pair using only
+2013–2016 weather and fit the equality endpoint with hidden features free.
+Require at least ten days at every location in each cell. Rank cells by the
+smallest of their four location counts, then by total days, both descending.
+Break remaining ties by ascending temperature then humidity lower edge.
+Take the first-ranked cell and the first-ranked cell whose lower edges are
+at least 4 °C and 2 g/kg away. Report the warmer cell’s paired contrast
+minus the cooler cell’s. The displayed response span still uses the
+original grid of cells with at least ten location-days per country.
+
 The [synthetic example](../reports/2026-12-21_3_torkel_codex.md#reproduction-and-limits)
 produces the figure from the initial four-start profiles. The published
 example used Julia 1.13.5. With the same seeds, a [Julia 1.12.7 replay](https://github.com/will-s-hart/rsv-seasonality/pull/569#issuecomment-7913430092)

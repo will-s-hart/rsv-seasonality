@@ -6,15 +6,33 @@ include("pilot_neural_cell_svg.jl")
 
 const CELL_SCALES = (0.5, 0.0, -0.5)
 const CELL_MIN_DAYS = 10
+const CELL_MIN_LOCATION_DAYS = 10
+const CELL_MIN_SEPARATION = (4, 2)
 
-function cell_pair(grid, weights)
+function common_support_cells(grid)
+    eligible = findall(c -> minimum(c.counts) >= CELL_MIN_LOCATION_DAYS, grid.cells)
+    length(eligible) >= 2 || throw(ArgumentError("need two cells with ten days at each location"))
+    rank(i) = (-minimum(grid.cells[i].counts), -sum(grid.cells[i].counts), grid.cells[i].key)
+    first = argmin(rank, eligible)
+    t, q = grid.cells[first].key
+    separated = filter(eligible) do i
+        ti, qi = grid.cells[i].key
+        abs(ti - t) >= CELL_MIN_SEPARATION[1] && abs(qi - q) >= CELL_MIN_SEPARATION[2]
+    end
+    isempty(separated) && throw(ArgumentError("no eligible cell at least 4 °C and 2 g/kg from the best-supported cell"))
+    second = argmin(rank, separated)
+    return t < grid.cells[second].key[1] ? (first, second) : (second, first)
+end
+
+function cell_pair(grid, weights; common_support=false)
+    weather_pair = common_support ? common_support_cells(grid) : nothing
     rows = mixed_weather_map(grid, weights)
     eligible = findall(r -> r.support >= CELL_MIN_DAYS, rows)
     length(eligible) >= 2 || throw(ArgumentError("need two cells with ten days per country"))
     contrast(i) = rows[i].contrast.paired
-    lo, hi = argmin(contrast, eligible), argmax(contrast, eligible)
+    lo, hi = common_support ? weather_pair : (argmin(contrast, eligible), argmax(contrast, eligible))
     span = contrast(hi) - contrast(lo)
-    span > 1e-10 || throw(ArgumentError("no distinct fitted cell contrasts"))
+    common_support || span > 1e-10 || throw(ArgumentError("no distinct fitted cell contrasts"))
     # Each paired log ratio is twice the deviation dotted with the balanced
     # hidden mean. The 2 cancels the half-weight for each country.
     z = grid.ref.standardised
@@ -88,15 +106,18 @@ function cell_loss(panel, fit)
     return training_objective(panel, fit, true; l2_penalty=0.1, deviation_l2_penalty=0.4)
 end
 
-function fit_cell_profiles(panel, grid, initial; starts=8, iterations=1000, seed=SEED)
+function fit_cell_profiles(panel, grid, initial; starts=8, iterations=1000, seed=SEED,
+                           common_support=false)
     starts >= 3 && iterations > 0 || throw(ArgumentError("need three starts and positive iterations"))
     weights = initial[1:20]
-    pair = cell_pair(grid, weights)
-    conditional = fixed_hidden_country_panel(panel, weights)
+    pair = cell_pair(grid, weights; common_support)
+    conditional = common_support ? nothing : fixed_hidden_country_panel(panel, weights)
+    scales = common_support ? (0.0,) : CELL_SCALES
+    bases = common_support ? (false,) : (true, false)
     rng = Xoshiro(seed)
     results = NamedTuple[]
     prior = Dict(true => initial, false => initial)
-    for scale in CELL_SCALES, fixed in (true, false)
+    for scale in scales, fixed in bases
         target = scale * pair.span
         model = fixed ? conditional : panel
         decode = cell_decoder(pair, target, fixed ? weights[1:12] : nothing, length(panel))
@@ -156,6 +177,18 @@ function write_cell_profile(output, panel, grid, initial, pair, results, record)
                     total=saved["log_likelihood"], penalty=saved["penalty"],
                     fit=(; score=-saved["objective"], gradient_maximum=saved["gradient_maximum"]),
                     scores=fixed_hidden_scores(panel, reference))
+        if haskey(record, "pair_selection")
+            record["saved_reselected_span"] = baseline.diagnostics.range
+            for (fit_record, result) in zip(record["fits"], results)
+                fit_record["penalty"] = result.penalty
+                for (start_record, run) in zip(fit_record["starts"], result.runs)
+                    maximum(abs, run.weights) <= CLIMATE_GUARD || continue
+                    penalty = fit_penalty(run.weights, first(panel).features, 0.1, 0.4)
+                    start_record["penalty"] = penalty
+                    start_record["training_log_likelihood"] = run.score + penalty
+                end
+            end
+        end
         open(joinpath(dir, "profile.csv"), "w") do io
             csv(io, "basis", "scale", "target", "paired_difference", "reselected_span",
                 "training_log_likelihood", "penalty", "objective", "max_abs_gradient", "qualified",
@@ -177,7 +210,7 @@ function write_cell_profile(output, panel, grid, initial, pair, results, record)
 end
 
 function run_cell_profile(output, panel, grid, parameters, source, locations_text, provenance;
-                          starts=8, iterations=1000, seed=SEED)
+                          starts=8, iterations=1000, seed=SEED, common_support=false)
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     source["l2_penalty"] == 0.1 && source["deviation_l2_penalty"] == 0.4 &&
         HISTORY_MAX == 0.02 || throw(ArgumentError("expected the M2 penalties and history cap"))
@@ -186,7 +219,7 @@ function run_cell_profile(output, panel, grid, parameters, source, locations_tex
     decode = training_decoder(20, length(panel), true, true)
     match = check_fixed_hidden_seed(panel, source["selected_fit"], plain_csv(locations_text),
                                    initial, z -> cell_loss(panel, decode(z)), decode)
-    pair, results = fit_cell_profiles(panel, grid, initial; starts, iterations, seed)
+    pair, results = fit_cell_profiles(panel, grid, initial; starts, iterations, seed, common_support)
     record = Dict{String,Any}(
         "commit" => haskey(ENV, "RSV_SOURCE_COMMIT") ? ENV["RSV_SOURCE_COMMIT"] :
                     readchomp(`git -C $ROOT rev-parse HEAD`),
@@ -199,26 +232,35 @@ function run_cell_profile(output, panel, grid, parameters, source, locations_tex
         "source_fit_locations_sha256" => bytes2hex(sha256(locations_text)),
         "saved_seed_match" => Dict(string(k) => v for (k, v) in pairs(match)),
         "minimum_days_per_country" => CELL_MIN_DAYS, "cell_widths_c_g_kg" => [2, 1],
-        "scales" => collect(CELL_SCALES), "starts" => starts, "maximum_iterations" => iterations,
+        "scales" => unique(r.scale for r in results), "starts" => starts, "maximum_iterations" => iterations,
         "optimizer" => "L-BFGS, BFGS and Newton trust-region polish with ForwardDiff",
         "gradient_tolerance" => FIXED_HIDDEN_GRADIENT_TOL, "weight_guard" => CLIMATE_GUARD,
         "seed" => seed, "threads" => Threads.nthreads())
+    if common_support
+        record["pair_selection"] = "2013–2016 weather only, ordered by temperature"
+        record["minimum_days_per_location"] = CELL_MIN_LOCATION_DAYS
+        record["minimum_cell_separation_c_g_kg"] = collect(CELL_MIN_SEPARATION)
+        record["cell_ranking"] = "descending minimum location count, descending total count, ascending cell key"
+    end
     write_cell_profile(output, panel, grid, initial, pair, results, record)
     return pair, results
 end
 
-function run_neural_cell_profile(fit_directory, training_csv, demography, weather_path, output)
+function run_neural_cell_profile(fit_directory, training_csv, demography, weather_path, output;
+                                 common_support=false)
     data = mixed_profile_inputs(fit_directory, training_csv, demography, weather_path)
     provenance = Dict(data.inputs.digests..., "weather_sha256" => Geo.REGIONAL_SHA,
                       "source_fit_run_sha256" => bytes2hex(sha256(data.fit_text)),
                       "source_fit_parameters_sha256" => bytes2hex(sha256(data.parameters_text)))
     return run_cell_profile(output, data.panel, mixed_weather_cells(data.weather), data.parameters,
-                            data.source, data.locations_text, provenance)
+                            data.source, data.locations_text, provenance; common_support)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
     BLAS.set_num_threads(1)
-    length(ARGS) == 5 || throw(ArgumentError(
-        "usage: pilot_neural_cell_profile.jl FIT_DIRECTORY TRAINING_CSV DEMOGRAPHY REGIONAL_WEATHER_CSV NEW_OUTPUT"))
-    run_neural_cell_profile(ARGS...)
+    common_support = !isempty(ARGS) && ARGS[1] == "--common-support"
+    paths = common_support ? ARGS[2:end] : ARGS
+    length(paths) == 5 || throw(ArgumentError(
+        "usage: pilot_neural_cell_profile.jl [--common-support] FIT_DIRECTORY TRAINING_CSV DEMOGRAPHY REGIONAL_WEATHER_CSV NEW_OUTPUT"))
+    run_neural_cell_profile(paths...; common_support)
 end
