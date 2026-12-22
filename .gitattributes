@@ -5,3 +5,4 @@
 *.yml text eol=lf
 # Pinned M5 records must keep their exact bytes.
 data/pilots/m5-blind/** -text
+data/pilots/m5-secondaries/** -text
