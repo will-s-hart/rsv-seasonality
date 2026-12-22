@@ -80,7 +80,7 @@ Empirical preparation. No 2018–2019 outcome has been released to M5 scoring.
 - **Seasonal-profile linear secondary.** The refit converged on 830 training weeks (log likelihood −3333.42, maximum absolute gradient `6.12e-8`), and its blind distributions cover the same 414 weeks. [#548](https://github.com/will-s-hart/rsv-seasonality/pull/548)
 - **Four-unit shared neural secondary.** The 2013–2016 empirical fit with L2 0.1 reached a training log likelihood of −3,130.35 over 830 weeks. The selected maximum absolute gradient was `3.66e-5` after polish, below the `1e-4` cutoff. [#545](https://github.com/will-s-hart/rsv-seasonality/pull/545)
 
-Both secondary fits and their predictions for all 414 primary weeks are [pinned with producer records and digests](../data/pilots/m5-secondaries/README.md).
+Both secondary fits and their predictions for all 414 primary weeks are [pinned with producer records and digests](../data/pilots/m5-secondaries/README.md). [#596](https://github.com/will-s-hart/rsv-seasonality/pull/596)
 
 ## M6. Interpretation
 
