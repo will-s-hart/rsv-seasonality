@@ -340,6 +340,26 @@ julia --startup-file=no --project=. scripts/pilot_country_contrast_calendar.jl \
 weekly outcomes. The table counts occurrences of cell-average contrast signs
 and does not estimate signs separately for each day.
 
+## Calendar of the training country-contrast gain (M6)
+
+Use the indexed [#578](https://github.com/will-s-hart/rsv-seasonality/pull/578)
+weekly-gains directory from the 22 December 01:00 run. The
+[figure command](pilot_country_weekly_gain_figure.jl) reads only its
+`weekly_gains.csv` and `run.toml`.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_country_weekly_gain_figure.jl \
+  "$WEEKLY_GAINS_DIR" results/pilot_country_weekly_gain_figure/"$RUN_ID"
+```
+
+The command writes `figure.svg`, `caption.md`, `calendar_year_gains.csv` and
+`run.toml` to a new directory. Each complete native week contributes its
+paired log-likelihood gain at the week midpoint. The figure shows cumulative
+paths and signed calendar-year subtotals on common scales across locations.
+The CSV gives positive, negative and net contributions by location and
+midpoint year, plus all-year totals. Each endpoint retains its saved opening
+states and observation parameters. The comparison uses 2013–2016 training fits.
+
 ## Synthetic experiments (completed)
 
 `synthetic_two_country.jl` and the other `synthetic_*.jl` scripts, with `compare_synthetic_generation_scores.jl`, reproduce the synthetic experiments recorded in [notes/synthetic](../notes/synthetic/). M3 uses the `pilot_recovery_*` scripts instead.
