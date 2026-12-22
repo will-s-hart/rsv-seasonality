@@ -203,6 +203,27 @@ location likelihoods, parameters and per-start diagnostics. The top-level
 These are local diagnostics on the training likelihood conditional on the
 features and observation laws.
 
+### Two-log-unit directional brackets
+
+Use the same inputs to generate the eight-direction radius figure.
+
+```sh
+RSV_PROFILE_HISTORY_MAX=0.02 julia --startup-file=no --threads=4 \
+  --project=environments/pilot-profile scripts/pilot_country_profile_radius.jl \
+  --retained-observations "$DEMOGRAPHY_DIR" "$TRAINING_CSV" \
+  "$SOURCE_FIT" "$REGIONAL_WEATHER" results/pilot_country_profile_radius/"$RUN_ID"
+```
+
+Each ray fixes both projections, including a zero displacement on the other
+axis for a signed-axis ray. The diagonal rays have equal absolute signed RMS
+on each axis. The search starts at 0.008 daily RMS from the center, steps
+out by 0.004 as needed up to 0.032, and bisects a pair bracketing a loss of
+two training log-likelihood units to a width of at most 0.001 RMS. The two deterministic
+starts and gradient and native-score checks are the same as for the four
+corners. The individual fits and top-level `run.toml` record every probe.
+`radius-brackets.svg` marks the two fitted endpoints for each ray. The
+brackets describe the qualified local training profiles along those rays.
+
 ## Recurrence of training weather across years (M6)
 
 Use `linear-weather-response.csv` from the indexed M6 training-weather figure
