@@ -1,5 +1,5 @@
 # Full-calendar integration example for the M6 contrast, outside the fast test suite.
-include("../scripts/pilot_neural_cell_profile.jl")
+include("../scripts/pilot_neural_band_profile.jl")
 include("../scripts/pilot_recovery_observations.jl")
 module ExampleClimate
 include("../scripts/synthetic_two_country.jl")
@@ -174,6 +174,23 @@ function fit_cell_fixture(output; first_fit=nothing, by_start=false)
     return fit
 end
 
+# Retain the same weather, draws and selected fits as the two-cell example.
+function profile_band_fixture(fitdir, band, output)
+    file(name) = joinpath(fitdir, name)
+    source = TOML.parsefile(file("run.toml"))
+    source["synthetic"] === true && source["weather_seed"] == CELL_WEATHER_SEED &&
+        source["generating_weights"] == CELL_TRUTH || error("expected the mixed synthetic fixture")
+    panel, grid = cell_fixture(source["draw_seed"])
+    all(source[k] == v for (k, v) in cell_input_digests(panel, grid)) ||
+        error("generated inputs differ from the saved training panel")
+    parameters = TOML.parsefile(file("parameters.toml"))
+    provenance = Dict("source_fit_run_sha256" => digest(file("run.toml")),
+                      "source_fit_parameters_sha256" => digest(file("parameters.toml")),
+                      "fixture_sha256" => digest(@__FILE__))
+    return run_band_profile(output, Symbol(band), panel, grid, parameters, source,
+                            read(file("locations.csv"), String), provenance; truth=CELL_TRUTH)
+end
+
 function profile_cell_fixture(fitdir, output)
     panel, grid = cell_fixture()
     file(name) = joinpath(fitdir, name)
@@ -296,7 +313,9 @@ end
 
 if abspath(PROGRAM_FILE) == @__FILE__
     BLAS.set_num_threads(1)
-    if length(ARGS) == 4 && first(ARGS) in ("--polish", "--newton")
+    if length(ARGS) == 4 && first(ARGS) == "--bands"
+        profile_band_fixture(ARGS[2:end]...)
+    elseif length(ARGS) == 4 && first(ARGS) in ("--polish", "--newton")
         polish_cell_fixture(ARGS[2:end]...; exact_step=first(ARGS) == "--newton")
     elseif length(ARGS) == 2 && first(ARGS) == "--by-start"
         fit_cell_fixture(ARGS[2]; by_start=true)
