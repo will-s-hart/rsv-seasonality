@@ -5,6 +5,7 @@ include("pilot_training_fit.jl")
 const COUNTRY_CONTRAST = [0, -1, 1]
 const COUNTRY_BASIS = [1.0 0.0; 0.0 inv(sqrt(2)); 0.0 inv(sqrt(2))]
 const COUNTRY_UNIT = COUNTRY_CONTRAST / sum(abs2, COUNTRY_CONTRAST)
+const COUNTRY_JAPAN_LOCATIONS = Tuple(Symbol(id) for id in IDS if Geo.is_japan(id))
 const COUNTRY_OMISSIONS = Dict("--omit-hokkaido" => "JP-01", "--omit-okinawa" => "JP-47")
 
 function country_contrast_rms(matrix)
@@ -15,14 +16,24 @@ function country_contrast_rms(matrix)
     return norm(residual) / sqrt(size(matrix, 1))
 end
 
-function country_training_decoder(nlocations, japan_shape)
+function country_training_decoder(nlocations, japan_shape; local_japan_shapes=false)
     decode = training_decoder(3, nlocations, japan_shape === nothing, true)
+    if local_japan_shapes
+        shape_bounds = log.(JAPAN_SHAPE_BOUNDS)
+        return function (z)
+            fit = decode(z)
+            # The existing shape coordinate is Hokkaido's. Okinawa's precedes PCR concentration.
+            okinawa_shape = exp(bounded(z[end - 1], shape_bounds...))
+            shapes = NamedTuple{COUNTRY_JAPAN_LOCATIONS}((fit.shape, okinawa_shape))
+            return (; fit..., shape=shapes)
+        end
+    end
     japan_shape === nothing && return decode
     return z -> (; decode(z)..., shape=japan_shape)
 end
 
-function country_profile_decoder(nlocations, difference; japan_shape=nothing)
-    decode_training = country_training_decoder(nlocations, japan_shape)
+function country_profile_decoder(nlocations, difference; japan_shape=nothing, local_japan_shapes=false)
+    decode_training = country_training_decoder(nlocations, japan_shape; local_japan_shapes)
     offset = difference * COUNTRY_UNIT
     return z -> decode_training(vcat(offset + COUNTRY_BASIS * z[1:2], z[3:end]))
 end
@@ -38,18 +49,24 @@ function fixed_shape_country_starts(panel, starts)
     return [deleteat!(z, length(z) - 1) for z in initial]
 end
 
+function local_shape_country_starts(panel, starts)
+    initial = training_starts(panel, 3, true, true; starts, seed=SEED)
+    return [insert!(z, length(z), z[end - 1]) for z in initial]
+end
+
 function fit_country_point(panel, decode, initial; iterations)
     objective(z) = training_objective(panel, decode(z), true)
     return fit_model(objective, decode, initial; iterations)
 end
 
-function save_country_point(output, name, panel, fit, runs, summary; rms)
+function save_country_point(output, name, panel, fit, runs, summary; rms, by_year=false)
     difference = dot(COUNTRY_CONTRAST, fit.weights)
     folder = mkdir(joinpath(output, name))
     point = Dict{String,Any}("signed_daily_rms" => rms, "us_minus_japan" => difference)
-    score = write_training_fit(folder, panel, fit, runs, point)
+    score = write_training_fit(folder, panel, fit, runs, point; by_year)
+    shapes = fit.shape isa NamedTuple ? values(fit.shape) : (fit.shape,)
     csv(summary, name, rms, difference, score, fit.gradient_maximum,
-        fit.gradient_maximum <= 1e-4, fit.shape, fit.concentration)
+        fit.gradient_maximum <= 1e-4, shapes..., fit.concentration)
     println(name, " contrast=", difference, " log likelihood=", score,
             " maximum gradient=", fit.gradient_maximum)
     flush(stdout)
@@ -68,18 +85,20 @@ end
 
 function run_training_country_contrast(observations::RetainedObservationFiles, weather, output;
                                        starts=8, iterations=1000, japan_shape=nothing,
-                                       omitted_location=nothing, omitted_year=nothing)
+                                       omitted_location=nothing, omitted_year=nothing, local_japan_shapes=false)
     starts > 0 && iterations > 0 || throw(ArgumentError("starts and iterations must be positive"))
     japan_shape === nothing || JAPAN_SHAPE_BOUNDS[1] <= japan_shape <= JAPAN_SHAPE_BOUNDS[2] ||
         throw(ArgumentError("fixed Japan NB2 shape must be within the baseline shape bounds"))
     fixed_shape = japan_shape !== nothing
     retained_fold = omitted_location !== nothing
+    local_japan_shapes && (fixed_shape || retained_fold) &&
+        throw(ArgumentError("local Japan shapes require both Japan locations and freely fitted shapes"))
     year_fold = omitted_year !== nothing
     if year_fold
         omitted_year in year(first(Geo.REFERENCE)):year(last(Geo.REFERENCE)) ||
             throw(ArgumentError("omit a calendar year from the pilot training window"))
-        (fixed_shape || retained_fold) &&
-            throw(ArgumentError("the year omission uses all four locations and refits both dispersions"))
+        (fixed_shape || retained_fold || local_japan_shapes) &&
+            throw(ArgumentError("the year omission uses all four locations and refits both dispersions with a common Japan shape"))
     end
     if retained_fold
         omitted_location in values(COUNTRY_OMISSIONS) ||
@@ -87,7 +106,7 @@ function run_training_country_contrast(observations::RetainedObservationFiles, w
         fixed_shape && throw(ArgumentError("the retained contrast refits the Japan NB2 shape"))
     end
     locations = retained_fold ? Geo.retained_locations(omitted_location) : IDS
-    equality_only = fixed_shape || retained_fold || year_fold
+    equality_only = fixed_shape || retained_fold || year_fold || local_japan_shapes
     grid = equality_only ? [0.0] : RMS_GRID
     HISTORY_MAX == 0.02 || throw(ArgumentError("baseline prehistory ceiling must be 0.02"))
     destination = abspath(output)
@@ -120,6 +139,11 @@ function run_training_country_contrast(observations::RetainedObservationFiles, w
     else
         record["equality_starts"] = "orthogonal projection of the selected unrestricted fit and all seeded endpoints"
     end
+    if local_japan_shapes
+        record["japan_nb2_shape_locations"] = string.(collect(COUNTRY_JAPAN_LOCATIONS))
+        record["japan_shape_initialisation"] = "duplicate each seeded common Japan shape"
+        record["week_year_assignment"] = "calendar year of complete native week midpoint"
+    end
     inputs = fit_observations(observations, "baseline", locations)
     raw, reference = build_pilot_panel(inputs, Geo.read_weather(weather), 0, locations)
     panel = training_fit_panel(raw, "fixed_mixed")
@@ -143,30 +167,32 @@ function run_training_country_contrast(observations::RetainedObservationFiles, w
     return mktempdir(mkpath(dirname(destination))) do scratch
         result = mkdir(joinpath(scratch, "profile"))
         open(joinpath(result, "profiles.csv"), "w") do summary
+            shape_columns = local_japan_shapes ? ("hokkaido_nb2_shape", "okinawa_nb2_shape") : ("japan_nb2_shape",)
             csv(summary, "fit", "signed_daily_rms_from_equality", "us_minus_japan", "log_likelihood",
-                "gradient_maximum", "converged", "japan_nb2_shape", "pcr_concentration")
-            if fixed_shape
-                seeds = fixed_shape_country_starts(panel, starts)
-                initial = country_profile_start.(seeds)
-                decoder = country_training_decoder(length(panel), japan_shape)
+                "gradient_maximum", "converged", shape_columns..., "pcr_concentration")
+            if fixed_shape || local_japan_shapes
+                seeds = fixed_shape ? fixed_shape_country_starts(panel, starts) : local_shape_country_starts(panel, starts)
+                decoder = country_training_decoder(length(panel), japan_shape; local_japan_shapes)
                 reference_fit, runs = fit_country_point(panel, decoder, seeds; iterations)
             else
                 reference_fit, runs = unrestricted_training_fit(panel, "nb2_offset", "beta_binomial";
                                                                starts, iterations)
-                # Use the polished reference and all seeded endpoints for the constrained fits.
-                initial = [country_profile_start(fit.z) for fit in (reference_fit, runs...)]
             end
+            # Reuse the selected reference and all seeded endpoints for the constrained fits with free shapes.
+            equality_seeds = fixed_shape ? seeds : (fit.z for fit in (reference_fit, runs...))
+            initial = [country_profile_start(z) for z in equality_seeds]
             unrestricted_rms = dot(COUNTRY_CONTRAST, reference_fit.weights) * rms_per_unit
-            save_country_point(result, "unrestricted", panel, reference_fit, runs, summary; rms=unrestricted_rms)
+            save_country_point(result, "unrestricted", panel, reference_fit, runs, summary;
+                               rms=unrestricted_rms, by_year=local_japan_shapes)
 
             for (index, rms) in enumerate(grid)
                 difference = rms / rms_per_unit
-                decode = country_profile_decoder(length(panel), difference; japan_shape)
+                decode = country_profile_decoder(length(panel), difference; japan_shape, local_japan_shapes)
                 fit, point_runs = fit_country_point(panel, decode, initial; iterations)
                 isapprox(dot(COUNTRY_CONTRAST, fit.weights), difference; atol=1e-12, rtol=0) ||
                     error("country contrast was not retained")
                 name = equality_only ? "equality" : "profile-$index"
-                save_country_point(result, name, panel, fit, point_runs, summary; rms)
+                save_country_point(result, name, panel, fit, point_runs, summary; rms, by_year=local_japan_shapes)
             end
         end
         record["finished_at_utc"] = now(UTC)
@@ -180,7 +206,8 @@ function country_contrast_arguments(argv)
     omitted_location = isempty(args) ? nothing : get(COUNTRY_OMISSIONS, last(args), nothing)
     japan_shape = nothing
     omitted_year = nothing
-    if omitted_location !== nothing
+    local_japan_shapes = !isempty(args) && last(args) == "--local-japan-shapes"
+    if omitted_location !== nothing || local_japan_shapes
         args = args[1:end - 1]
     elseif length(args) >= 2 && args[end - 1] == "--fixed-japan-shape"
         japan_shape = parse(Float64, args[end])
@@ -190,9 +217,9 @@ function country_contrast_arguments(argv)
         args = args[1:end - 2]
     end
     observations isa RetainedObservationFiles && 2 <= length(args) <= 4 ||
-        throw(ArgumentError("usage: pilot_training_country_contrast.jl --retained-observations DEMOGRAPHY TRAINING_CSV WEATHER NEW_OUTPUT [STARTS ITERATIONS] [--fixed-japan-shape SHAPE | --omit-hokkaido | --omit-okinawa | --omit-year YEAR]"))
+        throw(ArgumentError("usage: pilot_training_country_contrast.jl --retained-observations DEMOGRAPHY TRAINING_CSV WEATHER NEW_OUTPUT [STARTS ITERATIONS] [--fixed-japan-shape SHAPE | --omit-hokkaido | --omit-okinawa | --local-japan-shapes | --omit-year YEAR]"))
     options = (; starts=parse(Int, get(args, 3, "8")), iterations=parse(Int, get(args, 4, "1000")),
-               japan_shape, omitted_location, omitted_year)
+               japan_shape, omitted_location, omitted_year, local_japan_shapes)
     return (observations, args[1], args[2]), options
 end
 
