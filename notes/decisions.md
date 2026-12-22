@@ -84,7 +84,7 @@ Linear weather outscored harmonics in all four donor locations on retained 2017 
 
 To promote a neural model, subtract the better simple score at each location. For each width and penalty, take the best gain in each country and keep the smaller of the two gains. Maximize across grid settings. Require a value above both zero and the largest value from complete, fully converged harmonic-null and reporting-shift refits. Require lower median centered response error than both simple models at each location in matched, converged positive-control draws. The empirical grid maximum of −2.56 is below the zero floor. [Empirical grid](https://github.com/will-s-hart/rsv-seasonality/pull/408) · [Null grid](https://github.com/will-s-hart/rsv-seasonality/pull/413) · [Positive-control recovery](https://github.com/will-s-hart/rsv-seasonality/pull/416)
 
-**Access.** Record both owners' approval and any choices informed by prior source QA. Torkel pins both blind distributions from isolated retained inputs, with producing code, input digests and dated run records. Will then releases eligible calibration outcomes to a separate run. Pin both calibrated distributions and their multipliers before Will releases the 2018–2019 outcomes. Will scores them and an independent reviewer recomputes weekly masses and location totals. [Prior access](pilot/pilot-evaluation-access.md) · [Isolated inputs](https://github.com/will-s-hart/rsv-seasonality/pull/414) · [Approval](https://github.com/will-s-hart/rsv-seasonality/issues/108)
+**Access.** ([D12](#m5-production-on-wills-side-22-december-2026) changes who produces the blind distributions.) Record both owners' approval and any choices informed by prior source QA. Torkel pins both blind distributions from isolated retained inputs, with producing code, input digests and dated run records. Will then releases eligible calibration outcomes to a separate run. Pin both calibrated distributions and their multipliers before Will releases the 2018–2019 outcomes. Will scores them and an independent reviewer recomputes weekly masses and location totals. [Prior access](pilot/pilot-evaluation-access.md) · [Isolated inputs](https://github.com/will-s-hart/rsv-seasonality/pull/414) · [Approval](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 ### Freeze addendum (20 December 2026)
 
@@ -138,9 +138,11 @@ The freeze's access order names Torkel as the producer of the blind distribution
 **What replaces the separation between producer and scorer.** The drift check set out these steps, which keep the freeze's access order. Each step's files are committed, and pass independent review, before the next step opens any outcomes:
 
 1. The ten blind predictions and the common-dispersion pairs merge ([#592](https://github.com/will-s-hart/rsv-seasonality/pull/592)).
-2. A Will run then exports each same-country target's 2013–2016 outcomes, calibrates the pair, and merges the calibrated files.
-3. Only then does a Will run export the 2018–2019 outcomes. No fold goes early, because the temporal and same-country folds share the same outcomes.
+2. A Will run then exports each same-country target's 2013–2016 outcomes, calibrates the pair and opens a PR with the calibrated files. It merges after independent review, not by the run itself. A Will run also commits the fit and producer records and distributions of the other two secondaries ([#545](https://github.com/will-s-hart/rsv-seasonality/pull/545), [#548](https://github.com/will-s-hart/rsv-seasonality/pull/548)).
+3. Only when the ten primary blind files and every eligible calibrated pair are on `main` does a Will run export the 2018–2019 outcomes. No fold goes early, because the temporal and same-country folds share the same outcomes. The release doesn't wait for a secondary: one that isn't on `main` by then is reported as not run, as the [addendum](#freeze-addendum-20-december-2026) says.
 4. Will's side scores, and the review role recomputes independently.
+
+**The tag didn't open the outcomes.** Where agent guidance bars 2018–2019 outcomes "before the freeze", the bar runs until step 3.
 
 ### Neural promotion and setting
 

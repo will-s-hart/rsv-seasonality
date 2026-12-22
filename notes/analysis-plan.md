@@ -111,7 +111,7 @@ Work in this order. Prepare later milestones in parallel where nothing blocks th
   - the four same-country folds, with blind and calibrated transfer wherever eligible. Both cross-country folds are unavailable ([R4](decisions.md#cross-country-observation-eligibility-m4-follow-up-17-december-2026)).
 
   Score them with the existing scoring tools on `main`. Also produce the addendum's three pre-registered secondary scores on the temporal fold. Pin them before the outcome release, or report them as not run.
-- **Order:** follow the four steps in [D12](decisions.md#m5-production-on-wills-side-22-december-2026). Release no 2018–2019 outcome until every blind and calibrated file is on `main`.
+- **Order:** follow the four steps in [D12](decisions.md#m5-production-on-wills-side-22-december-2026). Release no 2018–2019 outcome until the ten primary blind files and every eligible calibrated pair are on `main`.
 - **Done when:** the results report is merged with scores per location and per fold, and the independent recomputation matches.
 - **Tracking:** [#426](https://github.com/will-s-hart/rsv-seasonality/issues/426)
 
@@ -125,7 +125,7 @@ Work in this order. Prepare later milestones in parallel where nothing blocks th
 
   Precipitation as a rival driver is considered here.
 - **Preparation before M5:** allowed on the saved 2013–2016 training fits and 2017 tuning fits: climate response surfaces with training-weather support maps, and the [#65](https://github.com/will-s-hart/rsv-seasonality/issues/65) contrast tools. Use no 2018–2019 outcomes.
-- **Stop point (22 December), until the M5 results report merges or the next steering meeting:** the surfaces and contrasts have enough evidence. Start no new fit, profile or sensitivity of the Japan–US contrast or the response shape. What remains is timing-scenario code and draft figures from results already on `main`. Open PRs are finished and reviewed as normal, after M5 PRs.
+- **Stop point (22 December), until the M5 results report merges or the next steering meeting:** the surfaces and contrasts have enough evidence. Start no new fit, profile or sensitivity of the Japan–US contrast or the response shape. What remains is timing-scenario code (Torkel's side) and draft figures from results already on `main` (Will's side). PRs and ready branches open on 22 December are finished and reviewed as normal, after M5 PRs.
 - **Tracking:** [#427](https://github.com/will-s-hart/rsv-seasonality/issues/427)
 
 ## Parked work
@@ -141,7 +141,7 @@ Don't work on these topics without a steering decision or Will's go-ahead. Close
 - Further demography and natality refinement: appendix births, weekday allocation and births in the opening month.
 - More verification tooling for scoring or delivery rehearsals. The tools on `main` are enough for M5.
 - Further sensitivity analyses of the 2017 tuning ranking, replays of merged results and new synthetic benchmark nulls, until M5 reports or Will or Torkel asks for one in [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108). Candidate questions go to M6.
-- New sensitivities of the training-period country contrast (omitted locations or years, dispersion rules, waning, cell or band choices), until the M5 results report merges or the next steering meeting.
+- New sensitivities of the training-period country contrast (omitted locations or years, dispersion rules, waning, cell or band choices), until the M5 results report merges or the next steering meeting. PRs and ready branches open on 22 December are exempt.
 - Searching for the original records of archived exploratory runs. Rerun instead.
 
 ## Issue map
