@@ -55,20 +55,39 @@ function save_country_point(output, name, panel, fit, runs, summary; rms)
     flush(stdout)
 end
 
+function omit_country_training_year(panel, omitted_year)
+    return map(panel) do row
+        # Complete native weeks have seven days. Keep their original daily indices.
+        keep = findall(week -> year(row.days[first(week) + 3]) != omitted_year, row.weeks)
+        0 < length(keep) < length(row.weeks) ||
+            throw(ArgumentError("year $omitted_year must omit some weeks and retain others for $(row.id)"))
+        return (; row..., weeks=row.weeks[keep], observations=row.observations[keep],
+                constants=row.constants[keep], rows=row.rows[keep])
+    end
+end
+
 function run_training_country_contrast(observations::RetainedObservationFiles, weather, output;
-                                       starts=8, iterations=1000, japan_shape=nothing, omitted_location=nothing)
+                                       starts=8, iterations=1000, japan_shape=nothing,
+                                       omitted_location=nothing, omitted_year=nothing)
     starts > 0 && iterations > 0 || throw(ArgumentError("starts and iterations must be positive"))
     japan_shape === nothing || JAPAN_SHAPE_BOUNDS[1] <= japan_shape <= JAPAN_SHAPE_BOUNDS[2] ||
         throw(ArgumentError("fixed Japan NB2 shape must be within the baseline shape bounds"))
     fixed_shape = japan_shape !== nothing
     retained_fold = omitted_location !== nothing
+    year_fold = omitted_year !== nothing
+    if year_fold
+        omitted_year in year(first(Geo.REFERENCE)):year(last(Geo.REFERENCE)) ||
+            throw(ArgumentError("omit a calendar year from the pilot training window"))
+        (fixed_shape || retained_fold) &&
+            throw(ArgumentError("the year omission uses all four locations and refits both dispersions"))
+    end
     if retained_fold
         omitted_location in values(COUNTRY_OMISSIONS) ||
             throw(ArgumentError("the retained contrast omits one Japan location"))
         fixed_shape && throw(ArgumentError("the retained contrast refits the Japan NB2 shape"))
     end
     locations = retained_fold ? Geo.retained_locations(omitted_location) : IDS
-    equality_only = fixed_shape || retained_fold
+    equality_only = fixed_shape || retained_fold || year_fold
     grid = equality_only ? [0.0] : RMS_GRID
     HISTORY_MAX == 0.02 || throw(ArgumentError("baseline prehistory ceiling must be 0.02"))
     destination = abspath(output)
@@ -115,6 +134,11 @@ function run_training_country_contrast(observations::RetainedObservationFiles, w
         "geometry_location_days" => size(design, 1), "signed_daily_rms_grid" => grid,
         "daily_rms_per_unit_difference" => rms_per_unit,
     ))
+    if year_fold
+        record["omitted_training_year"] = omitted_year
+        record["week_year_assignment"] = "calendar year of complete native week midpoint"
+        panel = omit_country_training_year(panel, omitted_year)
+    end
 
     return mktempdir(mkpath(dirname(destination))) do scratch
         result = mkdir(joinpath(scratch, "profile"))
@@ -155,16 +179,20 @@ function country_contrast_arguments(argv)
     observations, args = fit_observation_args(argv)
     omitted_location = isempty(args) ? nothing : get(COUNTRY_OMISSIONS, last(args), nothing)
     japan_shape = nothing
+    omitted_year = nothing
     if omitted_location !== nothing
         args = args[1:end - 1]
     elseif length(args) >= 2 && args[end - 1] == "--fixed-japan-shape"
         japan_shape = parse(Float64, args[end])
         args = args[1:end - 2]
+    elseif length(args) >= 2 && args[end - 1] == "--omit-year"
+        omitted_year = parse(Int, args[end])
+        args = args[1:end - 2]
     end
     observations isa RetainedObservationFiles && 2 <= length(args) <= 4 ||
-        throw(ArgumentError("usage: pilot_training_country_contrast.jl --retained-observations DEMOGRAPHY TRAINING_CSV WEATHER NEW_OUTPUT [STARTS ITERATIONS] [--fixed-japan-shape SHAPE | --omit-hokkaido | --omit-okinawa]"))
+        throw(ArgumentError("usage: pilot_training_country_contrast.jl --retained-observations DEMOGRAPHY TRAINING_CSV WEATHER NEW_OUTPUT [STARTS ITERATIONS] [--fixed-japan-shape SHAPE | --omit-hokkaido | --omit-okinawa | --omit-year YEAR]"))
     options = (; starts=parse(Int, get(args, 3, "8")), iterations=parse(Int, get(args, 4, "1000")),
-               japan_shape, omitted_location)
+               japan_shape, omitted_location, omitted_year)
     return (observations, args[1], args[2]), options
 end
 

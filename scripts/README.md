@@ -412,6 +412,32 @@ The CSV gives positive, negative and net contributions by location and
 midpoint year, plus all-year totals. Each endpoint retains its saved opening
 states and observation parameters. The comparison uses 2013–2016 training fits.
 
+## Fixed-mixed country contrast by training-year omission (M6)
+
+Use the same isolated temporal training export, released demography and
+pinned regional weather as the original fixed-mixed profile.
+Each run drops one year's complete surveillance weeks at all four locations,
+using the calendar year of the native week midpoint. It retains the complete
+daily propagation histories, 2013–2016 weather reference and contrast geometry.
+[#550](https://github.com/will-s-hart/rsv-seasonality/pull/550)
+
+```sh
+for year in 2013 2014 2015 2016; do
+  julia --startup-file=no --threads=4 --project=environments/pilot-profile \
+    scripts/pilot_training_country_contrast.jl \
+    --retained-observations "$DEMOGRAPHY_DIR" "$TRAINING_CSV" \
+    "$REGIONAL_WEATHER" "results/pilot_training_country_contrast/$RUN_ID/omit-$year" \
+    8 1000 --omit-year "$year"
+done
+```
+
+Each output records the omitted year and common settings in `run.toml` and
+the US-minus-Japan joint-feature weight, signed daily RMS and convergence
+in `profiles.csv`. Compare `unrestricted/locations.csv` with
+`equality/locations.csv` for the paired retained-week counts and likelihood
+gains. The two endpoint directories contain fitted parameters and all start
+diagnostics. The comparison describes sensitivity to the training window.
+
 ## Synthetic experiments (completed)
 
 `synthetic_two_country.jl` and the other `synthetic_*.jl` scripts, with `compare_synthetic_generation_scores.jl`, reproduce the synthetic experiments recorded in [notes/synthetic](../notes/synthetic/). M3 uses the `pilot_recovery_*` scripts instead.
