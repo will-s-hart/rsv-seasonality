@@ -322,6 +322,13 @@ each model's Japan-minus-US log contrast and the two day counts in each shared
 cell. `run.toml` records the input digests, reference and settings. Contrasts
 describe fitted weather response shape relative to the reference.
 
+Pass `--four-location-support` before the directory arguments to also write
+`location-agreement.csv`. It summarizes cells with at least one or at least
+ten days from each of the four locations. The same country-balanced cell
+contrasts enter both summaries. The supplement adds the range for each
+fit and counts all days in qualifying cells by location. Each location
+has 1,461 days in the archived calendar.
+
 For a seasonal table, join the indexed `cells.csv` from #556 to the same
 zero-lag daily weather export. Each 2013–2016 calendar day counts once within
 its location and season. The four seasons pool their calendar months across
