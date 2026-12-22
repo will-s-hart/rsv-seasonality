@@ -1,0 +1,46 @@
+calibration_observations_sha256 = "4830a8df709f6167e72249d8367dba488909d90344dc5d8536ab3afdbec49afa"
+calibration_weeks = 208
+commit = "26d75ce8303b339c6412cd7f3baec3d27217385d"
+evaluation_bounds = ["2018-01-01", "2019-12-31"]
+evaluation_weeks = 103
+family = "beta_binomial"
+finished_at_utc = "2026-12-22T16:03:57.786"
+julia_version = "1.12.7"
+log_bounds = [-4.0, 4.0]
+prediction_exposure_sha256 = "08eac0afc46a7488da34230c885a66f366c22108302cd456d986c375b45c0177"
+role = "calibration"
+run_configuration_sha256 = "6d7a90d48fc524611f3cfe7d1e8ae58f09bf8be8b00a1b80c16ffa25074b4e8e"
+score_atol = 1.0e-6
+screen = "baseline"
+started_at_utc = "2026-12-22T16:03:36.384"
+synthetic = false
+target = "hhs5"
+tracked_changes = false
+training_bounds = ["2013-01-01", "2016-12-31"]
+weekly_sha256 = "bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e"
+
+[baseline]
+at_bound = false
+blind_distributions_sha256 = "86e94cc9766cb6ac20ab6cf1b17d993da8346673bca190fae74928b2a85676b7"
+blind_evaluation_score_inputs_sha256 = "357f79d0769c96d13fb61457b331122d3031f3b51345992678750dfbf99266be"
+blind_producer_run_sha256 = "5a95178993300c8cb9055ed9d775688725ff710f3f6b950c317072e634a1b572"
+evaluation_score_inputs_sha256 = "3d2a3f753d519f4978106928fd5ae77c991564d6a6de874fcba0ef891a742bc1"
+log_likelihood = -1010.6367701928921
+log_likelihood_upper_bound = -1010.6367692943984
+log_multiplier = 0.722320556640625
+
+[comparison]
+at_bound = false
+blind_distributions_sha256 = "9449e4b57646459c4df7d0d0fcf094b053222e42ac0cc9d07707967d879fe00b"
+blind_evaluation_score_inputs_sha256 = "8bce45ba6a0aa544cca29d9a369ac8eb47933184c6bf54f9794c732343167f39"
+blind_producer_run_sha256 = "08771cc7b3ee65d0cf0c1aaa297a0c603ddf37919cd2bd78a5a314062a73bccf"
+evaluation_score_inputs_sha256 = "b1aa4fcb2f813b3abdd1e6afbe3051dfa64837672c7337f051bce2044c5153a4"
+log_likelihood = -994.5643459894693
+log_likelihood_upper_bound = -994.5643452044023
+log_multiplier = 0.875732421875
+
+[run_configuration]
+log_bounds = [-4.0, 4.0]
+score_atol = 1.0e-6
+screen = "baseline"
+target = "hhs5"

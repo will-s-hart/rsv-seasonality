@@ -1,0 +1,8 @@
+calibration_run_sha256 = "c51df6e1cd7dbbcc7ce0fb177e1018ffc687cd69e4144442fd50d52f03489789"
+prediction_exposure_sha256 = "61fac472204b243c56def48463c057bad6e150ed87542ee889db8ad7ebf25dbb"
+prediction_sha256 = "856be0b672bd90ab2e1f9143cf942987a104f2e0209fe8edf2b891b1e86f2641"
+role = "baseline"
+screen = "baseline"
+synthetic = false
+target = "JP-01"
+weekly_sha256 = "bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e"
