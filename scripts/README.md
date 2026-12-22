@@ -169,6 +169,42 @@ cells were unoccupied. For counts of one to three, the contributing years
 can differ between countries. A single day can establish occupancy for a
 country in a year. The panel describes historical weather coverage.
 
+## How weather coverage divides response disagreement (M6)
+
+The [partition figure](pilot_response_partition.jl) uses the rounded empirical
+[comparison table](https://github.com/will-s-hart/rsv-seasonality/pull/552)
+by default. To estimate the shares directly, give it the directory containing
+`training-weather-support.csv`, `linear-weather-response.csv` and
+`shared-neural-weather-response.csv` from that comparison. The
+[paired reader](pilot_shared_response_agreement.jl) uses the original file
+digests and matches local dates and zero-lag weather. Choose fresh outputs.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_response_partition.jl \
+  results/pilot_response_partition/"$RUN_ID"-published
+julia --startup-file=no --project=. scripts/pilot_response_partition.jl \
+  results/pilot_response_partition/"$RUN_ID"-daily "$ARCHIVE_DIR"
+```
+
+**Draft caption.** Each row divides the variance of the difference between
+the shared four-unit neural and linear weather terms on 1,461 local days
+in 2013–2016. A day belongs to the shared group if both countries occupied
+its 2 °C by 1 g/kg cell. All other days at that location form the second
+group. The first two columns measure variation around each group's own
+mean difference, weighted by its share of days. The third measures how
+much the group means differ, relative to the total variance. The three
+shares sum to 100% before rounding. Intervals bound each share separately
+given the printed precision of the inputs. Points in the daily version
+use the original fitted curves. Neither version measures sampling uncertainty.
+
+Alongside `figure.svg` and `run.toml`, `partition.csv` gives the three shares
+as fractions, the absolute difference in group means and the two population
+standard deviations within groups. The latter three use natural-log units
+of daily reproduction potential. The extra `balanced_between` row gives each
+group half the total weight and recalculates the fraction of variance between
+group means. The figure keeps the observed day weights. The daily calculation
+returns identical lower and upper values. See the [derivation and limitations](https://github.com/will-s-hart/rsv-seasonality/blob/caa1a42ddbb9c2ece72cfe9d50d473053a906a49/reports/2026-12-21_2_torkel_codex.md#reproduce-the-draft).
+
 ## Country-mixed climate response on common weather (M6)
 
 Use the [saved country-mixed fit](../reports/2026-12-14_will_pilot_comparator_scores.md#reproduce-the-table)
