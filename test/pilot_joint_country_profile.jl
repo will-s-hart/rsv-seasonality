@@ -1,5 +1,5 @@
 using Test
-include("../scripts/pilot_joint_country_profile.jl")
+include("../scripts/pilot_country_profile_radius.jl")
 
 @testset "Joint country profile radius validation" begin
     observations = RetainedObservationFiles("", "", nothing)
@@ -95,4 +95,21 @@ end
             @test ForwardDiff.gradient(loss, z) ≈ fd atol=2e-6 rtol=1e-5
         end
     end
+end
+
+@testset "Directional two-log-unit brackets" begin
+    for crossing in (0.0036, 0.008, 0.0143, 0.029)
+        tested_radii = [0.0]
+        bracket = bracket_country_radius() do radius
+            push!(tested_radii, radius)
+            return 2 * (radius / crossing)^2
+        end
+        @test bracket.inner.radius < crossing <= bracket.outer.radius
+        @test bracket.inner.loss < 2 <= bracket.outer.loss
+        @test bracket.outer.radius - bracket.inner.radius <= COUNTRY_RADIUS_TOLERANCE
+        @test all(in(tested_radii), [bracket.inner.radius, bracket.outer.radius])
+    end
+    @test_throws ErrorException bracket_country_radius(_ -> 1.0)
+    @test_throws ErrorException bracket_country_radius(_ -> NaN)
+    @test Set(last.(COUNTRY_RADIUS_RAYS)) == Set((i, j) for i in -1:1 for j in -1:1 if (i, j) != (0, 0))
 end
