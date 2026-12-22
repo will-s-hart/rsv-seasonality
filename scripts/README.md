@@ -42,7 +42,7 @@ original producer TOML with its published digest to
 
 ### Produce the temporal distributions
 
-After the freeze configurations are tagged, Torkel runs one producer per comparator using the selected, saved 2013–2016 fit. Supply that role's frozen training configuration and the independently published SHA-256 values of the fit's `run.toml` and `parameters.toml`. The training record must pin the exact configuration bytes. Obtain the outcome-free exposure for `--target none` with the [release exporter](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions). Run in a prediction workspace containing the released exposure, demography and regional weather.
+After the freeze configurations are tagged, run one producer per comparator using the selected, saved 2013–2016 fit. Supply that role's frozen training configuration and the independently published SHA-256 values of the fit's `run.toml` and `parameters.toml`. The training record must pin the exact configuration bytes. Obtain the outcome-free exposure for `--target none` with the [release exporter](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions). Run in a prediction workspace containing the released exposure, demography and regional weather.
 
 ```sh
 julia --startup-file=no --project=environments/pilot-profile scripts/pilot_temporal_predictions.jl \

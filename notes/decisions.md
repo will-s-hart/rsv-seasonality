@@ -24,6 +24,7 @@ Agents propose a change by PR, adding an entry under [Proposed](#proposed) with 
 | D9 | Nov 2026 | **Model structure.** Daily renewal with susceptible depletion and births. Model output is summed to each source's native weekly intervals. The climate response enters log reproduction. The code is generic in its element type, with gradients from ForwardDiff. | [Renewal backbone](modelling-methodology.md#daily-renewal-backbone-weekly-observation) |
 | D10 | 13 Dec | **Scope.** The pilot stays Japan–US. Canada is kept as an option for later expansion, not a current workstream. | [Steering, 13 Dec](../reports/2026-12-13_steering_committee.md) |
 | D11 | 16–20 Dec | **Pilot freeze.** Harmonics against zero-lag linear weather on the four pilot locations, with the observation laws, fit settings, fold eligibility, score, promotion rule and access order of the [pilot freeze](#pilot-freeze), its ten fit pins and its addendum. Will tags it `pilot-freeze`, and M5 runs it unchanged. | [Approval](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7769698502) · [Fit pins](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7891441653) · [#532](https://github.com/will-s-hart/rsv-seasonality/issues/532) |
+| D12 | 22 Dec | **M5 production on Will's side.** Will's side makes the M5 blind predictions, and the ten pinned fits and the predictions are committed. Everything else in the freeze stands. | [Entry](#m5-production-on-wills-side-22-december-2026) |
 
 ## Reset, 14 December 2026
 
@@ -127,6 +128,19 @@ Commit their code and configurations, and pin their blind distributions with pro
 For either mode, fix the target likelihood, link and dispersion using retained data or independent external evidence. A blind score also requires a reporting scale justified independently of target outcomes. For a calibrated score, specify an outcome-independent reference scale for the log-multiplier bounds of −4 to +4. Fit only the multiplier on complete target 2013–2016 weeks, scaling expected diagnoses or PCR odds. Record any approved rule and fit pins in #108 before releasing observations for that fold. [Observation inputs for transfer](modelling-methodology.md#observation-inputs-for-blind-transfer) · [Freeze decision record](https://github.com/will-s-hart/rsv-seasonality/issues/108)
 
 US-from-Japan also needs a qualified Japan-donor harmonic fit. The diagnostic continuation lowered the maximum absolute training gradient from `2.81e-4` to `3.38e-10` at the same objective and moved any weekly 2017 log score by at most `2.47e-6`. With both directions unavailable, the continuation stays a reported sensitivity and no fold uses it. [2013–2017 diagnostic and reproduction](https://github.com/will-s-hart/rsv-seasonality/blob/138e96583bffa7bca1b37d682cc25d456133f647/reports/2026-12-17_will_japan_donor_qualified_candidate.md)
+
+### M5 production on Will's side (22 December 2026)
+
+The freeze's access order names Torkel as the producer of the blind distributions. In an interactive session with the mid-week drift check, Will approved moving that work to his side and committing the ten pinned fits and the predictions. The settings, fit pins, inputs, score and access order don't change.
+
+**Why.** Will's runs made the ten pinned fits (#432), and Torkel's side never received them. A refit can't stand in for them, because the pinned `run.toml` carries timestamps. The producers read no outcomes and leave nothing to choose, so who runs them doesn't affect the result.
+
+**What replaces the separation between producer and scorer.** The drift check set out these steps, which keep the freeze's access order. Each step's files are committed, and pass independent review, before the next step opens any outcomes:
+
+1. The ten blind predictions and the common-dispersion pairs merge ([#592](https://github.com/will-s-hart/rsv-seasonality/pull/592)).
+2. A Will run then exports each same-country target's 2013–2016 outcomes, calibrates the pair, and merges the calibrated files.
+3. Only then does a Will run export the 2018–2019 outcomes. No fold goes early, because the temporal and same-country folds share the same outcomes.
+4. Will's side scores, and the review role recomputes independently.
 
 ### Neural promotion and setting
 

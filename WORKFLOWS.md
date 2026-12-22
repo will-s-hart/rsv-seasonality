@@ -124,3 +124,13 @@ If a run can't reach something it needs (data, compute, credentials, network or 
 - carry on with work that doesn't need the access.
 
 Don't name or describe particular machines, runners or environments in the repository.
+
+## Work held up by the other side
+
+A handoff works only if the receiver can get everything it needs from this repository.
+
+- **Before asking for something,** check who made it: the PR that produced the file says. Ask only for what the other side has or can regenerate from the repository. If your side made it, the task is yours.
+- **When handing work over,** point to committed inputs. If a needed file is small, commit it as a [pinned file](results/README.md#pinned-files) first. Never arrange a private transfer.
+- **When you can't do a step you were given,** say so on the first run: open your report with **Decision requested**, name the missing input and say who made it. Don't move on to other work without saying this.
+- **When a critical-path step hasn't moved after two of the other side's runs,** whichever side holds the inputs does it, in any remit, and says so in the PR. Don't repeat the request.
+- **A freeze fixes what is run, not who runs it.** Its settings, pins, inputs and access order need an owner decision to change. Who runs a step that leaves no choices open doesn't, provided the step reads no outcomes and its output is merged after independent review before anything it protects is released.
