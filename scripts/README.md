@@ -25,14 +25,14 @@ Each run writes a run record ([results conventions](../results/README.md)).
 
 The pinned fits, the original producer records and every distribution CSV are committed in [data/pilots/m5-blind](../data/pilots/m5-blind/README.md), with their digests in `SHA256SUMS`. For a replay, set `FIT_DIRECTORY` to `fits/<fold>/<model>` there, and take the configuration and the two fit digests from the [frozen fold and fit-pin table](../configs/frozen/README.md#select-the-fits-and-pin-blind-distributions).
 
-The commands below reproduce the CSVs byte for byte. A rerun writes new timestamps in `run.toml`, so its digest never matches a pin. Always pass the committed producer TOML, with its published digest, to
+The commands below reproduced the CSVs byte for byte on the original machine with Julia 1.12.7. A rerun writes new timestamps in `run.toml`, so its digest never matches a pin. Always pass the committed producer TOML, with its published digest, to
 [common-dispersion prediction](pilot_temporal_common_dispersion.jl),
 [calibration](#produce-a-calibrated-pair) and
 [scoring](../configs/frozen/README.md#score-the-released-outcomes).
 
 ### Produce the temporal distributions
 
-After the freeze configurations are tagged, Torkel runs one producer per comparator using the selected, saved 2013–2016 fit. Supply that role's frozen training configuration and the independently published SHA-256 values of the fit's `run.toml` and `parameters.toml`. The training record must pin the exact configuration bytes. Obtain the outcome-free exposure for `--target none` with the [release exporter](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions). Run in a prediction workspace containing the released exposure, demography and regional weather.
+After the freeze configurations are tagged, run one producer per comparator using the selected, saved 2013–2016 fit. Supply that role's frozen training configuration and the independently published SHA-256 values of the fit's `run.toml` and `parameters.toml`. The training record must pin the exact configuration bytes. Obtain the outcome-free exposure for `--target none` with the [release exporter](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions). Run in a prediction workspace containing the released exposure, demography and regional weather.
 
 ```sh
 julia --startup-file=no --project=environments/pilot-profile scripts/pilot_temporal_predictions.jl \
