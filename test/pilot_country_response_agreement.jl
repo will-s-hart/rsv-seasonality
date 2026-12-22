@@ -31,4 +31,32 @@ include("../scripts/pilot_country_response_agreement.jl")
     neural[(-2, 4)] = ((1, 1, 1, 3), -2.0)
     @test_throws ErrorException compare_country_cells(fixed, neural, support)
 end
+
+@testset "Four-location support preserves country weights" begin
+    fixed = Dict((0, 0) => (fill(-1.0, 10), fill(1.0, 30), fill(0.0, 10), fill(0.0, 10)),
+                 (2, 1) => (fill(-1.0, 9), fill(-1.0, 10), fill(-1.0, 10), fill(-1.0, 10)),
+                 (4, 2) => (fill(-1.0, 20), Float64[], fill(-1.0, 10), fill(-1.0, 10)))
+    neural = Dict((0, 0) => ((10, 30, 10, 10), 0.5), (2, 1) => ((9, 10, 10, 10), 0.5),
+                  (4, 2) => ((20, 0, 10, 10), -0.5))
+    support = [split("0,2,0,1,10,30,10,10", ','), split("2,4,1,2,9,10,10,10", ','),
+               split("4,6,2,3,20,0,10,10", ',')]
+    rows = compare_country_cells(fixed, neural, support)
+    @test all(row -> row.min_days >= 10, rows)
+    @test length(rows) == 3
+    all_locations = location_agreement(rows, 1)
+    @test all_locations.cells == 2
+    @test all_locations.same_sign == 1
+    @test all_locations.location_days == [19, 40, 20, 20]
+    @test (all_locations.fixed_min, all_locations.fixed_max) == (-1.0, 0.25)
+    dense = location_agreement(rows, 10)
+    @test dense.cells == dense.both_positive == 1
+    @test dense.location_days == [10, 30, 10, 10]
+    @test dense.rms_difference == 0.25
+
+    output = IOBuffer()
+    write_location_agreement(output, rows, (1, 10))
+    header, _, data = split(chomp(String(take!(output))), '\n')
+    @test endswith(header, "JP-01_days,JP-47_days,hhs1_days,hhs5_days")
+    @test endswith(data, ",10,30,10,10")
+end
 end
