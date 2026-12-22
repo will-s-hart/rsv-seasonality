@@ -28,6 +28,6 @@ Commit a generated file when both hold:
 - a later step or the other side needs its exact bytes, such as a frozen fit or a blind prediction;
 - it is small (under about 1 MB for the set) and holds no outcomes, restricted data or private paths.
 
-Put the set in `data/pilots/<name>/` with a `SHA256SUMS`, a short README and a `-text` line in `.gitattributes`. Do this in the PR that proposes the pin, so that a freeze never pins a file only one side holds. Pin results by the digests of files a rerun reproduces (parameters, distributions) where you can: a `run.toml` carries timestamps, so its digest can't be reproduced. [M5 example](https://github.com/will-s-hart/rsv-seasonality/pull/592)
+Put the set in `data/pilots/<name>/` with a `SHA256SUMS`, a short README and a `-text` line in `.gitattributes`. Do this in the PR that proposes the pin, so that a freeze never pins a file only one side holds. Pin results by the digests of files a rerun reproduces (parameters, distributions) where you can: a `run.toml` carries timestamps, so its digest can't be reproduced. [M5 example](../data/pilots/m5-blind/README.md)
 
 Label every result as synthetic or empirical. Results on held-out years (2018–2019) exist only after the pilot freeze ([R5](../notes/decisions.md#reset-14-december-2026)).

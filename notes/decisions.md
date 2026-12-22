@@ -137,7 +137,7 @@ The freeze's access order names Torkel as the producer of the blind distribution
 
 **What replaces the separation between producer and scorer.** The drift check set out these steps, which keep the freeze's access order. Each step's files are committed, and pass independent review, before the next step opens any outcomes:
 
-1. The ten blind predictions and the common-dispersion pairs merge ([#592](https://github.com/will-s-hart/rsv-seasonality/pull/592)).
+1. The ten blind predictions and the common-dispersion pairs are committed (merged on 22 December, [#592](https://github.com/will-s-hart/rsv-seasonality/pull/592)).
 2. A Will run then exports each same-country target's 2013–2016 outcomes, calibrates the pair and opens a PR with the calibrated files. It merges after independent review, not by the run itself. A Will run also commits the fit and producer records and distributions of the other two secondaries ([#545](https://github.com/will-s-hart/rsv-seasonality/pull/545), [#548](https://github.com/will-s-hart/rsv-seasonality/pull/548)).
 3. Only when the ten primary blind files and every eligible calibrated pair are on `main` does a Will run export the 2018–2019 outcomes. No fold goes early, because the temporal and same-country folds share the same outcomes. The release doesn't wait for a secondary: one that isn't on `main` by then is reported as not run, as the [addendum](#freeze-addendum-20-december-2026) says.
 4. Will's side scores, and the review role recomputes independently.
