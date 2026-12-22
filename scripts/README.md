@@ -290,6 +290,30 @@ matches or identify the fitted difference from weekly surveillance. The curves e
 intercepts, susceptible depletion and reporting effects. Use the [training likelihood profiles](../notes/modelling-methodology.md#what-the-training-weather-can-identify-in-the-two-feature-ude)
 to investigate which differences the observations can resolve.
 
+## Changes in the shared responses along observed weather (M6)
+
+Set `ARCHIVE_DIR` to the indexed **Training weather and saved responses**
+directory from the 20 December 16:00 run. The
+[comparison](pilot_shared_response_changes.jl) joins the two saved zero-lag
+weather terms by location and local date, then subtracts each day's value
+from the next calendar day's value. It uses the shared linear and four-unit
+shared neural training responses from #549.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_shared_response_changes.jl \
+  "$ARCHIVE_DIR" results/pilot_shared_response_changes/"$RUN_ID"
+```
+
+`changes.csv` reports all paired 2013–2016 transitions and the subset in
+which both endpoints lie in cells occupied by each country, using the
+2 °C by 1 g/kg cells from #535. Each transition counts once per location
+and subset. A pair is counted separately if either model's absolute
+change is at or below the displayed threshold. The sign comparison uses
+a numerical threshold of 10⁻⁷ log units and a sensitivity threshold of
+0.01 log units. The median and 90th percentile of absolute changes use
+all transitions in the row's subset. `run.toml` records the settings and
+input digests.
+
 ## Country contrast agreement on common weather (M6)
 
 Use the indexed 2013–2016 weather exports from #535 and #536, the country-mixed
