@@ -142,6 +142,37 @@ use 2 °C by 1 g/kg cells with lower-inclusive edges. Blank cells have no
 observed days for the country in A–B or the pooled panel in C–D. C–D use the
 same colour scale and show training-fit point estimates.
 
+
+## Shared weather terms across the training calendar (M6)
+
+Use the indexed **Training weather and saved responses** directory from the
+20 December 16:00 run. The [calendar figure](pilot_shared_seasonal_response.jl)
+pairs the daily zero-lag model exports by location and local date and checks
+that both fits use the same observed temperature and specific humidity.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_shared_seasonal_response.jl \
+  "$ARCHIVE_DIR" results/pilot_shared_seasonal_response/"$RUN_ID"
+```
+
+The new directory contains `figure.svg`, `monthly.csv` and `run.toml`. The
+table lists the mean log terms on their original fit scale, the full-calendar
+local reference for each model and the means after subtracting that reference.
+It also lists the total and shared-cell day counts. Blank subset means indicate
+months with zero days in shared cells.
+
+**Draft caption.** Monthly mean weather terms from the saved shared linear
+and four-unit neural fits on observed local days in 2013–2016. Each model’s
+curve at a location is expressed in natural-log units of daily reproduction
+potential relative to its own mean across all 1,461 local days. Solid curves
+average every observed day in the calendar month across the four years.
+Dashed curves average only days in weather cells occupied at least once in
+each country anywhere in the training period, using the same full-calendar
+reference. Bars give the percentage of all days in each location and month
+in these cells. Cells are 2 °C by 1 g/kg with zero-origin, lower-inclusive
+edges. Okinawa contributes one shared-cell day in each of July and August.
+The panels describe fitted weather terms and historical support.
+
 ## Recurrence of training weather across years (M6)
 
 Use `linear-weather-response.csv` from the indexed M6 training-weather figure
