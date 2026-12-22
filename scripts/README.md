@@ -23,26 +23,16 @@ Each run writes a run record ([results conventions](../results/README.md)).
 
 ### Reproduce a frozen blind handoff
 
-Use the [frozen fold and fit-pin table](../configs/frozen/README.md#select-the-fits-and-pin-blind-distributions)
-to select the training configuration and the two fit digests for each role.
-`FIT_DIRECTORY` must contain the selected fit's exact `run.toml` and `parameters.toml`.
-A rerun of the training recipe writes new timestamps in `run.toml` and fails the
-original fit-record pin.
+The pinned fits, the original producer records and every distribution CSV are committed in [data/pilots/m5-blind](../data/pilots/m5-blind/README.md), with their digests in `SHA256SUMS`. For a replay, set `FIT_DIRECTORY` to `fits/<fold>/<model>` there, and take the configuration and the two fit digests from the [frozen fold and fit-pin table](../configs/frozen/README.md#select-the-fits-and-pin-blind-distributions).
 
-In the [repository handoff report](../WORKFLOWS.md#torkels-handoff), give the
-repository paths or byte-for-byte recovery instructions for both fit TOMLs and the
-original blind producer `run.toml` for each fold and role. Record the producing
-commit, the prediction command with its input releases, and the SHA-256 values of
-the producer TOML and each distribution CSV. Use the commands below to reproduce
-the distribution CSVs. Each replay writes a newly dated producer TOML. Pass the
-original producer TOML with its published digest to
+The commands below reproduced the CSVs byte for byte on the original machine with Julia 1.12.7. A rerun writes new timestamps in `run.toml`, so its digest never matches a pin. Always pass the committed producer TOML, with its published digest, to
 [common-dispersion prediction](pilot_temporal_common_dispersion.jl),
 [calibration](#produce-a-calibrated-pair) and
 [scoring](../configs/frozen/README.md#score-the-released-outcomes).
 
 ### Produce the temporal distributions
 
-After the freeze configurations are tagged, Torkel runs one producer per comparator using the selected, saved 2013–2016 fit. Supply that role's frozen training configuration and the independently published SHA-256 values of the fit's `run.toml` and `parameters.toml`. The training record must pin the exact configuration bytes. Obtain the outcome-free exposure for `--target none` with the [release exporter](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions). Run in a prediction workspace containing the released exposure, demography and regional weather.
+After the freeze configurations are tagged, run one producer per comparator using the selected, saved 2013–2016 fit. Supply that role's frozen training configuration and the independently published SHA-256 values of the fit's `run.toml` and `parameters.toml`. The training record must pin the exact configuration bytes. Obtain the outcome-free exposure for `--target none` with the [release exporter](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions). Run in a prediction workspace containing the released exposure, demography and regional weather.
 
 ```sh
 julia --startup-file=no --project=environments/pilot-profile scripts/pilot_temporal_predictions.jl \
@@ -151,6 +141,36 @@ location intercept and susceptible fraction outside this term. All panels
 use 2 °C by 1 g/kg cells with lower-inclusive edges. Blank cells have no
 observed days for the country in A–B or the pooled panel in C–D. C–D use the
 same colour scale and show training-fit point estimates.
+
+## Shared weather terms across the training calendar (M6)
+
+Use the indexed **Training weather and saved responses** directory from the
+20 December 16:00 run. The [calendar figure](pilot_shared_seasonal_response.jl)
+pairs the daily zero-lag model exports by location and local date and checks
+that both fits use the same observed temperature and specific humidity.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_shared_seasonal_response.jl \
+  "$ARCHIVE_DIR" results/pilot_shared_seasonal_response/"$RUN_ID"
+```
+
+The new directory contains `figure.svg`, `monthly.csv` and `run.toml`. The
+table lists the mean log terms on their original fit scale, the full-calendar
+local reference for each model and the means after subtracting that reference.
+It also lists the total and shared-cell day counts. Blank subset means indicate
+months with zero days in shared cells.
+
+**Draft caption.** Monthly mean weather terms from the saved shared linear
+and four-unit neural fits on observed local days in 2013–2016. Each model’s
+curve at a location is expressed in natural-log units of daily reproduction
+potential relative to its own mean across all 1,461 local days. Solid curves
+average every observed day in the calendar month across the four years.
+Dashed curves average only days in weather cells occupied at least once in
+each country anywhere in the training period, using the same full-calendar
+reference. Bars give the percentage of all days in each location and month
+in these cells. Cells are 2 °C by 1 g/kg with zero-origin, lower-inclusive
+edges. Okinawa contributes one shared-cell day in each of July and August.
+The panels describe fitted weather terms and historical support.
 
 ## Separate fixed-feature country profiles (M6)
 
@@ -331,6 +351,30 @@ matches or identify the fitted difference from weekly surveillance. The curves e
 intercepts, susceptible depletion and reporting effects. Use the [training likelihood profiles](../notes/modelling-methodology.md#what-the-training-weather-can-identify-in-the-two-feature-ude)
 to investigate which differences the observations can resolve.
 
+## Changes in the shared responses along observed weather (M6)
+
+Set `ARCHIVE_DIR` to the indexed **Training weather and saved responses**
+directory from the 20 December 16:00 run. The
+[comparison](pilot_shared_response_changes.jl) joins the two saved zero-lag
+weather terms by location and local date, then subtracts each day's value
+from the next calendar day's value. It uses the shared linear and four-unit
+shared neural training responses from #549.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_shared_response_changes.jl \
+  "$ARCHIVE_DIR" results/pilot_shared_response_changes/"$RUN_ID"
+```
+
+`changes.csv` reports all paired 2013–2016 transitions and the subset in
+which both endpoints lie in cells occupied by each country, using the
+2 °C by 1 g/kg cells from #535. Each transition counts once per location
+and subset. A pair is counted separately if either model's absolute
+change is at or below the displayed threshold. The sign comparison uses
+a numerical threshold of 10⁻⁷ log units and a sensitivity threshold of
+0.01 log units. The median and 90th percentile of absolute changes use
+all transitions in the row's subset. `run.toml` records the settings and
+input digests.
+
 ## Country contrast agreement on common weather (M6)
 
 Use the indexed 2013–2016 weather exports from #535 and #536, the country-mixed
@@ -370,6 +414,26 @@ julia --startup-file=no --project=. scripts/pilot_country_contrast_calendar.jl \
 `CONTRAST_DIR` is the indexed #556 output directory. The command reads no
 weekly outcomes. The table counts occurrences of cell-average contrast signs
 and does not estimate signs separately for each day.
+
+## Calendar of the training country-contrast gain (M6)
+
+Use the indexed [#578](https://github.com/will-s-hart/rsv-seasonality/pull/578)
+weekly-gains directory from the 22 December 01:00 run. The
+[figure command](pilot_country_weekly_gain_figure.jl) reads only its
+`weekly_gains.csv` and `run.toml`.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_country_weekly_gain_figure.jl \
+  "$WEEKLY_GAINS_DIR" results/pilot_country_weekly_gain_figure/"$RUN_ID"
+```
+
+The command writes `figure.svg`, `caption.md`, `calendar_year_gains.csv` and
+`run.toml` to a new directory. Each complete native week contributes its
+paired log-likelihood gain at the week midpoint. The figure shows cumulative
+paths and signed calendar-year subtotals on common scales across locations.
+The CSV gives positive, negative and net contributions by location and
+midpoint year, plus all-year totals. Each endpoint retains its saved opening
+states and observation parameters. The comparison uses 2013–2016 training fits.
 
 ## Synthetic experiments (completed)
 
