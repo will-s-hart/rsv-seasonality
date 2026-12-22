@@ -5,6 +5,7 @@ using Printf
 
 const COUNTRY_RADIUS_REFERENCE = 2.0
 const COUNTRY_RADIUS_INITIAL = 0.008
+const COUNTRY_RADIUS_STEP = 0.004
 const COUNTRY_RADIUS_MAXIMUM = 0.032
 const COUNTRY_RADIUS_TOLERANCE = 0.001
 const COUNTRY_RADIUS_RAYS = (
@@ -24,7 +25,7 @@ function bracket_country_radius(evaluate_loss)
     outer = probe(COUNTRY_RADIUS_INITIAL)
     while outer.loss < COUNTRY_RADIUS_REFERENCE && outer.radius < COUNTRY_RADIUS_MAXIMUM
         inner = outer
-        outer = probe(min(2 * outer.radius, COUNTRY_RADIUS_MAXIMUM))
+        outer = probe(min(outer.radius + COUNTRY_RADIUS_STEP, COUNTRY_RADIUS_MAXIMUM))
     end
     outer.loss >= COUNTRY_RADIUS_REFERENCE ||
         error("Two-log-unit loss was not reached by RMS $(outer.radius)")
@@ -93,6 +94,7 @@ function run_country_profile_radius(observations::RetainedObservationFiles, sour
         config["simultaneous"] = true
         config["log_likelihood_loss_reference"] = COUNTRY_RADIUS_REFERENCE
         config["initial_daily_rms_radius"] = COUNTRY_RADIUS_INITIAL
+        config["outward_daily_rms_step"] = COUNTRY_RADIUS_STEP
         config["maximum_daily_rms_radius"] = COUNTRY_RADIUS_MAXIMUM
         config["radius_bracket_tolerance"] = COUNTRY_RADIUS_TOLERANCE
         rays = map(collect(COUNTRY_RADIUS_RAYS)) do (direction, signs)
