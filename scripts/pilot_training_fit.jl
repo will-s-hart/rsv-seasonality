@@ -108,12 +108,17 @@ function fit_penalty(weights, features::CountryMixedNeuralWeather, l2, deviation
            deviation_l2 * sum(abs2, view(weights, common+1:length(weights)))
 end
 
+training_location_shape(shape, id) = shape
+training_location_shape(shapes::NamedTuple, id) =
+    Geo.is_japan(id) ? getproperty(shapes, Symbol(id)) : nothing
+
 function training_objective(panel, fit, japan_offset; l2_penalty=0, deviation_l2_penalty=0, waning=WANING)
     maximum(abs, fit.weights) > CLIMATE_GUARD && return 1e12 + sum(abs2, fit.weights)
     score = zero(first(fit.weights))
     for (row, nuisance) in zip(panel, fit.locals)
         means, _ = fit_expected_reports(row, fit.weights, nuisance, japan_offset; waning)
-        score += sum(training_logmass(obs, mean, constant, fit.shape, fit.concentration)
+        shape = training_location_shape(fit.shape, row.id)
+        score += sum(training_logmass(obs, mean, constant, shape, fit.concentration)
                      for (obs, mean, constant) in zip(row.observations, means, row.constants))
     end
     return -score + fit_penalty(fit.weights, first(panel).features, l2_penalty, deviation_l2_penalty)
@@ -183,20 +188,35 @@ function exact_training_mass(obs::USObservation, mean, fit)
     return observation_loglikelihood(obs, law)
 end
 
-function write_training_fit(output, panel, fit, runs, record; waning=WANING)
+function training_location_year_scores(row, masses)
+    years = [year(row.days[first(week)] + Day(3)) for week in row.weeks]
+    return map(unique(years)) do calendar_year
+        indices = findall(==(calendar_year), years)
+        (row.id, calendar_year, length(indices), sum(view(masses, indices)))
+    end
+end
+
+function write_training_fit(output, panel, fit, runs, record; waning=WANING, by_year=false)
     parameters = Dict{String,Any}("weights" => fit.weights, "locations" => Dict())
     japan_offset = fit.shape !== nothing
-    any(row -> Geo.is_japan(row.id), panel) &&
-        (parameters["japan_nb2_shape"] = something(fit.shape, JAPAN_SHAPE))
+    if fit.shape isa NamedTuple
+        parameters["japan_nb2_shape_by_location"] = Dict(string(id) => shape for (id, shape) in pairs(fit.shape))
+    elseif any(row -> Geo.is_japan(row.id), panel)
+        parameters["japan_nb2_shape"] = something(fit.shape, JAPAN_SHAPE)
+    end
     fit.concentration !== nothing && (parameters["pcr_concentration"] = fit.concentration)
 
+    location_year_scores = Tuple[]
     total = open(joinpath(output, "locations.csv"), "w") do io
         csv(io, "location_id", "training_weeks", "log_likelihood")
         sum(zip(panel, fit.locals)) do (row, nuisance)
             means, trajectory = fit_expected_reports(row, fit.weights, nuisance, japan_offset; waning)
             population_balance_error(trajectory, row.demo) < 1e-10 || error("Population balance failed")
-            score = sum(exact_training_mass(obs, mean, fit) for (obs, mean) in zip(row.observations, means))
+            dispersion = (; shape=training_location_shape(fit.shape, row.id), fit.concentration)
+            masses = [exact_training_mass(obs, mean, dispersion) for (obs, mean) in zip(row.observations, means)]
+            score = sum(masses)
             csv(io, row.id, length(row.weeks), score)
+            by_year && append!(location_year_scores, training_location_year_scores(row, masses))
             parameters["locations"][row.id] = Dict(
                 "weights" => fit.weights[row.weights], "log_intercept" => nuisance[1],
                 "opening_susceptible_fraction" => opening_susceptible_fraction(nuisance),
@@ -206,6 +226,12 @@ function write_training_fit(output, panel, fit, runs, record; waning=WANING)
         end
     end
 
+    if by_year
+        open(joinpath(output, "location_years.csv"), "w") do io
+            csv(io, "location_id", "year", "training_weeks", "log_likelihood")
+            foreach(row -> csv(io, row...), location_year_scores)
+        end
+    end
     open(io -> TOML.print(io, parameters; sorted=true), joinpath(output, "parameters.toml"), "w")
     record["start_diagnostics"] = [Dict(
         "start" => i, "objective" => -result.score, "gradient_maximum" => result.gradient_maximum,
