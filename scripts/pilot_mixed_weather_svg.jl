@@ -1,5 +1,12 @@
 # Dependency-free plots for the training-weather maps. Cell titles give
 # exact support counts and the plotted value.
+function weather_contrast_colour(value, limit)
+    fraction = min(1, abs(value) / limit)
+    endpoint = value < 0 ? (31, 88, 143) : (172, 59, 13)
+    rgb = round.(Int, (1 - fraction) .* (244, 240, 223) .+ fraction .* endpoint)
+    return "rgb($(join(rgb, ',')))"
+end
+
 function write_mixed_weather_svg(io, rows, reference, synthetic)
     kind = synthetic ? "SYNTHETIC CHECK" : "PILOT TRAINING WEATHER"
     write_training_weather_svg(io, rows, reference;
@@ -28,12 +35,7 @@ function write_training_weather_svg(io, rows, reference;
     limit = maximum(abs(getproperty(row.contrast, field))
                     for row in rows if row.support > 0 for (field, _) in panels)
     limit = max(0.01, round(limit, RoundUp; sigdigits=2))
-    function colour(v)
-        fraction = min(1, abs(v) / limit)
-        endpoint = v < 0 ? (31, 88, 143) : (172, 59, 13)
-        rgb = round.(Int, (1 - fraction) .* (244, 240, 223) .+ fraction .* endpoint)
-        return "rgb($(join(rgb, ',')))"
-    end
+    colour(v) = weather_contrast_colour(v, limit)
     support_colours = ("#d9e0e7", "#bbdfd4", "#53ab9c", "#095d5e")
     support_index(n) = n == 0 ? 1 : n < 5 ? 2 : n < 20 ? 3 : 4
     println(io, """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 950" width="1160" height="950"
