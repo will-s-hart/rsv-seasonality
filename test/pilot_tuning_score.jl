@@ -205,3 +205,5 @@ include("pilot_fitted_weather_response.jl")
 
 include("pilot_fixed_hidden_country_profile.jl")
 include("pilot_neural_cell_profile.jl")
+
+include("pilot_country_weekly_gains.jl")
