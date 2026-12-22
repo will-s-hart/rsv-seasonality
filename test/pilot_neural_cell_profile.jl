@@ -32,6 +32,24 @@ include("neural_cell_fixture.jl")
     @test_throws ArgumentError common_support_cells((; cells=cells[[1, 5]]))
 end
 
+function short_neural_panel(z)
+    days = Date(2013, 1, 1):Day(1):Date(2013, 2, 11)
+    weeks = [i:i+6 for i in 1:7:length(days)]
+    demo = constant_demography(100_000.0, length(days); births_per_day=5)
+    raw = map(("JP-01", "hhs1")) do id
+        observations = Geo.is_japan(id) ?
+            [JapanObservation(2i, SentinelSites(25 + i, ReportingUnknown)) for i in eachindex(weeks)] :
+            [USObservation(PCR, 3i, ReportedTests(PCR, 100 + i)) for i in eachindex(weeks)]
+        constants = Geo.is_japan(id) ? zeros(length(weeks)) :
+            [observation_loglikelihood(o, BinomialPositivity(0.5)) + o.denominator.tests * log(2)
+             for o in observations]
+        (; id, days, weeks, observations, constants, demo, standardised_weather=z[:, 1:length(days)])
+    end
+    return training_fit_panel(raw, "country_mixed_neural"; hidden_units=4, reference=z)
+end
+
+include("pilot_neural_band_profile.jl")
+
 @testset "Refitting a fixed pair of weather cells" begin
     # Two supported cells with unequal samples, a nine-day cell and a one-country cell.
     z = [sin(i / 29) + i / 20 for k in 1:2, i in 1:82] .- [2.0, 1.5]
@@ -57,19 +75,7 @@ end
     @test frame' * frame ≈ I
     @test cell_frame([0, 1.0, 0, 0])' * [0, 1.0, 0, 0] == zeros(3)
 
-    days = Date(2013, 1, 1):Day(1):Date(2013, 2, 11)
-    weeks = [i:i+6 for i in 1:7:length(days)]
-    demo = constant_demography(100_000.0, length(days); births_per_day=5)
-    raw = map(("JP-01", "hhs1")) do id
-        observations = Geo.is_japan(id) ?
-            [JapanObservation(2i, SentinelSites(25 + i, ReportingUnknown)) for i in eachindex(weeks)] :
-            [USObservation(PCR, 3i, ReportedTests(PCR, 100 + i)) for i in eachindex(weeks)]
-        constants = Geo.is_japan(id) ? zeros(length(weeks)) :
-            [observation_loglikelihood(o, BinomialPositivity(0.5)) + o.denominator.tests * log(2)
-             for o in observations]
-        (; id, days, weeks, observations, constants, demo, standardised_weather=z[:, 1:length(days)])
-    end
-    panel = training_fit_panel(raw, "country_mixed_neural"; hidden_units=4, reference=z)
+    panel = short_neural_panel(z)
     full = vcat(weights, repeat(encode_local([log(1.8), 0.45, log(1e-4), -5.0]), 2), -0.6, 0.2)
     for fixed in (true, false)
         hidden = fixed ? weights[1:12] : nothing
