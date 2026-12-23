@@ -21,13 +21,17 @@ function write_tuning_score_svg(io)
     line(x1, y1, x2, y2; color="#dce3e7", width=1, dash="none") = println(io,
         """<line x1="$x1" y1="$y1" x2="$x2" y2="$y2" stroke="$color" stroke-width="$width" stroke-dasharray="$dash"/>""")
     reference_color = "#596872"
+    location_gains = [@sprintf("%+.2f in %s", gain, location)
+                      for panel in TUNING_SCORE_PANELS for (location, gain) in panel.locations]
+    gain_summary = join(location_gains, ", ", ", and ")
 
     println(io, """<svg xmlns="http://www.w3.org/2000/svg" width="940" height="323" viewBox="0 0 940 323"
         role="img" aria-labelledby="title description" font-family="DejaVu Sans, sans-serif"
         font-variant-numeric="tabular-nums">
         <title id="title">Linear weather gains on 2017 tuning weeks</title>
         <desc id="description">Signed gains in log score for zero-lag linear weather versus the selected harmonics
-        on $TUNING_SCORE_WEEKS matched weeks per location. Separate Japan and US axes use different ranges.
+        on $TUNING_SCORE_WEEKS matched weeks per location. The gains in log units were $gain_summary.
+        Separate Japan and US axes use different ranges.
         A dashed line at $TUNING_SCORE_REFERENCE marks the descriptive reference on each axis.
         Okinawa is just below the reference. Hokkaido and both US regions exceed it.</desc>
         <rect width="940" height="323" fill="white"/>""")
