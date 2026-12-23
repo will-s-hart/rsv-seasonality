@@ -172,6 +172,25 @@ in these cells. Cells are 2 °C by 1 g/kg with zero-origin, lower-inclusive
 edges. Okinawa contributes one shared-cell day in each of July and August.
 The panels describe fitted weather terms and historical support.
 
+## Fitted weather response signs on shared training weather (M6)
+
+The [figure command](pilot_shared_response_sign_figure.jl) combines the reported
+location counts for [partial slopes](https://github.com/will-s-hart/rsv-seasonality/pull/579)
+and [day-to-day changes](https://github.com/will-s-hart/rsv-seasonality/pull/582).
+It takes only a new output directory.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_shared_response_sign_figure.jl \
+  results/pilot_shared_response_sign_figure/"$RUN_ID"
+```
+
+The directory contains `figure.svg`, a draft manuscript `caption.md` and
+`run.toml` with the published counts, settings and source links. Partial slope
+signs are compared at single days in shared cells. Day-to-day signs require
+both endpoints in shared cells and apply either of two minimum absolute change
+thresholds to both fits. Each bar uses the corresponding eligible day or
+transition count. The figure describes the saved training-fit point estimates.
+
 ## Separate fixed-feature country profiles (M6)
 
 Use the [saved separate fit](https://github.com/will-s-hart/rsv-seasonality/pull/555)
