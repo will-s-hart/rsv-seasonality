@@ -124,8 +124,13 @@ Work in this order. Prepare later milestones in parallel where nothing blocks th
   - timing scenarios and draft manuscript figures.
 
   Precipitation as a rival driver is considered here.
-- **Preparation before M5:** allowed on the saved 2013–2016 training fits and 2017 tuning fits: climate response surfaces with training-weather support maps, and the [#65](https://github.com/will-s-hart/rsv-seasonality/issues/65) contrast tools. Use no 2018–2019 outcomes.
-- **Stop point (22 December), until the M5 results report merges or the next steering meeting:** the surfaces and contrasts have enough evidence. Start no new fit, profile or sensitivity of the Japan–US contrast or the response shape. What remains is timing-scenario code (Torkel's side) and draft figures from results already on `main` (Will's side). PRs and ready branches open on 22 December are finished and reviewed as normal, after M5 PRs.
+- **Order and stop point (23 December), until the next steering meeting:** M5 has reported. What is left of M6, in this order:
+  1. *Timing scenario (Will's side).* Run the scenario in [#619](https://github.com/will-s-hart/rsv-seasonality/pull/619) once, on calendar 2017 at the four locations, with the committed temporal linear fit. Stop at one result PR.
+  2. *Precipitation (Will's side).* The daily series, then the comparison in [D13](decisions.md#precipitation-as-a-rival-weather-driver-23-december-2026). Stop at one PR for each.
+  3. *Torkel's open handoffs (review role).* Open these finished revisions now, whatever their status line, in place of #568, #570 and #594 in turn: `torkel/2026-12-23-m6-neural-comparator-rebase`, `torkel/2026-12-22-m6-weather-partition-rebase` and `torkel/2026-12-23-m6-neural-band-roundoff`. Run no more replays of the synthetic band profiles.
+
+  The draft figure set is complete ([#616](https://github.com/will-s-hart/rsv-seasonality/pull/616) arranges it), and the surfaces and contrasts have enough evidence. Start no other figure, fit, profile or sensitivity. PRs open on 23 December are finished and reviewed as normal. When these items are done or in review, end the run.
+- **Held-out years:** the 2018–2019 outcomes were released for the frozen evaluation. Until the next steering meeting, M6 may plot them beside the saved M5 predictions and scores, but may not fit, tune, rescore or select anything with them.
 - **Tracking:** [#427](https://github.com/will-s-hart/rsv-seasonality/issues/427)
 
 ## Parked work
@@ -140,8 +145,9 @@ Don't work on these topics without a steering decision or Will's go-ahead. Close
 - ERA5 provenance beyond the recorded Great Lakes caveat: provider masks, station comparisons and assimilation feedback. This is the remainder of [#22](https://github.com/will-s-hart/rsv-seasonality/issues/22).
 - Further demography and natality refinement: appendix births, weekday allocation and births in the opening month.
 - More verification tooling for scoring or delivery rehearsals. The tools on `main` are enough for M5.
-- Further sensitivity analyses of the 2017 tuning ranking, replays of merged results and new synthetic benchmark nulls, until M5 reports or Will or Torkel asks for one in [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108). Candidate questions go to M6.
-- New sensitivities of the training-period country contrast (omitted locations or years, dispersion rules, waning, cell or band choices), until the M5 results report merges or the next steering meeting. PRs and ready branches open on 22 December are exempt.
+- Further sensitivity analyses of the 2017 tuning ranking, replays of merged results and new synthetic benchmark nulls, until the next steering meeting or a request from Will or Torkel. D13's comparison is exempt. Raise candidate questions as Proposed entries.
+- New sensitivities of the training-period country contrast (omitted locations or years, dispersion rules, waning, cell or band choices), until the next steering meeting. PRs and ready branches open on 22 December are exempt, and so are their revisions.
+- New fits, scores or sensitivities that use 2018–2019 outcomes, and new draft figures other than for the timing and precipitation results, until the next steering meeting. PRs open on 23 December and their revisions are exempt.
 - Searching for the original records of archived exploratory runs. Rerun instead.
 
 ## Issue map
