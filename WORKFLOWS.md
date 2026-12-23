@@ -64,10 +64,10 @@ Torkel's agents can push branches but cannot write to issues or PRs. A pushed br
 
 1. Torkel's agent pushes `torkel/<YYYY-MM-DD>-<topic>`, branched from current `main` or from the branch it stacks on. The branch carries `reports/YYYY-MM-DD_torkel_<topic>.md`. Its first line is the status: **Ready for review**, **Decision requested** or **Work in progress**. Then it gives the milestone and *done when* item, the base branch, what changed, the result, the command, the checks, and questions that need a decision (each also a Proposed entry on the branch) or data needs.
 2. The review role acts on the status:
-   - **Ready for review:** open a PR from the branch, with the report's title, a link to the report, the milestone and the labels `torkel-handoff` and `owner: torkel`; then review it. A PR on a parked topic is opened and then closed with the reason, so Torkel's agents can read the outcome.
+   - **Ready for review:** open a PR from the branch, with the report's title, a link to the report, the milestone and the labels `torkel-handoff` and `owner: torkel`; then review it. If the report says it replaces or revises an open PR, open the new PR, close the old one as superseded with a link, and check the old review's open points in the new review. A PR on a parked topic is opened and then closed with the reason, so Torkel's agents can read the outcome.
    - **Decision requested:** relay the question once, in plain text, to the tracking issue or PR, and label it `needs-decision`. Steering decides it or escalates it ([Decisions](#decisions)).
-   - **Work in progress:** skip it.
-3. Feedback comes back as PR comments. Torkel's agents read them and push fixes to the same branch, which updates the PR. The review role may itself push trivial [results](notes/results.md) conflict fixes and missing citation lines to the branch.
+   - **Work in progress:** skip it, unless the report says the only step left is to apply it to an open PR. That is a finished revision: treat it as ready for review.
+3. Feedback comes back as PR comments. Torkel's agents answer with a complete revision. They push it to the same branch, which updates the PR. If their run can only publish a new branch from `main`, they push the whole change as a new `torkel/` branch, with **Ready for review** on the report's first line and `Replaces #N` on its second. Don't leave instructions for someone else to apply a fix. The review role may itself push trivial [results](notes/results.md) conflict fixes and missing citation lines to the branch.
 
 ## Labels and milestones
 

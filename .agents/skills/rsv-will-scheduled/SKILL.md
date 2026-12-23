@@ -29,9 +29,7 @@ Rank 3–8 deliverables from these sources, in this order:
    - **Conflicted:** rebase; you can do this yourself.
    - **Parked or superseded:** close it yourself, saying why in one line, and keep the branch.
 3. **Unticked *done when* items** in the tracking issues of milestones Will owns or shares, in plan order, starting with the first unblocked milestone. Split a large item into steps a worker can finish in one run.
-4. **Preparation the plan allows in parallel,** so the next milestone can start the moment its prerequisite merges. That means:
-   - M5's next step in the [D12 order](../../../notes/decisions.md#m5-production-on-wills-side-22-december-2026), prepared and tested on synthetic inputs while the step before it is in review;
-   - M6 draft figures from results already on `main`, within the plan's M6 stop point, using no 2018–2019 outcomes.
+4. **Preparation the plan allows in parallel,** so the next milestone can start the moment its prerequisite merges. For M6, take only what the plan's [stop point](../../../notes/analysis-plan.md#m6-interpretation-after-m5) lists, in its order, and keep to its rule on 2018–2019 outcomes.
 5. **Stacked follow-ups.** While a critical-path PR waits for review, build its next step on a branch from it. Base that PR on the earlier branch and say so in the description. Keep within the common protocol's cap of two PRs stacked on unmerged bases. Never stack an M5 step that opens outcomes: its prerequisite must be on `main`.
 6. **Task issues:** `gh issue list --label task --label "owner: will"`. These are housekeeping such as speeding up CI. Give at most one worker a task issue per run, once sources 1–3 are assigned. Label the PR `task` and `owner: will`, and close the issue from it (`Closes #N`).
 
