@@ -110,6 +110,66 @@ with counts for each location and country totals in location-days. A cell is
 marked as occupied in both countries if each contributes at least one day.
 This rule describes weather coverage at the chosen resolution.
 
+## Country contrasts and the shared neural comparator (M6)
+
+The [draft figure](pilot_country_profile_figure.jl) uses the published
+aggregate training tables from [#408](https://github.com/will-s-hart/rsv-seasonality/pull/408),
+[#410](../reports/2026-12-14_will_pilot_comparator_scores.md),
+[#544](https://github.com/will-s-hart/rsv-seasonality/pull/544) and
+[#551](https://github.com/will-s-hart/rsv-seasonality/pull/551).
+The command needs only the root Julia project and a fresh output directory.
+It writes `figure.svg`, the plotted profile and weather summaries in
+`contrasts.csv`, and `run.toml` with the transcribed tables and their sources.
+The tables use the precision printed in the original reports.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_country_profile_figure.jl \
+  results/pilot_country_profile_figure/"$RUN_ID"
+```
+
+For full precision, supply the original [#408 shared fit](https://github.com/will-s-hart/rsv-seasonality/pull/408)
+(`run.toml`, `locations.csv`), [#551 profile](pilot_fixed_hidden_country_profile.jl)
+(`run.toml`, `profile.csv`, `locations.csv`) and [#544 map](pilot_mixed_weather_map.jl)
+(`run.toml`, `cells.csv`). The profile and map must use the same mixed weights.
+This mode uses the scale-one profile rows for the mixed fit, checks agreement
+with the published precision and retains the unrounded inputs in the run record.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_country_profile_figure.jl \
+  "$SHARED_FIT" "$FIXED_HIDDEN_PROFILE" "$MIXED_MAP" \
+  results/pilot_country_profile_figure/"$RUN_ID"
+```
+
+**Draft caption.** Country differences in the fitted RSV weather response,
+2013–2016. A compares four fits on the mixed network’s fixed hidden features
+with a shared four-unit network that learnt its own features. Zero removes
+the country deviation and one restores its fitted value. At each scale the
+profile refits the common output weights, local parameters and both dispersions.
+Positive gains favour the profile point. B shows the median and full range
+of the Japan-to-US weather multiplier ratio across shared 2 °C by 1 g/kg
+cells. Each country supplies half the weather weight within each cell.
+The second series requires ten location-days per country. The bars describe
+variation across weather, with no sampling uncertainty estimated.
+C shows how the mixed model’s unpenalised training gain at scale one changes
+with the choice of shared comparator. Each Japanese location supplies 207
+complete weeks and each US location 208. The comparison uses the saved fits
+that met the maximum absolute gradient cutoff of `1e-4`. In the
+[restart check](https://github.com/will-s-hart/rsv-seasonality/pull/559),
+a shared fit with a lower penalised objective reached the weight limit and
+missed that cutoff. The gains describe the selected fits.
+
+**Calculation.** The shared fit’s log likelihood is its penalty minus its
+minimised objective. The penalised gain is the shared objective minus the
+profile objective. The joint calculations use these published totals to
+avoid summing rounded local values. For a fixed hidden response vector
+`h`, the two readouts have weights `w + s d` and `w − s d` at scale `s`.
+At a common weather pair `x`, relative to the [same reference](#reading-the-maps)
+`r`, the log ratio is `2s dᵀ(h(x) − h(r))`. The refitted common weights
+cancel. Averaging log ratios in each cell preserves this identity, so each
+cell ratio at scale `s` is the scale-one ratio raised to `s`. The same
+transformation applies to the extrema and the middle observation of each
+odd-sized set of cells. It cannot recover either country's absolute curve.
+
 ## Shared climate response and training-weather support (M6)
 
 Use the default [training-weather support export](pilot_training_weather_support.jl)
