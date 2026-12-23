@@ -8,6 +8,7 @@
 | [Results](results.md) | Current headline results by milestone |
 | [Decisions](decisions.md) | Settled choices, reset rules, pre-freeze defaults and proposals waiting on people |
 | [Modelling methodology](modelling-methodology.md) | Scientific design: hypothesis, renewal model, observation links, comparators, transfer protocol |
+| [Draft pilot manuscript figures](pilot/pilot-manuscript-figures.md) | Main and supplementary figure order, captions and rendering instructions |
 | [Data sources](data-sources.md) | Acquisition routes and the staging of the pilot weather |
 | [Literature review](literature-review.md) | Evidence on climate, behaviour and RSV seasonality |
 | [UDE types considered](ude-types-considered.md), [introduction to UDEs](introduction-to-udes.pdf) | Background on universal differential equations |
