@@ -576,6 +576,35 @@ in `profiles.csv`. Compare `unrestricted/locations.csv` with
 gains. The two endpoint directories contain fitted parameters and all start
 diagnostics. The comparison describes sensitivity to the training window.
 
+## Rainfall comparison (M6)
+
+Use the retained temporal baseline training and tuning exports, released daily
+demography, pinned regional temperature and humidity, and the
+[D13 precipitation series](../notes/decisions.md#precipitation-as-a-rival-weather-driver-23-december-2026).
+The precipitation CSV provides `location_id,date,precipitation_mm` from each
+native opening through 31 December 2017.
+
+```sh
+julia --startup-file=no --threads=20 --project=environments/pilot-profile \
+    scripts/pilot_rainfall_comparison.jl configs/m6/rainfall-comparison.toml \
+    "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV" "$REGIONAL_WEATHER" \
+    "$DAILY_PRECIPITATION" "results/pilot_rainfall_comparison/$RUN_ID"
+```
+
+Each of the four arms fits the location-specific annual and semiannual
+harmonics and the same observation and renewal nuisance parameters. The
+weather arms add shared zero-lag terms. Each term uses its pooled 2013–2016
+location-day mean and population standard deviation. The rain term models
+`log1p(precipitation_mm)`, where ERA5 total precipitation can include snow
+in liquid water equivalent.
+
+Each arm's directory holds fitted parameters and seeded and warm start
+diagnostics. The top-level `locations.csv` and `weeks.csv` give the training
+and 2017 scores, and `paired_gains.csv` gives the two additions to the nested
+models on the same complete native 2017 weeks. Compare the shared humidity
+weight in `temperature_humidity/parameters.toml` and
+`all_weather/parameters.toml` at global weight index 18.
+
 ## Synthetic experiments (completed)
 
 `synthetic_two_country.jl` and the other `synthetic_*.jl` scripts, with `compare_synthetic_generation_scores.jl`, reproduce the synthetic experiments recorded in [notes/synthetic](../notes/synthetic/). M3 uses the `pilot_recovery_*` scripts instead.

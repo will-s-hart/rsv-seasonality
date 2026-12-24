@@ -15,6 +15,7 @@ PROFILE_TARGETS += test-profile-pilot_temporal_seasonal_profile
 
 PROFILE_FIT_AND_PREDICT += test-profile-pilot_temperature_contrast test-profile-pilot_joint_country_profile
 PROFILE_FIT_AND_PREDICT += test-profile-pilot_timing_scenario
+PROFILE_FIT_AND_PREDICT += test-profile-pilot_rainfall_comparison
 
 .PHONY: help check test-profile test-profile-setup test-profile-refits test-profile-fit-and-predict \
 	$(PROFILE_TARGETS) test-python docs all

@@ -1,0 +1,4 @@
+# D13 exploratory comparison. Each arm also gets the indicated nested starts.
+seed = 20261209
+starts = 8
+maximum_iterations = 1000
