@@ -115,4 +115,6 @@ The full list of M6 results is in the PR list of [#427](https://github.com/will-
 
 ## M7. Checks behind the paper's claims
 
-No results yet. [Specification](pilot/pilot-manuscript-checks.md).
+[Specification](pilot/pilot-manuscript-checks.md).
+
+**C5. Linear climate slopes (empirical, post hoc sensitivity).** Of the four single-location omissions, only leaving out Okinawa reversed the specific-humidity slope, from +0.01972 to −0.00791 log units of daily reproduction potential per g/kg. The Japan-only and US-only estimates also differed in sign (+0.02766 and −0.00233). This weakens the evidence for a consistently positive humidity response. The temperature slope was negative in all seven 2013–2016 fits. [Slope table and calculation](../reports/2026-12-24_14_torkel_codex.md) · [Pinned fits #592](https://github.com/will-s-hart/rsv-seasonality/pull/592) · [Country fits #501](https://github.com/will-s-hart/rsv-seasonality/pull/501)
