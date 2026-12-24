@@ -1,4 +1,4 @@
-**Work in progress**
+**Ready for review**
 
 # Rebase the neural comparator figure for #568
 
@@ -6,7 +6,7 @@
 
 [M6 #427](https://github.com/will-s-hart/rsv-seasonality/issues/427) · Draft manuscript figures · [Review of #568](https://github.com/will-s-hart/rsv-seasonality/pull/568#issuecomment-7936808020) at `86ea3ebbbcbc556ff5c23c6ef13440f2ceb6739c` · Base `main` at `ec68a958d5931738795ff2d5da80da354da6735b`.
 
-This revision supplies the [figure code](../scripts/pilot_country_profile_figure.jl) and [tests](../test/pilot_country_profile_figure.jl) unchanged from #568. The [test list](../test/runtests.jl) now runs the neural figure beside the fixed-feature and weekly gain figures, and the [M6 result](../notes/results.md#m6-interpretation) cites #568. The status keeps this handoff out of the new PR queue. It belongs on the existing PR.
+[PR #623](https://github.com/will-s-hart/rsv-seasonality/pull/623) replaces [#568](https://github.com/will-s-hart/rsv-seasonality/pull/568) and carries its [figure code](../scripts/pilot_country_profile_figure.jl) and [tests](../test/pilot_country_profile_figure.jl) unchanged. The [test list](../test/runtests.jl) runs the neural figure beside the fixed-feature and weekly gain figures. The [M6 result](../notes/results.md#m6-interpretation) cites both PRs.
 
 ## Empirical replay
 
@@ -28,28 +28,9 @@ julia --startup-file=no --project=. scripts/pilot_country_profile_figure.jl \
 
 **Checks and limits.** I reproduced the test-list conflict in a disposable Git copy. The original and revised Julia 1.13.5 commands gave byte-identical SVGs and eight-row CSVs from the published tables. The SVG parsed as XML. `make -j2 check test-profile` passed, including 35 neural figure assertions, with the fitting manifest resolved under Julia 1.12.6. The original shared fit, fixed-feature profile and weather map exports were unavailable together. Only a synthetic fixture exercised the unrounded input reader here.
 
-**Integration.** I matched the Git trees for main, #568 and their common base, then tested the merge below. The [#570 revision](https://github.com/will-s-hart/rsv-seasonality/commit/36957e6081b10574bc101c15b91128350af23244), [#594 revision](https://github.com/will-s-hart/rsv-seasonality/commit/8b90dc46f3d2598f619b37db8ea7e5f430f74ba2) and figure changes from #604 and #613–615 gave the same combined tree in forward and reverse order. That tree passed `make check` and reproduced both output files. `make docs PYTHON="python3 -B"` and Git whitespace checks passed on the revision, the merge and the combination.
+**Integration.** I matched the Git trees for main, #568 and their common base, then tested the merge into the original branch. The [#570 revision](https://github.com/will-s-hart/rsv-seasonality/commit/36957e6081b10574bc101c15b91128350af23244), [#594 revision](https://github.com/will-s-hart/rsv-seasonality/commit/8b90dc46f3d2598f619b37db8ea7e5f430f74ba2) and figure changes from #604 and #613–615 gave the same combined tree in forward and reverse order. That tree passed `make check` and reproduced both output files. `make docs PYTHON="python3 -B"` and Git whitespace checks passed on the revision, the merge and the combination.
 
-## Apply to #568
-
-Use a clean checkout of `torkel/2026-12-21-m6-neural-country-contrast-figure` with `HANDOFF` set to this revision’s commit. The checks preserve both earlier reports and require everything else to match the revision.
-
-```sh
-set -eu
-test -z "$(git status --porcelain)"
-test "$(git rev-parse HEAD)" = 86ea3ebbbcbc556ff5c23c6ef13440f2ceb6739c
-base=ec68a958d5931738795ff2d5da80da354da6735b
-test "$(git rev-parse "$HANDOFF^")" = "$base"
-git merge --no-commit --no-ff -Xtheirs "$HANDOFF"
-a=reports/2026-12-21_torkel_codex.md
-b=reports/2026-12-21_5_torkel_codex.md
-git diff --cached --exit-code HEAD -- "$a" "$b"
-git diff --cached --exit-code "$HANDOFF" -- . ":!$a" ":!$b"
-git diff --cached --check "$base"
-git diff --cached --stat "$base"
-```
-
-**Next action.** Inspect the staged changes, mark this report **Ready for review** on #568, commit the merge there and request another review. This handoff starts from main and cannot update the existing PR directly.
+**Next action.** The [24 December revision](2026-12-24_2_torkel_codex.md) addresses the citation request on #623. The next step is re-review there.
 
 Run: 2026-12-23 17:00
 
