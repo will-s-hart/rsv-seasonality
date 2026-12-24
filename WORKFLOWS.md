@@ -15,8 +15,9 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
 
   Nothing is pushed directly to `main`: a ruleset requires a PR whose CI checks pass. The weekly steering report reaches `main` in the steering PR.
 - **One deliverable per PR.** A run can deliver several PRs. Extend your own open PR rather than opening a near-duplicate.
+- **Claiming a queue item.** An item in the plan's [queue](notes/analysis-plan.md#queue) with an open PR, drafts included, or a pushed branch is taken. Will's runs open a draft PR when they start an item, with the item's name in the title (an empty first commit is enough). A draft with no push for six hours is free to take over: continue on its branch. The queue assigns items by side, so Torkel's runs don't need to claim theirs.
 - **Stacked PRs.** Work that builds on an unmerged PR goes on a branch from that PR's branch, and its PR uses that branch as its base. Say so in the description.
-- **Milestone and labels at creation.** Every PR that advances a milestone gets that milestone and its owner label, plus `result` if it delivers a fit, score or recovery number, and `held-out` if it touches M5 machinery or 2018–2019 data. For example: `gh pr create --milestone "M2 Comparator ladder" --label "owner: will" --label result`. Guidance and housekeeping PRs have no milestone; label guidance changes `guidance`.
+- **Milestone and labels at creation.** Every PR that advances a milestone gets that milestone and its owner label, plus `result` if it delivers a fit, score or recovery number, and `held-out` if it touches M5 machinery or 2018–2019 data. For example: `gh pr create --milestone "M7 Checks behind the paper's claims" --label "owner: will" --label result`. Guidance and housekeeping PRs have no milestone; label guidance changes `guidance`.
 - **The PR description is the report.** It covers:
   - the milestone and the *done when* item it advances;
   - the result, as numbers or a table, labelled synthetic or empirical;
@@ -25,7 +26,7 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
   - what comes next.
 
   Scheduled runs end the description with `Run: YYYY-MM-DD HH:MM` (the run's start, London time), so steering can count deliverables per run.
-- **Results.** A result PR also adds its own lines to its milestone's section of [results](notes/results.md), citing the PR, and removes lines it supersedes. Add a `reports/` file only for a result worth keeping in full.
+- **Results.** A PR adds lines to [results](notes/results.md) only for an M7 item or a number the manuscript cites. They go in the milestone's section, cite the PR and replace the lines they supersede. Add a `reports/` file only for a result worth keeping in full.
 - **The plan is not a status board.** Research PRs don't edit [the plan](notes/analysis-plan.md). Status lives in the milestone's tracking issue, which the review role updates at merge.
 - **Drafts are not ready for review.** Mark a PR ready when it is done.
 
@@ -38,7 +39,10 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
   - Is it in proportion, with no unneeded verification machinery?
   - Does it leave [the plan](notes/analysis-plan.md) alone, unless it is a steering or guidance PR?
   - Is it consistent with [decisions](notes/decisions.md)?
-  - Does it keep 2018–2019 outcomes out before the freeze?
+  - Does it use 2018–2019 outcomes only as [D14](notes/decisions.md#use-of-20182019-outcomes-after-m5-24-december-2026) allows?
+  - For an M7 check: did the PR state what would weaken the claim before its results, and report against it, as the [specification](notes/pilot/pilot-manuscript-checks.md#rules-for-every-check) says?
+
+  For prose and figures, the reviewer checks the numbers against their source once and runs no refits.
 - **Dispositions.** Post one comment per review, opening with one of these, and set the matching label:
 
   | Disposition | Label |
@@ -60,10 +64,10 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
 
 ## Torkel's handoff
 
-Torkel's agents can push branches but cannot write to issues or PRs. A pushed branch with a report is the complete handoff.
+Torkel's agents can push branches but cannot write to issues or PRs. A pushed branch with a report is the complete handoff. A branch must carry a result, a revision, code, a manuscript section or a request (for a decision, or for a [missing input](#work-held-up-by-the-other-side)), never only a status report. With nothing to hand off, push nothing.
 
 1. Torkel's agent pushes `torkel/<YYYY-MM-DD>-<topic>`, branched from current `main` or from the branch it stacks on. The branch carries `reports/YYYY-MM-DD_torkel_<topic>.md`. Its first line is the status: **Ready for review**, **Decision requested** or **Work in progress**. Then it gives the milestone and *done when* item, the base branch, what changed, the result, the command, the checks, and questions that need a decision (each also a Proposed entry on the branch) or data needs.
-2. The review role acts on the status:
+2. The review role ignores a branch that holds only a status report. Otherwise it acts on the status:
    - **Ready for review:** open a PR from the branch, with the report's title, a link to the report, the milestone and the labels `torkel-handoff` and `owner: torkel`; then review it. If the report says it replaces or revises an open PR, open the new PR (from the latest complete revision only, if there are several), close the old one as superseded with a link, and check the old review's open points in the new review. A PR on a parked topic is opened and then closed with the reason, so Torkel's agents can read the outcome.
    - **Decision requested:** relay the question once, in plain text, to the tracking issue or PR, and label it `needs-decision`. Steering decides it or escalates it ([Decisions](#decisions)).
    - **Work in progress:** skip it, unless the report says the only step left is to apply it to an open PR. That is a finished revision: treat it as ready for review.
@@ -71,13 +75,13 @@ Torkel's agents can push branches but cannot write to issues or PRs. A pushed br
 
 ## Labels and milestones
 
-Each GitHub milestone M1–M6 has one **tracking issue** (label `tracking`) whose body holds the definition link, a dated status line, the *done when* checklist and the PR list. The plan's issue map lists them.
+Each GitHub milestone has one **tracking issue** (label `tracking`) whose body holds the definition link, a dated status line, the *done when* checklist and the PR list. The plan's issue map lists them.
 
 | Label | Meaning | Who sets it |
 | --- | --- | --- |
 | `owner: will`, `owner: torkel` | Whose remit | author, or review for handoffs |
 | `result` | Delivers a fit, score or recovery number | author |
-| `held-out` | Touches M5 machinery or 2018–2019 data; check R5 | author or review |
+| `held-out` | Touches M5 machinery or 2018–2019 data; check [D14](notes/decisions.md#use-of-20182019-outcomes-after-m5-24-december-2026) | author or review |
 | `guidance` | Only Will, steering (the meeting or the drift check) or an approved owner decision merges | author or review |
 | `needs-decision` | Can't merge or proceed until a decision is taken; steering decides or escalates it, and whoever records the decision removes the label | anyone |
 | `owner-decision` | The one open issue of decisions that steering escalated to Will and Torkel | steering |
@@ -103,7 +107,7 @@ Settled choices, reset rules and pre-freeze defaults are in [decisions](notes/de
 2. **Steering decides.** Each weekly meeting takes every Proposed entry, `needs-decision` item and question left in a PR, issue or handoff. It decides each one itself, including methods in either owner's remit and questions put to Will or Torkel, unless the question is critical to the project's direction. The drift check may decide those that block work that week. Only these are critical:
    - the aim, or the scope (countries, regions and years);
    - signing off a freeze, as one item for the whole package, and any change to what a freeze specifies after its sign-off ([who runs a step](#work-held-up-by-the-other-side) isn't part of that). Before sign-off, its contents are steering's to decide: fit pins, optimiser starts and endpoints, benchmarks, fold eligibility, observation rules and the steps of the access order;
-   - anything that would let anyone see held-out outcomes before the frozen predictions, blind and calibrated, are pinned, including loosening R5;
+   - anything that would let anyone see held-out outcomes before the frozen predictions, blind and calibrated, are pinned, including loosening R5, and any loosening of [D14](notes/decisions.md#use-of-20182019-outcomes-after-m5-24-december-2026);
    - commitments outside the repository, such as data agreements, spending, access, publication and authorship.
 
    A question isn't critical because it mentions the freeze or the held-out years, or because it was addressed to Will or Torkel. If in doubt, decide it and record it: a later meeting, Will or Torkel can reverse it. The exception is possible early exposure of held-out outcomes, which can't be reversed: escalate that.

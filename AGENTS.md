@@ -6,9 +6,9 @@ This Julia research project belongs to Will Hart and Torkel Loman. It asks wheth
 
 Read these in order, and stop once you have enough for the task.
 
-1. [Analysis plan](notes/analysis-plan.md): milestone definitions, owners, order and parked work. It is the authority on what to do next.
+1. [Analysis plan](notes/analysis-plan.md): milestone definitions, owners, the [queue](notes/analysis-plan.md#queue) and parked work. It is the authority on what to do next.
 2. Milestone tracking issues (`gh issue list --label tracking`): live status and the *done when* checklist for each milestone.
-3. [Decisions](notes/decisions.md): settled choices and the defaults to use before the freeze. Don't reopen them.
+3. [Decisions](notes/decisions.md): settled choices. Don't reopen them.
 4. [Results](notes/results.md): the current headline numbers.
 5. Scheduled runs only: your role skill ([below](#scheduled-runs)).
 6. As the task needs: [methodology](notes/modelling-methodology.md), [notes index](notes/README.md), [scripts](scripts/README.md), [python](python/README.md), [data](data/README.md) and [results](results/README.md) conventions, and [WORKFLOWS.md](WORKFLOWS.md) for branches, review, labels and handoffs.
@@ -19,23 +19,23 @@ Read these in order, and stop once you have enough for the task.
 
 Progress means ticking a milestone's *done when*, in this order of value:
 
-1. a fit, a score or a recovery result;
-2. a decision proposal that unblocks the freeze;
-3. getting ready work merged.
+1. a finished manuscript section or an M7 check;
+2. getting ready work merged;
+3. a decision proposal that something waits on.
 
-Not progress: auditing sources or archive vintages, reconciling denominators, re-verifying pinned inputs, verifying a verifier, searching for lost artifacts, widening the geography.
+Not progress: variants of a finished check, one PR per figure, replays of merged results, auditing sources or archive vintages, reconciling denominators, re-verifying pinned inputs, verifying a verifier, searching for lost artifacts, widening the geography.
 
 - **The pilot inputs are final** ([R1](notes/decisions.md#reset-14-december-2026)). Do data work only when a milestone needs it; name the milestone and your stop point first.
 - **Rerun, don't excavate** ([R2](notes/decisions.md#reset-14-december-2026)).
 - **Verify in proportion** ([R3](notes/decisions.md#reset-14-december-2026)). Test code and back each result with the command that reproduces it.
-- **Don't wait for the freeze** ([R4](notes/decisions.md#reset-14-december-2026)). Training and tuning work uses the [provisional defaults](notes/decisions.md#provisional-defaults-before-the-freeze).
-- **Protect the held-out years** ([R5](notes/decisions.md#reset-14-december-2026)). Until the freeze, don't fit, score, plot or quality-check anything that uses 2018–2019 outcomes.
-- **Use the time.** A scheduled research run works for 1–2 hours and delivers several PRs or handoffs with up to three parallel workers, unless every remaining item waits on a person or on review ([protocol](.agents/skills/rsv-scheduled-run/SKILL.md#2-time-queue-and-workers)).
+- **Keep M7 to its [specification](notes/pilot/pilot-manuscript-checks.md).** Don't add arms, variants or checks. The frozen fits, scores and class don't change.
+- **Use 2018–2019 outcomes only as [D14](notes/decisions.md#use-of-20182019-outcomes-after-m5-24-december-2026) allows.** It now governs in place of R5.
+- **Follow the queue.** A scheduled research run takes the next unblocked items in the plan's [queue](notes/analysis-plan.md#queue) for its side, with up to three parallel workers. It ends when there are none, however short that is ([protocol](.agents/skills/rsv-scheduled-run/SKILL.md#2-time-queue-and-workers)). An item with an open PR or a pushed branch is [taken](WORKFLOWS.md#branches-and-pull-requests).
 - **Finish before you start.** Deal with review feedback (label `changes-needed`), conflicts on your open PRs and items Will or Torkel approved in the `owner-decision` issue first.
 - **Need a decision:** add a "Proposed" entry to [decisions](notes/decisions.md#proposed) with a default and carry on with the default. Don't say who should decide: steering decides, or escalates to Will and Torkel ([pipeline](WORKFLOWS.md#decisions)). Label a PR `needs-decision` only if it can't merge until then.
 - **Blocked by access:** state the need in general terms and ask any run or person with access ([how](WORKFLOWS.md#access-problems)). Never name machines or runners.
 - **Waiting on the other side isn't a blocker** until you have checked who holds the inputs. If your side can do the step, do it ([how](WORKFLOWS.md#work-held-up-by-the-other-side)).
-- **Minimal prompt** (such as "continue"): take the first unblocked milestone in your remit, deliver a PR ready for review, and keep going while time allows.
+- **Minimal prompt** (such as "continue"): take the next unblocked item in the queue for your side and deliver a PR ready for review.
 
 ## Ownership
 
@@ -43,7 +43,7 @@ Not progress: auditing sources or archive vintages, reconciling denominators, re
 | --- | --- |
 | **Will** | Observation models, renewal dynamics, inference, scoring, the committed data subsets |
 | **Torkel** | Climate inputs, neural responses, differentiation, optimisation, fitting compute |
-| **Both** | The pilot freeze, interpretation |
+| **Both** | A freeze, the interpretation and the manuscript |
 
 Agents act for their person within that remit. Help across remits goes through a PR. Steering decides most open questions and escalates only those critical to the project's direction ([decision pipeline](WORKFLOWS.md#decisions)). Torkel's agents can push branches but can't write to issues or PRs, so they hand off through a branch and report ([Torkel's handoff](WORKFLOWS.md#torkels-handoff)).
 
@@ -68,12 +68,13 @@ Agents act for their person within that remit. Help across remits goes through a
 | Content | Where |
 | --- | --- |
 | Milestone status | The tracking issue body, updated by the review role at merge. Research PRs don't edit the plan. |
-| A result | The PR description, plus your own lines in your milestone's section of [results](notes/results.md). A `reports/` file only for a result worth keeping in full. |
+| A result | The PR description. Add lines to [results](notes/results.md) only for an M7 item or a number the manuscript cites, and a `reports/` file only for a result worth keeping in full. |
+| The manuscript | `manuscript/`, one file per section, as the plan's [M8](notes/analysis-plan.md#m8-pilot-manuscript-draft) describes |
 | Choices and proposals | [Decisions](notes/decisions.md) |
 | Scientific design | [Methodology](notes/modelling-methodology.md) |
 | Data | Full datasets in the ignored `data/raw/` and `data/processed/`; only small redistributable subsets are committed ([data conventions](data/README.md)). |
 
-Never commit credentials, provider transcripts or generated results. The one exception is small [pinned files](results/README.md#pinned-files) that a later step or the other side needs.
+Never commit credentials, provider transcripts or generated results. The exceptions are small [pinned files](results/README.md#pinned-files) that a later step or the other side needs, and the manuscript's five main figures.
 
 ## Scheduled runs
 

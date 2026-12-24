@@ -12,7 +12,7 @@ Load [the common protocol](../rsv-scheduled-run/SKILL.md) first. The saved promp
 
 The meeting asks three things:
 
-- Did the week move the pilot towards a held-out result?
+- Did the week move the pilot towards a finished manuscript?
 - What should stop?
 - What comes next?
 
@@ -58,7 +58,7 @@ Spawn four members as subagents: in Codex with `spawn_agent` (`collaboration.spa
 | Will's representative | Observation, inference and scoring; Will's milestones |
 | Torkel's representative | Climate inputs, neural response and optimisation; Torkel's milestones |
 | Independent scientific supervisor | Is the science sound, and does the work answer the research question? What would a referee of the paper ask? |
-| Delivery critic | The shortest path to the held-out pilot result. Which work and process to stop. Where agents are over-verifying. |
+| Delivery critic | The shortest path to the pilot manuscript. Which work and process to stop. Where agents are over-verifying. |
 
 1. Share the proposals and disagreements. For a second round, if needed, send each member a follow-up: in Codex with `followup_task` (`collaboration.followup_task`), in Claude Code with SendMessage, or with a new subagent given the first round.
 2. Take explicit votes. A decision passes with at least three of the four votes, including the supervisor's.
@@ -102,7 +102,7 @@ The drift check tightens the research agents' direction for the rest of the week
 3. **Close** PRs that are parked, superseded or stale, as the review role would, with one line of reason each.
 4. **Redirect.** Make the changes the evidence calls for in one PR on `steering/<YYYY-MM-DD>-drift`, labelled `guidance`. Within these limits you may change:
    - [the plan](../../../notes/analysis-plan.md): the milestone order, stop points within a milestone, and additions to the parked list. Removals wait for Sunday or Will. For example, pause a line of work until a named event, or point research runs at the next milestone's preparation. Mark each temporary park "until <event>, or the next steering meeting".
-   - agent guidance that agents misread: `AGENTS.md`, `WORKFLOWS.md` and `.agents/`, but not the review and merge rules, the restated R1–R5 rules or this section;
+   - agent guidance that agents misread: `AGENTS.md`, `WORKFLOWS.md` and `.agents/`, but not the review and merge rules, the restated R1–R5 and D14 rules or this section;
    - [decisions](../../../notes/decisions.md#proposed): turn questions buried in PR or issue comments into "Proposed" entries, each with a default. Decide those that block work this week, as the meeting would (section 2, step 3), and leave the rest for Sunday;
    - [results](../../../notes/results.md): trim lines that later results supersede.
 
@@ -110,7 +110,7 @@ The drift check tightens the research agents' direction for the rest of the week
 5. **Review and merge.** Give one reviewer subagent, which had no part in writing the PR, the diff, the metrics table and [WORKFLOWS.md](../../../WORKFLOWS.md#review-and-merge). Don't give it your conclusions. Ask for a disposition as WORKFLOWS defines it, and post the review as a PR comment. Make the changes it asks for and have it re-review once. If the re-review is **Merge** and CI passes, merge the PR with a merge commit and delete the branch. Otherwise leave it open for Sunday.
 6. **Unblock the critical path.** Merge any open PR when all of these hold:
    - its latest independent review ([WORKFLOWS](../../../WORKFLOWS.md#review-and-merge)) is **Merge**, on the current head;
-   - if it is a `guidance` PR that changes the review and merge rules, the restated R1–R5 rules or this section, the weekly meeting voted it through, or an approved `owner-decision` item or a direct decision by Will or Torkel covers it;
+   - if it is a `guidance` PR that changes the review and merge rules, the restated R1–R5 and D14 rules or this section, the weekly meeting voted it through, or an approved `owner-decision` item or a direct decision by Will or Torkel covers it;
    - CI passes and it merges cleanly;
    - any decision it needs is recorded: by steering, in an approved `owner-decision` item, or directly by Will or Torkel.
 
