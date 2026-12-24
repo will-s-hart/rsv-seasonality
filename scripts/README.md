@@ -45,6 +45,22 @@ The command maps harmonic forcing to the baseline role and linear weather to the
 
 Publish the date and separate SHA-256 values for each role's `run.toml` and `distributions.csv` before the evaluation outcome release. The run record binds the distribution to the role, exposure, frozen recipe and saved fit. Pass these two files and pins to the corresponding blind temporal configuration in the [evaluation scorer](https://github.com/will-s-hart/rsv-seasonality/pull/434). The two prediction runs use the same baseline exposure release.
 
+### Plot score accrual within the temporal hold-out years
+
+Set `TEMPORAL_SCORES_DIR` to the `temporal/` directory in the private
+`m5-evaluation-20261222-2200` handoff for the [published M5 report](../reports/2026-12-22_will_m5_held_out_evaluation.md).
+The [figure command](pilot_held_out_accrual_figure.jl) pairs saved log masses
+using the complete native weeks listed by each scoring role. The sum resets at
+the start of each midpoint year. It checks annual and combined endpoints
+against the published table.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_held_out_accrual_figure.jl \
+    "$TEMPORAL_SCORES_DIR" results/pilot_held_out_accrual_figure/"$RUN_ID"
+```
+
+The output directory holds a draft `figure.svg`, `caption.md` and `run.toml`.
+
 ### Produce the same-country blind distributions
 
 After the freeze configurations are tagged, run one producer per model and held location. Supply the frozen training configuration for that fold and comparator, plus the independently published SHA-256 values of the saved fit's `run.toml` and `parameters.toml`. Set `TARGET` to `JP-01`, `JP-47`, `hhs1` or `hhs5` and use the [outcome-free exposure export](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions) for the same target.
@@ -619,6 +635,35 @@ in `profiles.csv`. Compare `unrestricted/locations.csv` with
 `equality/locations.csv` for the paired retained-week counts and likelihood
 gains. The two endpoint directories contain fitted parameters and all start
 diagnostics. The comparison describes sensitivity to the training window.
+
+## Rainfall comparison (M6)
+
+Use the retained temporal baseline training and tuning exports, released daily
+demography, pinned regional temperature and humidity, and the
+[D13 precipitation series](../notes/decisions.md#precipitation-as-a-rival-weather-driver-23-december-2026).
+The precipitation CSV provides `location_id,date,precipitation_mm` from each
+native opening through 31 December 2017.
+
+```sh
+julia --startup-file=no --threads=20 --project=environments/pilot-profile \
+    scripts/pilot_rainfall_comparison.jl configs/m6/rainfall-comparison.toml \
+    "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV" "$REGIONAL_WEATHER" \
+    "$DAILY_PRECIPITATION" "results/pilot_rainfall_comparison/$RUN_ID"
+```
+
+Each of the four arms fits the location-specific annual and semiannual
+harmonics and the same observation and renewal nuisance parameters. The
+weather arms add shared zero-lag terms. Each term uses its pooled 2013–2016
+location-day mean and population standard deviation. The rain term models
+`log1p(precipitation_mm)`, where ERA5 total precipitation can include snow
+in liquid water equivalent.
+
+Each arm's directory holds fitted parameters and seeded and warm start
+diagnostics. The top-level `locations.csv` and `weeks.csv` give the training
+and 2017 scores, and `paired_gains.csv` gives the two additions to the nested
+models on the same complete native 2017 weeks. Compare the shared humidity
+weight in `temperature_humidity/parameters.toml` and
+`all_weather/parameters.toml` at global weight index 18.
 
 ## Synthetic experiments (completed)
 
