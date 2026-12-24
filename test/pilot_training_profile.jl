@@ -17,6 +17,7 @@ end
                   history_max=Real, seed=Int, starts=Int, maximum_iterations=Int))
     @test parsed.config == config
     @test parsed.sha256 == digest(example)
+    @test read_training_fit_configuration(example).config == config
 
     mktempdir() do directory
         path = joinpath(directory, "config.toml")
@@ -25,7 +26,10 @@ end
         for (field, value) in (("lag", 0), ("lag_days", 2.5), ("seed", -1), ("starts", false),
                                ("screen", "unflagged"), ("locations", [1]), ("locations", ["JP-01", "JP-01"]),
                                ("history_max", true), ("history_max", 0), ("l2_penalty", 1.0),
-                               ("variant", "shared_neural"))
+                               ("variant", "shared_neural"), ("reproduction_number_floor", true),
+                               ("reproduction_number_floor", 0), ("reproduction_number_floor", -1),
+                               ("reproduction_number_floor", 6), ("reproduction_number_floor", Inf),
+                               ("reproduction_number_floor", NaN))
             push!(invalid, merge(config, Dict(field => value)))
         end
         for settings in invalid
@@ -33,6 +37,8 @@ end
             @test_throws ArgumentError run_configured_training_fit("missing", "missing", output, path)
         end
         @test !ispath(output)
+        open(io -> TOML.print(io, merge(config, Dict("reproduction_number_floor" => 0.5))), path, "w")
+        @test read_training_fit_configuration(path).config["reproduction_number_floor"] == 0.5
     end
 end
 
@@ -437,6 +443,73 @@ end
     @test_throws ArgumentError check_neural_settings("country_mixed_neural", 2, l2, l2)
     @test_throws ArgumentError check_neural_settings("country_mixed_neural", 2, l2, Inf)
     @test_throws ArgumentError check_neural_settings("shared_neural", 2, l2, deviation_l2)
+
+    @testset "Reproduction-number floor and decoded likelihood gradients" begin
+        nweights, nlocations = 2, length(panel)
+        default_starts = training_starts(panel, nweights, true, true; starts=3, seed=SEED)
+        @test default_starts == training_starts(panel, nweights, true, true; starts=3, seed=SEED,
+                                                reproduction_number_floor=1.05)
+        default_decode = training_decoder(nweights, nlocations, true, true)
+        @test default_decode(first(default_starts)) ==
+              training_decoder(nweights, nlocations, true, true; reproduction_number_floor=1.05)(first(default_starts))
+        @test default_decode(first(default_starts)).locals[1] == decode_local(first(default_starts)[3:6])
+
+        floor = 0.5
+        lower = training_local_lower_bounds(floor)
+        decode = training_decoder(nweights, nlocations, true, true; reproduction_number_floor=floor)
+        starts = training_starts(panel, nweights, true, true; starts=3, seed=SEED, reproduction_number_floor=floor)
+        for (default, lowered) in zip(default_starts, starts)
+            @test default_decode(default).locals[1] ≈ decode(lowered).locals[1]
+            @test default_decode(default).locals[2] ≈ decode(lowered).locals[2]
+        end
+        @test decode_local(encode_local([log(0.7), local_parameters[2:end]...], lower), lower)[1] ≈ log(0.7)
+
+        z = copy(first(starts))
+        z[3] = z[6] = -1000.0  # Japan: log R and reporting scale at their lower bounds.
+        z[end] = -1000.0      # US: the concentration is at its lower bound.
+        decoded = decode(z)
+        @test decoded.locals[1][1] == log(floor)
+        @test default_decode(z).locals[1][1] == log(1.05)
+        @test ForwardDiff.gradient(q -> training_objective(panel, decode(q), true), z)[6] == 0
+        bounds = training_bound_diagnostics(panel, decoded, lower)
+        @test length(bounds) == 4nlocations + 2
+        @test bounds[1]["relative_position"] == 0.0
+        @test bounds[1]["bound"] == "lower"
+        @test bounds[4]["status"] == "saturated_transform"
+        @test bounds[end]["flagged"]
+
+        point = vcat(decoded.locals..., log(decoded.shape), log(decoded.concentration))
+        decoded_likelihood(x) = -training_objective(panel,
+            (; decoded.weights, locals=[x[1:4], x[5:8]], shape=exp(x[9]), concentration=exp(x[10])), true)
+        fd = map(eachindex(point)) do k
+            step = zeros(length(point))
+            step[k] = 1e-5
+            (decoded_likelihood(point + step) - decoded_likelihood(point - step)) / 2e-5
+        end
+        @test getindex.(bounds, "log_likelihood_derivative") ≈ fd atol=1e-6 rtol=1e-5
+
+        at_bound = (; decoded..., score=decoded_likelihood(point), iterations=0, gradient_maximum=0.0)
+        mktempdir() do output
+            write_training_fit(output, panel, at_bound, [at_bound], Dict{String,Any}();
+                               reproduction_number_floor=floor)
+            saved = TOML.parsefile(joinpath(output, "run.toml"))
+            @test saved["reproduction_number_floor"] == floor
+            @test saved["local_lower_bounds"] == lower
+            @test saved["bound_position_tolerance"] == 0.001
+            @test saved["bound_derivative_tolerance"] == 1e-4
+            @test saved["selected_fit"]["bound_diagnostics"] == bounds
+            @test !saved["selected_fit"]["converged"]
+            @test !only(saved["start_diagnostics"])["converged"]
+        end
+        no_shape = training_bound_diagnostics(panel, decoded, lower; japan_shape_fitted=false)
+        @test !any(d -> d["parameter"] == "log_japan_nb2_shape", no_shape)
+
+        classify(position, derivative) = training_bound_diagnostic("parameter", position, 0.0, 1.0, derivative)["status"]
+        @test classify(0.001, -1.01e-4) == classify(0.999, 1.01e-4) == "active_bound"
+        @test classify(0.001, 1.01e-4) == classify(0.999, -1.01e-4) == "saturated_transform"
+        @test classify(0.001, -1e-4) == classify(0.999, 1e-4) == "stationary"
+        @test classify(0.0011, -1.0) == classify(0.9989, 1.0) == "interior"
+    end
 
     selected, starts = unrestricted_training_fit(panel, "nb2_offset", "beta_binomial"; starts=2, iterations=100)
     @test length(starts) == 2

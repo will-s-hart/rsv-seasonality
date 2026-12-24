@@ -87,6 +87,13 @@ Geo.read_weather(weather::FixtureWeather) = weather.series
         @test only(configured_record["fits"])["run_configuration"] == settings
         @test only(configured_record["fits"])["run_configuration_sha256"] == digest(fit_config)
         @test !haskey(fit_record, "run_configuration_sha256")
+        @test fit_record["reproduction_number_floor"] == 1.05
+        @test !haskey(settings, "reproduction_number_floor")
+        legacy_record = copy(fit_record)
+        delete!(legacy_record, "reproduction_number_floor")
+        parameters = TOML.parsefile(joinpath(fit, "parameters.toml"))
+        @test isnothing(check_pilot_tuning_fit(fit, legacy_record, parameters;
+                            expected_config=read_training_fit_configuration(fit_config)))
         @test_throws ArgumentError run_configured_tuning_score(observations, weather, score * "-missing", score_config, [])
 
         second_fit = joinpath(directory, "second-fit")
@@ -99,6 +106,24 @@ Geo.read_weather(weather::FixtureWeather) = weather.series
         @test_throws ArgumentError("$second_fit does not match its tuning configuration: starts") run_configured_tuning_score(
             unopened, weather, score * "-mismatch", score_config, [fit, second_fit])
         @test !ispath(score * "-mismatch")
+
+        lower_fit = joinpath(directory, "lower-floor")
+        lower_config = joinpath(directory, "lower-training.toml")
+        lower_settings = merge(TOML.parsefile(fit_config), Dict("reproduction_number_floor" => 0.5))
+        open(io -> TOML.print(io, lower_settings), lower_config, "w")
+        selected, runs = run_configured_training_fit(observations, weather, lower_fit, lower_config)
+        lower_record = TOML.parsefile(joinpath(lower_fit, "run.toml"))
+        @test lower_record["run_configuration"] == lower_settings
+        @test lower_record["run_configuration_sha256"] == digest(lower_config)
+        @test lower_record["reproduction_number_floor"] == 0.5
+        @test lower_record["local_lower_bounds"][1] == log(0.5)
+        @test lower_record["selected_fit"]["converged"] == selected.converged
+        @test only(lower_record["start_diagnostics"])["converged"] == only(runs).converged
+        @test_throws ArgumentError("$lower_fit does not match its tuning configuration: reproduction_number_floor") read_pilot_tuning_fit(
+            lower_fit; expected_config=read_training_fit_configuration(fit_config))
+        write(score_config, "training_configurations = [\"lower-training.toml\"]\n")
+        lower_score = run_configured_tuning_score(observations, weather, score * "-lower", score_config, [lower_fit])
+        @test length(readlines(joinpath(lower_score, "weeks.csv"))) == 3
 
         write_fixture_weeks(training, Date(2013, 1, 7):Week(1):Date(2013, 2, 18), "train")
         @test_throws ArgumentError run_tuning_score(observations, weather, score * "-changed", [fit])

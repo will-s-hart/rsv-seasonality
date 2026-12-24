@@ -19,6 +19,9 @@ data paths and the new output directory on the command line. For neural fits,
 also set `hidden_units` and `l2_penalty` and, for a country-mixed fit,
 `deviation_l2_penalty`. The configured opening cap must match the active cap
 controlled by `RSV_PROFILE_HISTORY_MAX`, which defaults to `0.02`.
+The optional TOML field `reproduction_number_floor` sets the lower bound on
+each location's reproduction number before seasonal forcing. It defaults to
+`1.05` and must be positive and below `6`.
 `run.toml` embeds the settings as `run_configuration` and records the supplied
 file's digest as `run_configuration_sha256`. The positional commands used in
 earlier reports still work and embed their resolved settings.
@@ -75,9 +78,19 @@ and 1000 by default). Use a new output directory for each run.
 `locations.csv` gives the normalized training log likelihood and number of weeks
 by location. `parameters.toml` records the fitted weights and observation and
 opening parameters. `run.toml` records the objective and maximum absolute gradient
-of every start after its initial polish, the selected fit's gradient and convergence
-at `1e-4`, the input digests and the run settings. Optimization uses the same seeded
-L-BFGS, BFGS and selected-fit Newton polish as the historical profile.
+of every start after its initial polish, the selected fit's gradient and convergence,
+the input digests and the run settings. Each endpoint's `bound_diagnostics` reports
+a relative position from 0 at the lower bound to 1 at the upper bound, along with
+the unpenalized log-likelihood derivative in the coordinate before the bounding
+transform. Those coordinates are log reproduction number, the opening susceptible
+fraction of the population outside the opening infected pool, log prehistory rate,
+log reporting scale and log fitted dispersion. For positions within 0.1%
+of either bound, an absolute derivative of at most `1e-4` is stationary. A larger
+derivative that points out of the range indicates an active bound, and one that
+points into the range indicates a saturated transform. Convergence requires a
+maximum absolute optimization gradient of at most `1e-4` and no saturated transform.
+Optimization uses the same seeded L-BFGS, BFGS and selected-fit Newton polish as
+the historical profile.
 Neural run records include the hidden unit count, L2 coefficient and selected
 fit's penalty. Mixed run records also include the deviation L2 coefficient.
 The published training log likelihood and tuning scores are

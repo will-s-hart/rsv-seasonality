@@ -47,8 +47,9 @@ end
 
 function check_pilot_tuning_fit(fit_directory, fit_record, parameters; expected_config=nothing, synthetic=false)
     if expected_config !== nothing
-        for (key, expected_value) in expected_config.config
-            actual_value = get(fit_record, key, nothing)
+        defaults = Dict("reproduction_number_floor" => DEFAULT_REPRODUCTION_NUMBER_FLOOR)
+        for (key, expected_value) in merge(defaults, expected_config.config)
+            actual_value = get(fit_record, key, get(defaults, key, nothing))
             matches = key == "locations" && actual_value isa Vector ?
                 sort(actual_value) == sort(expected_value) : actual_value == expected_value
             matches ||

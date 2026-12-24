@@ -64,14 +64,15 @@ function fit_country_point(panel, decode, initial; iterations)
     return fit_model(objective, decode, initial; iterations)
 end
 
-function save_country_point(output, name, panel, fit, runs, summary; rms, by_year=false)
+function save_country_point(output, name, panel, fit, runs, summary; rms, by_year=false,
+                            japan_shape_fitted=true)
     difference = dot(COUNTRY_CONTRAST, fit.weights)
     folder = mkdir(joinpath(output, name))
     point = Dict{String,Any}("signed_daily_rms" => rms, "us_minus_japan" => difference)
-    score = write_training_fit(folder, panel, fit, runs, point; by_year)
+    score = write_training_fit(folder, panel, fit, runs, point; by_year, japan_shape_fitted)
     shapes = fit.shape isa NamedTuple ? values(fit.shape) : (fit.shape,)
     csv(summary, name, rms, difference, score, fit.gradient_maximum,
-        fit.gradient_maximum <= 1e-4, shapes..., fit.concentration)
+        point["selected_fit"]["converged"], shapes..., fit.concentration)
     println(name, " contrast=", difference, " log likelihood=", score,
             " maximum gradient=", fit.gradient_maximum)
     flush(stdout)
@@ -188,7 +189,7 @@ function run_training_country_contrast(observations::RetainedObservationFiles, w
             initial = [country_profile_start(z) for z in equality_seeds]
             unrestricted_rms = dot(COUNTRY_CONTRAST, reference_fit.weights) * rms_per_unit
             save_country_point(result, "unrestricted", panel, reference_fit, runs, summary;
-                               rms=unrestricted_rms, by_year=local_japan_shapes)
+                               rms=unrestricted_rms, by_year=local_japan_shapes, japan_shape_fitted=!fixed_shape)
 
             for (index, rms) in enumerate(grid)
                 difference = rms / rms_per_unit
@@ -197,7 +198,8 @@ function run_training_country_contrast(observations::RetainedObservationFiles, w
                 isapprox(dot(COUNTRY_CONTRAST, fit.weights), difference; atol=1e-12, rtol=0) ||
                     error("country contrast was not retained")
                 name = equality_only ? "equality" : "profile-$index"
-                save_country_point(result, name, panel, fit, point_runs, summary; rms, by_year=local_japan_shapes)
+                save_country_point(result, name, panel, fit, point_runs, summary; rms, by_year=local_japan_shapes,
+                                   japan_shape_fitted=!fixed_shape)
             end
         end
         record["finished_at_utc"] = now(UTC)
