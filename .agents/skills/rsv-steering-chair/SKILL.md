@@ -12,7 +12,7 @@ Load [the common protocol](../rsv-scheduled-run/SKILL.md) first. The saved promp
 
 The meeting asks three things:
 
-- Did the week move the pilot towards a held-out result?
+- Did the week move the pilot towards a finished manuscript?
 - What should stop?
 - What comes next?
 
@@ -58,7 +58,7 @@ Spawn four members as subagents: in Codex with `spawn_agent` (`collaboration.spa
 | Will's representative | Observation, inference and scoring; Will's milestones |
 | Torkel's representative | Climate inputs, neural response and optimisation; Torkel's milestones |
 | Independent scientific supervisor | Is the science sound, and does the work answer the research question? What would a referee of the paper ask? |
-| Delivery critic | The shortest path to the held-out pilot result. Which work and process to stop. Where agents are over-verifying. |
+| Delivery critic | The shortest path to the pilot manuscript. Which work and process to stop. Where agents are over-verifying. |
 
 1. Share the proposals and disagreements. For a second round, if needed, send each member a follow-up: in Codex with `followup_task` (`collaboration.followup_task`), in Claude Code with SendMessage, or with a new subagent given the first round.
 2. Take explicit votes. A decision passes with at least three of the four votes, including the supervisor's.

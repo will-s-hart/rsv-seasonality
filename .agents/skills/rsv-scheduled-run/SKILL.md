@@ -13,15 +13,15 @@ description: Common protocol for every scheduled RSV seasonality run (setup, run
 
 ## 2. Time, queue and workers
 
-The scheduled agent is the **run coordinator**. Research runs aim for **1–2 hours of real work and several deliverables**, not one quick fix. The project moves only if each run delivers. The time rules here apply to research runs. Review runs use the same limit of three workers but have no time target: they finish when the queue is done. Steering runs its own committee, as its skill describes, and isn't bound by these limits.
+The scheduled agent is the **run coordinator**. A research run deals with feedback on its own PRs and answered owner decisions, then takes the next unblocked items in the plan's [queue](../../../notes/analysis-plan.md#queue) for its side. It ends when there are none, however short that is, and that is a correct run. The time limits here apply to research runs. Review runs use the same limit of three workers and finish when the PR queue is done. Steering runs its own committee, as its skill describes, and isn't bound by these limits.
 
-- **Build a queue first,** within about ten minutes. Rank 3–8 deliverables from your role's sources. Each deliverable is one PR or handoff that a worker can finish within the run; split large milestone items into steps that fit. If your feedback, the plan's stop point and task issues leave fewer than three, take those and end the run. Don't fill the queue with variants, or with one PR per figure: a set of related figures is one deliverable. Deliverables must touch separate files on separate branches, or be explicitly stacked: branched from another deliverable's branch, with that branch as the PR base. At most two of your role's open PRs or ready branches may be stacked on unmerged bases at any time.
-- **Critical path first.** If the first unfinished milestone looks blocked by the other side, the first queue item is to unblock it, as [WORKFLOWS](../../../WORKFLOWS.md#work-held-up-by-the-other-side) describes. Preparing a later milestone comes after that, not instead of it.
+- **Build a queue first,** within about ten minutes. List the unblocked items from your role's sources, in order. Each deliverable is one PR or handoff. Don't add variants, or one PR per figure: a set of related figures is one deliverable. Deliverables must touch separate files on separate branches, or be explicitly stacked: branched from another deliverable's branch, with that branch as the PR base. At most two of your role's open PRs or ready branches may be stacked on unmerged bases at any time.
+- **Claim each item** before you start it, and leave items that are taken ([how](../../../WORKFLOWS.md#branches-and-pull-requests)). Runs can start two hours apart.
+- **Critical path first.** If the next item looks blocked by the other side, first try to unblock it, as [WORKFLOWS](../../../WORKFLOWS.md#work-held-up-by-the-other-side) describes.
 - **Run up to three workers at once.** Use subagents for this: in Codex, `spawn_agent` (`collaboration.spawn_agent`); in Claude Code, the Agent tool. The prompt may set each worker's model and reasoning effort. Each worker owns one deliverable for as long as it needs, so don't divide the time budget between them. When a worker finishes, start the next deliverable in the queue. The coordinator stays light:
   - it briefs and checks workers;
-  - between checks, it handles small items itself (closing a superseded PR, a rebase, answering a question);
-  - it adds to the queue when a result opens new work.
-- **Launch window.** Keep starting new deliverables until **60 minutes** have passed. After that, start no new deliverable unless it will clearly finish before 100 minutes. At **100 minutes**, tell running workers to wrap up. By **120 minutes**, everything is pushed, and an incomplete deliverable becomes a draft PR or a **Work in progress** report that says what's left.
+  - between checks, it handles small items itself (closing a superseded PR, a rebase, answering a question).
+- **Time limits.** These are upper limits, not targets. After **60 minutes**, start no new deliverable unless it will clearly finish before 100 minutes. At **100 minutes**, tell running workers to wrap up. By **120 minutes**, everything is pushed, and an incomplete deliverable becomes a draft PR or a **Work in progress** report that says what's left.
 - **Worker isolation.** Each worker gets its own clone or `git worktree` under the run's scratch root, and its own branch. Workers share the read-only pilot data and the Julia depot. They don't spawn further agents, and they don't edit the plan.
 - **Worker brief.** Give every worker:
   - the deliverable;
@@ -36,7 +36,7 @@ The scheduled agent is the **run coordinator**. Research runs aim for **1–2 ho
 
   Workers follow sections 3–6 of this protocol.
 - **Accept or retry.** When a worker returns, check that its PR or branch exists with a complete description and that CI has started. If a worker failed, relaunch it with a narrower brief, or record the blocker and move on to the next item.
-- **Ending early.** End before 60 minutes only when the queue is genuinely empty. That means every item in your remit is blocked on a person or on review, with no feedback to act on, and there is no preparation the plan names or required test left to do. When every unticked *done when* item of a milestone in your remit waits on a person (a decision, a merge or a tag), that milestone gives no queue items. Take the preparation the plan names, or end the run and report the blocker in the run result. That is a correct run, not a failure. Being blocked on one milestone isn't an empty queue while another milestone or named preparation still gives work.
+- **Ending.** When no unblocked item is left for your side, end the run and say in the run result what the next items wait for.
 - **No subagents?** If the runtime has none, work through the queue one deliverable at a time under the same time rules.
 
 ## 3. Scope check, for each deliverable
@@ -51,7 +51,7 @@ Before a deliverable starts, write down four things; they go into its PR descrip
 If you can't name a milestone or a `task` issue, don't do the work. These are out of bounds:
 
 - parked topics;
-- 2018–2019 outcomes before the freeze;
+- 2018–2019 outcomes, except as [D14](../../../notes/decisions.md#use-of-20182019-outcomes-after-m5-24-december-2026) allows;
 - new data acquisition, unless the milestone needs it.
 
 Before acting, check whether an open PR, a Torkel branch or a settled decision already covers the work.
@@ -95,7 +95,7 @@ Don't:
 
 ## 6. Publish and hand off
 
-- Follow [WORKFLOWS.md](../../../WORKFLOWS.md#branches-and-pull-requests): milestone and labels at creation, the description as the report ending with the `Run:` line, and your milestone's section of [results](../../../notes/results.md) for a headline result. Check once that your branch or PR shows the commit you pushed.
+- Follow [WORKFLOWS.md](../../../WORKFLOWS.md#branches-and-pull-requests): milestone and labels at creation, the description as the report ending with the `Run:` line, and lines in [results](../../../notes/results.md) only for an M7 item or a number the manuscript cites. Check once that your branch or PR shows the commit you pushed.
 - **Access problems:** follow [WORKFLOWS.md](../../../WORKFLOWS.md#access-problems), then continue with work that doesn't need the access.
 - **Run result.** The coordinator returns it to the scheduler; it is not committed. Keep it to about ten lines:
   - start and end times;
