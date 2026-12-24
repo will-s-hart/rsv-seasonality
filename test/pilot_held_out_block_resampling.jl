@@ -12,7 +12,7 @@ include(joinpath(@__DIR__, "..", "scripts", "pilot_held_out_block_resampling.jl"
     result = summarize_block_differences(weeks, differences, draws)
     @test result.total == 115
     @test result.annual == (51, 64)
-    @test result.resampling == (104.55, 188.15)
+    @test all(isapprox.(result.resampling, (104.55, 188.15); atol=1e-12, rtol=0))
     @test result.leave_one_out == (78, 89)
     @test includes_zero((-1.0, 0.0))
     @test !includes_zero((-2.0, -1.0))
