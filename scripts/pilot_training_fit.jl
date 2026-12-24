@@ -9,6 +9,16 @@ const JAPAN_LAWS = ("nb2_offset", "nb2_legacy")
 const PCR_LAWS = ("beta_binomial", "binomial")
 const JAPAN_SHAPE_BOUNDS = (0.05, 1e6)
 const SEASONAL_ORIGIN = Date(2013, 1, 1)
+const TRAINING_GRADIENT_TOLERANCE = 1e-4
+const BOUND_POSITION_TOLERANCE = 0.001
+const LOCAL_BOUND_PARAMETERS = ("log_reproduction_number", "opening_fraction",
+                                "log_prehistory_rate", "log_reporting_scale")
+
+function training_local_lower_bounds(floor)
+    floor isa Real && !(floor isa Bool) && isfinite(floor) && floor > 0 && log(floor) < first(LOCAL_UPPER) ||
+        throw(ArgumentError("reproduction_number_floor must be finite, positive and below 6"))
+    return [log(floor), LOCAL_LOWER[2:end]...]
+end
 
 struct SharedNeuralWeather{Weather,Reference}
     weather::Weather
@@ -112,23 +122,30 @@ training_location_shape(shape, id) = shape
 training_location_shape(shapes::NamedTuple, id) =
     Geo.is_japan(id) ? getproperty(shapes, Symbol(id)) : nothing
 
+function training_location_loglikelihood(row, weights, nuisance, japan_offset, shape, concentration; waning)
+    means, _ = fit_expected_reports(row, weights, nuisance, japan_offset; waning)
+    return sum(training_logmass(obs, mean, constant, shape, concentration)
+               for (obs, mean, constant) in zip(row.observations, means, row.constants))
+end
+
 function training_objective(panel, fit, japan_offset; l2_penalty=0, deviation_l2_penalty=0, waning=WANING)
     maximum(abs, fit.weights) > CLIMATE_GUARD && return 1e12 + sum(abs2, fit.weights)
     score = zero(first(fit.weights))
     for (row, nuisance) in zip(panel, fit.locals)
-        means, _ = fit_expected_reports(row, fit.weights, nuisance, japan_offset; waning)
         shape = training_location_shape(fit.shape, row.id)
-        score += sum(training_logmass(obs, mean, constant, shape, fit.concentration)
-                     for (obs, mean, constant) in zip(row.observations, means, row.constants))
+        score += training_location_loglikelihood(row, fit.weights, nuisance, japan_offset,
+                                                 shape, fit.concentration; waning)
     end
     return -score + fit_penalty(fit.weights, first(panel).features, l2_penalty, deviation_l2_penalty)
 end
 
-function training_decoder(nweights, nlocations, offset, beta)
+function training_decoder(nweights, nlocations, offset, beta;
+                          reproduction_number_floor=DEFAULT_REPRODUCTION_NUMBER_FLOOR)
+    lower = training_local_lower_bounds(reproduction_number_floor)
     shape_bounds = log.(JAPAN_SHAPE_BOUNDS)
     concentration_bounds = log.(KAPPA_BOUNDS)
     function decode(z)
-        locals = [decode_local(view(z, nweights + 4i - 3:nweights + 4i)) for i in 1:nlocations]
+        locals = [decode_local(view(z, nweights + 4i - 3:nweights + 4i), lower) for i in 1:nlocations]
         shape = offset ? exp(bounded(z[nweights + 4nlocations + 1], shape_bounds...)) : nothing
         concentration = beta ? exp(bounded(z[end], concentration_bounds...)) : nothing
         return (; weights=z[1:nweights], locals, shape, concentration)
@@ -137,7 +154,13 @@ function training_decoder(nweights, nlocations, offset, beta)
     return decode
 end
 
-function training_starts(panel, nweights, offset, beta; starts, seed)
+function training_starts(panel, nweights, offset, beta; starts, seed,
+                         reproduction_number_floor=DEFAULT_REPRODUCTION_NUMBER_FLOOR)
+    lower = training_local_lower_bounds(reproduction_number_floor)
+    initial_log_r = log(1.8)
+    if initial_log_r <= first(lower)
+        initial_log_r = (first(lower) + first(LOCAL_UPPER)) / 2
+    end
     shape_bounds = log.(JAPAN_SHAPE_BOUNDS)
     concentration_bounds = log.(KAPPA_BOUNDS)
     rng = Xoshiro(seed)
@@ -153,11 +176,11 @@ function training_starts(panel, nweights, offset, beta; starts, seed)
         history = (1e-5, 1e-4, 1e-3)[mod1(i, 3)]
         z = copy(weights)
         for row in panel
-            nuisance = [log(1.8), susceptible, log(history), -5.0]
+            nuisance = [initial_log_r, susceptible, log(history), -5.0]
             means, _ = fit_expected_reports(row, weights, nuisance, offset)
             observed = sum(Geo.is_japan(row.id) ? obs.cases : obs.positives for obs in row.observations)
             nuisance[4] = clamp(nuisance[4] + log(observed / sum(means)), -18, -0.1)
-            append!(z, encode_local(nuisance))
+            append!(z, encode_local(nuisance, lower))
         end
         offset && push!(z, unbound(log((15.0, 5.0, 40.0)[mod1(i, 3)]), shape_bounds...))
         beta && push!(z, unbound(log((350.0, 20.0, 5000.0)[mod1(i, 3)]), concentration_bounds...))
@@ -166,14 +189,15 @@ function training_starts(panel, nweights, offset, beta; starts, seed)
 end
 
 function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations, seed=SEED,
-                                   l2_penalty=0, deviation_l2_penalty=0, waning=WANING)
+                                   l2_penalty=0, deviation_l2_penalty=0, waning=WANING,
+                                   reproduction_number_floor=DEFAULT_REPRODUCTION_NUMBER_FLOOR)
     nweights = maximum(row -> maximum(row.weights), panel)
     nlocations = length(panel)
     offset = japan_law == "nb2_offset" && any(row -> Geo.is_japan(row.id), panel)
     beta = pcr_law == "beta_binomial" && any(row -> !Geo.is_japan(row.id), panel)
-    decode = training_decoder(nweights, nlocations, offset, beta)
+    decode = training_decoder(nweights, nlocations, offset, beta; reproduction_number_floor)
     # Use the same baseline reporting-scale initialization for every waning setting.
-    initial = training_starts(panel, nweights, offset, beta; starts, seed)
+    initial = training_starts(panel, nweights, offset, beta; starts, seed, reproduction_number_floor)
     f(z) = training_objective(panel, decode(z), offset; l2_penalty, deviation_l2_penalty, waning)
     return fit_model(f, decode, initial; iterations)
 end
@@ -196,7 +220,85 @@ function training_location_year_scores(row, masses)
     end
 end
 
-function write_training_fit(output, panel, fit, runs, record; waning=WANING, by_year=false)
+function training_bound_diagnostic(parameter, value, lower, upper, derivative; location=nothing)
+    position = (value - lower) / (upper - lower)
+    at_lower = position <= BOUND_POSITION_TOLERANCE
+    at_upper = position >= 1 - BOUND_POSITION_TOLERANCE
+    flagged = at_lower || at_upper
+    status = if !flagged
+        "interior"
+    elseif abs(derivative) <= TRAINING_GRADIENT_TOLERANCE
+        "stationary"
+    elseif (at_lower && derivative < 0) || (at_upper && derivative > 0)
+        "active_bound"
+    else
+        "saturated_transform"
+    end
+    result = Dict{String,Any}("parameter" => parameter, "relative_position" => position,
+                              "flagged" => flagged, "log_likelihood_derivative" => derivative,
+                              "status" => status)
+    flagged && (result["bound"] = at_lower ? "lower" : "upper")
+    location !== nothing && (result["location_id"] = location)
+    return result
+end
+
+function training_bound_diagnostics(panel, fit, lower; waning=WANING, japan_shape_fitted=true)
+    japan_offset = fit.shape !== nothing
+    japan_rows = findall(row -> Geo.is_japan(row.id), panel)
+    us_rows = findall(row -> !Geo.is_japan(row.id), panel)
+    gradients = map(zip(panel, fit.locals)) do (row, nuisance)
+        japan = Geo.is_japan(row.id)
+        dispersion = japan ? training_location_shape(fit.shape, row.id) : fit.concentration
+        vary_dispersion = dispersion !== nothing && (!japan || japan_shape_fitted)
+        point = vary_dispersion ? vcat(nuisance, log(dispersion)) : nuisance
+        # Differentiate directly in the decoded coordinates, including log dispersion.
+        # The renewal simulation needs only one location's local partials at a time.
+        function likelihood(x)
+            varied_dispersion = vary_dispersion ? exp(last(x)) : dispersion
+            shape = japan ? varied_dispersion : nothing
+            concentration = japan ? nothing : varied_dispersion
+            return training_location_loglikelihood(row, fit.weights, view(x, 1:4), japan_offset,
+                                                   shape, concentration; waning)
+        end
+        ForwardDiff.gradient(likelihood, point)
+    end
+
+    diagnostics = [training_bound_diagnostic(LOCAL_BOUND_PARAMETERS[k], nuisance[k], lower[k],
+                                             LOCAL_UPPER[k], gradient[k]; location=row.id)
+                   for (row, nuisance, gradient) in zip(panel, fit.locals, gradients) for k in 1:4]
+    shape_bounds = log.(JAPAN_SHAPE_BOUNDS)
+    if japan_shape_fitted && fit.shape isa NamedTuple
+        for i in japan_rows
+            id = panel[i].id
+            shape = training_location_shape(fit.shape, id)
+            push!(diagnostics, training_bound_diagnostic("log_japan_nb2_shape", log(shape),
+                                                        shape_bounds..., last(gradients[i]); location=id))
+        end
+    elseif japan_shape_fitted && japan_offset && !isempty(japan_rows)
+        derivative = sum(i -> last(gradients[i]), japan_rows)
+        push!(diagnostics, training_bound_diagnostic("log_japan_nb2_shape", log(fit.shape),
+                                                    shape_bounds..., derivative))
+    end
+    if fit.concentration !== nothing && !isempty(us_rows)
+        derivative = sum(i -> last(gradients[i]), us_rows)
+        push!(diagnostics, training_bound_diagnostic("log_pcr_concentration", log(fit.concentration),
+                                                    log.(KAPPA_BOUNDS)..., derivative))
+    end
+    return diagnostics
+end
+
+function training_fit_diagnostics(panel, fit, lower; waning, japan_shape_fitted)
+    bounds = training_bound_diagnostics(panel, fit, lower; waning, japan_shape_fitted)
+    converged = fit.gradient_maximum <= TRAINING_GRADIENT_TOLERANCE &&
+                all(d -> d["status"] != "saturated_transform" && isfinite(d["log_likelihood_derivative"]), bounds)
+    return Dict("objective" => -fit.score, "gradient_maximum" => fit.gradient_maximum,
+                "converged" => converged, "iterations" => fit.iterations, "bound_diagnostics" => bounds)
+end
+
+function write_training_fit(output, panel, fit, runs, record; waning=WANING, by_year=false,
+                            reproduction_number_floor=DEFAULT_REPRODUCTION_NUMBER_FLOOR,
+                            japan_shape_fitted=true)
+    lower = training_local_lower_bounds(reproduction_number_floor)
     parameters = Dict{String,Any}("weights" => fit.weights, "locations" => Dict())
     japan_offset = fit.shape !== nothing
     if fit.shape isa NamedTuple
@@ -233,15 +335,16 @@ function write_training_fit(output, panel, fit, runs, record; waning=WANING, by_
         end
     end
     open(io -> TOML.print(io, parameters; sorted=true), joinpath(output, "parameters.toml"), "w")
-    record["start_diagnostics"] = [Dict(
-        "start" => i, "objective" => -result.score, "gradient_maximum" => result.gradient_maximum,
-        "converged" => result.gradient_maximum <= 1e-4, "iterations" => result.iterations,
-    ) for (i, result) in enumerate(runs)]
-    record["selected_fit"] = Dict(
-        "log_likelihood" => total, "objective" => -fit.score, "gradient_maximum" => fit.gradient_maximum,
-        "converged" => fit.gradient_maximum <= 1e-4, "iterations" => fit.iterations,
+    record["reproduction_number_floor"] = reproduction_number_floor
+    record["local_lower_bounds"] = lower
+    record["bound_position_tolerance"] = BOUND_POSITION_TOLERANCE
+    record["bound_derivative_tolerance"] = TRAINING_GRADIENT_TOLERANCE
+    diagnose(result) = training_fit_diagnostics(panel, result, lower; waning, japan_shape_fitted)
+    record["start_diagnostics"] = [merge(diagnose(result), Dict("start" => i)) for (i, result) in enumerate(runs)]
+    record["selected_fit"] = merge(diagnose(fit), Dict(
+        "log_likelihood" => total,
         "start_objective_spread" => maximum(r -> r.score, runs) - minimum(r -> r.score, runs),
-    )
+    ))
     if haskey(record, "l2_penalty")
         record["selected_fit"]["penalty"] = fit_penalty(fit.weights, first(panel).features,
                                                        record["l2_penalty"], get(record, "deviation_l2_penalty", 0))
@@ -253,6 +356,7 @@ end
 function run_training_fit(observations, weather, output; variant, japan_law, pcr_law, lag, locations,
                           starts=8, iterations=1000, seed=SEED, hidden_units=nothing, l2_penalty=nothing,
                           deviation_l2_penalty=nothing, screen="baseline", history_max=HISTORY_MAX,
+                          reproduction_number_floor=DEFAULT_REPRODUCTION_NUMBER_FLOOR,
                           configuration=nothing, build_panel=build_pilot_panel, extra_record=NamedTuple())
     variant in TRAINING_VARIANTS || throw(ArgumentError("unknown model variant: $variant"))
     japan_law in JAPAN_LAWS || throw(ArgumentError("unknown Japan observation law: $japan_law"))
@@ -265,6 +369,7 @@ function run_training_fit(observations, weather, output; variant, japan_law, pcr
     screen == "baseline" || throw(ArgumentError("training fit requires the baseline screen"))
     history_max == HISTORY_MAX ||
         throw(ArgumentError("history_max must match the active opening cap ($HISTORY_MAX); check RSV_PROFILE_HISTORY_MAX"))
+    training_local_lower_bounds(reproduction_number_floor)
     check_neural_settings(variant, hidden_units, l2_penalty, deviation_l2_penalty)
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started_at = now(UTC)
@@ -276,7 +381,7 @@ function run_training_fit(observations, weather, output; variant, japan_law, pcr
     panel = training_fit_panel(panel, variant; hidden_units, reference=ref.standardised)
     fit, runs = unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations, seed,
                                           l2_penalty=something(l2_penalty, 0),
-                                          deviation_l2_penalty=something(deviation_l2_penalty, 0))
+                                          deviation_l2_penalty=something(deviation_l2_penalty, 0), reproduction_number_floor)
 
     record = Dict{String,Any}(
         extra_record..., "commit" => commit, "julia" => string(VERSION), "tracked_changes" => tracked_changes,
@@ -289,13 +394,13 @@ function run_training_fit(observations, weather, output; variant, japan_law, pcr
         "training_bounds" => [string(first(Geo.REFERENCE)), string(last(Geo.REFERENCE))],
         "synthetic" => false, "seed" => seed, "starts" => starts, "maximum_iterations" => iterations,
         "threads" => Threads.nthreads(), "weather_mean" => vec(ref.centre), "weather_sd" => vec(ref.scale),
-        "local_lower_bounds" => LOCAL_LOWER, "local_upper_bounds" => LOCAL_UPPER,
+        "local_upper_bounds" => LOCAL_UPPER,
         "history_max" => HISTORY_MAX, "japan_shape_bounds" => collect(JAPAN_SHAPE_BOUNDS),
         "pcr_concentration_bounds" => collect(KAPPA_BOUNDS), "pcr_background" => "reported_tests",
         "generation_mass" => MODEL.generation.mass, "recovery_mass" => MODEL.recovery.mass,
         "japan_delay_mass" => DELAYS.japan.mass, "us_delay_mass" => DELAYS.us.mass,
         "daily_waning" => WANING, "daily_importation_fraction" => IMPORTATION_FRACTION,
-        "prehistory_days" => HISTORY_DAYS, "gradient_tolerance" => 1e-4,
+        "prehistory_days" => HISTORY_DAYS, "gradient_tolerance" => TRAINING_GRADIENT_TOLERANCE,
         "optimizer" => "L-BFGS, BFGS and Newton trust-region polish with ForwardDiff",
     )
     if variant in NEURAL_VARIANTS
@@ -310,6 +415,9 @@ function run_training_fit(observations, weather, output; variant, japan_law, pcr
                        "starts", "maximum_iterations", "history_max", "hidden_units", "l2_penalty",
                        "deviation_l2_penalty")
         record["run_configuration"] = Dict(key => record[key] for key in config_keys if haskey(record, key))
+        if reproduction_number_floor != DEFAULT_REPRODUCTION_NUMBER_FLOOR
+            record["run_configuration"]["reproduction_number_floor"] = reproduction_number_floor
+        end
     else
         record["run_configuration"] = configuration.config
         record["run_configuration_sha256"] = configuration.sha256
@@ -319,20 +427,25 @@ function run_training_fit(observations, weather, output; variant, japan_law, pcr
     parent = mkpath(dirname(destination))
     return mktempdir(parent) do scratch
         result = mkdir(joinpath(scratch, "fit"))
-        total = write_training_fit(result, panel, fit, runs, record)
+        total = write_training_fit(result, panel, fit, runs, record; reproduction_number_floor)
         mv(result, destination)
         println("Training log likelihood = ", total, ", maximum gradient = ", fit.gradient_maximum)
-        return fit, runs
+        selected = (; fit..., converged=record["selected_fit"]["converged"])
+        endpoints = [(; run..., converged=diagnostics["converged"])
+                     for (run, diagnostics) in zip(runs, record["start_diagnostics"])]
+        return selected, endpoints
     end
 end
 
 function read_training_fit_configuration(path)
     required = (variant=String, japan_law=String, pcr_law=String, lag_days=Int, locations=Vector,
                 starts=Int, maximum_iterations=Int, seed=Int, screen=String, history_max=Real)
-    optional = (hidden_units=Int, l2_penalty=Real, deviation_l2_penalty=Real)
+    optional = (hidden_units=Int, l2_penalty=Real, deviation_l2_penalty=Real,
+                reproduction_number_floor=Real)
     configuration = read_pilot_run_config(path, required; optional)
     all(location -> location isa String, configuration.config["locations"]) ||
         throw(ArgumentError("configuration locations must be strings"))
+    training_local_lower_bounds(get(configuration.config, "reproduction_number_floor", DEFAULT_REPRODUCTION_NUMBER_FLOOR))
     return configuration
 end
 
@@ -343,7 +456,9 @@ function run_configured_training_fit(observations, weather, output, path; kwargs
                             variant=config["variant"], japan_law=config["japan_law"], pcr_law=config["pcr_law"],
                             lag=config["lag_days"], locations=config["locations"], starts=config["starts"],
                             iterations=config["maximum_iterations"], seed=config["seed"], screen=config["screen"],
-                            history_max=config["history_max"], hidden_units=get(config, "hidden_units", nothing),
+                            history_max=config["history_max"],
+                            reproduction_number_floor=get(config, "reproduction_number_floor", DEFAULT_REPRODUCTION_NUMBER_FLOOR),
+                            hidden_units=get(config, "hidden_units", nothing),
                             l2_penalty=get(config, "l2_penalty", nothing),
                             deviation_l2_penalty=get(config, "deviation_l2_penalty", nothing), kwargs...)
 end

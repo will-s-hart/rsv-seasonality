@@ -16,7 +16,8 @@ const WANING = 1 - exp(-1 / WANING_DAYS)
 const IMPORTATION_FRACTION = 2e-6
 const RMS_GRID = [-0.020, -0.010, 0.0, 0.010, 0.020]
 const HISTORY_MAX = parse(Float64, get(ENV, "RSV_PROFILE_HISTORY_MAX", "0.02"))
-const LOCAL_LOWER = [log(1.05), 0.05, log(1e-8), -20.0]
+const DEFAULT_REPRODUCTION_NUMBER_FLOOR = 1.05
+const LOCAL_LOWER = [log(DEFAULT_REPRODUCTION_NUMBER_FLOOR), 0.05, log(1e-8), -20.0]
 const LOCAL_UPPER = [log(6.0), 0.95, log(HISTORY_MAX), 0.0]
 const KAPPA_BOUNDS = (0.05, 1e6)
 const CLIMATE_GUARD = 10.0
@@ -35,8 +36,8 @@ csv(io, row...) = println(io, join(row, ','))
 logistic(x) = (1 + tanh(x / 2)) / 2
 bounded(x, lo, hi) = lo + (hi - lo) * logistic(x)
 unbound(x, lo, hi) = (p = clamp((x - lo) / (hi - lo), 1e-8, 1 - 1e-8); log(p / (1 - p)))
-decode_local(z) = [bounded(z[k], LOCAL_LOWER[k], LOCAL_UPPER[k]) for k in 1:4]
-encode_local(p) = [unbound(p[k], LOCAL_LOWER[k], LOCAL_UPPER[k]) for k in 1:4]
+decode_local(z, lower=LOCAL_LOWER) = [bounded(z[k], lower[k], LOCAL_UPPER[k]) for k in 1:4]
+encode_local(p, lower=LOCAL_LOWER) = [unbound(p[k], lower[k], LOCAL_UPPER[k]) for k in 1:4]
 
 function plain_csv(text)
     lines = split(chomp(text), '\n')
