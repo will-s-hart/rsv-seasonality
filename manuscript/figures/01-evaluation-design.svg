@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="950" height="584" viewBox="0 0 950 584"
+role="img" aria-labelledby="title description" font-family="DejaVu Sans, sans-serif"
+font-variant-numeric="tabular-nums">
+<title id="title">Frozen evaluation design for the four-location RSV pilot</title>
+<desc id="description">Fit in 2013–2016, tune in 2017 and evaluate in 2018–2019 on complete
+native reporting weeks. The temporal comparison fits all four locations and has 414 matched
+location-weeks. Each same-country transfer fold fits the three retained locations and takes
+target-local parameters from the one same-country donor. Hokkaido and Okinawa are paired
+and each has 104 evaluation weeks. HHS Regions 1 and 5 are paired and each has 103.
+The blind branch uses no target outcomes. The calibrated branch adjusts one reporting
+multiplier per model from 2013–2016 target outcomes. Both cross-country directions are
+unavailable in both modes.</desc>
+<rect x="0" y="0" width="950" height="584" fill="white" stroke="none"/>
+<text x="30" y="40" font-size="27" text-anchor="start" font-weight="700" fill="#182c3b">Frozen evaluation design for the four-location RSV pilot</text>
+<text x="30" y="67" font-size="16" text-anchor="start" font-weight="400" fill="#465b69">Seasonal harmonics and zero-lag linear weather</text>
+<rect x="30" y="88" width="506" height="70" fill="#eaf1f7" stroke="none"/>
+<path d="M 30 89 h 506" fill="none" stroke="#234b72" stroke-width="2" stroke-dasharray="none"/>
+<text x="283.0" y="116" font-size="20" text-anchor="middle" font-weight="700" fill="#234b72">2013–2016</text>
+<text x="283.0" y="140" font-size="16" text-anchor="middle" font-weight="400" fill="#234b72">Fit</text>
+<rect x="540" y="88" width="125" height="70" fill="#edf1f3" stroke="none"/>
+<path d="M 540 89 h 125" fill="none" stroke="#465b69" stroke-width="2" stroke-dasharray="none"/>
+<text x="602.5" y="116" font-size="20" text-anchor="middle" font-weight="700" fill="#465b69">2017</text>
+<text x="602.5" y="140" font-size="16" text-anchor="middle" font-weight="400" fill="#465b69">Tune</text>
+<rect x="669" y="88" width="251" height="70" fill="#e6f2ef" stroke="none"/>
+<path d="M 669 89 h 251" fill="none" stroke="#1e6459" stroke-width="2" stroke-dasharray="none"/>
+<text x="794.5" y="116" font-size="20" text-anchor="middle" font-weight="700" fill="#1e6459">2018–2019</text>
+<text x="794.5" y="140" font-size="16" text-anchor="middle" font-weight="400" fill="#1e6459">Evaluate</text>
+<text x="30" y="184" font-size="16" text-anchor="start" font-weight="400" fill="#465b69">Complete native reporting weeks with recorded counts and positive exposure</text>
+<rect x="30" y="211" width="265" height="227" fill="#f6f8fa" stroke="#d6e0e5"/>
+<text x="48" y="246" font-size="21" text-anchor="start" font-weight="700" fill="#234b72">Temporal hold-out</text>
+<text x="48" y="276" font-size="16" text-anchor="start" font-weight="400" fill="#182c3b">Fit all four locations</text>
+<text x="48" y="299" font-size="16" text-anchor="start" font-weight="400" fill="#182c3b">Evaluate all four locations</text>
+<text x="48" y="353" font-size="37" text-anchor="start" font-weight="700" fill="#234b72">414</text>
+<text x="48" y="378" font-size="15" text-anchor="start" font-weight="400" fill="#465b69">matched location-weeks</text>
+<text x="48" y="414" font-size="15" text-anchor="start" font-weight="700" fill="#182c3b">Primary comparison</text>
+<rect x="30" y="451" width="265" height="105" fill="#f6f8fa" stroke="#d6e0e5"/>
+<text x="48" y="480" font-size="18" text-anchor="start" font-weight="700" fill="#182c3b">Cross-country transfer</text>
+<text x="48" y="509" font-size="15" text-anchor="start" font-weight="400" fill="#465b69">Both directions unavailable</text>
+<text x="48" y="532" font-size="15" text-anchor="start" font-weight="400" fill="#465b69">in both modes</text>
+<rect x="314" y="211" width="606" height="345" fill="white" stroke="#d6e0e5"/>
+<rect x="314" y="211" width="606" height="89" fill="#e6f2ef" stroke="none"/>
+<text x="334" y="246" font-size="21" text-anchor="start" font-weight="700" fill="#1e6459">Same-country transfer</text>
+<text x="334" y="272" font-size="16" text-anchor="start" font-weight="400" fill="#182c3b">Hold out one target per fold. The shared fit uses all three</text>
+<text x="334" y="292" font-size="16" text-anchor="start" font-weight="400" fill="#182c3b">retained locations. The donor supplies target-local parameters.</text>
+<text x="334" y="324" font-size="15" text-anchor="start" font-weight="700" fill="#182c3b">Held-out target</text>
+<text x="523" y="324" font-size="15" text-anchor="start" font-weight="700" fill="#182c3b">Same-country donor</text>
+<text x="899" y="324" font-size="15" text-anchor="end" font-weight="700" fill="#182c3b">Matched weeks</text>
+<path d="M 334 333 h 565" fill="none" stroke="#d6e0e5" stroke-width="1" stroke-dasharray="none"/>
+<text x="334" y="355" font-size="16" text-anchor="start" font-weight="400" fill="#182c3b">Hokkaido</text>
+<text x="523" y="355" font-size="16" text-anchor="start" font-weight="400" fill="#182c3b">Okinawa</text>
+<text x="899" y="355" font-size="16" text-anchor="end" font-weight="700" fill="#1e6459">104</text>
+<text x="334" y="382" font-size="16" text-anchor="start" font-weight="400" fill="#182c3b">Okinawa</text>
+<text x="523" y="382" font-size="16" text-anchor="start" font-weight="400" fill="#182c3b">Hokkaido</text>
+<text x="899" y="382" font-size="16" text-anchor="end" font-weight="700" fill="#1e6459">104</text>
+<text x="334" y="409" font-size="16" text-anchor="start" font-weight="400" fill="#182c3b">HHS Region 1</text>
+<text x="523" y="409" font-size="16" text-anchor="start" font-weight="400" fill="#182c3b">HHS Region 5</text>
+<text x="899" y="409" font-size="16" text-anchor="end" font-weight="700" fill="#1e6459">103</text>
+<text x="334" y="436" font-size="16" text-anchor="start" font-weight="400" fill="#182c3b">HHS Region 5</text>
+<text x="523" y="436" font-size="16" text-anchor="start" font-weight="400" fill="#182c3b">HHS Region 1</text>
+<text x="899" y="436" font-size="16" text-anchor="end" font-weight="700" fill="#1e6459">103</text>
+<path d="M 334 445 h 565" fill="none" stroke="#d6e0e5" stroke-width="1" stroke-dasharray="none"/>
+<path d="M 616 446 v 13 H 452 v 13" fill="none" stroke="#1e6459" stroke-width="1.5" stroke-dasharray="none"/>
+<path d="M 616 459 H 741 v 13" fill="none" stroke="#1e6459" stroke-width="1.5" stroke-dasharray="4 3"/>
+<rect x="334" y="472" width="236" height="70" fill="#e6f2ef" stroke="none"/>
+<rect x="582" y="472" width="317" height="70" fill="#f6f8fa" stroke="#d6e0e5"/>
+<text x="347" y="495" font-size="16" text-anchor="start" font-weight="700" fill="#1e6459">Blind</text>
+<text x="347" y="519" font-size="14" text-anchor="start" font-weight="400" fill="#182c3b">No target reporting outcomes</text>
+<text x="595" y="495" font-size="16" text-anchor="start" font-weight="700" fill="#1e6459">Optional calibration</text>
+<text x="595" y="515" font-size="14" text-anchor="start" font-weight="400" fill="#182c3b">Fit one multiplier per model using</text>
+<text x="595" y="533" font-size="14" text-anchor="start" font-weight="400" fill="#182c3b">2013–2016 target reporting outcomes</text>
+</svg>

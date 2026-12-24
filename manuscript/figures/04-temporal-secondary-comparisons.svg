@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 772" width="1100" height="772"
+     role="img" aria-labelledby="title description" font-family="DejaVu Sans, sans-serif">
+  <title id="title">Registered secondary comparisons for the 2018–2019 temporal hold-out</title>
+  <desc id="description">Three comparisons of scores summed over the matched native weeks in 2018 and
+  2019. A shows linear weather minus harmonics at model-specific dispersion and at common harmonic and
+  linear dispersion anchors with the forecasts held fixed. B compares actual-weather linear with the
+  independently refitted seasonal-profile linear model. C compares the four-unit shared neural model
+  with actual-weather linear. The two countries use different observation streams and separate axes.
+  The accompanying caption tabulates all values.</desc>
+  <rect width="1100" height="772" fill="white"/>
+
+<text x="34" y="44" font-size="26" text-anchor="start" font-weight="700" fill="#1e2933">Registered secondary comparisons, 2018–2019</text>
+<text x="34" y="73" font-size="15" text-anchor="start" font-weight="400" fill="#4d606b">Differences in total log predictive mass over matched native weeks (log units)</text>
+<text x="34" y="109" font-size="18" text-anchor="start" font-weight="700" fill="#1e2933">Japan · Sentinel case counts</text>
+<text x="563" y="109" font-size="18" text-anchor="start" font-weight="700" fill="#1e2933">US · PCR positives</text>
+<line x1="34" y1="127" x2="1066" y2="127" stroke="#9aaab3" stroke-width="1"/>
+<text x="34" y="154" font-size="17" text-anchor="start" font-weight="700" fill="#1e2933">A  Common dispersion</text>
+<text x="34" y="178" font-size="14" text-anchor="start" font-weight="400" fill="#4d606b">Linear weather − harmonics (D)</text>
+<circle cx="414" cy="174" r="4.5" fill="white" stroke="#4d606b" stroke-width="1.8"/>
+<text x="426" y="178" font-size="13" text-anchor="start" font-weight="400" fill="#1e2933">Primary (own dispersion)</text>
+<circle cx="637" cy="174" r="4.5" fill="#1c647d"/>
+<text x="649" y="178" font-size="13" text-anchor="start" font-weight="400" fill="#1e2933">Harmonic anchor</text>
+<path d="M 829 169 l 5 5 -5 5 -5 -5 Z" fill="#9e4825"/>
+<text x="841" y="178" font-size="13" text-anchor="start" font-weight="400" fill="#1e2933">Linear anchor</text>
+<line x1="204.23076923076923" y1="195" x2="204.23076923076923" y2="337" stroke="#dce4e7" stroke-width="1"/>
+<text x="204.23076923076923" y="356" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">−100</text>
+<line x1="292.6923076923077" y1="195" x2="292.6923076923077" y2="337" stroke="#768994" stroke-width="1"/>
+<text x="292.6923076923077" y="356" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">0</text>
+<line x1="381.1538461538462" y1="195" x2="381.1538461538462" y2="337" stroke="#dce4e7" stroke-width="1"/>
+<text x="381.1538461538462" y="356" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">100</text>
+<line x1="469.61538461538464" y1="195" x2="469.61538461538464" y2="337" stroke="#dce4e7" stroke-width="1"/>
+<text x="469.61538461538464" y="356" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">200</text>
+<text x="34" y="231" font-size="14" text-anchor="start" font-weight="600" fill="#1e2933">Hokkaido</text>
+<circle cx="453.84269230769223" cy="207" r="4.5" fill="white" stroke="#4d606b" stroke-width="1.8"/>
+<text x="462.84269230769223" y="211" font-size="12" text-anchor="start" font-weight="600" fill="#4d606b">+182.17</text>
+<circle cx="368.1234615384615" cy="226" r="4.5" fill="#1c647d"/>
+<text x="377.1234615384615" y="230" font-size="12" text-anchor="start" font-weight="600" fill="#1c647d">+85.27</text>
+<path d="M 329.3596153846154 240 l 5 5 -5 5 -5 -5 Z" fill="#9e4825"/>
+<text x="338.3596153846154" y="249" font-size="12" text-anchor="start" font-weight="600" fill="#9e4825">+41.45</text>
+<text x="34" y="306" font-size="14" text-anchor="start" font-weight="600" fill="#1e2933">Okinawa</text>
+<circle cx="302.5823076923077" cy="282" r="4.5" fill="white" stroke="#4d606b" stroke-width="1.8"/>
+<text x="311.5823076923077" y="286" font-size="12" text-anchor="start" font-weight="600" fill="#4d606b">+11.18</text>
+<circle cx="204.69076923076923" cy="301" r="4.5" fill="#1c647d"/>
+<text x="195.69076923076923" y="305" font-size="12" text-anchor="end" font-weight="600" fill="#1c647d">−99.48</text>
+<path d="M 243.66692307692307 315 l 5 5 -5 5 -5 -5 Z" fill="#9e4825"/>
+<text x="234.66692307692307" y="324" font-size="12" text-anchor="end" font-weight="600" fill="#9e4825">−55.42</text>
+<line x1="725.7021276595744" y1="195" x2="725.7021276595744" y2="337" stroke="#768994" stroke-width="1"/>
+<text x="725.7021276595744" y="356" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">0</text>
+<line x1="799.1063829787234" y1="195" x2="799.1063829787234" y2="337" stroke="#dce4e7" stroke-width="1"/>
+<text x="799.1063829787234" y="356" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">50</text>
+<line x1="872.5106382978723" y1="195" x2="872.5106382978723" y2="337" stroke="#dce4e7" stroke-width="1"/>
+<text x="872.5106382978723" y="356" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">100</text>
+<line x1="945.9148936170213" y1="195" x2="945.9148936170213" y2="337" stroke="#dce4e7" stroke-width="1"/>
+<text x="945.9148936170213" y="356" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">150</text>
+<line x1="1019.3191489361702" y1="195" x2="1019.3191489361702" y2="337" stroke="#dce4e7" stroke-width="1"/>
+<text x="1019.3191489361702" y="356" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">200</text>
+<text x="563" y="231" font-size="14" text-anchor="start" font-weight="600" fill="#1e2933">HHS Region 1</text>
+<circle cx="930.1476595744681" cy="207" r="4.5" fill="white" stroke="#4d606b" stroke-width="1.8"/>
+<text x="939.1476595744681" y="211" font-size="12" text-anchor="start" font-weight="600" fill="#4d606b">+139.26</text>
+<circle cx="733.2627659574468" cy="226" r="4.5" fill="#1c647d"/>
+<text x="742.2627659574468" y="230" font-size="12" text-anchor="start" font-weight="600" fill="#1c647d">+5.15</text>
+<path d="M 756.0621276595745 240 l 5 5 -5 5 -5 -5 Z" fill="#9e4825"/>
+<text x="765.0621276595745" y="249" font-size="12" text-anchor="start" font-weight="600" fill="#9e4825">+20.68</text>
+<text x="563" y="306" font-size="14" text-anchor="start" font-weight="600" fill="#1e2933">HHS Region 5</text>
+<circle cx="963.9723404255319" cy="282" r="4.5" fill="white" stroke="#4d606b" stroke-width="1.8"/>
+<text x="972.9723404255319" y="286" font-size="12" text-anchor="start" font-weight="600" fill="#4d606b">+162.30</text>
+<circle cx="823.7555319148936" cy="301" r="4.5" fill="#1c647d"/>
+<text x="832.7555319148936" y="305" font-size="12" text-anchor="start" font-weight="600" fill="#1c647d">+66.79</text>
+<path d="M 791.721914893617 315 l 5 5 -5 5 -5 -5 Z" fill="#9e4825"/>
+<text x="800.721914893617" y="324" font-size="12" text-anchor="start" font-weight="600" fill="#9e4825">+44.97</text>
+<line x1="34" y1="378" x2="1066" y2="378" stroke="#9aaab3" stroke-width="1"/>
+<text x="34" y="405" font-size="17" text-anchor="start" font-weight="700" fill="#1e2933">B  Seasonal-profile comparison</text>
+<text x="34" y="428" font-size="14" text-anchor="start" font-weight="400" fill="#4d606b">Actual-weather linear − seasonal-profile linear refit</text>
+<line x1="198.33333333333334" y1="443" x2="198.33333333333334" y2="515" stroke="#dce4e7" stroke-width="1"/>
+<text x="198.33333333333334" y="534" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">−12</text>
+<line x1="275.0" y1="443" x2="275.0" y2="515" stroke="#dce4e7" stroke-width="1"/>
+<text x="275.0" y="534" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">−8</text>
+<line x1="351.66666666666663" y1="443" x2="351.66666666666663" y2="515" stroke="#dce4e7" stroke-width="1"/>
+<text x="351.66666666666663" y="534" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">−4</text>
+<line x1="428.3333333333333" y1="443" x2="428.3333333333333" y2="515" stroke="#768994" stroke-width="1"/>
+<text x="428.3333333333333" y="534" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">0</text>
+<line x1="505.0" y1="443" x2="505.0" y2="515" stroke="#dce4e7" stroke-width="1"/>
+<text x="505.0" y="534" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">4</text>
+<text x="34" y="468" font-size="14" text-anchor="start" font-weight="600" fill="#1e2933">Hokkaido</text>
+<line x1="428.3333333333333" y1="463" x2="371.6" y2="463" stroke="#31596d" stroke-width="5"/>
+<text x="362.6" y="467" font-size="12" text-anchor="end" font-weight="600" fill="#1e2933">−2.96</text>
+<text x="34" y="502" font-size="14" text-anchor="start" font-weight="600" fill="#1e2933">Okinawa</text>
+<line x1="428.3333333333333" y1="497" x2="272.5083333333333" y2="497" stroke="#31596d" stroke-width="5"/>
+<text x="263.5083333333333" y="501" font-size="12" text-anchor="end" font-weight="600" fill="#1e2933">−8.13</text>
+<line x1="722.2530120481928" y1="443" x2="722.2530120481928" y2="515" stroke="#768994" stroke-width="1"/>
+<text x="722.2530120481928" y="534" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">0</text>
+<line x1="805.3855421686746" y1="443" x2="805.3855421686746" y2="515" stroke="#dce4e7" stroke-width="1"/>
+<text x="805.3855421686746" y="534" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">20</text>
+<line x1="888.5180722891566" y1="443" x2="888.5180722891566" y2="515" stroke="#dce4e7" stroke-width="1"/>
+<text x="888.5180722891566" y="534" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">40</text>
+<line x1="971.6506024096386" y1="443" x2="971.6506024096386" y2="515" stroke="#dce4e7" stroke-width="1"/>
+<text x="971.6506024096386" y="534" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">60</text>
+<text x="563" y="468" font-size="14" text-anchor="start" font-weight="600" fill="#1e2933">HHS Region 1</text>
+<line x1="722.2530120481928" y1="463" x2="828.8704819277109" y2="463" stroke="#31596d" stroke-width="5"/>
+<text x="837.8704819277109" y="467" font-size="12" text-anchor="start" font-weight="600" fill="#1e2933">+25.65</text>
+<text x="563" y="502" font-size="14" text-anchor="start" font-weight="600" fill="#1e2933">HHS Region 5</text>
+<line x1="722.2530120481928" y1="497" x2="955.8138554216868" y2="497" stroke="#31596d" stroke-width="5"/>
+<text x="964.8138554216868" y="501" font-size="12" text-anchor="start" font-weight="600" fill="#1e2933">+56.19</text>
+<line x1="34" y1="555" x2="1066" y2="555" stroke="#9aaab3" stroke-width="1"/>
+<text x="34" y="582" font-size="17" text-anchor="start" font-weight="700" fill="#1e2933">C  Shared neural comparison</text>
+<text x="34" y="605" font-size="14" text-anchor="start" font-weight="400" fill="#4d606b">Four-unit shared neural − actual-weather linear</text>
+<line x1="193.28947368421052" y1="620" x2="193.28947368421052" y2="692" stroke="#dce4e7" stroke-width="1"/>
+<text x="193.28947368421052" y="711" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">−500</text>
+<line x1="253.81578947368422" y1="620" x2="253.81578947368422" y2="692" stroke="#dce4e7" stroke-width="1"/>
+<text x="253.81578947368422" y="711" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">−400</text>
+<line x1="314.3421052631579" y1="620" x2="314.3421052631579" y2="692" stroke="#dce4e7" stroke-width="1"/>
+<text x="314.3421052631579" y="711" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">−300</text>
+<line x1="374.86842105263156" y1="620" x2="374.86842105263156" y2="692" stroke="#dce4e7" stroke-width="1"/>
+<text x="374.86842105263156" y="711" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">−200</text>
+<line x1="435.39473684210526" y1="620" x2="435.39473684210526" y2="692" stroke="#dce4e7" stroke-width="1"/>
+<text x="435.39473684210526" y="711" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">−100</text>
+<line x1="495.92105263157896" y1="620" x2="495.92105263157896" y2="692" stroke="#768994" stroke-width="1"/>
+<text x="495.92105263157896" y="711" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">0</text>
+<text x="34" y="645" font-size="14" text-anchor="start" font-weight="600" fill="#1e2933">Hokkaido</text>
+<line x1="495.92105263157896" y1="640" x2="429.8686842105263" y2="640" stroke="#31596d" stroke-width="5"/>
+<text x="420.8686842105263" y="644" font-size="12" text-anchor="end" font-weight="600" fill="#1e2933">−109.13</text>
+<text x="34" y="679" font-size="14" text-anchor="start" font-weight="600" fill="#1e2933">Okinawa</text>
+<line x1="495.92105263157896" y1="674" x2="221.73684210526315" y2="674" stroke="#31596d" stroke-width="5"/>
+<text x="212.73684210526315" y="678" font-size="12" text-anchor="end" font-weight="600" fill="#1e2933">−453.00</text>
+<line x1="732.125" y1="620" x2="732.125" y2="692" stroke="#dce4e7" stroke-width="1"/>
+<text x="732.125" y="711" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">−12</text>
+<line x1="818.375" y1="620" x2="818.375" y2="692" stroke="#dce4e7" stroke-width="1"/>
+<text x="818.375" y="711" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">−8</text>
+<line x1="904.625" y1="620" x2="904.625" y2="692" stroke="#dce4e7" stroke-width="1"/>
+<text x="904.625" y="711" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">−4</text>
+<line x1="990.875" y1="620" x2="990.875" y2="692" stroke="#768994" stroke-width="1"/>
+<text x="990.875" y="711" font-size="12" text-anchor="middle" font-weight="400" fill="#4d606b">0</text>
+<text x="563" y="645" font-size="14" text-anchor="start" font-weight="600" fill="#1e2933">HHS Region 1</text>
+<line x1="990.875" y1="640" x2="870.771875" y2="640" stroke="#31596d" stroke-width="5"/>
+<text x="861.771875" y="644" font-size="12" text-anchor="end" font-weight="600" fill="#1e2933">−5.57</text>
+<text x="563" y="679" font-size="14" text-anchor="start" font-weight="600" fill="#1e2933">HHS Region 5</text>
+<line x1="990.875" y1="674" x2="788.1875" y2="674" stroke="#31596d" stroke-width="5"/>
+<text x="779.1875" y="678" font-size="12" text-anchor="end" font-weight="600" fill="#1e2933">−9.40</text>
+<text x="34" y="749" font-size="13" text-anchor="start" font-weight="400" fill="#4d606b">Positive values favor the first model in each contrast. Axes vary by country and comparison.</text>
+</svg>
