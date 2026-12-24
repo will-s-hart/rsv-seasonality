@@ -57,7 +57,7 @@ function compare_country_cells(fixed, neural, support)
         min_days > 0 || continue
         fixed_ratio = (mean(japan) + mean(us)) / 2
         push!(rows, (; key, japan_days=length(japan), us_days=length(us), min_days,
-                      fixed_ratio, neural_ratio))
+                      location_days=counts, fixed_ratio, neural_ratio))
     end
     return rows
 end
@@ -76,7 +76,26 @@ function country_agreement(rows)
             rms_difference=sqrt(mean(abs2, neural .- fixed)))
 end
 
-function run_country_response_agreement(weather_dir, neural_dir, fixed_dir, output)
+function location_agreement(rows, threshold)
+    subset = filter(row -> minimum(row.location_days) >= threshold, rows)
+    stats = country_agreement(subset)
+    fixed_min, fixed_max = extrema(row.fixed_ratio for row in subset)
+    neural_min, neural_max = extrema(row.neural_ratio for row in subset)
+    location_days = map(index -> sum(row.location_days[index] for row in subset), eachindex(LOCATIONS))
+    return (; min_location_days=threshold, stats..., fixed_min, fixed_max, neural_min, neural_max,
+            location_days)
+end
+
+function write_location_agreement(io, rows, thresholds)
+    summary = map(threshold -> location_agreement(rows, threshold), thresholds)
+    csv(io, Base.front(keys(first(summary)))..., string.(LOCATIONS, "_days")...)
+    for row in summary
+        csv(io, Base.front(values(row))..., row.location_days...)
+    end
+end
+
+function run_country_response_agreement(weather_dir, neural_dir, fixed_dir, output;
+                                        four_location_support=false)
     ispath(output) && error("Choose a new output directory")
     started_at = now(UTC)
     support, linear = map(pair -> agreement_rows(weather_dir, pair...), AGREEMENT_INPUTS[1:2])
@@ -116,6 +135,11 @@ function run_country_response_agreement(weather_dir, neural_dir, fixed_dir, outp
     for key in ("locations", "training_bounds", "lag_days", "screen", "japan_law", "pcr_law", "weather_sha256")
         record[key] = fit[key]
     end
+    location_thresholds = (1, 10)
+    if four_location_support
+        record["minimum_days_per_location"] = collect(location_thresholds)
+        record["training_days_per_location"] = length(REFERENCE)
+    end
     manifest = joinpath(dirname(Base.active_project()), "Manifest.toml")
     isfile(manifest) && (record["environment_manifest_sha256"] = bytes2hex(open(sha256, manifest)))
     destination = abspath(output)
@@ -132,6 +156,11 @@ function run_country_response_agreement(weather_dir, neural_dir, fixed_dir, outp
             csv(io, keys(first(summary))...)
             foreach(row -> csv(io, values(row)...), summary)
         end
+        if four_location_support
+            open(joinpath(result, "location-agreement.csv"), "w") do io
+                write_location_agreement(io, rows, location_thresholds)
+            end
+        end
         record["finished_at_utc"] = now(UTC)
         open(io -> TOML.print(io, record; sorted=true), joinpath(result, "run.toml"), "w")
         mv(result, destination)
@@ -140,6 +169,8 @@ function run_country_response_agreement(weather_dir, neural_dir, fixed_dir, outp
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
-    length(ARGS) == 4 || error("usage: pilot_country_response_agreement.jl WEATHER_EXPORT_DIR NEURAL_MAP_DIR FIXED_PROFILE_DIR NEW_OUTPUT_DIR")
-    run_country_response_agreement(ARGS...)
+    four_location_support = !isempty(ARGS) && first(ARGS) == "--four-location-support"
+    arguments = four_location_support ? ARGS[2:end] : ARGS
+    length(arguments) == 4 || error("usage: pilot_country_response_agreement.jl [--four-location-support] WEATHER_EXPORT_DIR NEURAL_MAP_DIR FIXED_PROFILE_DIR NEW_OUTPUT_DIR")
+    run_country_response_agreement(arguments...; four_location_support)
 end

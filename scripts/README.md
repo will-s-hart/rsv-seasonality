@@ -45,6 +45,22 @@ The command maps harmonic forcing to the baseline role and linear weather to the
 
 Publish the date and separate SHA-256 values for each role's `run.toml` and `distributions.csv` before the evaluation outcome release. The run record binds the distribution to the role, exposure, frozen recipe and saved fit. Pass these two files and pins to the corresponding blind temporal configuration in the [evaluation scorer](https://github.com/will-s-hart/rsv-seasonality/pull/434). The two prediction runs use the same baseline exposure release.
 
+### Plot score accrual within the temporal hold-out years
+
+Set `TEMPORAL_SCORES_DIR` to the `temporal/` directory in the private
+`m5-evaluation-20261222-2200` handoff for the [published M5 report](../reports/2026-12-22_will_m5_held_out_evaluation.md).
+The [figure command](pilot_held_out_accrual_figure.jl) pairs saved log masses
+using the complete native weeks listed by each scoring role. The sum resets at
+the start of each midpoint year. It checks annual and combined endpoints
+against the published table.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_held_out_accrual_figure.jl \
+    "$TEMPORAL_SCORES_DIR" results/pilot_held_out_accrual_figure/"$RUN_ID"
+```
+
+The output directory holds a draft `figure.svg`, `caption.md` and `run.toml`.
+
 ### Produce the same-country blind distributions
 
 After the freeze configurations are tagged, run one producer per model and held location. Supply the frozen training configuration for that fold and comparator, plus the independently published SHA-256 values of the saved fit's `run.toml` and `parameters.toml`. Set `TARGET` to `JP-01`, `JP-47`, `hhs1` or `hhs5` and use the [outcome-free exposure export](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions) for the same target.
@@ -141,6 +157,107 @@ location intercept and susceptible fraction outside this term. All panels
 use 2 °C by 1 g/kg cells with lower-inclusive edges. Blank cells have no
 observed days for the country in A–B or the pooled panel in C–D. C–D use the
 same colour scale and show training-fit point estimates.
+
+## Shared weather terms across the training calendar (M6)
+
+Use the indexed **Training weather and saved responses** directory from the
+20 December 16:00 run. The [calendar figure](pilot_shared_seasonal_response.jl)
+pairs the daily zero-lag model exports by location and local date and checks
+that both fits use the same observed temperature and specific humidity.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_shared_seasonal_response.jl \
+  "$ARCHIVE_DIR" results/pilot_shared_seasonal_response/"$RUN_ID"
+```
+
+The new directory contains `figure.svg`, `monthly.csv` and `run.toml`. The
+table lists the mean log terms on their original fit scale, the full-calendar
+local reference for each model and the means after subtracting that reference.
+It also lists the total and shared-cell day counts. Blank subset means indicate
+months with zero days in shared cells.
+
+**Draft caption.** Monthly mean weather terms from the saved shared linear
+and four-unit neural fits on observed local days in 2013–2016. Each model’s
+curve at a location is expressed in natural-log units of daily reproduction
+potential relative to its own mean across all 1,461 local days. Solid curves
+average every observed day in the calendar month across the four years.
+Dashed curves average only days in weather cells occupied at least once in
+each country anywhere in the training period, using the same full-calendar
+reference. Bars give the percentage of all days in each location and month
+in these cells. Cells are 2 °C by 1 g/kg with zero-origin, lower-inclusive
+edges. Okinawa contributes one shared-cell day in each of July and August.
+The panels describe fitted weather terms and historical support.
+
+## Fitted weather response signs on shared training weather (M6)
+
+The [figure command](pilot_shared_response_sign_figure.jl) combines the reported
+location counts for [partial slopes](https://github.com/will-s-hart/rsv-seasonality/pull/579)
+and [day-to-day changes](https://github.com/will-s-hart/rsv-seasonality/pull/582).
+It takes only a new output directory.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_shared_response_sign_figure.jl \
+  results/pilot_shared_response_sign_figure/"$RUN_ID"
+```
+
+The directory contains `figure.svg`, a draft manuscript `caption.md` and
+`run.toml` with the published counts, settings and source links. Partial slope
+signs are compared at single days in shared cells. Day-to-day signs require
+both endpoints in shared cells and apply either of two minimum absolute change
+thresholds to both fits. Each bar uses the corresponding eligible day or
+transition count. The figure describes the saved training-fit point estimates.
+
+## Separate fixed-feature country profiles (M6)
+
+Use the [saved separate fit](https://github.com/will-s-hart/rsv-seasonality/pull/555)
+as `SOURCE_FIT`, including the parent run record and its `unrestricted/` fit.
+Supply the isolated 2013–2016 temporal training observations, their released
+daily demography and the [pinned regional weather CSV](../data/analysis-inputs.toml).
+Choose a new output directory.
+
+```sh
+RSV_PROFILE_HISTORY_MAX=0.02 julia --startup-file=no --threads=4 \
+  --project=environments/pilot-profile scripts/pilot_joint_country_profile.jl \
+  --simultaneous --retained-observations "$DEMOGRAPHY_DIR" "$TRAINING_CSV" \
+  "$SOURCE_FIT" "$REGIONAL_WEATHER" results/pilot_joint_country_profile/"$RUN_ID"
+```
+
+The command fits all four sign combinations at 0.010 signed daily RMS per
+axis. The strong and weak axes describe the US-minus-Japan contrast in the
+fixed temperature and temperature–humidity weights. The design centers
+within location and projects out the mean-weight span, so the minimum RMS
+change across the two axes is `sqrt(2) * 0.010`. Each fit fixes both contrast
+projections and refits the mean weights, local intercepts, opening states,
+reporting scales and both dispersions. Omit `--simultaneous` to fix one
+projection per fit and refit the other. An optional final argument sets a
+positive RMS radius per constrained axis.
+
+The output contains the saved center and each constrained fit with native
+location likelihoods, parameters and per-start diagnostics. The top-level
+`run.toml` records the input digests, coordinates and likelihood changes.
+These are local diagnostics on the training likelihood conditional on the
+features and observation laws.
+
+### Two-log-unit directional brackets
+
+Use the same inputs to generate the eight-direction radius figure.
+
+```sh
+RSV_PROFILE_HISTORY_MAX=0.02 julia --startup-file=no --threads=4 \
+  --project=environments/pilot-profile scripts/pilot_country_profile_radius.jl \
+  --retained-observations "$DEMOGRAPHY_DIR" "$TRAINING_CSV" \
+  "$SOURCE_FIT" "$REGIONAL_WEATHER" results/pilot_country_profile_radius/"$RUN_ID"
+```
+
+Each ray fixes both projections, including a zero displacement on the other
+axis for a signed-axis ray. The diagonal rays have equal absolute signed RMS
+on each axis. The search starts at 0.008 daily RMS from the center, steps
+out by 0.004 as needed up to 0.032, and bisects a pair bracketing a loss of
+two training log-likelihood units to a width of at most 0.001 RMS. The two deterministic
+starts and gradient and native-score checks are the same as for the four
+corners. The individual fits and top-level `run.toml` record every probe.
+`radius-brackets.svg` marks the two fitted endpoints for each ray. The
+brackets describe the qualified local training profiles along those rays.
 
 ## Recurrence of training weather across years (M6)
 
@@ -263,6 +380,16 @@ The record includes the two cells’ lower edges and location counts, start
 diagnostics and the selected coordinates. The CSV includes unpenalised
 log likelihoods at the penalised optima. Retain the gradient flags.
 
+Add `--common-support` before the fit directory to select a pair using only
+2013–2016 weather and fit the equality endpoint with hidden features free.
+Require at least ten days at every location in each cell. Rank cells by the
+smallest of their four location counts, then by total days, both descending.
+Break remaining ties by ascending temperature then humidity lower edge.
+Take the first-ranked cell and the first-ranked cell whose lower edges are
+at least 4 °C and 2 g/kg away. Report the warmer cell’s paired contrast
+minus the cooler cell’s. The displayed response span still uses the
+original grid of cells with at least ten location-days per country.
+
 The [synthetic example](../reports/2026-12-21_3_torkel_codex.md#reproduction-and-limits)
 produces the figure from the initial four-start profiles. The published
 example used Julia 1.13.5. With the same seeds, a [Julia 1.12.7 replay](https://github.com/will-s-hart/rsv-seasonality/pull/569#issuecomment-7913430092)
@@ -326,6 +453,51 @@ matches or identify the fitted difference from weekly surveillance. The curves e
 intercepts, susceptible depletion and reporting effects. Use the [training likelihood profiles](../notes/modelling-methodology.md#what-the-training-weather-can-identify-in-the-two-feature-ude)
 to investigate which differences the observations can resolve.
 
+## Changes in the shared responses along observed weather (M6)
+
+Set `ARCHIVE_DIR` to the indexed **Training weather and saved responses**
+directory from the 20 December 16:00 run. The
+[comparison](pilot_shared_response_changes.jl) joins the two saved zero-lag
+weather terms by location and local date, then subtracts each day's value
+from the next calendar day's value. It uses the shared linear and four-unit
+shared neural training responses from #549.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_shared_response_changes.jl \
+  "$ARCHIVE_DIR" results/pilot_shared_response_changes/"$RUN_ID"
+```
+
+`changes.csv` reports all paired 2013–2016 transitions and the subset in
+which both endpoints lie in cells occupied by each country, using the
+2 °C by 1 g/kg cells from #535. Each transition counts once per location
+and subset. A pair is counted separately if either model's absolute
+change is at or below the displayed threshold. The sign comparison uses
+a numerical threshold of 10⁻⁷ log units and a sensitivity threshold of
+0.01 log units. The median and 90th percentile of absolute changes use
+all transitions in the row's subset. `run.toml` records the settings and
+input digests.
+
+## Local Japan dispersion in the country contrast (M6)
+
+Use the isolated 2013–2016 temporal training CSV, released demography and
+pinned regional weather from [#550](https://github.com/will-s-hart/rsv-seasonality/pull/550).
+
+```sh
+julia --startup-file=no --threads=4 --project=environments/pilot-profile \
+  scripts/pilot_training_country_contrast.jl --retained-observations \
+  "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$REGIONAL_WEATHER" "$NEW_OUTPUT" \
+  8 1000 --local-japan-shapes
+```
+
+The two endpoints fit a separate NB2 shape for Hokkaido and Okinawa with the
+same sentinel-site offset in each mean. Both refit the shared US
+beta-binomial concentration and the location nuisance parameters. Equality pools
+the joint temperature–specific-humidity weight. The unrestricted endpoint
+fits one joint-feature weight per country. The temperature weight is shared
+in both endpoints. Each endpoint writes exact training likelihoods in
+`locations.csv` and `location_years.csv`. The year is the calendar year of
+the complete native week's midpoint.
+
 ## Country contrast agreement on common weather (M6)
 
 Use the indexed 2013–2016 weather exports from #535 and #536, the country-mixed
@@ -348,6 +520,13 @@ each model's Japan-minus-US log contrast and the two day counts in each shared
 cell. `run.toml` records the input digests, reference and settings. Contrasts
 describe fitted weather response shape relative to the reference.
 
+Pass `--four-location-support` before the directory arguments to also write
+`location-agreement.csv`. It summarizes cells with at least one or at least
+ten days from each of the four locations. The same country-balanced cell
+contrasts enter both summaries. The supplement adds the range for each
+fit and counts all days in qualifying cells by location. Each location
+has 1,461 days in the archived calendar.
+
 For a seasonal table, join the indexed `cells.csv` from #556 to the same
 zero-lag daily weather export. Each 2013–2016 calendar day counts once within
 its location and season. The four seasons pool their calendar months across
@@ -365,6 +544,102 @@ julia --startup-file=no --project=. scripts/pilot_country_contrast_calendar.jl \
 `CONTRAST_DIR` is the indexed #556 output directory. The command reads no
 weekly outcomes. The table counts occurrences of cell-average contrast signs
 and does not estimate signs separately for each day.
+
+## Calendar of the training country-contrast gain (M6)
+
+Use the indexed [#578](https://github.com/will-s-hart/rsv-seasonality/pull/578)
+weekly-gains directory from the 22 December 01:00 run. The
+[figure command](pilot_country_weekly_gain_figure.jl) reads only its
+`weekly_gains.csv` and `run.toml`.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_country_weekly_gain_figure.jl \
+  "$WEEKLY_GAINS_DIR" results/pilot_country_weekly_gain_figure/"$RUN_ID"
+```
+
+The command writes `figure.svg`, `caption.md`, `calendar_year_gains.csv` and
+`run.toml` to a new directory. Each complete native week contributes its
+paired log-likelihood gain at the week midpoint. The figure shows cumulative
+paths and signed calendar-year subtotals on common scales across locations.
+The CSV gives positive, negative and net contributions by location and
+midpoint year, plus all-year totals. Each endpoint retains its saved opening
+states and observation parameters. The comparison uses 2013–2016 training fits.
+
+## Fixed-mixed country contrast by location omission (M6)
+
+The [figure command](pilot_country_location_omission_figure.jl) uses the
+reported 2013–2016 training summaries for the full panel and all four
+single-location omissions. It needs no saved fits or surveillance files.
+[Full panel](https://github.com/will-s-hart/rsv-seasonality/pull/550) ·
+[Hokkaido omission](https://github.com/will-s-hart/rsv-seasonality/pull/557) ·
+[Okinawa omission](https://github.com/will-s-hart/rsv-seasonality/pull/562) ·
+[US region omissions](https://github.com/will-s-hart/rsv-seasonality/pull/591)
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_country_location_omission_figure.jl \
+  results/pilot_country_location_omission_figure/"$RUN_ID"
+```
+
+The new directory contains `figure.svg`, a draft manuscript `caption.md` and
+`run.toml` with source provenance. Each figure row shows the retained week
+count, the location and joint training log-likelihood gains from freeing the
+country contrast, and the fitted coefficient and signed daily RMS within
+that row's training-weather geometry.
+
+## Fixed-mixed country contrast by training-year omission (M6)
+
+Use the same isolated temporal training export, released demography and
+pinned regional weather as the original fixed-mixed profile.
+Each run drops one year's complete surveillance weeks at all four locations,
+using the calendar year of the native week midpoint. It retains the complete
+daily propagation histories, 2013–2016 weather reference and contrast geometry.
+[#550](https://github.com/will-s-hart/rsv-seasonality/pull/550)
+
+```sh
+for year in 2013 2014 2015 2016; do
+  julia --startup-file=no --threads=4 --project=environments/pilot-profile \
+    scripts/pilot_training_country_contrast.jl \
+    --retained-observations "$DEMOGRAPHY_DIR" "$TRAINING_CSV" \
+    "$REGIONAL_WEATHER" "results/pilot_training_country_contrast/$RUN_ID/omit-$year" \
+    8 1000 --omit-year "$year"
+done
+```
+
+Each output records the omitted year and common settings in `run.toml` and
+the US-minus-Japan joint-feature weight, signed daily RMS and convergence
+in `profiles.csv`. Compare `unrestricted/locations.csv` with
+`equality/locations.csv` for the paired retained-week counts and likelihood
+gains. The two endpoint directories contain fitted parameters and all start
+diagnostics. The comparison describes sensitivity to the training window.
+
+## Rainfall comparison (M6)
+
+Use the retained temporal baseline training and tuning exports, released daily
+demography, pinned regional temperature and humidity, and the
+[D13 precipitation series](../notes/decisions.md#precipitation-as-a-rival-weather-driver-23-december-2026).
+The precipitation CSV provides `location_id,date,precipitation_mm` from each
+native opening through 31 December 2017.
+
+```sh
+julia --startup-file=no --threads=20 --project=environments/pilot-profile \
+    scripts/pilot_rainfall_comparison.jl configs/m6/rainfall-comparison.toml \
+    "$DEMOGRAPHY_DIR" "$TRAINING_CSV" "$TUNING_CSV" "$REGIONAL_WEATHER" \
+    "$DAILY_PRECIPITATION" "results/pilot_rainfall_comparison/$RUN_ID"
+```
+
+Each of the four arms fits the location-specific annual and semiannual
+harmonics and the same observation and renewal nuisance parameters. The
+weather arms add shared zero-lag terms. Each term uses its pooled 2013–2016
+location-day mean and population standard deviation. The rain term models
+`log1p(precipitation_mm)`, where ERA5 total precipitation can include snow
+in liquid water equivalent.
+
+Each arm's directory holds fitted parameters and seeded and warm start
+diagnostics. The top-level `locations.csv` and `weeks.csv` give the training
+and 2017 scores, and `paired_gains.csv` gives the two additions to the nested
+models on the same complete native 2017 weeks. Compare the shared humidity
+weight in `temperature_humidity/parameters.toml` and
+`all_weather/parameters.toml` at global weight index 18.
 
 ## Synthetic experiments (completed)
 

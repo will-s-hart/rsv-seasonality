@@ -39,13 +39,12 @@ function joint_country_decoder(nlocations, directions)
     return z -> decode(vcat(joint_country_weights(z[1:2], directions * z[3:4]), z[5:end]))
 end
 
-function joint_profile_decoder(nlocations, directions, axis, target)
+function joint_profile_decoder(nlocations, fixed_contrast, free_directions)
     decode = training_decoder(4, nlocations, true, true)
-    fixed = directions[:, axis]
-    free = directions[:, 3 - axis]
+    last_weight = 2 + size(free_directions, 2)
     return z -> begin
-        contrast = fixed * target + free * z[3]
-        decode(vcat(joint_country_weights(z[1:2], contrast), z[4:end]))
+        contrast = fixed_contrast + free_directions * z[3:last_weight]
+        decode(vcat(joint_country_weights(z[1:2], contrast), z[last_weight+1:end]))
     end
 end
 
@@ -82,11 +81,9 @@ function check_joint_profile_source(source)
     return nothing
 end
 
-function run_joint_country_profile(observations::RetainedObservationFiles, source_directory, weather, output;
-                                   iterations=1000, rms_radius=JOINT_PROFILE_RMS)
+function with_joint_country_profile(profile, observations::RetainedObservationFiles,
+                                    source_directory, weather, output; iterations)
     iterations > 0 || throw(ArgumentError("iterations must be positive"))
-    isfinite(rms_radius) && rms_radius > 0 ||
-        throw(ArgumentError("RMS radius must be finite and positive"))
     ispath(output) && throw(ArgumentError("choose a new output directory"))
     started = now(UTC)
     source_path = joinpath(source_directory, "run.toml")
@@ -142,7 +139,7 @@ function run_joint_country_profile(observations::RetainedObservationFiles, sourc
             (source_text, fit_text, parameter_text, location_text))),
         "run_configuration" => merge(source["run_configuration"], Dict(
             "variant" => "fixed_separate", "starts" => 2, "maximum_iterations" => iterations,
-            "gradient_tolerance" => JOINT_PROFILE_GRADIENT_TOL, "profile_signed_daily_rms" => [-rms_radius, rms_radius],
+            "gradient_tolerance" => JOINT_PROFILE_GRADIENT_TOL,
             "start_methods" => ["shift country contrast", "shift contrast and compensate common weights"],
         )),
         "threads" => Threads.nthreads(), "location_days" => size(design, 1),
@@ -153,7 +150,6 @@ function run_joint_country_profile(observations::RetainedObservationFiles, sourc
     )
     # The two starts are deterministic shifts of the qualified endpoint.
     delete!(record["run_configuration"], "seed")
-    steps = rms_radius * sqrt(size(design, 1)) ./ singular_values
     destination = abspath(output)
     return mktempdir(mkpath(dirname(destination))) do temp
         result = mkdir(joinpath(temp, "profile"))
@@ -175,27 +171,35 @@ function run_joint_country_profile(observations::RetainedObservationFiles, sourc
         record["center_objective"] = objective
         record["center_gradient_maximum"] = gradient
         record["training_weeks"] = sum(row -> length(row.weeks), panel)
-        profiles = map(Iterators.product(1:2, (-1, 1))) do (axis, sign)
-            name = record["axis_order"][axis]
-            label = name * (sign < 0 ? "-minus" : "-plus")
-            displacement = sign * steps[axis]
-            projection = coordinates[2 + axis] + displacement
-            decode_profile = joint_profile_decoder(length(panel), directions, axis, projection)
+        function fit_point(directory, label, signed_rms, fixed, free)
+            displacement = signed_rms .* sqrt(size(design, 1)) ./ singular_values
+            targets = coordinates[3:4] + displacement
+            decode_profile = joint_profile_decoder(length(panel), directions[:, fixed] * targets[fixed],
+                                                   directions[:, free])
             profile_loss(z) = training_objective(panel, decode_profile(z), true)
-            start = vcat(coordinates[1:2], coordinates[2 + (3 - axis)], coordinates[5:end])
+            start = vcat(coordinates[1:2], coordinates[2 .+ free], coordinates[5:end])
             compensated = copy(start)
-            compensated[1:2] -= common_shift * directions[:, axis] * displacement
+            compensated[1:2] -= common_shift * directions * displacement
             fit, runs = fit_model(profile_loss, decode_profile, [start, compensated]; iterations)
-            contrast = fit.weights[3:4] - fit.weights[1:2]
-            isapprox(dot(directions[:, axis], contrast), projection; atol=1e-12, rtol=0) ||
+            projections = directions' * (fit.weights[3:4] - fit.weights[1:2])
+            all(i -> isapprox(projections[i], targets[i]; atol=1e-12, rtol=0), fixed) ||
                 error("Country contrast constraint was lost for $label")
             fit.gradient_maximum <= JOINT_PROFILE_GRADIENT_TOL || error("Gradient criterion failed for $label")
-            fit_record = Dict{String,Any}(
-                "fit" => label, "axis" => name, "signed_daily_rms" => sign * rms_radius,
-                "projection_displacement" => displacement, "projection" => projection,
-                "orthogonal_projection" => dot(directions[:, 3 - axis], contrast),
-            )
-            score = write_training_fit(mkdir(joinpath(result, label)), panel, fit, runs, fit_record)
+            fit_record = Dict{String,Any}("fit" => label)
+            if isempty(free)
+                fit_record["axes"] = record["axis_order"][fixed]
+                fit_record["signed_daily_rms"] = signed_rms
+                fit_record["projection_displacement"] = displacement
+                fit_record["projection"] = projections
+            else
+                axis = only(fixed)
+                fit_record["axis"] = record["axis_order"][axis]
+                fit_record["signed_daily_rms"] = signed_rms[axis]
+                fit_record["projection_displacement"] = displacement[axis]
+                fit_record["projection"] = targets[axis]
+                fit_record["orthogonal_projection"] = projections[only(free)]
+            end
+            score = write_training_fit(mkdir(directory), panel, fit, runs, fit_record)
             isapprox(score, fit.score; atol=JOINT_PROFILE_SCORE_TOL, rtol=0) ||
                 error("Native and optimized likelihoods differ for $label")
             change = score - center_score
@@ -205,7 +209,7 @@ function run_joint_country_profile(observations::RetainedObservationFiles, sourc
             flush(stdout)
             return fit_record
         end
-        record["profiles"] = vec(profiles)
+        profile(record, result, fit_point)
         record["finished_at_utc"] = now(UTC)
         open(io -> TOML.print(io, record; sorted=true), joinpath(result, "run.toml"), "w")
         mv(result, destination)
@@ -213,11 +217,31 @@ function run_joint_country_profile(observations::RetainedObservationFiles, sourc
     end
 end
 
+function run_joint_country_profile(observations::RetainedObservationFiles, source_directory, weather, output;
+                                   iterations=1000, rms_radius=JOINT_PROFILE_RMS, simultaneous=false)
+    isfinite(rms_radius) && rms_radius > 0 ||
+        throw(ArgumentError("RMS radius must be finite and positive"))
+    return with_joint_country_profile(observations, source_directory, weather, output; iterations) do record, result, fit_point
+        record["run_configuration"]["simultaneous"] = simultaneous
+        record["run_configuration"]["profile_signed_daily_rms"] = [-rms_radius, rms_radius]
+        signs_by_point = simultaneous ? [(-1, -1), (-1, 1), (1, -1), (1, 1)] :
+                         [(-1, 0), (0, -1), (1, 0), (0, 1)]
+        record["profiles"] = map(signs_by_point) do signs
+            fixed = findall(!iszero, signs)
+            free = findall(iszero, signs)
+            axes = record["axis_order"][fixed]
+            label = join([name * (signs[i] < 0 ? "-minus" : "-plus") for (name, i) in zip(axes, fixed)], "-")
+            return fit_point(joinpath(result, label), label, collect(signs) .* rms_radius, fixed, free)
+        end
+    end
+end
+
 if abspath(PROGRAM_FILE) == @__FILE__
     BLAS.set_num_threads(1)
-    observations, args = fit_observation_args(ARGS)
+    simultaneous = !isempty(ARGS) && first(ARGS) == "--simultaneous"
+    observations, args = fit_observation_args(simultaneous ? ARGS[2:end] : ARGS)
     observations isa RetainedObservationFiles && length(args) in (3, 4) ||
-        error("usage: pilot_joint_country_profile.jl --retained-observations DEMOGRAPHY TRAINING_CSV SOURCE_FIT WEATHER NEW_OUTPUT [RMS_RADIUS]")
+        error("usage: pilot_joint_country_profile.jl [--simultaneous] --retained-observations DEMOGRAPHY TRAINING_CSV SOURCE_FIT WEATHER NEW_OUTPUT [RMS_RADIUS]")
     rms_radius = length(args) == 4 ? parse(Float64, args[4]) : JOINT_PROFILE_RMS
-    run_joint_country_profile(observations, args[1:3]...; rms_radius)
+    run_joint_country_profile(observations, args[1:3]...; rms_radius, simultaneous)
 end

@@ -2,6 +2,36 @@ module NeuralCellProfileTests
 using Test
 include("neural_cell_fixture.jl")
 
+@testset "Weather-only common support" begin
+    specification = [((18, 10), (20, 18, 22, 21)), ((20, 12), (17, 18, 20, 20)),
+                     ((14, 8), (16, 19, 23, 18)), ((22, 12), (16, 18, 22, 20)),
+                     ((12, 7), (19, 19, 0, 44)), ((26, 11), (18, 19, 20, 20))]
+    z = hcat([repeat([t / 10, q / 10], 1, sum(counts))
+              for ((t, q), counts) in specification]...)
+    offsets = cumsum([0; [sum(counts) for (_, counts) in specification]])
+    cells = map(eachindex(specification)) do i
+        key, counts = specification[i]
+        split_at = offsets[i] + counts[1] + counts[2]
+        jp, us = (offsets[i]+1):split_at, (split_at+1):offsets[i+1]
+        (; key, jp, us, counts, support=min(length(jp), length(us)))
+    end
+    grid = (; cells, ref=(standardised=z,), anchor=1)
+    weights = [sin(i * 1.9) / 2 for i in 1:20]
+    pair = cell_pair(grid, weights; common_support=true)
+    @test (pair.lo, pair.hi) == (3, 1)
+    @test abs(pair.span) > 1e-10
+    reflected = cell_pair(grid, vcat(weights[1:16], -weights[17:20]); common_support=true)
+    @test (reflected.lo, reflected.hi) == (pair.lo, pair.hi)
+    @test reflected.span ≈ -pair.span
+    zero_gap = cell_pair(grid, vcat(weights[1:16], zeros(4)); common_support=true)
+    @test zero_gap.span == 0
+    decode = cell_decoder(pair, 0.0, nothing, 2)
+    candidate = decode(cell_coordinates(vcat(weights, zeros(10)), pair, false))
+    @test cell_diagnostics(grid, pair, candidate.weights, 0.0).observed ≈ 0 atol=1e-10
+    @test_throws ArgumentError common_support_cells((; cells=cells[1:2]))
+    @test_throws ArgumentError common_support_cells((; cells=cells[[1, 5]]))
+end
+
 @testset "Refitting a fixed pair of weather cells" begin
     # Two supported cells with unequal samples, a nine-day cell and a one-country cell.
     z = [sin(i / 29) + i / 20 for k in 1:2, i in 1:82] .- [2.0, 1.5]

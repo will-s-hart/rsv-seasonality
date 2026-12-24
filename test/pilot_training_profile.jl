@@ -137,22 +137,30 @@ end
         end
     end
 
-    @testset "Country contrast with one Japan location omitted" begin
+    @testset "Country contrast with one pilot location omitted" begin
         mktempdir() do directory
             training, weather, output = joinpath.(directory, ("training.csv", "weather.csv", "contrast"))
             args = ["--retained-observations", directory, training, weather, output]
             @test last(country_contrast_arguments(args)) ==
-                  (; starts=8, iterations=1000, japan_shape=nothing, omitted_location=nothing)
+                  (; starts=8, iterations=1000, japan_shape=nothing, omitted_location=nothing, omitted_year=nothing, local_japan_shapes=false)
             @test last(country_contrast_arguments([args; "--fixed-japan-shape"; "3.5"])) ==
-                  (; starts=8, iterations=1000, japan_shape=3.5, omitted_location=nothing)
+                  (; starts=8, iterations=1000, japan_shape=3.5, omitted_location=nothing, omitted_year=nothing, local_japan_shapes=false)
+            @test last(country_contrast_arguments([args; "--local-japan-shapes"])).local_japan_shapes
+            files = first(first(country_contrast_arguments(args)))
+            @test_throws ArgumentError run_training_country_contrast(files, weather, output;
+                local_japan_shapes=true, japan_shape=3.5)
+            @test_throws ArgumentError run_training_country_contrast(files, weather, output;
+                local_japan_shapes=true, omitted_location="JP-01")
             write(weather, "unverified weather")
 
-            for (option, omitted, japan) in (("--omit-hokkaido", "JP-01", "JP-47"),
-                                             ("--omit-okinawa", "JP-47", "JP-01"))
+            for (option, omitted, retained_ids) in (("--omit-hokkaido", "JP-01", ("JP-47", "hhs1", "hhs5")),
+                                                    ("--omit-okinawa", "JP-47", ("JP-01", "hhs1", "hhs5")),
+                                                    ("--omit-hhs1", "hhs1", ("JP-01", "JP-47", "hhs5")),
+                                                    ("--omit-hhs5", "hhs5", ("JP-01", "JP-47", "hhs1")))
                 input, options = country_contrast_arguments([args; "2"; "5"; option])
-                @test options == (; starts=2, iterations=5, japan_shape=nothing, omitted_location=omitted)
+                @test options == (; starts=2, iterations=5, japan_shape=nothing, omitted_location=omitted, omitted_year=nothing, local_japan_shapes=false)
                 retained = [week_row(id, Geo.opening(id) + Week(1), "train")
-                            for id in (japan, "hhs1", "hhs5")]
+                            for id in retained_ids]
                 extra = week_row(omitted, Geo.opening(omitted) + Week(1), "train")
                 write(training, table(retained..., extra))
                 @test_throws "unexpected location $omitted in retained train observations" run_training_country_contrast(input...; options...)
@@ -160,7 +168,36 @@ end
                 @test_throws "Regional CSV digest mismatch" run_training_country_contrast(input...; options...)
                 @test !ispath(output)
             end
+            input, options = country_contrast_arguments([args; "--omit-year"; "2013"])
+            @test options == (; starts=8, iterations=1000, japan_shape=nothing, omitted_location=nothing, omitted_year=2013, local_japan_shapes=false)
+            @test_throws "omit a calendar year from the pilot training window" run_training_country_contrast(input...; omitted_year=2017)
+            @test_throws "the year omission uses all four locations and refits both dispersions" run_training_country_contrast(input...; options..., omitted_location="JP-01")
+            @test_throws "with a common Japan shape" run_training_country_contrast(input...; options..., local_japan_shapes=true)
         end
+    end
+end
+
+@testset "Country contrast omits native weeks by midpoint and keeps propagation" begin
+    for (id, start, omitted_year, keep) in (("JP-01", Date(2013, 12, 23), 2013, [2, 3]),
+                                             ("hhs1", Date(2013, 12, 22), 2013, [2, 3]),
+                                             ("hhs5", Date(2015, 12, 20), 2016, [1, 2]))
+        days = start:Day(1):start+Day(20)
+        features = [sin(t / (8 + 2k)) for k in 1:2, t in eachindex(days)]
+        demo = constant_demography(100_000.0, length(days); births_per_day=5)
+        weeks = [1:7, 8:14, 15:21]
+        observations = Geo.is_japan(id) ?
+            [JapanObservation(i, SentinelSites(25 + i, ReportingUnknown)) for i in 1:3] :
+            [USObservation(PCR, i, ReportedTests(PCR, 100 + i)) for i in 1:3]
+        row = (; id, days, features, demo, weeks, observations, weights=1:2,
+               constants=[1.0, 2.0, 3.0], rows=days[first.(weeks)])
+        retained = only(omit_country_training_year([row], omitted_year))
+        @test retained.days === days && retained.demo === demo && retained.features === features
+        @test all(key -> getproperty(retained, key) == getproperty(row, key)[keep],
+                  (:weeks, :observations, :constants, :rows))
+        nuisance = [log(1.8), 0.55, log(1e-4), -6.0]
+        complete_means, _ = fit_expected_reports(row, [0.2, -0.1], nuisance, true)
+        kept_means, _ = fit_expected_reports(retained, [0.2, -0.1], nuisance, true)
+        @test kept_means == complete_means[keep]
     end
 end
 
@@ -294,6 +331,59 @@ end
                 end
                 @test ForwardDiff.gradient(objective, initial) ≈ finite_difference atol=1e-6 rtol=1e-5
             end
+        end
+    end
+
+    @testset "Location-specific Japan shapes" begin
+        hokkaido = (; raw[1]..., id="JP-01")
+        fixed = training_fit_panel([hokkaido, raw...], "fixed_mixed")
+        common_decode = country_training_decoder(length(fixed), nothing)
+        local_decode = country_training_decoder(length(fixed), nothing; local_japan_shapes=true)
+        equal_decode = country_profile_decoder(length(fixed), 0.0; local_japan_shapes=true)
+        common_z = only(training_starts(fixed, 3, true, true; starts=1, seed=SEED))
+        local_z = only(local_shape_country_starts(fixed, 1))
+        common = common_decode(common_z)
+        @test training_objective(fixed, local_decode(local_z), true) == training_objective(fixed, common, true)
+
+        local_z[2:3] .= [-0.1, 0.3]
+        local_z[end - 1] = unbound(log(3.5), log.(JAPAN_SHAPE_BOUNDS)...)
+        fit = local_decode(local_z)
+        @test fit.shape[Symbol("JP-01")] == common.shape
+        @test fit.shape[Symbol("JP-47")] ≈ 3.5
+        equal_z = country_profile_start(local_z)
+        equal = equal_decode(equal_z)
+        @test equal.weights[2] == equal.weights[3]
+        @test equal.locals == fit.locals
+        @test equal.shape == fit.shape
+        @test equal.concentration == fit.concentration
+
+        for (decode, z) in ((local_decode, local_z), (equal_decode, equal_z))
+            objective(p) = training_objective(fixed, decode(p), true)
+            finite_difference = map(eachindex(z)) do k
+                step = zeros(length(z))
+                step[k] = 1e-5
+                (objective(z + step) - objective(z - step)) / 2e-5
+            end
+            @test ForwardDiff.gradient(objective, z) ≈ finite_difference atol=1e-6 rtol=1e-5
+        end
+
+        local_scores = map(zip(fixed, fit.locals), (common.shape, 3.5, nothing)) do (row, nuisance), shape
+            means, _ = fit_expected_reports(row, fit.weights, nuisance, true)
+            dispersion = (; shape, fit.concentration)
+            sum(exact_training_mass(obs, expected, dispersion) for (obs, expected) in zip(row.observations, means))
+        end
+        @test training_objective(fixed, fit, true) ≈ -sum(local_scores) atol=1e-9
+        mktempdir() do directory
+            fit_result = (; fit..., score=sum(local_scores), iterations=0, gradient_maximum=0.0)
+            score = write_training_fit(directory, fixed, fit_result, [fit_result], Dict{String,Any}(); by_year=true)
+            @test score ≈ sum(local_scores) atol=1e-9
+            years = plain_csv(read(joinpath(directory, "location_years.csv"), String))
+            @test [row["location_id"] for row in years] == [row.id for row in fixed]
+            @test all(row -> row["year"] == "2013" && parse(Int, row["training_weeks"]) == length(weeks), years)
+            @test [parse(Float64, row["log_likelihood"]) for row in years] ≈ local_scores atol=1e-9
+            parameters = TOML.parsefile(joinpath(directory, "parameters.toml"))
+            @test parameters["japan_nb2_shape_by_location"] ==
+                  Dict("JP-01" => fit.shape[Symbol("JP-01")], "JP-47" => fit.shape[Symbol("JP-47")])
         end
     end
 
