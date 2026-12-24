@@ -152,6 +152,12 @@ end
     training_means, _ = local_predictions(row, weights, nuisance, features)
     @test fit.means ≈ training_means .* [obs.sites.network_sites for obs in observations]
 
+    # An empty coefficient block survives the TOML round trip for C2(c).
+    constant = only(training_fit_panel([row], "constant"))
+    constant_fit = merge(local_fit, TOML.parse("weights = []"))
+    saved_constant = Dict("locations" => Dict(id => constant_fit))
+    @test fixed_fit_predictions(constant, saved_constant, record).means == fit.means
+
     # Predictions on opposite sides of the split share one daily trajectory.
     gap_day = last(weeks[1]) + 1
     features[1, gap_day] = 2.0

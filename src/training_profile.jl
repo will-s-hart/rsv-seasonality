@@ -23,8 +23,12 @@ function training_reports(weights::AbstractVector{<:Real}, features::AbstractMat
     population = first(demography.population)
     initial = InitialState(susceptible_fraction * population,
                           fill(prehistory_daily_fraction * population, prehistory_days))
-    log_reproduction = [intercept + sum(weights[k] * features[k, t] for k in eachindex(weights))
-                        for t in axes(features, 2)]
+    log_reproduction = if isempty(weights)
+        fill(intercept, size(features, 2))
+    else
+        [intercept + sum(weights[k] * features[k, t] for k in eachindex(weights))
+         for t in axes(features, 2)]
+    end
     trajectory = simulate_renewal(model, log_reproduction, demography, initial;
                                  waning, importation=importation_fraction * population)
     daily = exp(log_reporting) .* delayed_infections(trajectory, delay)
