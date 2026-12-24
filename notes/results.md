@@ -117,4 +117,4 @@ The full list of M6 results is in the PR list of [#427](https://github.com/will-
 
 [Specification](pilot/pilot-manuscript-checks.md).
 
-- **C3 block resampling (empirical, post hoc).** The zero-inclusion rule weakens the primary comparison in Okinawa (both ranges) and HHS Regions 1 and 5 (block-resampling range). At both common dispersions, both ranges include zero in Hokkaido and the two US regions. In Okinawa the gain stays negative across both ranges at each common dispersion. [#632](https://github.com/will-s-hart/rsv-seasonality/pull/632)
+- **C3 block resampling (empirical, post hoc).** The zero-inclusion rule weakens the primary comparison in Okinawa (both ranges) and HHS Regions 1 and 5 (block-resampling range). At both common dispersions, both ranges include zero in Hokkaido and the two US regions. In Okinawa the gain stays negative across both ranges at each common dispersion. [Aggregate table](pilot/pilot-held-out-block-resampling.md) [#632](https://github.com/will-s-hart/rsv-seasonality/pull/632)
