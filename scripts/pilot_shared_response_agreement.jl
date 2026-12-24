@@ -40,12 +40,11 @@ function agreement_metrics(differences, common_weather)
     end
 end
 
-function write_response_agreement(io, support, linear, neural)
+function agreement_pairs(support, linear, neural)
     shared_cells = Set((parse(Int, row[1]), parse(Int, row[3])) for row in support if parse(Bool, row[11]))
     expected_keys = Set((location, day) for location in LOCATIONS for day in REFERENCE)
     keys(linear) == keys(neural) == expected_keys || error("Expected complete paired training dates")
-    csv(io, "location_id", "weather_subset", "paired_days", "fit_centred_rmse", "shape_rmse")
-    for location in LOCATIONS
+    return map(LOCATIONS) do location
         pairs = map(REFERENCE) do day
             weather_day, t, q, a = linear[(location, day)]
             neural_day, nt, nq, b = neural[(location, day)]
@@ -53,7 +52,14 @@ function write_response_agreement(io, support, linear, neural)
                 error("Unmatched zero-lag weather for $location on $day")
             return (b - a, agreement_cell(t, q) in shared_cells)
         end
-        metrics = agreement_metrics(first.(pairs), last.(pairs))
+        (; location, differences=first.(pairs), common=last.(pairs))
+    end
+end
+
+function write_response_agreement(io, support, linear, neural)
+    csv(io, "location_id", "weather_subset", "paired_days", "fit_centred_rmse", "shape_rmse")
+    for (; location, differences, common) in agreement_pairs(support, linear, neural)
+        metrics = agreement_metrics(differences, common)
         for (subset, stats) in zip(("all", "both_countries"), metrics)
             csv(io, location, subset, stats.days, stats.fit_centred_rmse, stats.shape_rmse)
         end
