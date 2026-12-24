@@ -1,0 +1,6 @@
+# M7 C1 follow-up using the D13 starts and a lower reproduction-number floor.
+seed = 20261209
+starts = 8
+maximum_iterations = 1000
+reproduction_number_floor = 0.5
+common_dispersion = true

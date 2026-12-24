@@ -109,10 +109,12 @@ function load_pilot_tuning_fit(observations, weather, fit_record, parameters)
     return (; panel, parameters, fit_record, observation_digests=inputs.digests)
 end
 
-function tuning_score_rows(panel, parameters, fit_record)
-    shape = get(parameters, "japan_nb2_shape", JAPAN_SHAPE)
-    concentration = fit_record["pcr_law"] == "beta_binomial" ? get(parameters, "pcr_concentration", nothing) : nothing
-    dispersion = (; shape, concentration)
+function tuning_score_rows(panel, parameters, fit_record; dispersion=nothing)
+    if isnothing(dispersion)
+        shape = get(parameters, "japan_nb2_shape", JAPAN_SHAPE)
+        concentration = fit_record["pcr_law"] == "beta_binomial" ? get(parameters, "pcr_concentration", nothing) : nothing
+        dispersion = (; shape, concentration)
+    end
     map(panel) do row
         prediction = fixed_fit_predictions(row, parameters, fit_record)
         population_balance_error(prediction.trajectory, row.demo) < 1e-10 || error("Population balance failed")
