@@ -506,6 +506,66 @@ recomputing the basis whenever the hidden weights change. It excludes trials
 with `norm(g) ≤ 1e-10`, where this parametrisation becomes singular. Equality
 on this pair still permits a country difference on other weather.
 
+### Cold and warm weather relative to mild weather (M6)
+
+Use the same four-unit mixed fit and isolated training inputs as for the
+[two-cell profile](#can-the-neural-fit-distinguish-two-weather-cells-m6).
+The [band profile](pilot_neural_band_profile.jl) selects weather using
+temperature and coverage alone. The cut points at 10 and 20 °C coincide
+with cell edges and describe broad weather bands. They have no assumed
+biological significance.
+
+```sh
+for band in cold warm; do
+  julia --startup-file=no --threads=4 --project=environments/pilot-profile \
+    scripts/pilot_neural_band_profile.jl "$MIXED_FIT_DIRECTORY" "$TRAINING_CSV" \
+    "$DEMOGRAPHY_DIR" "$REGIONAL_WEATHER" "$band" \
+    results/pilot_neural_band_profile/"$RUN_ID"/"$band"
+done
+```
+
+Choose a fresh run ID. Check the cell counts in each `support.csv`
+and the saved likelihood by location in `profile.csv`. That table gives
+both band contrasts after every refit. The original fit, input digests,
+settings, start diagnostics and selected coordinates are in `run.toml`.
+The [synthetic handoff](../reports/2026-12-23_4_torkel_codex.md) gives
+the draw 1 replay commands and the numerical limits of that comparison.
+The [replay](../test/neural_band_replay.jl) also accepts a final argument
+after the band in `--refit` mode. With `next` or `prev`, each coordinate of
+all eight starts moves to the adjacent floating-point value above or below
+it. With `next8`, only start 8 moves upwards. Omit the argument to use the
+original starts. These checks leave the production profile unchanged.
+
+**Comparing runs.** Check the weather, counts with exposures and initial
+coordinate digests in `source_fit` for the synthetic example. Check the
+saved gaps and objective in the first row of `profile.csv` before comparing
+losses. Compare `saved_seed_sha256` for the reconstructed reference and
+`fits[i].starts[j].initial_sha256` for each constrained start. Both hash
+the concatenated Julia bit strings in coordinate order, before optimisation.
+For each target, `selected_start` indexes the lowest objective
+among the eight starts before refinement. The final objective and gradient
+refer to that start after refinement. Compare only qualified endpoints.
+Two converged fits can give different gaps even with the same weather cells.
+
+**Draft caption for `figure.svg`.** Points show the change in the fitted
+daily log weather multiplier from mild (10 to below 20 °C) to cold (below
+10 °C) or warm (at least 20 °C) conditions. Each 2 °C by 1 g/kg cell
+contains at least ten location-days per country in 2013–2016. Within a cell,
+average each curve over the observed temperature and specific humidity
+pairs from each country and give the two samples equal weight. Average
+cells equally within a band. Subtracting the mild mean cancels the map
+reference. The country gap is Japan’s change minus the US change.
+
+Both panels show the same fits. Each refit sets the named gap to −0.15,
+zero or +0.15 log units. The other gap remains free. The four hidden
+features, common readout, three remaining deviation coordinates, local
+intercepts, opening states, reporting scales and both dispersions can
+change. Loss is the increase in the penalised negative log likelihood on
+the same 830 weeks relative to the saved fit. A failed gradient check
+removes the points from that row. These local fits on joint weather
+support give neither confidence limits nor a temperature effect at
+fixed humidity.
+
 ### Limits of the weather maps
 
 Shared occupancy can rest on a single day or one location per country. It does not establish exact
