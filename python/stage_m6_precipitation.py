@@ -17,7 +17,9 @@ import tomllib
 from zoneinfo import ZoneInfo
 
 from check_pilot_weather_join import DAY, NATIVE_START
-from stage_first_panel_weather import ARCHIVE, EXPECTED, GROUP, PILOTS, aggregate, field_window, read_weights, require, sha_file
+from stage_first_panel_weather import (
+    ARCHIVE, EXPECTED, GROUP, PILOTS, aggregate, field_window, read_weights, require, sha_file,
+)
 
 
 LAST_DATE = date(2017, 12, 31)
@@ -84,7 +86,7 @@ def extract(group, weights, calendars, np, storage_error):
             and tp.dtype == np.float32 and attrs.get("long_name") == "Total precipitation"
             and attrs.get("units") == "m" and attrs.get("GRIB_stepType") == "accum"
             and attrs.get("accumulation_comment", "").startswith(
-                "accumulations are over 1 hour ending at " + chr(96) + "valid_time" + chr(96) + "."),
+                "accumulations are over 1 hour ending at `valid_time`."),
             "Unexpected ERA5 total precipitation metadata")
     valid_time = group["valid_time"]
     require(valid_time.attrs.get("units") == "hours since 1940-01-01 00:00:00"
