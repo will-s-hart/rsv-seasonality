@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 966 648" width="966" height="648"
+role="img" aria-labelledby="title description" font-family="DejaVu Sans, sans-serif">
+<title id="title">Held-out RSV log scores for linear weather and harmonics</title>
+<desc id="description">Retrospective evaluation of 2018 and 2019 with realized weather and recorded
+surveillance exposure. Each panel uses its own horizontal scale. Points give paired linear-weather
+minus harmonic log-score differences on matched weeks for each year and both years combined.
+Positive values favor linear weather. An outlined diamond marks the descriptive benchmark on
+each combined row. All combined gains are positive. Hokkaido and both US regions exceed
+their benchmarks. Okinawa favors harmonics in 2018 and linear weather in 2019.</desc>
+<rect width="966" height="648" fill="white"/>
+<text x="28" y="39" font-size="25" text-anchor="start" font-weight="700" fill="#192d3b">Held-out RSV log scores for linear weather and harmonics</text>
+<text x="28" y="66" font-size="15" text-anchor="start" font-weight="400" fill="#192d3b">Paired log score difference (linear weather − harmonics)</text>
+<text x="28" y="88" font-size="13" text-anchor="start" font-weight="400" fill="#48606e">Retrospective evaluation with realized weather and recorded exposure</text>
+<path d="M 29 103 v 15" stroke="#192d3b" stroke-width="1.4"/>
+<text x="42" y="115" font-size="13" text-anchor="start" font-weight="400" fill="#192d3b">Equal log scores</text>
+<path d="M 186 107 l 4 4 -4 4 -4 -4 Z" fill="white"
+stroke="#7b3c70" stroke-width="1.8"/>
+<text x="198" y="115" font-size="13" text-anchor="start" font-weight="400" fill="#192d3b">Descriptive benchmark B (combined period)</text>
+<text x="936" y="115" font-size="13" text-anchor="end" font-weight="400" fill="#48606e">Positive differences favor linear weather</text>
+<g aria-label="Japan">
+<text x="28" y="162" font-size="19" text-anchor="start" font-weight="700" fill="#192d3b">Japan</text>
+<text x="28" y="183" font-size="13" text-anchor="start" font-weight="400" fill="#48606e">NESID cases · site-offset NB2</text>
+<text x="772" y="183" font-size="13" text-anchor="end" font-weight="700" fill="#48606e">Difference</text>
+<text x="848" y="183" font-size="13" text-anchor="end" font-weight="700" fill="#48606e">Weeks</text>
+<text x="932" y="183" font-size="13" text-anchor="end" font-weight="700" fill="#7b3c70">B</text>
+<rect x="140" y="240" width="799" height="23" rx="4" fill="#eff5f6"/>
+<rect x="140" y="325" width="799" height="23" rx="4" fill="#eff5f6"/>
+<path d="M 276.0 191 V 350" stroke="#d9e3e9" stroke-width="1"/>
+<text x="276.0" y="370" font-size="13" text-anchor="middle" font-weight="400" fill="#48606e">−40</text>
+<path d="M 345.5 191 V 350" stroke="#192d3b" stroke-width="1.4"/>
+<text x="345.5" y="370" font-size="13" text-anchor="middle" font-weight="400" fill="#48606e">0</text>
+<path d="M 415.0 191 V 350" stroke="#d9e3e9" stroke-width="1"/>
+<text x="415.0" y="370" font-size="13" text-anchor="middle" font-weight="400" fill="#48606e">40</text>
+<path d="M 484.5 191 V 350" stroke="#d9e3e9" stroke-width="1"/>
+<text x="484.5" y="370" font-size="13" text-anchor="middle" font-weight="400" fill="#48606e">80</text>
+<path d="M 554.0 191 V 350" stroke="#d9e3e9" stroke-width="1"/>
+<text x="554.0" y="370" font-size="13" text-anchor="middle" font-weight="400" fill="#48606e">120</text>
+<path d="M 623.5 191 V 350" stroke="#d9e3e9" stroke-width="1"/>
+<text x="623.5" y="370" font-size="13" text-anchor="middle" font-weight="400" fill="#48606e">160</text>
+<path d="M 693.0 191 V 350" stroke="#d9e3e9" stroke-width="1"/>
+<text x="693.0" y="370" font-size="13" text-anchor="middle" font-weight="400" fill="#48606e">200</text>
+<path d="M 28 265 H 939" stroke="#d9e3e9"/>
+<text x="28" y="208" font-size="13" text-anchor="start" font-weight="700" fill="#192d3b">Hokkaido</text>
+<text x="149" y="208" font-size="13" text-anchor="start" font-weight="400" fill="#192d3b">2018</text>
+<path d="M 345.5 203 H 592.5203750000001" stroke="#116675"
+stroke-width="1.5" opacity="0.5"/>
+<circle cx="592.5203750000001" cy="203" r="3.7"
+fill="white" stroke="#116675" stroke-width="1.8"/>
+<text x="772" y="208" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">+142.17</text>
+<text x="848" y="208" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">52</text>
+<text x="149" y="232" font-size="13" text-anchor="start" font-weight="400" fill="#192d3b">2019</text>
+<path d="M 345.5 227 H 415.0" stroke="#116675"
+stroke-width="1.5" opacity="0.5"/>
+<circle cx="415.0" cy="227" r="3.7"
+fill="white" stroke="#116675" stroke-width="1.8"/>
+<text x="772" y="232" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">+40.00</text>
+<text x="848" y="232" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">52</text>
+<text x="149" y="256" font-size="13" text-anchor="start" font-weight="700" fill="#192d3b">2018–2019 total</text>
+<path d="M 345.5 255 H 662.0203750000001" stroke="#116675"
+stroke-width="3" opacity="0.65"/>
+<circle cx="662.0203750000001" cy="255" r="4.5"
+fill="#116675" stroke="#116675" stroke-width="1.8"/>
+<text x="772" y="256" font-size="13" text-anchor="end" font-weight="700" fill="#192d3b">+182.17</text>
+<text x="848" y="256" font-size="13" text-anchor="end" font-weight="700" fill="#192d3b">104</text>
+<path d="M 366.8365 242 l 4 4 -4 4 -4 -4 Z" fill="white"
+stroke="#7b3c70" stroke-width="1.8"/>
+<text x="932" y="256" font-size="13" text-anchor="end" font-weight="400" fill="#7b3c70">12.28</text>
+<text x="28" y="293" font-size="13" text-anchor="start" font-weight="700" fill="#192d3b">Okinawa</text>
+<text x="149" y="293" font-size="13" text-anchor="start" font-weight="400" fill="#192d3b">2018</text>
+<path d="M 345.5 288 H 308.265375" stroke="#116675"
+stroke-width="1.5" opacity="0.5"/>
+<circle cx="308.265375" cy="288" r="3.7"
+fill="white" stroke="#116675" stroke-width="1.8"/>
+<text x="772" y="293" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">−21.43</text>
+<text x="848" y="293" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">52</text>
+<text x="149" y="317" font-size="13" text-anchor="start" font-weight="400" fill="#192d3b">2019</text>
+<path d="M 345.5 312 H 402.17725" stroke="#116675"
+stroke-width="1.5" opacity="0.5"/>
+<circle cx="402.17725" cy="312" r="3.7"
+fill="white" stroke="#116675" stroke-width="1.8"/>
+<text x="772" y="317" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">+32.62</text>
+<text x="848" y="317" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">52</text>
+<text x="149" y="341" font-size="13" text-anchor="start" font-weight="700" fill="#192d3b">2018–2019 total</text>
+<path d="M 345.5 340 H 364.92525" stroke="#116675"
+stroke-width="3" opacity="0.65"/>
+<circle cx="364.92525" cy="340" r="4.5"
+fill="#116675" stroke="#116675" stroke-width="1.8"/>
+<text x="772" y="341" font-size="13" text-anchor="end" font-weight="700" fill="#192d3b">+11.18</text>
+<text x="848" y="341" font-size="13" text-anchor="end" font-weight="700" fill="#192d3b">104</text>
+<path d="M 366.8365 327 l 4 4 -4 4 -4 -4 Z" fill="white"
+stroke="#7b3c70" stroke-width="1.8"/>
+<text x="932" y="341" font-size="13" text-anchor="end" font-weight="400" fill="#7b3c70">12.28</text>
+</g>
+<g aria-label="United States">
+<text x="28" y="410" font-size="19" text-anchor="start" font-weight="700" fill="#192d3b">United States</text>
+<text x="28" y="431" font-size="13" text-anchor="start" font-weight="400" fill="#48606e">NREVSS PCR positives · beta-binomial, conditional on tests</text>
+<text x="772" y="431" font-size="13" text-anchor="end" font-weight="700" fill="#48606e">Difference</text>
+<text x="848" y="431" font-size="13" text-anchor="end" font-weight="700" fill="#48606e">Weeks</text>
+<text x="932" y="431" font-size="13" text-anchor="end" font-weight="700" fill="#7b3c70">B</text>
+<rect x="140" y="488" width="799" height="23" rx="4" fill="#eff5f6"/>
+<rect x="140" y="573" width="799" height="23" rx="4" fill="#eff5f6"/>
+<path d="M 276.0 439 V 598" stroke="#192d3b" stroke-width="1.4"/>
+<text x="276.0" y="618" font-size="13" text-anchor="middle" font-weight="400" fill="#48606e">0</text>
+<path d="M 345.5 439 V 598" stroke="#d9e3e9" stroke-width="1"/>
+<text x="345.5" y="618" font-size="13" text-anchor="middle" font-weight="400" fill="#48606e">30</text>
+<path d="M 415.0 439 V 598" stroke="#d9e3e9" stroke-width="1"/>
+<text x="415.0" y="618" font-size="13" text-anchor="middle" font-weight="400" fill="#48606e">60</text>
+<path d="M 484.5 439 V 598" stroke="#d9e3e9" stroke-width="1"/>
+<text x="484.5" y="618" font-size="13" text-anchor="middle" font-weight="400" fill="#48606e">90</text>
+<path d="M 554.0 439 V 598" stroke="#d9e3e9" stroke-width="1"/>
+<text x="554.0" y="618" font-size="13" text-anchor="middle" font-weight="400" fill="#48606e">120</text>
+<path d="M 623.5 439 V 598" stroke="#d9e3e9" stroke-width="1"/>
+<text x="623.5" y="618" font-size="13" text-anchor="middle" font-weight="400" fill="#48606e">150</text>
+<path d="M 693.0 439 V 598" stroke="#d9e3e9" stroke-width="1"/>
+<text x="693.0" y="618" font-size="13" text-anchor="middle" font-weight="400" fill="#48606e">180</text>
+<path d="M 28 513 H 939" stroke="#d9e3e9"/>
+<text x="28" y="456" font-size="13" text-anchor="start" font-weight="700" fill="#192d3b">HHS Region 1</text>
+<text x="149" y="456" font-size="13" text-anchor="start" font-weight="400" fill="#192d3b">2018</text>
+<path d="M 276.0 451 H 386.7135" stroke="#116675"
+stroke-width="1.5" opacity="0.5"/>
+<circle cx="386.7135" cy="451" r="3.7"
+fill="white" stroke="#116675" stroke-width="1.8"/>
+<text x="772" y="456" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">+47.79</text>
+<text x="848" y="456" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">51</text>
+<text x="149" y="480" font-size="13" text-anchor="start" font-weight="400" fill="#192d3b">2019</text>
+<path d="M 276.0 475 H 487.90549999999996" stroke="#116675"
+stroke-width="1.5" opacity="0.5"/>
+<circle cx="487.90549999999996" cy="475" r="3.7"
+fill="white" stroke="#116675" stroke-width="1.8"/>
+<text x="772" y="480" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">+91.47</text>
+<text x="848" y="480" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">52</text>
+<text x="149" y="504" font-size="13" text-anchor="start" font-weight="700" fill="#192d3b">2018–2019 total</text>
+<path d="M 276.0 503 H 598.6189999999999" stroke="#116675"
+stroke-width="3" opacity="0.65"/>
+<circle cx="598.6189999999999" cy="503" r="4.5"
+fill="#116675" stroke="#116675" stroke-width="1.8"/>
+<text x="772" y="504" font-size="13" text-anchor="end" font-weight="700" fill="#192d3b">+139.26</text>
+<text x="848" y="504" font-size="13" text-anchor="end" font-weight="700" fill="#192d3b">103</text>
+<path d="M 304.17066666666665 490 l 4 4 -4 4 -4 -4 Z" fill="white"
+stroke="#7b3c70" stroke-width="1.8"/>
+<text x="932" y="504" font-size="13" text-anchor="end" font-weight="400" fill="#7b3c70">12.16</text>
+<text x="28" y="541" font-size="13" text-anchor="start" font-weight="700" fill="#192d3b">HHS Region 5</text>
+<text x="149" y="541" font-size="13" text-anchor="start" font-weight="400" fill="#192d3b">2018</text>
+<path d="M 276.0 536 H 400.56716666666665" stroke="#116675"
+stroke-width="1.5" opacity="0.5"/>
+<circle cx="400.56716666666665" cy="536" r="3.7"
+fill="white" stroke="#116675" stroke-width="1.8"/>
+<text x="772" y="541" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">+53.77</text>
+<text x="848" y="541" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">51</text>
+<text x="149" y="565" font-size="13" text-anchor="start" font-weight="400" fill="#192d3b">2019</text>
+<path d="M 276.0 560 H 527.4278333333334" stroke="#116675"
+stroke-width="1.5" opacity="0.5"/>
+<circle cx="527.4278333333334" cy="560" r="3.7"
+fill="white" stroke="#116675" stroke-width="1.8"/>
+<text x="772" y="565" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">+108.53</text>
+<text x="848" y="565" font-size="13" text-anchor="end" font-weight="400" fill="#192d3b">52</text>
+<text x="149" y="589" font-size="13" text-anchor="start" font-weight="700" fill="#192d3b">2018–2019 total</text>
+<path d="M 276.0 588 H 651.995" stroke="#116675"
+stroke-width="3" opacity="0.65"/>
+<circle cx="651.995" cy="588" r="4.5"
+fill="#116675" stroke="#116675" stroke-width="1.8"/>
+<text x="772" y="589" font-size="13" text-anchor="end" font-weight="700" fill="#192d3b">+162.30</text>
+<text x="848" y="589" font-size="13" text-anchor="end" font-weight="700" fill="#192d3b">103</text>
+<path d="M 304.17066666666665 575 l 4 4 -4 4 -4 -4 Z" fill="white"
+stroke="#7b3c70" stroke-width="1.8"/>
+<text x="932" y="589" font-size="13" text-anchor="end" font-weight="400" fill="#7b3c70">12.16</text>
+</g>
+</svg>
