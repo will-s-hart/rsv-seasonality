@@ -8,3 +8,5 @@ data/pilots/m5-blind/** -text
 data/pilots/m5-secondaries/** -text
 # Pinned M6 precipitation must keep its exact bytes.
 data/pilots/m6-precipitation/** -text
+# Pinned M7 slope contours must keep their exact bytes.
+data/pilots/m7-c5-slope-profile/** -text
