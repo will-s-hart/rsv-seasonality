@@ -115,4 +115,6 @@ The full list of M6 results is in the PR list of [#427](https://github.com/will-
 
 ## M7. Checks behind the paper's claims
 
-No results yet. [Specification](pilot/pilot-manuscript-checks.md).
+[Specification](pilot/pilot-manuscript-checks.md).
+
+**C1. Harmonic reference (empirical, 2017 sensitivity).** Pooling warm starts at the 1.05 reproduction-number floor gained 4.72 temporal training log units. Lowering the floor to 0.5 gained another 42.87, with estimated reproduction numbers of 0.746 in Region 1 and 0.797 in Region 5. Both refits left the frozen linear model's own-dispersion lead above 6.14 log units in Hokkaido and both US regions and preserved its lead in both US regions at either common dispersion. C1 therefore did not meet its weakening criterion. At own dispersion, the lower-floor harmonic fit's 2017 scores fell by 27.94 and 13.06 log units in Regions 1 and 5 relative to the frozen harmonic fit. Both changes trigger the four-arm rainfall follow-up. [#637](https://github.com/will-s-hart/rsv-seasonality/pull/637)
