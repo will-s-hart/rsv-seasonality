@@ -64,10 +64,10 @@ function c1_warm_starts(combinations, anchor, floor)
                       [c.nuisance for c in combination], anchor, floor) for combination in combinations]
 end
 
-function c1_fit(directory, panel, pin, record, floor, warm, sources; seeded_starts)
+function fit_renewal_starts(directory, panel, record, floor, warm, sources; variant, seed,
+                            iterations, seeded_starts)
     started_at = now(UTC)
-    nweights = maximum(row -> maximum(row.weights), panel)
-    seed, iterations = pin.fit_record["seed"], pin.fit_record["maximum_iterations"]
+    nweights = training_weight_count(panel)
     decode = training_decoder(nweights, length(panel), true, true; reproduction_number_floor=floor)
     objective(z) = training_objective(panel, decode(z), true)
     initial = training_starts(panel, nweights, true, true; starts=seeded_starts, seed,
@@ -80,7 +80,7 @@ function c1_fit(directory, panel, pin, record, floor, warm, sources; seeded_star
     fit.score >= maximum(initial_scores) - 1e-6 || error("selected fit lost training likelihood from a start")
 
     fit_record = merge(record, Dict(
-        "variant" => pin.fit_record["variant"], "training_only" => true,
+        "variant" => variant, "training_only" => true,
         "started_at_utc" => started_at, "finished_at_utc" => now(UTC),
         "starts" => length(initial), "seeded_starts" => seeded_starts, "seed" => seed,
         "maximum_iterations" => iterations, "warm_start_sources" => sources,
@@ -91,7 +91,13 @@ function c1_fit(directory, panel, pin, record, floor, warm, sources; seeded_star
             ", maximum gradient = ", fit.gradient_maximum,
             ", converged = ", fit_record["selected_fit"]["converged"])
     flush(stdout)
-    return fit
+    return (; fit..., converged=fit_record["selected_fit"]["converged"])
+end
+
+function c1_fit(directory, panel, pin, record, floor, warm, sources; seeded_starts)
+    variant, seed, iterations = (pin.fit_record[k] for k in ("variant", "seed", "maximum_iterations"))
+    return fit_renewal_starts(directory, panel, record, floor, warm, sources;
+                              variant, seed, iterations, seeded_starts)
 end
 
 c1_models(observations::AbstractVector{<:JapanObservation}, means, dispersion) =
@@ -262,7 +268,7 @@ function run_c1_refits(demography, exports, weather_path, output, folds=C1_FOLDS
     end
     record["threads"] = Threads.nthreads()
     record["harmonic_origin"] = string(SEASONAL_ORIGIN)
-    record["harmonic_period_days"] = 365.25
+    record["harmonic_period_days"] = SEASONAL_PERIOD_DAYS
     destination = abspath(output)
     mktempdir(mkpath(dirname(destination))) do scratch
         result = mkdir(joinpath(scratch, "refits"))

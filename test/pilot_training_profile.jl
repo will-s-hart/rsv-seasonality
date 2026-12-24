@@ -256,6 +256,37 @@ end
     @test training_fit_panel(raw, "fixed_mixed")[2].weights == [1, 3]
     @test training_fit_panel(raw[2:2], "fixed_mixed")[1].weights == 1:2
 
+    @testset "Calendar renewal designs nest constant transmission" begin
+        constant = training_fit_panel(raw, "constant")
+        shared = training_fit_panel(raw, "shared_harmonics")
+        annual = training_fit_panel(raw, "annual_harmonics")
+        @test all(row -> isempty(row.weights) && size(row.features) == (0, length(days)), constant)
+        @test all(row -> row.weights == 1:4, shared)
+        @test getproperty.(annual, :weights) == [1:2, 3:4]
+        @test getproperty.(shared, :features) == getproperty.(harmonic, :features)
+        @test all(row -> row.features == harmonic[1].features[1:2, :], annual)
+
+        floor = 0.5
+        starts = training_starts(constant, 0, true, true; starts=24, seed=SEED,
+                                 reproduction_number_floor=floor)
+        @test length(starts) == 24
+        point = first(starts)
+        decoder(n) = training_decoder(n, length(raw), true, true; reproduction_number_floor=floor)
+        loss(z) = training_objective(constant, decoder(0)(z), true)
+        for nested in (shared, annual)
+            nweights = training_weight_count(nested)
+            lifted = [zeros(nweights); point]
+            @test training_objective(nested, decoder(nweights)(lifted), true) == loss(point)
+        end
+        gradient = ForwardDiff.gradient(loss, point)
+        finite_difference = map(eachindex(point)) do j
+            step = zeros(length(point))
+            step[j] = 1e-5
+            (loss(point + step) - loss(point - step)) / 2e-5
+        end
+        @test gradient ≈ finite_difference atol=1e-6 rtol=1e-5
+    end
+
     panel = training_fit_panel(raw, "linear")
     initial = [0.2, -0.1, log(10.0), log(200.0)]
     parameters(z) = (; weights=z[1:2], locals=[local_parameters, local_parameters],
