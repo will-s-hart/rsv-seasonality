@@ -100,10 +100,10 @@ One PR each. "After" means merged on `main`.
 | 8 | Data and observation; introduction (one PR each) | outline |
 | 9 | Supplement and the five figures | outline |
 | 10 | Results | C1–C3 |
-| 11 | C6 response transfer | C1, C2 |
+| 11 | C6 borrowed slopes | C1, C2 |
 | 12 | Rainfall follow-up, only if C1 triggers it | C1 |
 | 13 | C7 reading, then discussion | C1–C6 |
-| 14 | Integration, then the cold read | everything above |
+| 14 | Integration, with the abstract. The review role's cold read follows, then one PR for its must-fix points | everything above |
 
 | Order | Torkel's side, from committed files | After |
 | --- | --- | --- |

@@ -36,7 +36,7 @@ Report training likelihood, reproduction number, opening susceptible fraction an
 
 **Weakens the claim if,** in the temporal fold, either step takes linear weather's 2017 lead at own dispersion below 6.14 log units in Hokkaido or either US region, or reverses it at a common dispersion in either US region. Hokkaido's common-dispersion lead is left out because it already reverses with the pinned fits, and Okinawa's own-dispersion lead because it is already below 6.14.
 
-**Rainfall follow-up, only if triggered.** All four [D13](../decisions.md#precipitation-as-a-rival-weather-driver-23-december-2026) arms are on the floor in both US regions. If step 2 moves the temporal harmonic fit's 2017 score at own dispersion by more than 6.14 log units in either US region, rerun D13's four arms once with the floor at 0.5, in one PR. Otherwise the text discloses the bound.
+**Rainfall follow-up, only if triggered.** All four [D13](../decisions.md#precipitation-as-a-rival-weather-driver-23-december-2026) arms are on the floor in both US regions: all eight values of the reproduction number are 1.05 in the saved parameters of [#622](https://github.com/will-s-hart/rsv-seasonality/pull/622)'s run, read at the 24 December meeting. If step 2 moves the temporal harmonic fit's 2017 score at own dispersion by more than 6.14 log units in either US region, rerun D13's four arms once with the floor at 0.5, in one PR. Otherwise the text discloses the bound.
 
 ## C2. Calendar baselines
 
@@ -53,7 +53,7 @@ Arms (b)–(d) use the 0.5 floor and the flags from C1's first PR, 24 configured
 
 ## C3. How much the held-out difference depends on particular weeks
 
-One PR, one table, from the saved M5 weekly scores. For D (linear minus harmonics) at each location, for the primary pair and both common-dispersion pairs, give:
+One PR, one table, from the saved M5 weekly scores. These are the `weekly-scores.csv` files of the M5 score run, which aren't committed. If you don't have them, regenerate them with the [M5 report's commands](../../reports/2026-12-22_will_m5_held_out_evaluation.md#reproduce-the-scores), unchanged, and check the location totals against that report before going on. For D (linear minus harmonics) at each location, for the primary pair and both common-dispersion pairs, give:
 
 - the total, both annual totals and the number of weeks;
 - the 2.5th to 97.5th percentiles of the total over 10,000 resamples (seed 20261209), each drawing eight blocks with replacement from the eight non-overlapping blocks of 13 consecutive scored weeks, counted from the first (the last US block has 12);
@@ -77,11 +77,11 @@ One PR. For the two pinned temporal forecasts on 2018–2019, by model and locat
 
 The panels' estimated humidity slopes already differ in sign, which **weakens** any statement about humidity. The region shows how firmly. A 3.00-unit region that includes (0, 0) weakens any statement about a weather response.
 
-## C6. Does the response transfer between the countries?
+## C6. Do one country's slopes help predict the other?
 
 One PR, exploratory. The frozen cross-country folds stay unavailable ([D11](../decisions.md#cross-country-observation-eligibility-m4-follow-up-17-december-2026)), and the paper says that held-out transfer between countries wasn't tested. This check asks something narrower: whether one country's slopes help predict the other once everything local is fitted.
 
-For each target country, fix the two slopes from the other country's saved country-only linear fit, converted to raw units at full precision. Refit the target's intercepts, opening states, reporting scales and dispersion on its 2013–2016 weeks, with the 0.5 floor, eight configured starts and the target's own saved solution. Then score 2017 at own and common dispersion. Compare with:
+For each target country, fix the two slopes from the other country's saved country-only linear fit, converted to raw units at full precision. Those fits aren't committed. The [pooling report](../../reports/2026-12-19_will_country_linear_pooling.md#reproduction) gives their slopes and links to the commands that made them. If you don't have the files, rerun those commands and check the slopes against the report. Refit the target's intercepts, opening states, reporting scales and dispersion on its 2013–2016 weeks, with the 0.5 floor, eight configured starts and the target's own saved solution. Then score 2017 at own and common dispersion. Compare with:
 
 - zero slopes, the main contrast (from C2(c));
 - the target's own slopes, for the cost of borrowing, in training likelihood too;
@@ -89,7 +89,7 @@ For each target country, fix the two slopes from the other country's saved count
 
 That takes two new fits, after C1 and C2. Report each direction separately. Borrowed slopes that beat zero slopes would show that the other country's slopes carry predictive information. They wouldn't show a common mechanism or blind transfer. The year 2017 has been used many times already.
 
-**Supports transfer** in a direction only if, at both target locations, borrowed slopes beat zero slopes by more than 6.14 log units at own dispersion and lead at both common dispersions.
+**Weakens the claim,** for any statement that the two countries share a response, in each direction where, at either target location, borrowed slopes fail to beat zero slopes by more than 6.14 log units at own dispersion or fail to lead at either common dispersion. If neither happens, the paper may say only that borrowed slopes helped prediction in 2017.
 
 ## C7. Reading
 
