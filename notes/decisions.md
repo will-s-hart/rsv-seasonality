@@ -26,6 +26,7 @@ Agents propose a change by PR, adding an entry under [Proposed](#proposed) with 
 | D11 | 16–20 Dec | **Pilot freeze.** Harmonics against zero-lag linear weather on the four pilot locations, with the observation laws, fit settings, fold eligibility, score, promotion rule and access order of the [pilot freeze](#pilot-freeze), its ten fit pins and its addendum. Will tags it `pilot-freeze`, and M5 runs it unchanged. | [Approval](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7769698502) · [Fit pins](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7891441653) · [#532](https://github.com/will-s-hart/rsv-seasonality/issues/532) |
 | D12 | 22 Dec | **M5 production on Will's side.** Will's side makes the M5 blind predictions, and the ten pinned fits and the predictions are committed. Everything else in the freeze stands. | [Entry](#m5-production-on-wills-side-22-december-2026) |
 | D13 | 23 Dec | **Precipitation as a rival driver.** Test rainfall against temperature and humidity in M6 with one exploratory comparison, fitted on 2013–2016 and scored on 2017. The daily series comes from the ERA5 snapshot already pinned for the pilot. | [Entry](#precipitation-as-a-rival-weather-driver-23-december-2026) |
+| D14 | 24 Dec | **2018–2019 outcomes after M5.** Only the two named M7 checks and the manuscript use them. Nothing is fitted, tuned or selected on them, and no new or refitted model is scored on them. | [Entry](#use-of-20182019-outcomes-after-m5-24-december-2026) |
 
 ## Reset, 14 December 2026
 
@@ -169,8 +170,25 @@ Proposed on 21 December ([#571](https://github.com/will-s-hart/rsv-seasonality/p
 
 **Limits.** The comparison is exploratory. It uses no 2018–2019 outcomes, promotes no model and doesn't change the M5 classification. Run no variants (lags, other transforms, omissions) without a steering decision. If the series can't be built, report rainfall as an untested explanation for the humidity association. [M6 tracking issue](https://github.com/will-s-hart/rsv-seasonality/issues/427) · [Rival-driver rationale](modelling-methodology.md#climate-response-and-comparators)
 
+## After the held-out evaluation
+
+### Use of 2018–2019 outcomes after M5 (24 December 2026)
+
+Decided 4–0 by the steering meeting. The bar in [R5](#reset-14-december-2026) ran until M5 released the outcomes. This entry replaces it, and the drift check's temporary rule of 23 December.
+
+- The registered M5 scores and class never change.
+- The saved M5 predictions and scores and the released outcomes may be used only for checks C3 and C4 in the [M7 specification](pilot/pilot-manuscript-checks.md), and for the manuscript's text, tables, five main figures and the supplement figures already on `main`. Anything beyond the registered M5 results is labelled post hoc.
+- Nothing is fitted, tuned or selected with these years.
+- No new or refitted model is scored on them, plotted against them or compared with them in any other way.
+- Saved predictions aren't rescored under another dispersion, observation law, screen or set of weeks.
+- A further summary of the saved M5 output needs a steering vote. Anything that loosens these limits goes to Will and Torkel in the `owner-decision` issue.
+
+**Why.** Everyone who designs a new comparison now knows the M5 result, so a new score on these years is weaker evidence than M5's, and repeated scoring would make it weaker still. The years can't serve as an untouched test again.
+
+**Pending.** Steering has asked Will and Torkel to allow one exception, item O1 in [#628](https://github.com/will-s-hart/rsv-seasonality/issues/628): scoring the refitted harmonics and the calendar baselines once. Until they answer, no 2018–2019 prediction is made for those models.
+
 ## Proposed
 
 Agents add an entry here, once, when a choice is needed. Give its default, evidence, what it blocks and the date proposed, but not who should decide. The PR that adds an entry merges normally; label it `needs-decision` only if it can't merge until the decision is taken ([WORKFLOWS](../WORKFLOWS.md#review-and-merge)). Steering moves the entry to Settled, rejects it or escalates it to Will and Torkel; once they answer, the run that implements the answer moves it.
 
-- **Fitting code as a module (15 Dec 2026; owner Torkel; proposed by the repository maintainer).** Move the reusable fitting, scoring and recovery code out of `scripts/pilot_*.jl` (up to about 530 lines each) into a module that tests and entry points share: either a package extension on the fitting dependencies, or a small package under `environments/`. The core package stays dependency-free. Default until decided: leave the code where it is and keep new reusable code in `src/` where it needs no fitting dependency. Blocks nothing now; it makes the M4 frozen configurations and M5 runs easier to review.
+No open proposals.
