@@ -110,7 +110,7 @@ function c1_calibrate(config, observations, models)
     score_atol = config["score_atol"]
     try
         fit = PilotTargetCalibration.fit_multiplier(observations, models; log_bounds, score_atol)
-        diagnostics = Dict(string(key) => value for (key, value) in pairs(fit))
+        diagnostics = Dict{String,Any}(string(key) => value for (key, value) in pairs(fit))
         diagnostics["available"] = true
         return diagnostics
     catch failure
