@@ -49,7 +49,7 @@ The committee members were agent roles (Opus): Will's representative, Torkel's r
 | Close M6. Keep the drift checks' changes (#593, #620): D12, D13, the timing scenario on Will's side, replacement branches and short queues. The M6 stop point ends | 4–0 |
 | Open M7 and M8, in parallel, each with a *done when* list | 4–0 |
 | M7's checks C1–C5 and C7, and a conditional rainfall follow-up | 4–0 |
-| M7's check C6, response transfer between the countries on 2017 | 3–1 (the delivery critic would leave it out) |
+| M7's check C6, whether one country's slopes help predict the other on 2017 | 3–1 (the delivery critic would leave it out) |
 | Headline wording for the paper, in the plan's M8 | 4–0 |
 | [D14](../notes/decisions.md#use-of-20182019-outcomes-after-m5-24-december-2026): 2018–2019 outcomes only for two named checks and the manuscript. This replaces the 23 December limit | 4–0 |
 | Escalate O1 (section 6) | 4–0 |
