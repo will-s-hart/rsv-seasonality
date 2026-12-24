@@ -126,7 +126,7 @@ function render_slope_profile_figure(directory, output)
     panels = map((("temporal", "Full panel"), ("hold-okinawa", "Without Okinawa"))) do (fold, label)
         profile = TOML.parsefile(joinpath(directory, fold, "profile.toml"))
         grid = read_slope_profile_grid(joinpath(directory, fold, "grid.csv"))
-        return (; label, centre=profile["centre"], other=profile["marks"]["other_estimate"]["slopes"],
+        return (; label, centre=profile["centre"], other=profile["other_estimate"],
                 contours=map(level -> slope_contour_segments(grid, level), (1.15, 3.0)))
     end
     open(io -> write_slope_profile_svg(io, panels), output, "w")

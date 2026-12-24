@@ -72,7 +72,21 @@ end
 function slope_profile_refit(problem, decode, starts)
     loss(z) = problem.loss(decode(z))
     fit, runs = fit_model(loss, _ -> (;), starts; iterations=SLOPE_PROFILE_ITERATIONS)
-    # fit_model expects a named tuple decoder and retains the fitted free vector as z.
+    if fit.gradient_maximum > SLOPE_GRADIENT_LIMIT
+        # The last trust-region step can stop once the score change is below
+        # numerical resolution. Accept a local Newton step when the score is
+        # preserved to that precision and the free-parameter gradient improves.
+        H = cholesky(Symmetric(ForwardDiff.hessian(loss, fit.z)); check=false)
+        if isposdef(H)
+            z = fit.z - H \ ForwardDiff.gradient(loss, fit.z)
+            score = -loss(z)
+            gradient_maximum = maximum(abs, ForwardDiff.gradient(loss, z))
+            if score >= fit.score - 1e-8 && gradient_maximum < fit.gradient_maximum
+                fit = (; fit..., z, score, gradient_maximum,
+                       converged=gradient_maximum <= SLOPE_GRADIENT_LIMIT, iterations=fit.iterations + 1)
+            end
+        end
+    end
     fit.score >= -minimum(loss, starts) - 1e-7 || error("Lost a feasible C5 training start")
     return (; fit, runs)
 end
@@ -123,21 +137,11 @@ function slope_profile_edge_drop(points, reference, radius)
                    if maximum(abs, Tuple(index)) == radius)
 end
 
-function slope_profile_marks(problem, points, other_estimate)
+function slope_profile_origin(problem, points)
     optimum = problem.z[3:end]
-    centre = problem.z[1:2] ./ problem.scale
-    nearest(raw) = argmin(point -> sum(abs2, (point.raw .- raw) .* problem.scale), values(points))
-    zero_humidity = nearest([centre[1], 0])
-    decode(z) = vcat(z[1], zero(z[1]), z[2:end])
-    humidity = slope_profile_refit(problem, decode,
-        [vcat(zero_humidity.raw[1] * problem.scale[1], zero_humidity.fit.z),
-         vcat(problem.z[1], optimum)])
-    zero_slopes = zeros(eltype(centre), 2)
-    return (humidity_zero=(; humidity..., raw=[humidity.fit.z[1] / problem.scale[1], 0]),
-            origin=(; slope_profile_point(problem, zero_slopes, nearest(zero_slopes).fit.z, optimum)...,
-                    raw=zero_slopes),
-            other_estimate=(; slope_profile_point(problem, other_estimate, nearest(other_estimate).fit.z, optimum)...,
-                            raw=other_estimate))
+    zero_slopes = zeros(eltype(problem.z), 2)
+    nearest = argmin(point -> sum(abs2, point.raw .* problem.scale), values(points))
+    return slope_profile_point(problem, zero_slopes, nearest.fit.z, optimum)
 end
 
 function slope_fit_diagnostics(fit)
@@ -174,7 +178,7 @@ function run_slope_panel(problem, other_estimate, output)
     if radius != SLOPE_GRID_RADIUS
         slope_profile_grid!(points, problem, geometry, radius)
     end
-    marks = slope_profile_marks(problem, points, other_estimate)
+    origin = slope_profile_origin(problem, points)
 
     write_slope_grid(joinpath(output, "grid.csv"), points, reference)
     record = Dict{String,Any}(
@@ -188,9 +192,9 @@ function run_slope_panel(problem, other_estimate, output)
         "minimum_grid_drop" => minimum(reference - point.fit.score for point in values(points)),
         "maximum_grid_gradient" => maximum(point.fit.gradient_maximum for point in values(points)),
         "unqualified_grid_points" => count(point -> point.fit.gradient_maximum > SLOPE_GRADIENT_LIMIT, values(points)),
-        "marks" => Dict(string(name) => merge(slope_fit_diagnostics(point.fit), Dict(
-            "slopes" => point.raw, "drop" => reference - point.fit.score,
-            "starts" => slope_fit_diagnostics.(point.runs))) for (name, point) in pairs(marks)),
+        "other_estimate" => other_estimate,
+        "origin" => merge(slope_fit_diagnostics(origin.fit), Dict(
+            "drop" => reference - origin.fit.score, "starts" => slope_fit_diagnostics.(origin.runs))),
         "training_weeks" => problem.n_weeks, "inputs" => problem.input_digests,
     )
     for key in ("variant", "training_bounds", "locations", "screen", "lag_days", "japan_law", "pcr_law",
@@ -228,7 +232,8 @@ function run_slope_profiles(demography, full_training, no_okinawa_training, weat
                   "contour_drops" => collect(SLOPE_PROFILE_DROPS), "starts_per_point" => 2,
                   "starts" => ["best already-fitted adjacent grid point", "pinned optimum"],
                   "maximum_iterations" => SLOPE_PROFILE_ITERATIONS, "gradient_limit" => SLOPE_GRADIENT_LIMIT,
-                  "optimizer" => "L-BFGS, BFGS and Newton trust-region polish with ForwardDiff")
+                  "optimizer" => "L-BFGS, BFGS and Newton trust-region polish with ForwardDiff; " *
+                                 "one local Newton step when the remaining gradient exceeds tolerance")
     open(io -> TOML.print(io, record; sorted=true), joinpath(output, "run.toml"), "w")
     return profiles
 end
