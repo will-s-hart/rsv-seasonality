@@ -18,6 +18,7 @@ PROFILE_FIT_AND_PREDICT += test-profile-pilot_timing_scenario
 PROFILE_FIT_AND_PREDICT += test-profile-pilot_rainfall_comparison
 PROFILE_FIT_AND_PREDICT += test-profile-pilot_c1_harmonic_refits
 PROFILE_FIT_AND_PREDICT += test-profile-pilot_climate_slope_profile
+PROFILE_FIT_AND_PREDICT += test-profile-pilot_calendar_regression
 
 .PHONY: help check test-profile test-profile-setup test-profile-refits test-profile-fit-and-predict \
 	$(PROFILE_TARGETS) test-python docs all
