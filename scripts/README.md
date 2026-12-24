@@ -45,6 +45,22 @@ The command maps harmonic forcing to the baseline role and linear weather to the
 
 Publish the date and separate SHA-256 values for each role's `run.toml` and `distributions.csv` before the evaluation outcome release. The run record binds the distribution to the role, exposure, frozen recipe and saved fit. Pass these two files and pins to the corresponding blind temporal configuration in the [evaluation scorer](https://github.com/will-s-hart/rsv-seasonality/pull/434). The two prediction runs use the same baseline exposure release.
 
+### Plot score accrual within the temporal hold-out years
+
+Set `TEMPORAL_SCORES_DIR` to the `temporal/` directory in the private
+`m5-evaluation-20261222-2200` handoff for the [published M5 report](../reports/2026-12-22_will_m5_held_out_evaluation.md).
+The [figure command](pilot_held_out_accrual_figure.jl) pairs saved log masses
+using the complete native weeks listed by each scoring role. The sum resets at
+the start of each midpoint year. It checks annual and combined endpoints
+against the published table.
+
+```sh
+julia --startup-file=no --project=. scripts/pilot_held_out_accrual_figure.jl \
+    "$TEMPORAL_SCORES_DIR" results/pilot_held_out_accrual_figure/"$RUN_ID"
+```
+
+The output directory holds a draft `figure.svg`, `caption.md` and `run.toml`.
+
 ### Produce the same-country blind distributions
 
 After the freeze configurations are tagged, run one producer per model and held location. Supply the frozen training configuration for that fold and comparator, plus the independently published SHA-256 values of the saved fit's `run.toml` and `parameters.toml`. Set `TARGET` to `JP-01`, `JP-47`, `hhs1` or `hhs5` and use the [outcome-free exposure export](../notes/pilot/pilot-geographic-holdouts.md#recorded-exposure-for-target-predictions) for the same target.

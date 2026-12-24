@@ -14,6 +14,7 @@ Run from the repository root with Python 3.11 or later: `python3 -B python/<name
 | Script | Purpose |
 | --- | --- |
 | `stage_first_panel.py`, `stage_first_panel_weather.py` | Build the four-location weekly, demography and weather bundle from the pinned sources. |
+| `stage_m6_precipitation.py` | Stage daily total precipitation on the native D13 pilot dates. |
 | `check_analysis_inputs.py` | `inventory` lists the pinned sources; `verify-pilot` is the single receiving check for a staged bundle ([data README](../data/README.md#receiving-check-for-the-four-location-pilot)). |
 | `export_pilot_fit_observations.py` | Fitting and tuning observations by fold; `scripts/pilot_training_profile.jl` calls it. |
 | `export_weekly_observations.py`, `export_pilot_target_exposure.py` | The weekly observation grid, and the outcome-free exposure file by fold. |
