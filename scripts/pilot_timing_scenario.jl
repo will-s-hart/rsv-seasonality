@@ -78,3 +78,93 @@ function pilot_timing_scenario(id, series, demography, local_fit, centre, scale)
             actual_minus_profile_days=(; median=Dates.value(a.median_date - b.median_date),
                                         peak=Dates.value(a.peak_date - b.peak_date)))
 end
+
+function write_pilot_timing_results(directory, comparisons)
+    open(joinpath(directory, "timing.csv"), "w") do io
+        csv(io, "location_id", "arm", "median_date", "peak_date", "near_peak_first",
+            "near_peak_last", "near_peak_days", "days_outside_local_cells",
+            "median_actual_minus_profile_days", "peak_actual_minus_profile_days")
+        for (; id, comparison) in comparisons
+            shifts = comparison.actual_minus_profile_days
+            for (arm, result) in (("historical", comparison.measured), ("profile", comparison.profile))
+                csv(io, id, arm, values(result.summary)..., count(!, result.supported),
+                    shifts.median, shifts.peak)
+            end
+        end
+    end
+    open(joinpath(directory, "daily.csv"), "w") do io
+        csv(io, "location_id", "date", "historical_infections", "profile_infections",
+            "historical_in_local_cells", "profile_in_local_cells")
+        for (; id, comparison) in comparisons
+            for i in eachindex(comparison.days)
+                csv(io, id, comparison.days[i], comparison.measured.infections[i],
+                    comparison.profile.infections[i], comparison.measured.supported[i],
+                    comparison.profile.supported[i])
+            end
+        end
+    end
+end
+
+function run_pilot_timing_scenario(demography, weather_path, output)
+    ispath(output) && throw(ArgumentError("choose a new timing output directory"))
+    started_at = now(UTC)
+    commit = readchomp(`git -C $ROOT rev-parse HEAD`)
+    tracked_changes = !isempty(readchomp(`git -C $ROOT status --porcelain --untracked-files=no`))
+
+    # The M5 mean-profile recipe identifies the same committed primary linear fit.
+    (; secondary, training) = read_seasonal_profile_config(
+        joinpath(ROOT, "configs", "m5", "seasonal-profile-linear-temporal.toml"))
+    fit_dir = joinpath(ROOT, "data", "pilots", "m5-blind", "fits", "temporal", "linear")
+    run_pin = secondary.config["primary_run_sha256"]
+    parameters_pin = secondary.config["primary_parameters_sha256"]
+    fit_record = TOML.parse(read_prediction_pinned(joinpath(fit_dir, "run.toml"), run_pin))
+    parameters = TOML.parse(read_prediction_pinned(joinpath(fit_dir, "parameters.toml"), parameters_pin))
+    check_pilot_tuning_fit(fit_dir, fit_record, parameters; expected_config=training)
+    fit_record["run_configuration_sha256"] == training.sha256 &&
+        fit_record["weather_sha256"] == Geo.REGIONAL_SHA ||
+        throw(ArgumentError("the primary fit must match the pinned linear-temporal recipe and weather"))
+    weather = Geo.read_weather(weather_path)
+    comparisons = map(IDS) do id
+        days = Geo.opening(id):Day(1):last(TUNING_PERIOD)
+        daily = pilot_daily_demography(id, days, demography)
+        daily.demography_sha256 == fit_record["demography_sha256"][id] ||
+            throw(ArgumentError("demography differs from the primary linear fit for $id"))
+        comparison = pilot_timing_scenario(id, weather[id], daily.demo, parameters["locations"][id],
+                                           fit_record["weather_mean"], fit_record["weather_sd"])
+        return (; id, comparison)
+    end
+
+    destination = abspath(output)
+    mktempdir(mkpath(dirname(destination))) do scratch
+        result = mkdir(joinpath(scratch, "timing"))
+        write_pilot_timing_results(result, comparisons)
+        record = Dict(
+            "commit" => commit, "tracked_changes" => tracked_changes,
+            "julia" => string(VERSION), "synthetic" => false,
+            "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
+            "started_at_utc" => started_at, "finished_at_utc" => now(UTC),
+            "julia_threads" => Threads.nthreads(), "blas_threads" => BLAS.get_num_threads(),
+            "fit_run_sha256" => run_pin, "fit_parameters_sha256" => parameters_pin,
+            "weather_sha256" => Geo.REGIONAL_SHA, "demography_sha256" => fit_record["demography_sha256"],
+            "training_bounds" => fit_record["training_bounds"],
+            "run_configuration" => training.config, "run_configuration_sha256" => training.sha256,
+            "timing_bounds" => string.([first(TUNING_PERIOD), last(TUNING_PERIOD)]),
+            "native_opening_dates" => Dict(id => string(Geo.opening(id)) for id in IDS),
+            "arms" => ["historical", "calendar_day_mean_2013_2016"],
+            "peak_window_days" => 7, "near_peak_fraction" => 0.99,
+            "local_weather_cell_widths" => [2, 1],
+            "starts" => 0, "seeds" => Int[],
+            "timing_sha256" => digest(joinpath(result, "timing.csv")),
+            "daily_sha256" => digest(joinpath(result, "daily.csv")),
+        )
+        open(io -> TOML.print(io, record; sorted=true), joinpath(result, "run.toml"), "w")
+        mv(result, destination)
+    end
+    return destination
+end
+
+if abspath(PROGRAM_FILE) == @__FILE__
+    length(ARGS) == 3 || error("usage: pilot_timing_scenario.jl DEMOGRAPHY_DIR REGIONAL_WEATHER NEW_OUTPUT")
+    BLAS.set_num_threads(1)
+    println(run_pilot_timing_scenario(ARGS...))
+end

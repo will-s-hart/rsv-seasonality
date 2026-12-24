@@ -14,8 +14,15 @@ julia --startup-file=no --project=environments/pilot-profile test/pilot_timing_s
 
 The fixed fixture uses an artificial weather sequence and fixed coefficients. The median is 1 November in the historical-weather arm and 17 September in the profile arm, a difference of +45 days. The centred seven-day peaks are 27 and 28 December, a difference of −1 day. Both near-peak bands reach 28 December, the latest eligible peak centre, and each arm has one day outside occupied local weather cells. The test also checks the identical-weather case, the common opening state, the placement of exact and near ties, and the equivalence to averaging in the fitted coordinates.
 
-## Inputs for an empirical run
+## Reproduce the empirical comparison
 
-Include `scripts/pilot_timing_scenario.jl` in the pilot-profile environment and call `pilot_timing_scenario(id, series, demography, local_fit, centre, scale)` once for each pilot location. The empirical inputs are the [published zero-lag linear fit and weather pins](../../reports/2026-12-18_will_temporal_weather_anomalies.md#reproduction) and the demography identified in the fit record. The existing helpers `read_prediction_pinned` and `check_pilot_tuning_fit` check the saved files against their SHA-256 pins and [linear configuration](../../configs/frozen/linear-temporal.toml). Supply the location’s result from `Geo.read_weather` as `series`. Supply `.demo` from `pilot_daily_demography` for `Geo.opening(id):Day(1):Date(2017, 12, 31)`, with the demography digest checked against the fit record. The other inputs are `parameters["locations"][id]` and the fit record’s `weather_mean` and `weather_sd` vectors.
+Set `DEMOGRAPHY_DIR` and `REGIONAL_WEATHER` to the staged daily demography directory (including the four TOML receipts) and regional weather CSV. Set `OUTPUT` to a new run directory.
 
-The call returns date-aligned infection and support vectors for both arms, their date summaries, and actual-minus-profile shifts in calendar days. The empirical input path still needs a replay with the pinned weather and a [run record](../../results/README.md).
+```sh
+julia --startup-file=no --threads=1 --project=environments/pilot-profile \
+    scripts/pilot_timing_scenario.jl "$DEMOGRAPHY_DIR" "$REGIONAL_WEATHER" "$OUTPUT"
+```
+
+The command reads the committed temporal linear fit, checking its record and parameter digests against the published primary pins in the [seasonal-profile configuration](../../configs/m5/seasonal-profile-linear-temporal.toml) and its settings against the [linear configuration](../../configs/frozen/linear-temporal.toml). It checks the weather and all four demography inputs against the fit record and runs the paired scenario once per location. The command takes only weather and demography inputs and outputs model infections for calendar 2017.
+
+The run directory contains `timing.csv` with the arm summaries and paired date shifts, `daily.csv` with the aligned model infections and local weather support flags, and the [run record](../../results/README.md) with the input and output digests.

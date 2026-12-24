@@ -68,6 +68,20 @@ end
     @test repeated.measured == repeated.profile
     @test repeated.actual_minus_profile_days == (median=0, peak=0)
 
+    mktempdir() do output
+        write_pilot_timing_results(output, [(; id, comparison)])
+        summary = readlines(joinpath(output, "timing.csv"))
+        @test length(summary) == 3
+        @test summary[2] == "JP-01,historical," * join((values(actual.summary)..., 1, 45, -1), ',')
+        @test summary[3] == "JP-01,profile," * join((values(profile.summary)..., 1, 45, -1), ',')
+        daily = readlines(joinpath(output, "daily.csv"))
+        @test length(daily) == length(TUNING_PERIOD) + 1
+        @test daily[july+1] == join((id, TUNING_PERIOD[july], actual.infections[july],
+                                    profile.infections[july], true, false), ',')
+        @test daily[end] == join((id, last(TUNING_PERIOD), actual.infections[end],
+                                 profile.infections[end], actual.supported[end], profile.supported[end]), ',')
+    end
+
     if abspath(PROGRAM_FILE) == @__FILE__
         println("Synthetic fixture")
         csv(stdout, "arm", keys(actual.summary)..., "days_outside_local_cells")
