@@ -5,6 +5,11 @@ include("pilot_c1_harmonic_refits.jl")
 const C6_COUNTRIES = (japan=("without-us", ["JP-01", "JP-47"]),
                       us=("without-japan", ["hhs1", "hhs5"]))
 
+const C6_MATCHED_SETTINGS = ("lag_days", "screen", "japan_law", "pcr_law", "history_max", "weather_sha256",
+                "generation_mass", "recovery_mass", "japan_delay_mass", "us_delay_mass",
+                "daily_waning", "daily_importation_fraction", "prehistory_days", "pcr_background",
+                "local_upper_bounds", "japan_shape_bounds", "pcr_concentration_bounds")
+
 function c6_saved(directory, variant, locations; floor=DEFAULT_REPRODUCTION_NUMBER_FLOOR)
     saved = read_pilot_tuning_fit(directory)
     record = saved.fit_record
@@ -30,11 +35,7 @@ end
 
 function c6_check_inputs(saved, pin, training_digest, panel)
     record = saved.fit_record
-    settings = ("lag_days", "screen", "japan_law", "pcr_law", "history_max", "weather_sha256",
-                "generation_mass", "recovery_mass", "japan_delay_mass", "us_delay_mass",
-                "daily_waning", "daily_importation_fraction", "prehistory_days", "pcr_background",
-                "local_upper_bounds", "japan_shape_bounds", "pcr_concentration_bounds")
-    all(key -> record[key] == pin[key], settings) || error("Fit differs from the frozen C6 settings")
+    all(key -> record[key] == pin[key], C6_MATCHED_SETTINGS) || error("Fit differs from the frozen C6 settings")
     check_tuning_training_input(record, Dict("training_observations_sha256" => training_digest))
     all(row -> record["demography_sha256"][row.id] == row.demography_sha256, panel) ||
         error("Fit differs from the frozen C6 demography")
@@ -127,7 +128,7 @@ function run_c6(files::RetainedObservationFiles, weather_path, country_fits, con
     locations, screen, lag = (pin[k] for k in ("locations", "screen", "lag_days"))
     pin["history_max"] == HISTORY_MAX || error("C6 needs the frozen opening prehistory cap")
     constant = c6_saved(constant_dir, "constant", locations; floor=C1_LOWER_FLOOR)
-    lower_harmonics = c6_saved(harmonic_dir, "harmonic", locations; floor=C1_LOWER_FLOOR)
+    lower_harmonics = c6_saved(harmonic_dir, "no_climate", locations; floor=C1_LOWER_FLOOR)
     own = map(C6_COUNTRIES) do (fold, ids)
         c6_saved(joinpath(country_fits, fold, "linear"), "linear", ids)
     end
@@ -141,12 +142,8 @@ function run_c6(files::RetainedObservationFiles, weather_path, country_fits, con
     end
     settings = (own=nothing, common_harmonic=c1_dispersion(harmonic.parameters),
                 common_linear=c1_dispersion(linear.parameters))
-    fit_settings = ("lag_days", "screen", "japan_law", "pcr_law", "history_max", "weather_sha256",
-                    "generation_mass", "recovery_mass", "japan_delay_mass", "us_delay_mass",
-                    "daily_waning", "daily_importation_fraction", "prehistory_days", "pcr_background",
-                    "local_upper_bounds", "japan_shape_bounds", "pcr_concentration_bounds",
-                    "training_bounds", "seed", "starts", "maximum_iterations", "optimizer",
-                    "gradient_tolerance")
+    fit_settings = (C6_MATCHED_SETTINGS..., "training_bounds", "seed", "starts",
+                    "maximum_iterations", "optimizer", "gradient_tolerance")
     record = Dict{String,Any}(k => pin[k] for k in fit_settings)
     merge!(record, Dict("synthetic" => false, "sensitivity" => "M7 C6", "started_at_utc" => started,
         "commit" => readchomp(`git -C $ROOT rev-parse HEAD`),
