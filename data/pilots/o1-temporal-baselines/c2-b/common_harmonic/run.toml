@@ -1,0 +1,41 @@
+arm = "c2-b"
+commit = "af0ce815ed88d1b22006125f5d62ef97f4cdb793"
+dispersion_setting = "common_harmonic"
+environment_sha256 = "ac20653977175c2b06d2b7fa648e1a40a00e496060e2a4851687b4cfad3cdad0"
+evaluation_bounds = ["2018-01-01", "2019-12-31"]
+evaluation_score_inputs_sha256 = "df648c3629ea5df1666e1a820f8046a0577af43f2c31726ecb78d5ac3ca4bd9e"
+evaluation_weeks = 414
+finished_at_utc = 2026-12-25T02:09:15.601Z
+julia = "1.12.7"
+m5_linear_distributions_sha256 = "8ecea05e52cbc846ee005f0350263128412494e1993c1a95707850885902e781"
+owner_decision = "O1"
+post_hoc = true
+prediction_exposure_sha256 = "70e1489e62afde0baf4aee7a6488c707489d3a1325fab97bde1c2dfe1663559c"
+prediction_sha256 = "df648c3629ea5df1666e1a820f8046a0577af43f2c31726ecb78d5ac3ca4bd9e"
+reproduction_number_floor = 0.5
+role = "baseline"
+screen = "baseline"
+seed = 20261209
+started_at_utc = 2026-12-25T02:09:09.917Z
+starts = 25
+synthetic = false
+target = "none"
+tracked_changes = false
+training_bounds = ["2013-01-01", "2016-12-31"]
+training_observations_sha256 = "5492a9dfd3a95920f1c30e285c700fe51eb44b30e9d5b6d6aa5638540ecabdae"
+training_parameters_sha256 = "02e3c723e811d399476e03fa741f9f63c4efb405759ae6056c7c41b74878ec61"
+training_run_sha256 = "a606c091bb3df3322bfb6c183f950eb4767bf31efb0e9afd3455db50422cf71e"
+variant = "shared_harmonics"
+weather_sha256 = "5db82de8f5196456b5637268e15afbfd7759804475458ec26b5754a5a81093c3"
+weekly_sha256 = "bd99a425b5c5701c1c2f4b3483902e384de0be847c0547f66fd63bad91a2fe1e"
+
+[demography_sha256]
+JP-01 = "19c57099da75843c9297be709144672f0e4df04eb9918f3e64e30561540b001f"
+JP-47 = "4e6462dbd7f4293e0455982f7610ae000e848dc02374a087bd606483978064af"
+hhs1 = "b60e381ff41a390eed56c911de19c4ecfabc90081b4ddfaf7f44461714cbcce7"
+hhs5 = "67b0f59c16e674efa97356d6a5c9cebf2ca7397809e9ff40b26c7f617a7c24d6"
+
+[selected_fit]
+converged = true
+gradient_maximum = 2.763118800430675e-8
+objective = 3350.4782004947992
