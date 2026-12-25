@@ -33,3 +33,63 @@ julia --startup-file=no --project=environments/pilot-profile scripts/pilot_o1_pr
 ```
 
 The prediction command uses the selected fit records, the outcome-free exposure export, the pinned weather and demography, and the existing M5 forecast files. It starts renewal trajectories at their 2013 opening states, with no reset in 2017 or 2018. It requires an exact match to the M5 linear week keys and records the source fit digests and convergence diagnostics. Producer record digests include timestamps. The published files identify the exact forecasts to score.
+
+## Reproduce the O1 comparison
+
+The authorized run scored all six baselines together on the 414 complete native
+weeks of the 2018–2019 temporal fold. [Results and provenance](https://github.com/will-s-hart/rsv-seasonality/pull/645).
+Reviewers can check the aggregates from the retained private score records and
+weekly log masses without reopening the outcomes. The command documents the
+authorized run and any later correction follows [O1](../../../notes/decisions.md#one-time-post-hoc-comparison-o1).
+
+Run from the repository root with Bash and Julia 1.12.7. Set `PANEL` to the staged
+released panel, `M5_EXPOSURE` to the retained evaluation exposure receipt and
+`M5_TEMPORAL_RUN` to the original M5 temporal linear score's `run.toml`.
+Use a fresh private directory for `OUT` and set `JULIA` to the Julia executable.
+The exporter recovers the temporal observation CSV from the existing M5
+release. Its digest and the scored week keys must match the original M5 run.
+
+```bash
+set -euo pipefail
+umask 077
+mkdir "$OUT"
+obs="$OUT/observations.csv"
+obs_pin=$(awk -F '"' '/^evaluation_observations_sha256 = / {print $2}' "$M5_TEMPORAL_RUN")
+keys_pin=$(awk -F '"' '/^evaluation_keys_sha256 = / {print $2}' "$M5_TEMPORAL_RUN")
+python3 -B python/export_pilot_evaluation_observations.py "$PANEL" "$M5_EXPOSURE" \
+  --target none --screen baseline > "$obs"
+printf '%s  %s\n' "$obs_pin" "$obs" | sha256sum --check --status
+
+pin() {
+  awk -v path="$2" '$2 == path {print $1; found = 1} END {exit !found}' "$1/SHA256SUMS"
+}
+
+score() {
+  local pins=$1 path=$2 role=$3 result=$4
+  "$JULIA" --startup-file=no --project=. scripts/pilot_evaluation_score.jl \
+    --config "configs/frozen/score-temporal-$role.toml" \
+    "$pins/$path/run.toml" "$(pin "$pins" "$path/run.toml")" \
+    "$pins/$path/distributions.csv" "$(pin "$pins" "$path/distributions.csv")" \
+    "$obs" "$obs_pin" "$OUT/$result"
+  printf '%s  %s\n' "$keys_pin" "$OUT/$result/keys.csv" | sha256sum --check --status
+}
+
+o1=data/pilots/o1-temporal-baselines
+m5=data/pilots/m5-blind
+for arm in c1-step-1 c1-step-2 c2-a c2-b c2-c c2-d; do
+  for setting in own common_harmonic common_linear; do
+    score "$o1" "$arm/$setting" baseline "$setting/$arm"
+  done
+done
+score "$m5" predictions/temporal/linear comparison own/linear
+score "$m5" predictions/temporal-common-dispersion/baseline-dispersion/comparison \
+  comparison common_harmonic/linear
+score "$m5" predictions/temporal-common-dispersion/comparison-dispersion/comparison \
+  comparison common_linear/linear
+```
+
+The M5 scorer writes a run record, exact keys and weekly log masses for each
+role and setting. Sum `log_mass` within each location and subtract the baseline
+total from the linear total at the corresponding dispersion setting. This
+reports the six paired comparisons at each setting on each location's own
+scale.
