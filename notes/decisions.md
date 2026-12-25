@@ -26,7 +26,7 @@ Agents propose a change by PR, adding an entry under [Proposed](#proposed) with 
 | D11 | 16–20 Dec | **Pilot freeze.** Harmonics against zero-lag linear weather on the four pilot locations, with the observation laws, fit settings, fold eligibility, score, promotion rule and access order of the [pilot freeze](#pilot-freeze), its ten fit pins and its addendum. Will tags it `pilot-freeze`, and M5 runs it unchanged. | [Approval](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7769698502) · [Fit pins](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7891441653) · [#532](https://github.com/will-s-hart/rsv-seasonality/issues/532) |
 | D12 | 22 Dec | **M5 production on Will's side.** Will's side makes the M5 blind predictions, and the ten pinned fits and the predictions are committed. Everything else in the freeze stands. | [Entry](#m5-production-on-wills-side-22-december-2026) |
 | D13 | 23 Dec | **Precipitation as a rival driver.** Test rainfall against temperature and humidity in M6 with one exploratory comparison, fitted on 2013–2016 and scored on 2017. The daily series comes from the ERA5 snapshot already pinned for the pilot. | [Entry](#precipitation-as-a-rival-weather-driver-23-december-2026) |
-| D14 | 24 Dec | **2018–2019 outcomes after M5.** Only the two named M7 checks and the manuscript use them. Nothing is fitted, tuned or selected on them, and no new or refitted model is scored on them. | [Entry](#use-of-20182019-outcomes-after-m5-24-december-2026) |
+| D14 | 24 Dec | **2018–2019 outcomes after M5.** Use is limited to two named M7 checks, the manuscript and the one-time O1 comparison. Nothing is fitted, tuned or selected on these years. | [Entry](#use-of-20182019-outcomes-after-m5-24-december-2026) |
 
 ## Reset, 14 December 2026
 
@@ -92,7 +92,7 @@ To promote a neural model, subtract the better simple score at each location. Fo
 
 This implements the 20 December steering recommendations R1–R4, which Will and Torkel agreed in #532. [Steering report](../reports/2026-12-20_steering_committee.md#recommendations-for-will) · [Agreement](https://github.com/will-s-hart/rsv-seasonality/issues/532)
 
-**Fit pins (R1).** M5 uses the ten saved #432 fits that the configured search selected by training likelihood. Their `run.toml` and `parameters.toml` SHA-256 values are recorded in #108. A temporal harmonic warm start reached 4.72 more training log-likelihood units, but it came from outside the configured search. Choosing it would need a recipe change, and it would mean picking a fit with its 2017 score already known. It stays a reported sensitivity on training and 2017 only, and isn't scored on 2018–2019. The Japan-donor continuation is also only a reported sensitivity, since no fold uses it. [Fit pins](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7891441653) · [Optimiser review](https://github.com/will-s-hart/rsv-seasonality/pull/443)
+**Fit pins (R1).** M5 uses the ten saved #432 fits that the configured search selected by training likelihood. Their `run.toml` and `parameters.toml` SHA-256 values are recorded in #108. A temporal harmonic warm start reached 4.72 more training log-likelihood units, but it came from outside the configured search. Choosing it would need a recipe change, and it would mean picking a fit with its 2017 score already known. The addendum kept it off the 2018–2019 outcomes for M5. [O1](#one-time-post-hoc-comparison-o1) later allowed the C1 step 1 temporal fit in a separate post hoc comparison. The Japan-donor continuation is also only a reported sensitivity, since no fold uses it. [Fit pins](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7891441653) · [Optimiser review](https://github.com/will-s-hart/rsv-seasonality/pull/443)
 
 **Primary estimand (R2).** For each of the four locations in the temporal fold, the paired log-score difference D is the linear-weather score minus the harmonic score, summed over identical complete native 2018–2019 weeks. Report D for each held-out year, by week midpoint, and in total. A positive D favours linear weather. The geographic folds are reported beside it as transfer evidence.
 
@@ -177,15 +177,21 @@ Proposed on 21 December ([#571](https://github.com/will-s-hart/rsv-seasonality/p
 Decided 4–0 by the steering meeting. The bar in [R5](#reset-14-december-2026) ran until M5 released the outcomes. This entry replaces it, and the drift check's temporary rule of 23 December.
 
 - The registered M5 scores and class never change.
-- The saved M5 predictions and scores and the released outcomes may be used only for checks C3 and C4 in the [M7 specification](pilot/pilot-manuscript-checks.md), and for the manuscript's text, tables, five main figures and the supplement figures already on `main`. Anything beyond the registered M5 results is labelled post hoc.
+- Outside [O1](#one-time-post-hoc-comparison-o1), the saved M5 predictions and scores and the released outcomes may be used only for checks C3 and C4 in the [M7 specification](pilot/pilot-manuscript-checks.md), and for the manuscript's text, tables, five main figures and the supplement figures already on `main`. Anything beyond the registered M5 results is labelled post hoc.
 - Nothing is fitted, tuned or selected with these years.
-- No new or refitted model is scored on them, plotted against them or compared with them in any other way.
-- Saved predictions aren't rescored under another dispersion, observation law, screen or set of weeks.
+- Outside O1, no new or refitted model is scored on them, plotted against them or compared with them in any other way, and saved predictions aren't rescored under another dispersion, observation law, screen or set of weeks.
 - A further summary of the saved M5 output needs a steering vote. Anything that loosens these limits goes to Will and Torkel in the `owner-decision` issue.
 
 **Why.** Everyone who designs a new comparison now knows the M5 result, so a new score on these years is weaker evidence than M5's, and repeated scoring would make it weaker still. The years can't serve as an untouched test again.
 
-**Pending.** Steering has asked Will and Torkel to allow one exception, item O1 in [#628](https://github.com/will-s-hart/rsv-seasonality/issues/628): scoring the refitted harmonics and the calendar baselines once. Until they answer, no 2018–2019 prediction is made for those models.
+#### One-time post hoc comparison (O1)
+
+The owners approved the one-time exception in [#628](https://github.com/will-s-hart/rsv-seasonality/issues/628). It addresses whether linear weather beats simple calendar baselines in the temporal hold-out. The registered M5 fits, scores and class stand.
+
+- Use the temporal harmonic fits from [C1](pilot/pilot-manuscript-checks.md#c1-harmonic-reference) steps 1 and 2 and all four [C2](pilot/pilot-manuscript-checks.md#c2-calendar-baselines) calendar baselines (a)–(d). Keep the arms and fitting recipes fixed after seeing their 2017 scores. Report any arm that fails convergence as “not run”.
+- Put every converged arm's outcome-free predictions on `main`, each identified by digest, before scoring any arm.
+- Score once with the M5 scorer on the same 414 complete native weeks of the 2018–2019 temporal fold. Compare each baseline with the pinned temporal linear fit at each model's own dispersion and at both common dispersions, using the frozen temporal harmonic and linear anchors.
+- Report all six arm results or statuses together, labelled post hoc. The M5 results were already known when the comparison was approved, so the comparison is weaker evidence than M5. The exception closes once the results are reported. Any later correction shows both versions.
 
 ## Proposed
 
