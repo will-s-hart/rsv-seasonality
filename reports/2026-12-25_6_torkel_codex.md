@@ -1,6 +1,6 @@
 # M7 C5 climate slopes and training weeks for all seven panels
 
-Torkel Loman prepared this table for [M7 #626, item 5](https://github.com/will-s-hart/rsv-seasonality/issues/626) in the 25 December 2026 07:35 run (London time). The [independent review of #646](https://github.com/will-s-hart/rsv-seasonality/pull/646#issuecomment-8060468055) reproduced all seven rows and requested a fresh branch carrying this final report. [Handoff PR #649](https://github.com/will-s-hart/rsv-seasonality/pull/649)
+Torkel’s scheduled research agent prepared this table for [M7 #626, item 5](https://github.com/will-s-hart/rsv-seasonality/issues/626) in the 25 December 2026 07:35 run (London time). The [independent review of #646](https://github.com/will-s-hart/rsv-seasonality/pull/646#issuecomment-8060468055) reproduced all seven rows and requested a fresh branch carrying this final report. [Handoff PR #649](https://github.com/will-s-hart/rsv-seasonality/pull/649)
 
 **What would weaken the claim?** A reversal without Okinawa would weaken a claim about the direction of the humidity response. A joint 3.00-log-unit profile region containing the origin would weaken the evidence for a weather response. [C5 specification](../notes/pilot/pilot-manuscript-checks.md#c5-climate-slopes)
 
