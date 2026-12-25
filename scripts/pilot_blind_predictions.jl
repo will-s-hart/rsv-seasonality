@@ -68,7 +68,7 @@ function matches_prediction_kernel(saved, expected)
     end
 end
 
-function blind_fit_role(fit_record, retained; temporal=false)
+function check_blind_fit_conventions(fit_record, retained)
     fit_record["japan_law"] == "nb2_offset" && fit_record["pcr_law"] == "beta_binomial" &&
         fit_record["lag_days"] == 0 && fit_record["screen"] == "baseline" &&
         Set(fit_record["locations"]) == Set(retained) ||
@@ -87,6 +87,11 @@ function blind_fit_role(fit_record, retained; temporal=false)
         matches_prediction_kernel(get(fit_record, string(key), nothing), expected) ||
             throw(ArgumentError("saved fit and predictor kernel disagree: $key"))
     end
+    return nothing
+end
+
+function blind_fit_role(fit_record, retained; temporal=false)
+    check_blind_fit_conventions(fit_record, retained)
     variant = fit_record["variant"]
     variant == "no_climate" && return "baseline"
     variant == "linear" && return "comparison"
