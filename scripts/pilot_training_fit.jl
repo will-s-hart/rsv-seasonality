@@ -4,11 +4,13 @@ include("pilot_training_profile.jl")
 include("pilot_run_config.jl")
 
 const NEURAL_VARIANTS = ("shared_neural", "country_mixed_neural")
-const TRAINING_VARIANTS = ("no_climate", "linear", "fixed_mixed", NEURAL_VARIANTS...)
+const HARMONIC_VARIANTS = ("no_climate", "shared_harmonics", "annual_harmonics")
+const TRAINING_VARIANTS = (HARMONIC_VARIANTS..., "constant", "linear", "fixed_mixed", NEURAL_VARIANTS...)
 const JAPAN_LAWS = ("nb2_offset", "nb2_legacy")
 const PCR_LAWS = ("beta_binomial", "binomial")
 const JAPAN_SHAPE_BOUNDS = (0.05, 1e6)
 const SEASONAL_ORIGIN = Date(2013, 1, 1)
+const SEASONAL_PERIOD_DAYS = 365.25
 const TRAINING_GRADIENT_TOLERANCE = 1e-4
 const BOUND_POSITION_TOLERANCE = 0.001
 const LOCAL_BOUND_PARAMETERS = ("log_reproduction_number", "opening_fraction",
@@ -67,10 +69,18 @@ function training_fit_panel(panel, variant; hidden_units=nothing, reference=noth
     variant == "country_mixed_neural" && !mixed_countries &&
         throw(ArgumentError("country_mixed_neural needs fitted locations from both countries"))
     map(enumerate(panel)) do (i, row)
-        if variant == "no_climate"
-            phase = [2π * Dates.value(day - SEASONAL_ORIGIN) / 365.25 for day in row.days]
-            features = permutedims(hcat(sin.(phase), cos.(phase), sin.(2 .* phase), cos.(2 .* phase)))
-            weights = (4i - 3):4i
+        if variant in HARMONIC_VARIANTS
+            phase = [2π * Dates.value(day - SEASONAL_ORIGIN) / SEASONAL_PERIOD_DAYS for day in row.days]
+            if variant == "annual_harmonics"
+                features = permutedims(hcat(sin.(phase), cos.(phase)))
+                weights = (2i - 1):2i
+            else
+                features = permutedims(hcat(sin.(phase), cos.(phase), sin.(2 .* phase), cos.(2 .* phase)))
+                weights = variant == "shared_harmonics" ? (1:4) : ((4i - 3):4i)
+            end
+        elseif variant == "constant"
+            features = zeros(0, length(row.days))
+            weights = 1:0
         elseif variant == "linear"
             features = row.standardised_weather
             weights = 1:2
@@ -129,8 +139,8 @@ function training_location_loglikelihood(row, weights, nuisance, japan_offset, s
 end
 
 function training_objective(panel, fit, japan_offset; l2_penalty=0, deviation_l2_penalty=0, waning=WANING)
-    maximum(abs, fit.weights) > CLIMATE_GUARD && return 1e12 + sum(abs2, fit.weights)
-    score = zero(first(fit.weights))
+    maximum(abs, fit.weights; init=0) > CLIMATE_GUARD && return 1e12 + sum(abs2, fit.weights)
+    score = zero(eltype(fit.weights))
     for (row, nuisance) in zip(panel, fit.locals)
         shape = training_location_shape(fit.shape, row.id)
         score += training_location_loglikelihood(row, fit.weights, nuisance, japan_offset,
@@ -188,10 +198,12 @@ function training_starts(panel, nweights, offset, beta; starts, seed,
     end
 end
 
+training_weight_count(panel) = maximum(row -> maximum(row.weights; init=0), panel)
+
 function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations, seed=SEED,
                                    l2_penalty=0, deviation_l2_penalty=0, waning=WANING,
                                    reproduction_number_floor=DEFAULT_REPRODUCTION_NUMBER_FLOOR)
-    nweights = maximum(row -> maximum(row.weights), panel)
+    nweights = training_weight_count(panel)
     nlocations = length(panel)
     offset = japan_law == "nb2_offset" && any(row -> Geo.is_japan(row.id), panel)
     beta = pcr_law == "beta_binomial" && any(row -> !Geo.is_japan(row.id), panel)
