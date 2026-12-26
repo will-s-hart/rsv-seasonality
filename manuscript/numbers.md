@@ -1,6 +1,6 @@
 # Abstract and results numbers
 
-Use the source values below when drafting the abstract and results. Report log-score differences as paired differences on the same native weeks, on separate Japan and US surveillance scales. Use published differences directly because rounded component scores can give different last digits. The section PRs list new numbers and sources in their descriptions. At integration, match this ledger to the final text and tables and have one reviewer check each quotation against its source.
+This ledger records the values quoted in the [Abstract](abstract.md) and [Results](results.md), with design details for interpreting the comparisons. Log-score differences are paired on matched native weeks and stay on each surveillance stream’s scale. The tables use published differences because rounded component scores can give different last digits.
 
 ## Study design
 
@@ -53,23 +53,83 @@ The differences are linear minus harmonics over 2018–2019. Linear led in two o
 | Baseline reproduction number in the pinned temporal harmonic fits, before seasonal forcing | Both US regions at the 1.05 lower bound | [Steering fit diagnostics](../notes/pilot/pilot-manuscript-checks.md#why-these-checks) |
 | Geographic harmonic training-fit shortfall | In three of four folds, using retained temporal harmonic parameters yielded higher training log likelihood. Gains were 17.1 omitting Hokkaido, 14.5 omitting Okinawa and 26.2 omitting HHS Region 1. | [Steering fit diagnostics](../notes/pilot/pilot-manuscript-checks.md#why-these-checks) |
 | Primary harmonics versus primary linear in training | Harmonics led by 278.9 log units on 2013–2016, with 16 seasonal weights versus two shared weather slopes. | [Steering fit diagnostics](../notes/pilot/pilot-manuscript-checks.md#why-these-checks) |
-| Shared linear slopes, rounded to four decimal places | Full panel −0.0128 per °C, +0.0197 per g/kg. Without Okinawa −0.0039 per °C, −0.0079 per g/kg. Units are log daily reproduction potential per predictor unit. | [Steering fit diagnostics](../notes/pilot/pilot-manuscript-checks.md#why-these-checks) · [Full precision for the full panel](../notes/results.md#m6-interpretation) |
+| Shared linear slopes | Full panel −0.01283 per °C and +0.01972 per g/kg. Without Okinawa, −0.00394 per °C and −0.00791 per g/kg. Units are log daily reproduction potential per predictor unit. | [Published C5 slopes](../reports/2026-12-25_6_torkel_codex.md#empirical-sensitivity-analysis-post-hoc) |
+| Joint training profiles | The 3.00-log-unit regions are on opposite sides of zero humidity slope and both exclude the joint origin. The remaining slope estimates and contour ranges are in the response-shape section. | [C5 profiles](https://github.com/will-s-hart/rsv-seasonality/pull/635) · [Response shape](response-shape.md#how-the-linear-slopes-varied-across-locations) |
+| Country-specific linear slopes | Separate slope pairs gained 43.79 training log units in Japan and 13.70 in the US at each fit’s own dispersion. | [Country-specific slope comparison](https://github.com/will-s-hart/rsv-seasonality/pull/501) |
 | M6 fixed-feature country contrast | Freeing the country weight on the joint weather feature gained +50.53 training log units, including +47.22 from Hokkaido. | [Full-panel contrast](../notes/results.md#m6-interpretation) |
 
-## 2017 tuning comparison
+## 2017 tuning comparisons
 
-The pinned temporal linear model gained +132.53, +5.94, +48.76 and +21.91 log units over the pinned harmonic reference in Hokkaido, Okinawa, HHS Region 1 and HHS Region 5, on 52 complete 2017 weeks per location. Use this as the selected-fit 2017 comparison alongside C1 and C2. [M4 results](../notes/results.md#m4-pilot-freeze) · [24-start comparison](../reports/2026-12-15_will_pilot_retained_fold_fits.md#harmonic-start-count-sensitivity)
+C1, C2 and C6 used 52 complete matched 2017 weeks per location. Score triples give own dispersion, common frozen harmonic dispersion and common frozen linear dispersion, in that order. The common harmonic anchor was NB2 shape 8.69781 for Japan and beta-binomial concentration 175.47405 for the US. The common linear anchor was 3.71884 and 84.04402, respectively. These frozen anchors also apply to the registered common-dispersion comparisons and O1. [2017 C1 scores and anchors](https://github.com/will-s-hart/rsv-seasonality/pull/637) · [2017 C2 scores](https://github.com/will-s-hart/rsv-seasonality/pull/633) · [M7 criteria](../notes/pilot/pilot-manuscript-checks.md)
 
-## Pending M7 entries
+### Harmonic and calendar references
 
-Fill these with the merged tables and source links as the checks land. Use the [M7 specification](../notes/pilot/pilot-manuscript-checks.md) for comparison definitions and criteria and [C7](../notes/pilot/pilot-manuscript-checks.md#c7-reading) for the final reading.
+Each cell is frozen linear weather minus the indicated reference in log units. The frozen reference and the two refit rows come from C1. The four calendar rows come from C2. [C1 paired table](https://github.com/will-s-hart/rsv-seasonality/pull/637) · [C2 paired tables](https://github.com/will-s-hart/rsv-seasonality/pull/633)
 
-| Check | Period and entries to add |
-| --- | --- |
-| C1, harmonic refits | Training diagnostics and 2017 score differences for the harmonic refits at own and common dispersion, including the geographic targets. Add the rainfall follow-up only if triggered. |
-| C2, calendar baselines | 2017 differences against all four calendar baselines by location, at own and common dispersion. |
-| C3, dependence on weeks | 2018–2019 block-resampling and leave-block-out ranges for the primary and both common-dispersion pairs, by location. |
-| C4, forecast calibration | 2018–2019 coverage and mean width of central intervals by location and model. |
-| C5, climate slopes | Training-period raw slopes by panel and the profile region findings. Reconcile quoted precision with the merged table. |
-| C6, borrowed slopes | Exploratory 2017 scores by direction at own and common dispersion, with zero slopes as the main contrast. |
-| C7, reading | Cite the merged reading beside each check and carry any weakening findings into the manuscript text. |
+| Reference, 2017 | Hokkaido | Okinawa | HHS Region 1 | HHS Region 5 |
+| --- | ---: | ---: | ---: | ---: |
+| Frozen location-specific harmonics | +132.53 / −8.13 / −3.27 | +5.94 / −1.78 / +1.68 | +48.76 / +13.83 / +15.14 | +21.91 / +16.45 / +14.39 |
+| Harmonic refit, floor 1.05 | +156.29 / +7.00 / +3.83 | +6.43 / −1.76 / +1.69 | +48.76 / +13.83 / +15.14 | +21.91 / +16.45 / +14.39 |
+| Harmonic refit, floor 0.5 | +156.29 / +7.00 / +3.83 | +6.43 / −1.76 / +1.69 | +76.70 / +10.17 / +12.98 | +34.97 / +15.37 / +14.10 |
+| Calendar regression without renewal | +46.59 / −54.14 / −25.58 | +8.13 / +3.73 / +4.60 | +5.04 / −48.64 / −24.35 | +61.83 / +21.30 / +8.34 |
+| Renewal with shared harmonics | −20.21 / −46.78 / −22.64 | +26.88 / +51.41 / +26.27 | +19.72 / +37.93 / +24.45 | +16.17 / +25.94 / +16.43 |
+| Renewal with constant transmission | −104.00 / −235.15 / −109.04 | +39.98 / +136.96 / +67.06 | +24.59 / +172.48 / +100.25 | +58.11 / +314.04 / +160.92 |
+| Renewal with location-specific annual harmonics | +102.44 / +40.10 / +19.15 | −9.98 / −17.14 / −7.36 | +44.41 / +9.25 / +10.15 | +21.52 / +15.97 / +12.10 |
+
+| Quantity | Value | Source |
+| --- | --- | --- |
+| Harmonic refit floors | 1.05 for the pooled-start refit and 0.5 for the lower-floor refit | [C1 refits](https://github.com/will-s-hart/rsv-seasonality/pull/637) |
+| Temporal training likelihood gains | +4.72 log units from pooled starts at the original floor and another +42.87 from lowering it | [C1 results](../notes/results.md#m7-checks-behind-the-papers-claims) |
+| Calendar and refit criteria | C1 checks the 6.14-log-unit threshold at own dispersion in Hokkaido and both US regions and whether the lead reverses at common dispersion in a US region. C2 requires a gain above 6.14 log units at own dispersion and a positive gain at each common dispersion at each location. | [C1 and C2 criteria](../notes/pilot/pilot-manuscript-checks.md#c1-harmonic-reference) |
+| C1 rainfall trigger and follow-up | The lower floor reduced the harmonic reference’s own-dispersion score by 27.94 log units in HHS Region 1 and 13.06 in HHS Region 5, both above the 6.14-log-unit trigger. At the lower floor, adding rainfall changed scores by less than one log unit in the US regions at all three settings. | [C1 and rainfall follow-up](https://github.com/will-s-hart/rsv-seasonality/pull/641) |
+
+### Borrowed slopes
+
+C6 fixed the donor country's two slopes and fitted local parameters on complete 2013–2016 weeks. The comparison requires a lead above 6.14 log units at own dispersion and a positive lead at both common dispersions at both targets in a direction. Borrowing reduced training log likelihood by 114.39 log units in Japan and 241.14 in the US relative to locally estimated slopes. [C6 criteria](../notes/pilot/pilot-manuscript-checks.md#c6-do-one-countrys-slopes-help-predict-the-other) · [C6 scores and training comparison](https://github.com/will-s-hart/rsv-seasonality/pull/644)
+
+The table gives borrowed minus zero slopes in log units on the 2017 tuning weeks.
+
+| Donor country and target | Own dispersion | Common harmonic dispersion | Common linear dispersion |
+| --- | ---: | ---: | ---: |
+| US to Hokkaido | −67.01 | −214.63 | −98.94 |
+| US to Okinawa | +11.82 | +62.81 | +30.82 |
+| Japan to HHS Region 1 | +14.65 | +154.51 | +82.55 |
+| Japan to HHS Region 5 | +17.31 | +274.93 | +126.59 |
+
+## One-time post hoc temporal comparison (O1)
+
+Six baselines, two harmonic refits and four calendar references, were compared with frozen linear weather on all 414 complete native location-weeks of the 2018–2019 temporal hold-out, at three dispersion settings. In Okinawa, linear weather beat all six at own dispersion and trailed four at both common dispersions. The HHS Region 5 contrast quoted in Results, calendar regression minus linear weather, is +80.07 log units at common harmonic dispersion and +48.57 at common linear dispersion. The published table uses the opposite subtraction. [All six O1 comparisons](https://github.com/will-s-hart/rsv-seasonality/pull/645) · [O1 protocol](../notes/decisions.md#one-time-post-hoc-comparison-o1)
+
+## Held-out sensitivity to weeks (C3)
+
+These ranges describe two observed seasons per location with fixed fits. The block-resampling range spans the 2.5th and 97.5th percentiles of sums resampled in 13-week blocks (12 weeks for the final US block). The omission range spans the smallest and largest totals after dropping one 26-week block at a time (25 weeks for the final US block). A range including zero meets the weakening criterion for the pair at that dispersion setting. [C3 design and score ranges](../notes/pilot/pilot-held-out-block-resampling.md) · [C3 criterion](../notes/pilot/pilot-manuscript-checks.md#c3-how-much-the-held-out-difference-depends-on-particular-weeks)
+
+| Dispersion setting | Location | Block-resampling range | Leave-one-block-out range |
+| --- | --- | ---: | ---: |
+| Each model's own | Hokkaido | [+15.49, +407.69] | [+35.61, +186.56] |
+| Each model's own | Okinawa | [−59.99, +81.43] | [−18.68, +29.35] |
+| Each model's own | HHS Region 1 | [−10.00, +317.41] | [+44.76, +149.67] |
+| Each model's own | HHS Region 5 | [−47.03, +401.86] | [+43.46, +188.32] |
+| Common harmonic | Hokkaido | [−62.68, +242.51] | [−11.96, +123.39] |
+| Common harmonic | Okinawa | [−182.23, −16.87] | [−113.76, −35.40] |
+| Common harmonic | HHS Region 1 | [−146.75, +149.73] | [−48.08, +52.95] |
+| Common harmonic | HHS Region 5 | [−105.05, +244.58] | [−13.53, +116.08] |
+| Common linear | Hokkaido | [−28.90, +117.43] | [−4.94, +59.14] |
+| Common linear | Okinawa | [−103.59, −10.16] | [−62.04, −20.64] |
+| Common linear | HHS Region 1 | [−72.61, +107.99] | [−18.14, +45.97] |
+| Common linear | HHS Region 5 | [−54.04, +143.94] | [−3.97, +72.54] |
+
+## Held-out forecast calibration (C4)
+
+This check uses the two frozen temporal forecasts at their own dispersion on the 414 matched 2018–2019 weeks. Coverage is for the central 50% and 90% count intervals. Mean width is in observed count units. Linear weather was closer to nominal 90% coverage everywhere, so the C4 weakening criterion did not trigger. The upper PIT decile was overrepresented for both models in all locations, with both tail deciles overrepresented in Okinawa. [C4 coverage, widths and PIT](https://github.com/will-s-hart/rsv-seasonality/pull/634)
+
+| Location | Model | 50% coverage | 50% mean width | 90% coverage | 90% mean width |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Hokkaido | Harmonics | 20.19% | 50.24 | 47.12% | 123.36 |
+| Hokkaido | Linear weather | 33.65% | 67.38 | 71.15% | 167.38 |
+| Okinawa | Harmonics | 34.62% | 15.92 | 62.50% | 39.07 |
+| Okinawa | Linear weather | 28.85% | 21.06 | 68.27% | 52.25 |
+| HHS Region 1 | Harmonics | 11.65% | 11.01 | 46.60% | 27.81 |
+| HHS Region 1 | Linear weather | 33.98% | 14.24 | 55.34% | 36.62 |
+| HHS Region 5 | Harmonics | 21.36% | 61.66 | 54.37% | 153.17 |
+| HHS Region 5 | Linear weather | 28.16% | 82.80 | 64.08% | 209.97 |

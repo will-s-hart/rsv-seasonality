@@ -38,6 +38,8 @@ Blind predictions inherit the donor’s target-local parameters. Calibration fit
 
 The monthly figure follows Figure 2. For each location and fit, the monthly mean weather terms are centred on the fit’s mean over the full local training calendar. Solid curves use all days in each calendar month, dashed curves use the subset in weather cells occupied by both countries at some point in training, and bars show the fraction of days in that subset. The sign figure compares partial slopes at individual days in shared cells, holding the other predictor fixed. Its consecutive-day comparison allows both predictors to vary, requires both days to be in shared cells, and applies the plotted minimum absolute change to both fits. These comparisons use saved training-fit point estimates. [Monthly weather terms and overlap](https://github.com/will-s-hart/rsv-seasonality/pull/588) · [Slope and consecutive-day signs](https://github.com/will-s-hart/rsv-seasonality/pull/599)
 
+The [response-shape section](response-shape.md#how-the-linear-slopes-varied-across-locations) gives the seven fitted linear slope pairs and interprets the reversal of the humidity slope without Okinawa. The joint profile uses nuisance refits on both panels. The joint zero-slope point lies 446.80 and 446.55 log units below the respective training optima. [Joint profile figure](../data/pilots/m7-c5-slope-profile/slope-profile.svg) · [Profile estimates](https://github.com/will-s-hart/rsv-seasonality/pull/635)
+
 ## Supplement B. Tuning and earlier temporal origins
 
 Read the selected simple-model 2017 tuning comparison first, followed by the dispersion and seasonal-profile sensitivities. Scoring the selected forecasts at either common dispersion reverses the linear model’s 2017 lead in Hokkaido and preserves it in both US regions. The 2017 fixed-fit profile swap changes the weather at the switch while holding the fit and opening state fixed. Figure 4B uses a separate refit on mean seasonal weather. The earlier-origin figure then compares forecasts from shorter training windows at own and common dispersions. These use pre-evaluation years and are separate from the registered M5 temporal comparison. [Selected 2017 simple models](https://github.com/will-s-hart/rsv-seasonality/pull/604) · [Dispersion sensitivity](https://github.com/will-s-hart/rsv-seasonality/pull/611) · [Fixed-fit profile swap](https://github.com/will-s-hart/rsv-seasonality/pull/608) · [Earlier origins](https://github.com/will-s-hart/rsv-seasonality/pull/612)
@@ -76,18 +78,18 @@ All four arms included location-specific annual and semiannual harmonics. The we
 | HHS Region 1 | −264.11 | −312.01 | −264.29 | −309.58 | +2.43 | −45.28 |
 | HHS Region 5 | −291.19 | −348.32 | −290.86 | −348.46 | −0.14 | −57.59 |
 
-## M7 sensitivity material pending integration
+## Sources for the sensitivity checks
 
-The [M7 specification](../notes/pilot/pilot-manuscript-checks.md) defines the tables and figures below. C1, C2 and C6 use 2017 for scoring. C3 and C4 are post hoc checks of saved M5 results from 2018–2019. C5 describes the training fits. Integrate the final tables, plots and C7 reading as they merge. [Tracking issue](https://github.com/will-s-hart/rsv-seasonality/issues/626) · [Rules for using 2018–2019 outcomes](../notes/decisions.md#use-of-20182019-outcomes-after-m5-24-december-2026)
+The harmonic refits, calendar baselines, rainfall follow-up and borrowed-slope comparisons use 2017 scores. The block and calibration checks use the frozen temporal results on 2018–2019. The slope table and profile describe training fits. The C7 synthesis reads each finding against its specified weakening criterion. [M7 specification](../notes/pilot/pilot-manuscript-checks.md) · [C7 synthesis](https://github.com/will-s-hart/rsv-seasonality/pull/650)
 
-| Check | Material to integrate | Handoff |
-| --- | --- | --- |
-| C1. Harmonic reference | Training fit diagnostics and own- and common-dispersion 2017 scores for the refits, including geographic targets. A rainfall follow-up is conditional on the specified C1 result. | [Harmonic refits](https://github.com/will-s-hart/rsv-seasonality/pull/637) |
-| C2. Calendar baselines | 2017 score comparisons for four calendar references at own and common dispersion. | [Calendar baselines](https://github.com/will-s-hart/rsv-seasonality/pull/633) |
-| C3. Dependence on particular weeks | Block-resampling and leave-block-out table for the primary and both common-dispersion pairs. | [Block resampling](https://github.com/will-s-hart/rsv-seasonality/pull/632) |
-| C4. Forecast calibration | Coverage and interval widths by model and location with the count PIT histogram. | [Forecast calibration](https://github.com/will-s-hart/rsv-seasonality/pull/634) |
-| C5. Climate slopes | Raw slope table and joint training profile for the full panel and the omission of Okinawa. | [Raw slopes](https://github.com/will-s-hart/rsv-seasonality/pull/636) · [Joint profile](https://github.com/will-s-hart/rsv-seasonality/pull/635) |
-| C6. Borrowed slopes | Exploratory 2017 results in each direction, with zero slopes as the primary comparison. | [C6 specification](../notes/pilot/pilot-manuscript-checks.md#c6-do-one-countrys-slopes-help-predict-the-other) |
+| Check | Published material |
+| --- | --- |
+| C1. Harmonic reference | [Training diagnostics and temporal and geographic 2017 scores](https://github.com/will-s-hart/rsv-seasonality/pull/637) · [Lower-floor rainfall comparisons](https://github.com/will-s-hart/rsv-seasonality/pull/641) |
+| C2. Calendar baselines | [All four 2017 calendar baseline comparisons](https://github.com/will-s-hart/rsv-seasonality/pull/633) |
+| C3. Dependence on weeks | [Block-resampling and leave-block-out ranges](../notes/pilot/pilot-held-out-block-resampling.md) |
+| C4. Forecast calibration | [Coverage, widths and count-adjusted PIT histograms tabulated by decile](https://github.com/will-s-hart/rsv-seasonality/pull/634) |
+| C5. Climate slopes | [Raw slopes and joint profile](response-shape.md#how-the-linear-slopes-varied-across-locations) |
+| C6. Borrowed slopes | [2017 scores against zero slopes, locally fitted slopes and lower-floor harmonics](https://github.com/will-s-hart/rsv-seasonality/pull/644) |
 
 ## Reproduce the figures
 
