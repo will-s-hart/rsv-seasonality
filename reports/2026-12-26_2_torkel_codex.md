@@ -6,12 +6,12 @@
 
 Torkel’s scheduled research agent revised the [response-shape section](#response-shape) for [M8 #627, items 1 and 4](https://github.com/will-s-hart/rsv-seasonality/issues/627) on `torkel/2026-12-26-m8-response-shape`, continuing `57738c57ff7390086c0cc49f4cd57ab0b684b72a` against `main` at `3bd5f4a`. This supersedes the [earlier draft](2026-12-26_torkel_codex.md). The [M6 results](../notes/results.md#m6-interpretation) now give the fitted gaps alongside the losses and the counts behind the slope percentages.
 
-**Publication limit and next action.** The public path check rejected `manuscript/response-shape.md`. The complete Markdown follows below. Please carry it into [integration #652](https://github.com/will-s-hart/rsv-seasonality/pull/652) from a checkout that can publish the section, then review it with the [number ledger](../manuscript/numbers.md#training-diagnostics-and-response-shape). The supplement’s C5 table citation should point to [#649](https://github.com/will-s-hart/rsv-seasonality/pull/649). Item 1 remains open until the section is in the manuscript.
+**Integration update.** [#653](https://github.com/will-s-hart/rsv-seasonality/pull/653) now carries the manuscript section. The [current handoff](2026-12-26_3_torkel_codex.md) corrects the US training gain below using [#501](https://github.com/will-s-hart/rsv-seasonality/pull/501). The longer draft below documents the neural comparison behind Supplement E. Keep the section in #653 for [integration #652](https://github.com/will-s-hart/rsv-seasonality/pull/652).
 
 ## Reproduce the section
 
 <details>
-<summary>Extract the section and check its empirical numbers from the repository root in Bash</summary>
+<summary>Extract this draft in a disposable checkout without the section and check the empirical sources</summary>
 
 ```bash
 set -eo pipefail
@@ -45,7 +45,7 @@ make docs PYTHON='python3 -B'
 
 </details>
 
-**Checks and limits.** Julia 1.13.5 reproduced all seven slope rows byte for byte from the C5 recipe and confirmed the sign counts, cell membership, fitted gaps and losses from the figure inputs. The country gains use differences of rounded training log likelihoods. I checked the profile ranges and fixed-feature gains against the merged summaries. Documentation and Git whitespace checks passed in a disposable copy before and after extraction. I used existing empirical summaries, with no refitting, scoring or access to evaluation outcomes.
+**Checks and limits.** Julia 1.13.5 reproduced all seven slope rows byte for byte from the C5 recipe and confirmed the sign counts, cell membership, fitted gaps and losses from the figure inputs. The corrected country gains come directly from [#501](https://github.com/will-s-hart/rsv-seasonality/pull/501). The command above displays the rounded components and tuning scores. I checked the profile ranges and fixed-feature gains against the merged summaries. Documentation and Git whitespace checks passed in a disposable copy before and after extraction. I used existing empirical summaries, with no refitting, scoring or access to evaluation outcomes.
 
 ---
 
@@ -81,7 +81,7 @@ Even in the shared cells, the two fitted surfaces often sloped in opposite direc
 
 ## Country differences in the fitted responses
 
-Fitting separate linear slopes for each country improved training log likelihood over the shared pair by about 43.79 log units in Japan and 13.71 in the US, with each fit using its own dispersion. The humidity slope was positive in Japan and negative in the US. Yet on the 2017 tuning weeks the shared fit scored higher in Hokkaido and both US regions. Only Okinawa favoured its country’s fit. [Country-specific fits and tuning scores](../reports/2026-12-19_will_country_linear_pooling.md#matched-temporal-scores)
+Fitting separate linear slopes for each country improved training log likelihood over the shared pair by 43.79 log units in Japan and 13.70 in the US, with each fit using its own dispersion. The humidity slope was positive in Japan and negative in the US. Yet on the 2017 tuning weeks the shared fit scored higher in Hokkaido and both US regions. Only Okinawa favoured its country’s fit. [Training gains](https://github.com/will-s-hart/rsv-seasonality/pull/501) · [Country-specific fits and tuning scores](../reports/2026-12-19_will_country_linear_pooling.md#matched-temporal-scores)
 
 In a separate exploratory comparison, we allowed the weight on a fixed joint temperature–humidity feature to vary by country. Hokkaido accounted for 47.22 of the 50.53 training log units gained. [Supplement E](../manuscript/supplement.md#supplement-e-exploratory-country-contrasts)
 
