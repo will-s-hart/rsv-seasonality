@@ -38,21 +38,7 @@ Blind predictions inherit the donor’s target-local parameters. Calibration fit
 
 The monthly figure follows Figure 2. For each location and fit, the monthly mean weather terms are centred on the fit’s mean over the full local training calendar. Solid curves use all days in each calendar month, dashed curves use the subset in weather cells occupied by both countries at some point in training, and bars show the fraction of days in that subset. The sign figure compares partial slopes at individual days in shared cells, holding the other predictor fixed. Its consecutive-day comparison allows both predictors to vary, requires both days to be in shared cells, and applies the plotted minimum absolute change to both fits. These comparisons use saved training-fit point estimates. [Monthly weather terms and overlap](https://github.com/will-s-hart/rsv-seasonality/pull/588) · [Slope and consecutive-day signs](https://github.com/will-s-hart/rsv-seasonality/pull/599)
 
-### Raw slopes and joint training profiles
-
-This post hoc comparison reports slopes in log daily reproduction potential per unit increase in either predictor, holding the other fixed. Temperature slopes were negative in every 2013–2016 fit. Only the omission of Okinawa reversed the humidity slope among single-location omissions. The Japan-only and US-only humidity slopes also differed in sign. [Published slope table and calculation](../reports/2026-12-25_6_torkel_codex.md#empirical-sensitivity-analysis-post-hoc) · [Slope table review](https://github.com/will-s-hart/rsv-seasonality/pull/649)
-
-| Training panel | Location-weeks | Temperature (per °C) | Specific humidity (per g/kg) |
-| --- | ---: | ---: | ---: |
-| All locations | 830 | −0.01283 | +0.01972 |
-| Without Hokkaido | 623 | −0.01300 | +0.02197 |
-| Without Okinawa | 623 | −0.00394 | −0.00791 |
-| Without HHS Region 1 | 622 | −0.01310 | +0.02036 |
-| Without HHS Region 5 | 622 | −0.01558 | +0.02270 |
-| Japan only | 414 | −0.02181 | +0.02766 |
-| US only | 416 | −0.00529 | −0.00233 |
-
-The interpolated 3.00-log-unit profile contours ranged from +0.01685 to +0.02271 per g/kg in specific humidity on the full panel and from −0.01557 to −0.00028 without Okinawa. The sign reversal weakens the claim of a consistently positive humidity slope. Both regions excluded the joint zero-slope point, so the second C5 weakening criterion did not trigger. The training log likelihood at that point was 446.80 and 446.55 log units below the respective optima. Dependence between weeks makes both regions too narrow. [Joint profile figure](../data/pilots/m7-c5-slope-profile/slope-profile.svg) · [Profile estimates](https://github.com/will-s-hart/rsv-seasonality/pull/635)
+The [response-shape section](response-shape.md#how-the-linear-slopes-varied-across-locations) gives the seven fitted linear slope pairs and interprets the reversal of the humidity slope without Okinawa. The joint profile uses nuisance refits on both panels. The joint zero-slope point lies 446.80 and 446.55 log units below the respective training optima. [Joint profile figure](../data/pilots/m7-c5-slope-profile/slope-profile.svg) · [Profile estimates](https://github.com/will-s-hart/rsv-seasonality/pull/635)
 
 ## Supplement B. Tuning and earlier temporal origins
 
@@ -102,7 +88,7 @@ The harmonic refits, calendar baselines, rainfall follow-up and borrowed-slope c
 | C2. Calendar baselines | [All four 2017 calendar baseline comparisons](https://github.com/will-s-hart/rsv-seasonality/pull/633) |
 | C3. Dependence on weeks | [Block-resampling and leave-block-out ranges](../notes/pilot/pilot-held-out-block-resampling.md) |
 | C4. Forecast calibration | [Coverage, widths and count-adjusted PIT histograms tabulated by decile](https://github.com/will-s-hart/rsv-seasonality/pull/634) |
-| C5. Climate slopes | [Raw slopes and joint profile](#raw-slopes-and-joint-training-profiles) |
+| C5. Climate slopes | [Raw slopes and joint profile](response-shape.md#how-the-linear-slopes-varied-across-locations) |
 | C6. Borrowed slopes | [2017 scores against zero slopes, locally fitted slopes and lower-floor harmonics](https://github.com/will-s-hart/rsv-seasonality/pull/644) |
 
 ## Reproduce the figures
