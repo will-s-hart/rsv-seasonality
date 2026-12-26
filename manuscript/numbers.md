@@ -8,6 +8,7 @@ This ledger records the values quoted in the [Abstract](abstract.md) and [Result
 | --- | --- | --- |
 | Locations | Four locations (Hokkaido, Okinawa, HHS Region 1 and HHS Region 5) | [Pilot freeze](../notes/decisions.md#pilot-freeze) |
 | Training, tuning and evaluation | 2013–2016, 2017 and 2018–2019 respectively | [Pilot freeze](../notes/decisions.md#pilot-freeze) |
+| Temporal forecast origin | One origin at the end of training, with the daily state propagated through the tuning and evaluation years without outcome updates. | [Evaluation windows and prediction rules](../configs/frozen/README.md) · [Model and inference](model-and-inference.md#prediction-and-scoring) |
 | Matched temporal evaluation weeks | 414 location-weeks in total. The location counts are below. | [M5 summary](../notes/results.md#m5-held-out-evaluation) |
 | Primary models | Two shared zero-lag weather slopes, one per predictor. The reference has annual and semiannual harmonic pairs per location. | [Freeze models](../notes/decisions.md#pilot-freeze-m4-proposal-15-december-2026) |
 | Target calibration | One reporting multiplier per target and model on complete 2013–2016 target weeks, 207 for each Japanese target and 208 for each US target | [Calibration records](../notes/results.md#m5-held-out-evaluation) |
@@ -37,7 +38,7 @@ All differences below sum 2018–2019 log scores on the same weeks as the primar
 
 ## Same-country transfer
 
-The differences are linear minus harmonics over 2018–2019. Linear led in two of four blind folds and all four calibrated folds. Both cross-country directions were unavailable. [Blind scores](../reports/2026-12-22_will_m5_held_out_evaluation.md#blind) · [Calibrated scores](../reports/2026-12-22_will_m5_held_out_evaluation.md#calibrated) · [Cross-country eligibility](../reports/2026-12-22_will_m5_held_out_evaluation.md#cross-country-transfer)
+The differences are linear minus harmonics over 2018–2019. Linear led in two of four blind folds and all four calibrated folds. Each fold retained the three locations other than the target, with the other location from the target’s country serving as the donor. Both cross-country directions were unavailable. [Blind scores](../reports/2026-12-22_will_m5_held_out_evaluation.md#blind) · [Calibrated scores](../reports/2026-12-22_will_m5_held_out_evaluation.md#calibrated) · [Cross-country eligibility](../reports/2026-12-22_will_m5_held_out_evaluation.md#cross-country-transfer)
 
 | Held target | Blind difference | Calibrated difference |
 | --- | ---: | ---: |
@@ -85,7 +86,7 @@ Each cell is frozen linear weather minus the indicated reference in log units. T
 
 ### Borrowed slopes
 
-C6 fixed the donor country's two slopes and fitted local parameters on complete 2013–2016 weeks. The comparison requires a lead above 6.14 log units at own dispersion and a positive lead at both common dispersions at both targets in a direction. Borrowing reduced training log likelihood by 114.39 log units in Japan and 241.14 in the US relative to locally estimated slopes. [C6 criteria](../notes/pilot/pilot-manuscript-checks.md#c6-do-one-countrys-slopes-help-predict-the-other) · [C6 scores and training comparison](https://github.com/will-s-hart/rsv-seasonality/pull/644)
+C6 fixed the donor country's two slopes on the target weather scale and fitted the local parameters and one country-specific dispersion on complete 2013–2016 target weeks. The comparison requires a lead above 6.14 log units at own dispersion and a positive lead at both common dispersions at both targets in a direction. Borrowing reduced training log likelihood by 114.39 log units in Japan and 241.14 in the US relative to locally estimated slopes. [C6 criteria](../notes/pilot/pilot-manuscript-checks.md#c6-do-one-countrys-slopes-help-predict-the-other) · [C6 scores and training comparison](https://github.com/will-s-hart/rsv-seasonality/pull/644)
 
 The table gives borrowed minus zero slopes in log units on the 2017 tuning weeks.
 
@@ -98,7 +99,7 @@ The table gives borrowed minus zero slopes in log units on the 2017 tuning weeks
 
 ## One-time post hoc temporal comparison (O1)
 
-Six baselines, two harmonic refits and four calendar references, were compared with frozen linear weather on all 414 complete native location-weeks of the 2018–2019 temporal hold-out, at three dispersion settings. In Okinawa, linear weather beat all six at own dispersion and trailed four at both common dispersions. The HHS Region 5 contrast quoted in Results, calendar regression minus linear weather, is +80.07 log units at common harmonic dispersion and +48.57 at common linear dispersion. The published table uses the opposite subtraction. [All six O1 comparisons](https://github.com/will-s-hart/rsv-seasonality/pull/645) · [O1 protocol](../notes/decisions.md#one-time-post-hoc-comparison-o1)
+Six baselines, two harmonic refits and four calendar references, were compared with frozen linear weather on all 414 complete native location-weeks of the 2018–2019 temporal hold-out, at three dispersion settings. Constant transmission in Hokkaido and calendar regression in HHS Region 1 beat frozen linear weather at all three settings. In Okinawa, linear weather beat all six at own dispersion and trailed four at both common dispersions. The HHS Region 5 contrast quoted in Results, calendar regression minus linear weather, is +80.07 log units at common harmonic dispersion and +48.57 at common linear dispersion. The published table uses the opposite subtraction. [All six O1 comparisons](https://github.com/will-s-hart/rsv-seasonality/pull/645) · [O1 protocol](../notes/decisions.md#one-time-post-hoc-comparison-o1)
 
 ## Held-out sensitivity to weeks (C3)
 
@@ -121,7 +122,7 @@ These ranges describe two observed seasons per location with fixed fits. The blo
 
 ## Held-out forecast calibration (C4)
 
-This check uses the two frozen temporal forecasts at their own dispersion on the 414 matched 2018–2019 weeks. Coverage is for the central 50% and 90% count intervals. Mean width is in observed count units. Linear weather was closer to nominal 90% coverage everywhere, so the C4 weakening criterion did not trigger. The upper PIT decile was overrepresented for both models in all locations, with both tail deciles overrepresented in Okinawa. [C4 coverage, widths and PIT](https://github.com/will-s-hart/rsv-seasonality/pull/634)
+This check uses the two frozen temporal forecasts at their own dispersion on the 414 matched 2018–2019 weeks. Coverage is for the central 50% and 90% count intervals. Both models fell below nominal coverage at both levels in all locations. Mean width is in observed count units. Linear weather was closer to nominal 90% coverage everywhere, so the C4 weakening criterion did not trigger. The upper PIT decile was overrepresented for both models in all locations, with both tail deciles overrepresented in Okinawa. [C4 coverage, widths and PIT](https://github.com/will-s-hart/rsv-seasonality/pull/634)
 
 | Location | Model | 50% coverage | 50% mean width | 90% coverage | 90% mean width |
 | --- | --- | ---: | ---: | ---: | ---: |
