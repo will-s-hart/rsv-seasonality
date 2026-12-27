@@ -20,13 +20,13 @@ Panels A and B count 2013–2016 training location-days in Japan and the US. Of 
 
 Points show the difference in summed weekly log predictive masses for zero-lag shared linear weather versus location-specific annual and semiannual harmonics. Comparisons use identical native weeks within each location, grouped by week midpoint for the annual totals. Japan uses site-offset NB2 sentinel case counts and the US uses beta-binomial PCR positives conditional on reported tests. Figures 3–5 use separate log-score scales for the two surveillance streams.
 
-The two-year differences were +182.17 in Hokkaido, +11.18 in Okinawa, +139.26 in HHS Region 1 and +162.30 in HHS Region 5. Hokkaido and both US regions exceeded the descriptive benchmark of 6.14 log units per 52 matched weeks. All four differences were positive, meeting the registered temporal rule for “Shared climate response supported.” Okinawa fell below its benchmark and favoured harmonics in 2018 and linear weather in 2019. [Published primary comparison](../reports/2026-12-22_will_m5_held_out_evaluation.md#primary-temporal-fold) · [Registered temporal rule](../notes/decisions.md#freeze-addendum-20-december-2026)
+The two-year differences were +182.17 in Hokkaido, +11.18 in Okinawa, +139.26 in HHS Region 1 and +162.30 in HHS Region 5. Hokkaido and both US regions exceeded the descriptive benchmark of 6.14 log units per 52 matched weeks. The registered predictive rule required positive differences in all four locations and a difference above its benchmark in at least one location in each country. This comparison met both requirements and received the registered class “Shared climate response supported”. Okinawa fell below its benchmark and favoured harmonics in 2018 and linear weather in 2019. [Published primary comparison](../reports/2026-12-22_will_m5_held_out_evaluation.md#primary-temporal-fold) · [Registered temporal rule](../notes/decisions.md#freeze-addendum-20-december-2026)
 
 ### Figure 4. Registered temporal secondary comparisons
 
 ![Common-dispersion, seasonal-profile and shared neural comparisons on the same 2018–2019 evaluation weeks](figures/04-temporal-secondary-comparisons.svg)
 
-The panels use the same evaluation weeks as Figure 3. In A, both primary forecasts are scored first at the harmonic fit’s dispersion and then at the linear fit’s dispersion, preserving each forecast’s expected reports or PCR positivity. The linear-minus-harmonic differences are smaller at both anchors than at each fit’s own dispersion. Okinawa favours harmonics at both anchors. In B, actual-weather linear leads the separate linear model refitted on the 2013–2016 mean seasonal weather profile in both US regions and trails it in both Japanese locations. The comparison uses two fitted recipes. In C, the separately fitted four-unit shared neural model with L2 penalty 0.1 trails actual-weather linear over the two years at each location. The registered classification uses Figure 3. [Published secondary comparisons](../reports/2026-12-22_will_m5_held_out_evaluation.md#common-dispersion) · [Pinned secondary fits](../data/pilots/m5-secondaries/README.md)
+The panels use the same evaluation weeks as Figure 3. In A, both primary forecasts are scored first at the harmonic fit’s dispersion and then at the linear fit’s dispersion, preserving each forecast’s expected reports or PCR positivity. The linear-minus-harmonic differences are smaller at both anchors than at each fit’s own dispersion. Okinawa favours harmonics at both anchors. In B, actual-weather linear leads the separate linear model refitted on the 2013–2016 mean seasonal weather profile in both US regions and trails it in both Japanese locations. In C, the separately fitted four-unit shared neural model with L2 penalty 0.1 trails actual-weather linear over the two years at each location. Panels B and C score each fit at its own dispersion. The registered classification uses Figure 3. [Published secondary comparisons](../reports/2026-12-22_will_m5_held_out_evaluation.md#common-dispersion) · [Pinned secondary fits](../data/pilots/m5-secondaries/README.md)
 
 ### Figure 5. Same-country transfer
 
@@ -36,13 +36,13 @@ Blind predictions inherit the donor’s target-local parameters. Calibration fit
 
 ## Supplement A. Weather coverage and shape
 
-The monthly figure follows Figure 2. For each location and fit, the monthly mean weather terms are centred on the fit’s mean over the full local training calendar. Solid curves use all days in each calendar month, dashed curves use the subset in weather cells occupied by both countries at some point in training, and bars show the fraction of days in that subset. The sign figure compares partial slopes at individual days in shared cells, holding the other predictor fixed. Its consecutive-day comparison allows both predictors to vary, requires both days to be in shared cells, and applies the plotted minimum absolute change to both fits. These comparisons use saved training-fit point estimates. [Monthly weather terms and overlap](https://github.com/will-s-hart/rsv-seasonality/pull/588) · [Slope and consecutive-day signs](https://github.com/will-s-hart/rsv-seasonality/pull/599)
+Supplements A–E link to the published figures. The monthly weather figure extends Figure 2. For each location and fit, the monthly mean weather terms are centred on the fit’s mean over the full local training calendar. Solid curves use all days in each calendar month, dashed curves use the subset in weather cells occupied by both countries at some point in training, and bars show the fraction of days in that subset. The sign figure compares partial slopes at individual days in shared cells, holding the other predictor fixed. Its consecutive-day comparison allows both predictors to vary, requires both days to be in shared cells, and applies the plotted minimum absolute change to both fits. These comparisons use saved training-fit point estimates. [Monthly weather terms and overlap](https://github.com/will-s-hart/rsv-seasonality/pull/588) · [Slope and consecutive-day signs](https://github.com/will-s-hart/rsv-seasonality/pull/599)
 
 The [response-shape section](response-shape.md#how-the-linear-slopes-varied-across-locations) gives the seven fitted linear slope pairs and interprets the reversal of the humidity slope without Okinawa. The joint profile uses nuisance refits on both panels. The joint zero-slope point lies 446.80 and 446.55 log units below the respective training optima. [Joint profile figure](../data/pilots/m7-c5-slope-profile/slope-profile.svg) · [Profile estimates](https://github.com/will-s-hart/rsv-seasonality/pull/635)
 
 ## Supplement B. Tuning and earlier temporal origins
 
-Read the selected simple-model 2017 tuning comparison first, followed by the dispersion and seasonal-profile sensitivities. Scoring the selected forecasts at either common dispersion reverses the linear model’s 2017 lead in Hokkaido and preserves it in both US regions. The 2017 fixed-fit profile swap changes the weather at the switch while holding the fit and opening state fixed. Figure 4B uses a separate refit on mean seasonal weather. The earlier-origin figure then compares forecasts from shorter training windows at own and common dispersions. These use pre-evaluation years and are separate from the registered M5 temporal comparison. [Selected 2017 simple models](https://github.com/will-s-hart/rsv-seasonality/pull/604) · [Dispersion sensitivity](https://github.com/will-s-hart/rsv-seasonality/pull/611) · [Fixed-fit profile swap](https://github.com/will-s-hart/rsv-seasonality/pull/608) · [Earlier origins](https://github.com/will-s-hart/rsv-seasonality/pull/612)
+Scoring the selected forecasts at either common dispersion reverses the linear model’s 2017 lead in Hokkaido and preserves it in both US regions. The 2017 fixed-fit profile swap changes the weather at the switch while holding the fit and opening state fixed. Figure 4B uses a separate refit on mean seasonal weather. The earlier-origin figure compares forecasts from shorter training windows at own and common dispersions. These use pre-evaluation years and are separate from the registered M5 temporal comparison. [Selected 2017 simple models](https://github.com/will-s-hart/rsv-seasonality/pull/604) · [Dispersion sensitivity](https://github.com/will-s-hart/rsv-seasonality/pull/611) · [Fixed-fit profile swap](https://github.com/will-s-hart/rsv-seasonality/pull/608) · [Earlier origins](https://github.com/will-s-hart/rsv-seasonality/pull/612)
 
 ## Supplement C. Neural model selection
 
@@ -54,7 +54,7 @@ The multiplier figure shows the fitted reporting adjustments on the training yea
 
 ## Supplement E. Exploratory country contrasts
 
-Begin with the joint-feature profile and location omissions. In the full panel, freeing the country weight on the fixed joint temperature–humidity feature improves training log likelihood by 50.53 log units, of which 47.22 come from Hokkaido. The Japan dispersion check allows different observation shapes in the two prefectures. The shared-weather figure then compares signs of the country contrasts from different fitted response families. The neural pair-selection comparison shows that the training likelihood cost of imposing the same Japan-to-US multiplier ratio at two weather cells depends on how the pair was chosen. These contrasts are conditional on the fitted families and training weather. [Fixed-feature profile](https://github.com/will-s-hart/rsv-seasonality/pull/550) · [Location omissions](https://github.com/will-s-hart/rsv-seasonality/pull/598) · [Japan dispersion](https://github.com/will-s-hart/rsv-seasonality/pull/601) · [Shared-weather agreement](https://github.com/will-s-hart/rsv-seasonality/pull/602) · [Neural pair selection](https://github.com/will-s-hart/rsv-seasonality/pull/603)
+In the full panel, freeing the country weight on the fixed joint temperature–humidity feature improves training log likelihood by 50.53 log units, of which 47.22 come from Hokkaido. The Japan dispersion check allows different observation shapes in the two prefectures. The shared-weather figure compares signs of the country contrasts from different fitted response families. The neural pair-selection comparison shows that the training likelihood cost of imposing the same Japan-to-US multiplier ratio at two weather cells depends on how the pair was chosen. These contrasts are conditional on the fitted families and training weather. [Fixed-feature profile](https://github.com/will-s-hart/rsv-seasonality/pull/550) · [Location omissions](https://github.com/will-s-hart/rsv-seasonality/pull/598) · [Japan dispersion](https://github.com/will-s-hart/rsv-seasonality/pull/601) · [Shared-weather agreement](https://github.com/will-s-hart/rsv-seasonality/pull/602) · [Neural pair selection](https://github.com/will-s-hart/rsv-seasonality/pull/603)
 
 ## Calendar-2017 timing scenario
 
@@ -69,7 +69,7 @@ The fixed temporal linear fit was propagated with historical weather and with ea
 
 ## Exploratory rainfall comparison, 2017
 
-All four arms included location-specific annual and semiannual harmonics. The weather additions were shared, zero-lag and linear. The rainfall predictor was the standardized `log1p` of ERA5 daily total precipitation in millimetres of liquid water equivalent, which can include snow. Each row gives the published log scores and differences on 52 matched complete 2017 weeks. With rainfall included, the shared specific-humidity coefficient decreased from +0.25562 to +0.23877 per training standard deviation. All four arms used the 1.05 reproduction-number floor and both US regions reached it in each arm. This exploratory comparison assesses incremental prediction on the 2017 panel. [2017 rainfall fits, scores and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/622) · [Pinned daily precipitation](../data/pilots/m6-precipitation/README.md) · [Bound details](../notes/pilot/pilot-manuscript-checks.md#c1-harmonic-reference)
+The table reports the original 1.05-floor run. All four arms included location-specific annual and semiannual harmonics. The weather additions were shared, zero-lag and linear. The rainfall predictor was the standardized `log1p` of ERA5 daily total precipitation in millimetres of liquid water equivalent, which can include snow. Each row gives the published log scores and differences on 52 matched complete 2017 weeks. With rainfall included, the shared specific-humidity coefficient decreased from +0.25562 to +0.23877 per training standard deviation. All four arms used the 1.05 reproduction-number floor and both US regions reached it in each arm. This exploratory comparison assesses incremental prediction on the 2017 panel. [2017 rainfall fits, scores and reproduction](https://github.com/will-s-hart/rsv-seasonality/pull/622) · [Pinned daily precipitation](../data/pilots/m6-precipitation/README.md) · [Bound details](../notes/pilot/pilot-manuscript-checks.md#c1-harmonic-reference) · [Separate follow-up refitting all four arms at the 0.5 floor](https://github.com/will-s-hart/rsv-seasonality/pull/641)
 
 | Location | Harmonics | + temperature and humidity | + rainfall | + all weather | Adding rainfall to temperature and humidity | Adding temperature and humidity to rainfall |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -77,6 +77,31 @@ All four arms included location-specific annual and semiannual harmonics. The we
 | Okinawa | −222.46 | −219.11 | −217.40 | −214.35 | +4.76 | +3.05 |
 | HHS Region 1 | −264.11 | −312.01 | −264.29 | −309.58 | +2.43 | −45.28 |
 | HHS Region 5 | −291.19 | −348.32 | −290.86 | −348.46 | −0.14 | −57.59 |
+
+## Post hoc temporal baselines, 2018–2019
+
+Each entry is frozen linear weather minus the baseline in summed weekly log predictive units on the same 414 complete native location-weeks. Positive values favour linear weather. Own dispersion uses each fit’s estimate, while each common setting applies the indicated frozen model’s dispersion to both predictions. The comparison was approved after the registered results were known. [Published O1 table](https://github.com/will-s-hart/rsv-seasonality/pull/645) · [O1 protocol](../notes/decisions.md#one-time-post-hoc-comparison-o1)
+
+| Dispersion | Baseline | Hokkaido | Okinawa | HHS Region 1 | HHS Region 5 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Own | C1 step 1, pooled starts | +247.41 | +15.48 | +139.26 | +162.30 |
+| Own | C1 step 2, lower floor | +247.41 | +15.48 | +217.75 | +257.93 |
+| Own | C2(a), calendar regression | +101.73 | +13.73 | −110.14 | +121.56 |
+| Own | C2(b), shared harmonics renewal | +8.91 | +95.29 | +15.90 | +34.79 |
+| Own | C2(c), constant transmission renewal | −54.08 | +72.99 | −7.70 | +30.48 |
+| Own | C2(d), local annual harmonics renewal | +113.68 | +3.75 | +128.05 | +156.59 |
+| Common harmonic | C1 step 1, pooled starts | +140.26 | −99.40 | +5.15 | +66.79 |
+| Common harmonic | C1 step 2, lower floor | +140.26 | −99.40 | −18.68 | +49.81 |
+| Common harmonic | C2(a), calendar regression | +49.31 | −66.54 | −271.76 | −80.07 |
+| Common harmonic | C2(b), shared harmonics renewal | +16.34 | +189.35 | +42.89 | +83.04 |
+| Common harmonic | C2(c), constant transmission renewal | −140.74 | +458.54 | +299.07 | +468.19 |
+| Common harmonic | C2(d), local annual harmonics renewal | +88.26 | −67.13 | −6.82 | +60.27 |
+| Common linear | C1 step 1, pooled starts | +68.12 | −55.38 | +20.68 | +44.97 |
+| Common linear | C1 step 2, lower floor | +68.12 | −55.38 | +8.71 | +37.19 |
+| Common linear | C2(a), calendar regression | +24.00 | −40.28 | −145.29 | −48.57 |
+| Common linear | C2(b), shared harmonics renewal | +6.94 | +90.43 | +30.66 | +46.90 |
+| Common linear | C2(c), constant transmission renewal | −67.02 | +225.82 | +162.52 | +228.19 |
+| Common linear | C2(d), local annual harmonics renewal | +41.76 | −37.16 | +10.96 | +37.54 |
 
 ## Sources for the sensitivity checks
 
