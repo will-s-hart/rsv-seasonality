@@ -17,7 +17,7 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
 - **One deliverable per PR.** A run can deliver several PRs. Extend your own open PR rather than opening a near-duplicate.
 - **Claiming a queue item.** An item in the plan's [queue](notes/analysis-plan.md#queue) with an open PR, drafts included, or a pushed branch is taken. Will's runs open a draft PR when they start an item, with the item's name in the title (an empty first commit is enough). A draft with no push for six hours is free to take over: continue on its branch. The queue assigns items by side, so Torkel's runs don't need to claim theirs.
 - **Stacked PRs.** Work that builds on an unmerged PR goes on a branch from that PR's branch, and its PR uses that branch as its base. Say so in the description.
-- **Milestone and labels at creation.** Every PR that advances a milestone gets that milestone and its owner label, plus `result` if it delivers a fit, score or recovery number, and `held-out` if it touches M5 machinery or 2018–2019 data. For example: `gh pr create --milestone "M7 Checks behind the paper's claims" --label "owner: will" --label result`. Guidance and housekeeping PRs have no milestone; label guidance changes `guidance`.
+- **Milestone and labels at creation.** Every PR that advances a milestone gets that milestone and its owner label, plus `result` if it delivers a fit, score or recovery number, and `held-out` if it touches M5 machinery or 2018–2019 data. For example: `gh pr create --milestone "M8 Pilot manuscript draft" --label "owner: will"`. Guidance and housekeeping PRs have no milestone; label guidance changes `guidance`.
 - **The PR description is the report.** It covers:
   - the milestone and the *done when* item it advances;
   - the result, as numbers or a table, labelled synthetic or empirical;
@@ -26,21 +26,20 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
   - what comes next.
 
   Scheduled runs end the description with `Run: YYYY-MM-DD HH:MM` (the run's start, London time), so steering can count deliverables per run.
-- **Results.** A PR adds lines to [results](notes/results.md) only for an M7 item or a number the manuscript cites. They go in the milestone's section, cite the PR and replace the lines they supersede. Add a `reports/` file only for a result worth keeping in full.
+- **Results.** A PR adds lines to [results](notes/results.md) only for a number the manuscript cites. They go in the milestone's section, cite the PR and replace the lines they supersede. Add a `reports/` file only for a result worth keeping in full.
 - **The plan is not a status board.** Research PRs don't edit [the plan](notes/analysis-plan.md). Status lives in the milestone's tracking issue, which the review role updates at merge.
 - **Drafts are not ready for review.** Mark a PR ready when it is done.
 
 ## Review and merge
 
 - **Every PR needs one independent review before it merges.** Independent means a reviewer other than the author: the review role, a person, a steering member other than the one who wrote it, or the drift check's reviewer subagent.
-- **What the review checks.** The reviewer runs the `make` targets for what changed ([AGENTS.md](AGENTS.md#code-and-checks)) and whatever command validates the claim, then asks:
+- **What the review checks.** The reviewer runs the `make` targets for what changed ([AGENTS.md](AGENTS.md#code-and-checks)). The reviewer reruns a fit or score only if a claim in the paper rests on it; otherwise it checks the PR's numbers against the saved output. Then it asks:
   - Is it correct?
   - Does it tick or advance a *done when* item, and avoid the parked list?
   - Is it in proportion, with no unneeded verification machinery?
   - Does it leave [the plan](notes/analysis-plan.md) alone, unless it is a steering or guidance PR?
   - Is it consistent with [decisions](notes/decisions.md)?
   - Does it use 2018–2019 outcomes only as [D14](notes/decisions.md#use-of-20182019-outcomes-after-m5-24-december-2026) allows?
-  - For an M7 check: did the PR state what would weaken the claim before its results, and report against it, as the [specification](notes/pilot/pilot-manuscript-checks.md#rules-for-every-check) says?
 
   For prose and figures, the reviewer checks the numbers against their source once and runs no refits.
 - **Dispositions.** Post one comment per review, opening with one of these, and set the matching label:
@@ -64,13 +63,15 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
 
 ## Torkel's handoff
 
-Torkel's agents can push branches but cannot write to issues or PRs. A pushed branch with a report is the complete handoff. A branch must carry a result, a revision, code, a manuscript section or a request (for a decision, or for a [missing input](#work-held-up-by-the-other-side)), never only a status report. With nothing to hand off, push nothing.
+Torkel's agents can push branches but cannot write to issues or PRs. A pushed branch with a report is the complete handoff.
 
-1. Torkel's agent pushes `torkel/<YYYY-MM-DD>-<topic>`, branched from current `main` or from the branch it stacks on. The branch carries `reports/YYYY-MM-DD_torkel_<topic>.md`. Its first line is the status: **Ready for review**, **Decision requested** or **Work in progress**. Then it gives the milestone and *done when* item, the base branch, what changed, the result, the command, the checks, and questions that need a decision (each also a Proposed entry on the branch) or data needs.
-2. The review role ignores a branch that holds only a status report. Otherwise it acts on the status:
+Push a branch only if its report opens **Ready for review** or **Decision requested**, or names an input Torkel's side can't get, or the branch changes a file outside `reports/` for an unfinished queue item and is marked **Work in progress**. If the report would say that no PR is needed, or only ask for a review, merge, closure or edit, put it in the run result and push nothing. When every item on Torkel's side has merged, no PR from his branches is labelled `changes-needed` and no answered owner decision needs his side, end the run without a branch or report.
+
+1. Torkel's agent pushes `torkel/<YYYY-MM-DD>-<topic>`, branched from current `main` or from the branch it stacks on. The branch carries `reports/YYYY-MM-DD_torkel_<topic>.md`. Its first line is the status: **Ready for review**, **Decision requested** or **Work in progress**. A report that only names a missing input opens **Work in progress**. Then it gives the milestone and *done when* item, the base branch, what changed, the result, the command, the checks, and questions that need a decision (each also a Proposed entry on the branch) or data needs.
+2. The review role ignores a branch that the rule above says not to push. Otherwise it relays any [missing input](#work-held-up-by-the-other-side) the report names, and acts on the status:
    - **Ready for review:** open a PR from the branch, with the report's title, a link to the report, the milestone and the labels `torkel-handoff` and `owner: torkel`; then review it. If the report says it replaces or revises an open PR, open the new PR (from the latest complete revision only, if there are several), close the old one as superseded with a link, and check the old review's open points in the new review. A PR on a parked topic is opened and then closed with the reason, so Torkel's agents can read the outcome.
    - **Decision requested:** relay the question once, in plain text, to the tracking issue or PR, and label it `needs-decision`. Steering decides it or escalates it ([Decisions](#decisions)).
-   - **Work in progress:** skip it, unless the report says the only step left is to apply it to an open PR. That is a finished revision: treat it as ready for review.
+   - **Work in progress:** open no PR, unless the report says the only step left is to apply it to an open PR. That is a finished revision: treat it as ready for review.
 3. Feedback comes back as PR comments. Torkel's agents answer with a complete revision. They push it to the same branch, which updates the PR. If their run can only publish a new branch from `main`, they push the whole change as a new `torkel/` branch, with **Ready for review** on the report's first line and `Replaces #N` on its second. Don't leave instructions for someone else to apply a fix. The review role may itself push trivial [results](notes/results.md) conflict fixes and missing citation lines to the branch.
 
 ## Labels and milestones
@@ -94,7 +95,7 @@ Each GitHub milestone has one **tracking issue** (label `tracking`) whose body h
 
 ## Issues
 
-- Issues are the milestone tracking issues, the `owner-decision` issue, parked topics and **task** issues. A task issue (labels `task` and an owner) is housekeeping that Will or steering asks a research run to do, such as speeding up CI. The owner's research runs take it after milestone work. Issues don't track audits or milestone work.
+- Issues are the milestone tracking issues, the `owner-decision` issue, parked topics and **task** issues. A task issue (labels `task` and an owner) is housekeeping that Will or steering asks a research run to do, such as speeding up CI. The owner's research runs take it after milestone work, unless the plan's [queue](notes/analysis-plan.md#queue) limits them to other work. Issues don't track audits or milestone work.
 - Comment only to record or answer a decision, or to report a milestone result. Questions go through the [decision pipeline](#decisions). No status-echo comments; status goes in the tracking issue body.
 - Steering opens and closes tracking issues and GitHub milestones: one of each for a new milestone, both closed when its *done when* is met. Close or park other issues with a one-line reason and a link.
 - Agents write names in plain text, without @-mentions or reviewer requests.

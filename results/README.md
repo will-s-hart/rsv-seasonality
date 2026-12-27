@@ -18,7 +18,7 @@ Write each run to `results/<entry-point>/<run-id>/`. Every empirical or syntheti
 
 Results reach other people and agents in two ways:
 
-- the summary table and the command that reproduces it go in the PR description, results of M7 items and numbers the manuscript cites in the milestone's section of [results](../notes/results.md), and the full write-up in a `reports/` file only for a result worth keeping;
+- the summary table and the command that reproduces it go in the PR description, numbers the manuscript cites in the milestone's section of [results](../notes/results.md), and the full write-up in a `reports/` file only for a result worth keeping;
 - large outputs stay out of Git. Keep them in the runtime's persistent storage only if a later milestone needs them, and record their digest.
 
 ### Pinned files
