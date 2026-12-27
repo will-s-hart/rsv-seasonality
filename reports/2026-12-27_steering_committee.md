@@ -2,7 +2,7 @@
 
 27 December 2026, Europe/London · Weekly meeting · Opening main `63f02b7` · Previous report: [24 December](2026-12-24_steering_committee.md)
 
-**Summary.** The checks behind the paper's claims (M7) are finished, and a complete pilot draft is on `main`. The checks narrowed what the paper can say. Linear weather beat the harmonic reference in 2018–2019, but in later comparisons on the same weeks, simple models without weather beat it at one or more dispersion settings in every location. The committee rewrote the headline and conclusion to say so. One text-only PR remains. After that, the project waits for Will and Torkel to answer four questions in [#655](https://github.com/will-s-hart/rsv-seasonality/issues/655), and the committee recommends slowing the schedule until they do.
+**Summary.** The checks behind the paper's claims (M7) are finished, and a complete pilot draft is on `main`. The checks narrowed what the paper can say. In 2018–2019 linear weather beat the harmonic reference at each model's own dispersion. In later comparisons on the same weeks, simple models without weather beat linear weather at one or more dispersion settings in every location. The committee rewrote the headline and conclusion to say so. One text-only PR remains. After that, the project waits for Will and Torkel to answer four questions in [#655](https://github.com/will-s-hart/rsv-seasonality/issues/655), and the committee recommends slowing the schedule until they do.
 
 ## 1. Metrics
 

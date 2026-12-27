@@ -17,7 +17,7 @@ Read these in order, and stop once you have enough for the task.
 
 ## What counts as progress
 
-M1–M7 are finished. Two things still count as progress: the last text-only manuscript PR ([queue](notes/analysis-plan.md#queue)), and acting on what Will or Torkel answers in the `owner-decision` issue.
+M1–M7 are finished. Two things still count as progress: the last text-only manuscript PR ([queue](notes/analysis-plan.md#queue)), with any `changes-needed` fixes, and acting on what Will or Torkel answers in the `owner-decision` issue.
 
 Not progress: variants of a finished check, one PR per figure, replays of merged results, auditing sources or archive vintages, reconciling denominators, re-verifying pinned inputs, verifying a verifier, searching for lost artifacts, widening the geography.
 
