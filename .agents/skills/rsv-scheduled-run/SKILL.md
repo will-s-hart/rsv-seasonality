@@ -83,7 +83,7 @@ If Julia isn't on `PATH`, look for an installed toolchain.
 | Change | Check |
 | --- | --- |
 | Code | `make check`; add `make test-profile` for fitting, scoring or recovery code and `make test-python` for Python ([AGENTS.md](../../../AGENTS.md#code-and-checks)). New numerical code needs tests; new differentiable code needs a gradient check against finite differences. |
-| Results | The PR gives the command that produced them. Rerun once if in doubt. |
+| Results | The PR gives the command that produced them. The author reruns it once if in doubt; reviewers follow [the review rule](../../../WORKFLOWS.md#review-and-merge). |
 | Docs | `make docs`, and check the changed facts. |
 
 Don't:
@@ -95,7 +95,7 @@ Don't:
 
 ## 6. Publish and hand off
 
-- Follow [WORKFLOWS.md](../../../WORKFLOWS.md#branches-and-pull-requests): milestone and labels at creation, the description as the report ending with the `Run:` line, and lines in [results](../../../notes/results.md) only for an M7 item or a number the manuscript cites. Check once that your branch or PR shows the commit you pushed.
+- Follow [WORKFLOWS.md](../../../WORKFLOWS.md#branches-and-pull-requests): milestone and labels at creation, the description as the report ending with the `Run:` line, and lines in [results](../../../notes/results.md) only for a number the manuscript cites. Check once that your branch or PR shows the commit you pushed.
 - **Access problems:** follow [WORKFLOWS.md](../../../WORKFLOWS.md#access-problems), then continue with work that doesn't need the access.
 - **Run result.** The coordinator returns it to the scheduler; it is not committed. Keep it to about ten lines:
   - start and end times;

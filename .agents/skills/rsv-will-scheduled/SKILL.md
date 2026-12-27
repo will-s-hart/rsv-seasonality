@@ -19,7 +19,7 @@ You also take any milestone the [plan](../../../notes/analysis-plan.md#current-m
 
 ## 1. Build the queue (first ten minutes)
 
-Take deliverables from these sources, in this order. When none has an unblocked item left, end the run.
+Take deliverables from these sources, in this order. When none has an unblocked item left, end the run without pushing.
 
 1. **Answered owner decisions.** Items Will or Torkel approved, changed or rejected in the open `owner-decision` issue (`gh issue list --label owner-decision`) that aren't marked `Done`. Items in Torkel's remit that need new code go to his agents; take the rest. Each is a deliverable, done as [WORKFLOWS](../../../WORKFLOWS.md#decisions) describes: record it in decisions, make the change, and merge the PRs it unblocks once each has a **Merge** review on its current head and passing CI. Then mark the item `Done`, and close the issue without a comment once every item is marked `Done`.
 2. **Your open PRs** (`will/` branches, and `codex/` or `claude/` branches started for Will).
@@ -27,9 +27,9 @@ Take deliverables from these sources, in this order. When none has an unblocked 
    - **Conflicted:** rebase; you can do this yourself.
    - **Parked or superseded:** close it yourself, saying why in one line, and keep the branch.
 3. **The plan's [queue](../../../notes/analysis-plan.md#queue),** Will's side, in order. Take the items that are unblocked and not [taken](../../../WORKFLOWS.md#branches-and-pull-requests), and open a draft PR when you start one.
-4. **Task issues:** `gh issue list --label task --label "owner: will"`. These are housekeeping such as speeding up CI. Give at most one worker a task issue per run, once sources 1–3 are assigned. Label the PR `task` and `owner: will`, and close the issue from it (`Closes #N`).
+4. **Task issues:** `gh issue list --label task --label "owner: will"`. These are housekeeping such as speeding up CI. Give at most one worker a task issue per run, once sources 1–3 are assigned, and none while the queue limits runs to other work. Label the PR `task` and `owner: will`, and close the issue from it (`Closes #N`).
 
-M7 items follow the [specification](../../../notes/pilot/pilot-manuscript-checks.md) and stop at the PRs it lists. Manuscript sections follow the plan's [M8](../../../notes/analysis-plan.md#m8-pilot-manuscript-draft).
+The last manuscript PR follows the plan's [M8](../../../notes/analysis-plan.md#m8-pilot-manuscript-draft) and makes only the changes listed in [#627](https://github.com/will-s-hart/rsv-seasonality/issues/627), within the limits given there.
 
 ## 2. Run the workers
 
@@ -45,7 +45,7 @@ Each worker delivers one PR on `will/<topic>`, or on a stacked base, following [
 - the code, tests and command;
 - the milestone, `owner: will`, and `result` or `held-out` where they apply;
 - the result in the description, which names the *done when* item and ends with the `Run:` line;
-- for an M7 item or a number the manuscript cites, its lines in [results](../../../notes/results.md);
+- for a number the manuscript cites, its lines in [results](../../../notes/results.md);
 - a "Proposed" entry in [decisions](../../../notes/decisions.md) if a choice is needed.
 
 Don't edit the plan or the tracking issues; the review role updates status at merge.

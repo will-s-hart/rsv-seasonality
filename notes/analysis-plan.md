@@ -9,7 +9,7 @@ Stable plan, reset 14 December 2026. It defines the milestones, who owns them an
 
 The evidence log up to the reset is [archived](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/archive/analysis-plan-2026-12-14.md).
 
-**How to use it.** Take the first item in the [queue](#queue) that is unblocked, on your side and not already taken. When there is none, end the run. Research PRs don't edit this file. Only Will or the steering meeting changes a milestone's definition. The mid-week drift check may also change the order and stop points, and add to the parked list, until the next meeting confirms or reverts it.
+**How to use it.** Take the first item in the [queue](#queue) that is unblocked, on your side and not already taken. When there is none, end the run without pushing. Research PRs don't edit this file. Only Will or the steering meeting changes a milestone's definition. The mid-week drift check may also change the order and stop points, and add to the parked list, until the next meeting confirms or reverts it.
 
 ## Scientific aim and initial country pair
 
@@ -49,67 +49,33 @@ The owners' remits are as follows. Agents act within their person's remit. Help 
 | <a id="m4-pilot-freeze-decision-by-will-and-torkel"></a>**M4** Pilot freeze | The [freeze](decisions.md#pilot-freeze), tagged `pilot-freeze` | [#108](https://github.com/will-s-hart/rsv-seasonality/issues/108) |
 | <a id="m5-held-out-evaluation-only-after-m4"></a>**M5** Held-out evaluation | The registered 2018–2019 scores, independently recomputed ([report](../reports/2026-12-22_will_m5_held_out_evaluation.md)) | [#426](https://github.com/will-s-hart/rsv-seasonality/issues/426) |
 | <a id="m6-interpretation-after-m5"></a>**M6** Interpretation | Response surfaces, country contrasts, timing scenario, rainfall comparison and [draft figures](pilot/pilot-manuscript-figures.md) | [#427](https://github.com/will-s-hart/rsv-seasonality/issues/427) |
+| <a id="m7-checks-behind-the-papers-claims"></a>**M7** Checks behind the paper's claims | The [specified](pilot/pilot-manuscript-checks.md) post hoc checks of what M5 can support. C2, C3, C5 and C6 each weakened part of the claim ([results](results.md#m7-checks-behind-the-papers-claims)) | [#626](https://github.com/will-s-hart/rsv-seasonality/issues/626) |
 
 ## Current milestones
 
-M7 and M8 run in parallel. Take the first item in the [queue](#queue) that is unblocked, in your remit and not already taken.
-
-### M7. Checks behind the paper's claims
-
-- **Owner:** Will. Torkel's side makes the slope table in C5.
-- **Deliverable:** seven checks of what the M5 result can support, exactly as [specified](pilot/pilot-manuscript-checks.md). They fit on 2013–2016 and score 2017. Only C3 and C4 use 2018–2019, within [D14](decisions.md#use-of-20182019-outcomes-after-m5-24-december-2026). The frozen fits, scores and class don't change.
-- **Done when:**
-  1. C1: the harmonic reference is refitted with a lower floor and pooled starts, with bounds flagged in run records.
-  2. C2: the four calendar baselines are scored on 2017.
-  3. C3: the block-resampling table for the held-out differences is on `main`.
-  4. C4: coverage and widths of the frozen forecasts are reported.
-  5. C5: the slope table and the profile region are on `main`.
-  6. C6: the slopes borrowed from the other country are scored on 2017.
-  7. C7: [results](results.md) reads each check against its "weakens" line.
-- **Stop point:** the PRs the specification lists. Another arm, variant or check needs a steering vote.
-- **Tracking:** [#626](https://github.com/will-s-hart/rsv-seasonality/issues/626)
-
 ### M8. Pilot manuscript draft
 
-- **Owner:** both. Will's side drafts and integrates. Torkel's side drafts the model and inference methods, and the response shape.
+- **Owner:** both. Will's side makes the last text PR.
 - **Deliverable:** a complete draft that agents can finish without choosing a venue or authors.
-- **Headline:** "In the 2018–2019 temporal hold-out, a shared two-slope weather model outpredicted the frozen location-specific harmonic reference." Don't write that climate drives RSV or that a shared response is confirmed. Quote the registered class as registered. "Shared" describes prediction, not equal responses: country-specific slopes fit training better.
+- **Headline:** "In the 2018–2019 temporal hold-out, a renewal model with two shared weather slopes outpredicted the frozen location-specific harmonic reference at each model's own dispersion, but did not consistently outpredict simpler models without weather." Label the second half post hoc wherever it is used. Don't write that climate drives RSV or that a shared response is confirmed. "Shared" describes prediction, not equal responses: country-specific slopes fit training better.
+- **Registered class:** quote "Shared climate response supported" exactly as registered in Methods, Results and Figure 3. The abstract describes it in words instead.
 - **Done when:**
   1. `manuscript/` holds one Markdown file per section: introduction, data and observation, model and inference, results, response shape, discussion and limitations, supplement, abstract. The supplement holds only existing figures and tables, and M7's.
   2. The five main figures are committed in `manuscript/figures/` and cited.
   3. `manuscript/numbers.md` lists every number the abstract and results quote, with its source, and one review has matched each.
   4. The text answers the pilot's three questions. It gives the common-dispersion and seasonal-profile results beside the primary ones, in the abstract too, and the calendar baselines, labelled 2017. It discloses the bound, the fold-fit shortfall and the humidity slope's dependence on Okinawa, and reports every M7 check, including any that weakens the claim.
   5. The review role's cold read, from `manuscript/` alone, is done, and each must-fix point is fixed or, after two rounds, listed for Will and Torkel.
-  6. The draft is with Will and Torkel, with the questions only they can answer: venue, authorship and whether to extend to new locations. Agents then stop.
-- **How to write it:** the outline PR goes first, alone (outline, claims list, `numbers.md`). Then one worker per section file, touching nothing else in `manuscript/`; list any number you add in the PR description. One integrator run at the end adds M7 results to sections drafted before them, and edits the abstract, `numbers.md` and cross-references. No build system, number-checking script or CI.
+  6. The draft is with Will and Torkel, with the questions only they can answer: venue, authorship and whether to extend to new locations ([#655](https://github.com/will-s-hart/rsv-seasonality/issues/655)).
+  7. One last text-only PR makes the changes listed in the tracking issue, with no new fits, scores or figures. Agents then stop until Will or Torkel answers.
+- **Tools:** no build system, number-checking script or CI for the manuscript.
 - **Tracking:** [#627](https://github.com/will-s-hart/rsv-seasonality/issues/627)
 
 ### Queue
 
-One PR each. "After" means merged on `main`.
+- **Will's side:** one item, the last text-only PR for M8, on branch `will/m8-last-text`. Its contents and limits are in [#627](https://github.com/will-s-hart/rsv-seasonality/issues/627).
+- **Torkel's side:** nothing.
 
-| Order | Will's side | After |
-| --- | --- | --- |
-| 1 | M8 outline, claims list and `numbers.md` | — |
-| 2 | C1 first PR: floor option and bound flags | — |
-| 3 | C3 block resampling | — |
-| 4 | C2 baselines (start with arm a) | C1 first PR, for arms b–d |
-| 5 | C4 calibration | — |
-| 6 | C5 profile region | — |
-| 7 | C1 second PR: harmonic refits | C1 first PR |
-| 8 | Data and observation; introduction (one PR each) | outline |
-| 9 | Supplement and the five figures | outline |
-| 10 | Results | C1–C3 |
-| 11 | C6 borrowed slopes | C1, C2 |
-| 12 | Rainfall follow-up, only if C1 triggers it | C1 |
-| 13 | C7 reading, then discussion | C1–C6 |
-| 14 | Integration, with the abstract. The review role's cold read follows, then one PR for its must-fix points | everything above |
-
-| Order | Torkel's side, from committed files | After |
-| --- | --- | --- |
-| 1 | C5 slope table | — |
-| 2 | Model and inference methods | outline |
-| 3 | Response shape, citing merged results only | C5, outline |
+Runs act only on that item, `changes-needed` PRs and answered owner decisions, and otherwise end without pushing.
 
 ## Parked work
 
@@ -118,7 +84,7 @@ Don't work on these topics without a steering decision or a request from Will or
 - **Anything beyond the M7 specification:** sensitivities of the country contrast or of the 2017 ranking, rainfall variants, new synthetic nulls or benchmarks, neural band and cell profiles, and replays of merged results.
 - **New figures,** other than M7's tables and plots. The manuscript uses the five main figures and the supplement figures already on `main`.
 - **Uses of 2018–2019 outcomes** outside [D14](decisions.md#use-of-20182019-outcomes-after-m5-24-december-2026).
-- **New locations or countries.** Whether to extend the pilot goes to Will and Torkel with the draft. This covers Canada's RVDSS surveillance ([#107](https://github.com/will-s-hart/rsv-seasonality/issues/107)), and HHS Region 2, Puerto Rico, the US Virgin Islands and territorial demography ([#50](https://github.com/will-s-hart/rsv-seasonality/issues/50)).
+- **New locations or countries.** Whether to extend the pilot is question O2 for Will and Torkel in [#655](https://github.com/will-s-hart/rsv-seasonality/issues/655). This covers Canada's RVDSS surveillance ([#107](https://github.com/will-s-hart/rsv-seasonality/issues/107)), and HHS Region 2, Puerto Rico, the US Virgin Islands and territorial demography ([#50](https://github.com/will-s-hart/rsv-seasonality/issues/50)).
 - RSV-NET hospitalisation timing references.
 - Historical as-of analysis: the release, revision and vintage history of outcomes or weather ([#34](https://github.com/will-s-hart/rsv-seasonality/issues/34)).
 - School, kindergarten and childcare calendars, enrolment and attendance, except the existing Japan statutory-holiday sensitivity.
@@ -133,7 +99,7 @@ Don't work on these topics without a steering decision or a request from Will or
 | Issue | Role |
 | --- | --- |
 | M1–M8 tracking issues (label `tracking`), linked above | Live status and the *done when* checklist |
-| [#65](https://github.com/will-s-hart/rsv-seasonality/issues/65) Climate-response contrasts | Answered in M6 and C5; closes with C5 |
+| [#655](https://github.com/will-s-hart/rsv-seasonality/issues/655) Decisions for Will and Torkel | Scope, venue, authorship and one comparison (O2–O5) |
 | [#50](https://github.com/will-s-hart/rsv-seasonality/issues/50) Region 2, [#107](https://github.com/will-s-hart/rsv-seasonality/issues/107) Canada | Parked (label `parked`) |
 
 Open decisions are the "Proposed" entries in [decisions](decisions.md#proposed), and `needs-decision` marks a PR or issue that waits on one. Steering decides them or escalates them to Will and Torkel in the `owner-decision` issue ([pipeline](../WORKFLOWS.md#decisions)). Labels and milestones are described in [WORKFLOWS.md](../WORKFLOWS.md#labels-and-milestones).

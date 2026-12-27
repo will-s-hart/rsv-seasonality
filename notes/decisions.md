@@ -27,6 +27,7 @@ Agents propose a change by PR, adding an entry under [Proposed](#proposed) with 
 | D12 | 22 Dec | **M5 production on Will's side.** Will's side makes the M5 blind predictions, and the ten pinned fits and the predictions are committed. Everything else in the freeze stands. | [Entry](#m5-production-on-wills-side-22-december-2026) |
 | D13 | 23 Dec | **Precipitation as a rival driver.** Test rainfall against temperature and humidity in M6 with one exploratory comparison, fitted on 2013–2016 and scored on 2017. The daily series comes from the ERA5 snapshot already pinned for the pilot. | [Entry](#precipitation-as-a-rival-weather-driver-23-december-2026) |
 | D14 | 24 Dec | **2018–2019 outcomes after M5.** Use is limited to two named M7 checks, the manuscript and the one-time O1 comparison. Nothing is fitted, tuned or selected on these years. | [Entry](#use-of-20182019-outcomes-after-m5-24-december-2026) |
+| D15 | 27 Dec | **Checks before any future freeze.** An independent reader lists the comparators a referee would demand. They are scored on the tuning period, and bounds and fold fits are checked, before sign-off. | [Entry](#checks-before-any-future-freeze-27-december-2026) |
 
 ## Reset, 14 December 2026
 
@@ -181,6 +182,7 @@ Decided 4–0 by the steering meeting. The bar in [R5](#reset-14-december-2026) 
 - Nothing is fitted, tuned or selected with these years.
 - Outside O1, no new or refitted model is scored on them, plotted against them or compared with them in any other way, and saved predictions aren't rescored under another dispersion, observation law, screen or set of weeks.
 - A further summary of the saved M5 output needs a steering vote. Anything that loosens these limits goes to Will and Torkel in the `owner-decision` issue.
+- On 27 December steering voted 4–0 to let the manuscript use three further summaries of the published M5 output: the seasonal-profile model's lead over harmonics, the yearly split of the common-dispersion scores in Hokkaido, and the share of the lead that remains under mean seasonal weather or a common dispersion. They need no new scoring. The paper doesn't compare the calendar or constant-transmission baselines with the frozen harmonics on 2018–2019 unless Will or Torkel approves O5 in [#655](https://github.com/will-s-hart/rsv-seasonality/issues/655).
 
 **Why.** Everyone who designs a new comparison now knows the M5 result, so a new score on these years is weaker evidence than M5's, and repeated scoring would make it weaker still. The years can't serve as an untouched test again.
 
@@ -192,6 +194,12 @@ The owners approved the one-time exception in [#628](https://github.com/will-s-h
 - Put every converged arm's outcome-free predictions on `main`, each identified by digest, before scoring any arm.
 - Score once with the M5 scorer on the same 414 complete native weeks of the 2018–2019 temporal fold. Compare each baseline with the pinned temporal linear fit at each model's own dispersion and at both common dispersions, using the frozen temporal harmonic and linear anchors.
 - Report all six arm results or statuses together, labelled post hoc. The M5 results were already known when the comparison was approved, so the comparison is weaker evidence than M5. The exception closes once the results are reported. Any later correction shows both versions.
+
+### Checks before any future freeze (27 December 2026)
+
+Decided 4–0 by the steering meeting. Before any future freeze, an independent reader lists the comparators a referee would demand, always including calendar regression and constant transmission. Each is fitted and scored on the tuning period before sign-off. Every bounded parameter is checked for an active bound, and each fold's fit is checked against the solutions found in the other folds.
+
+**Why.** The pilot's simple baselines were specified on 24 December, after the held-out result of 22 December, so they could only be scored on 2018–2019 post hoc. The harmonic reference also sat on an [active bound](pilot/pilot-manuscript-checks.md#why-these-checks) that nobody had checked.
 
 ## Proposed
 
