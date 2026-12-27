@@ -16,7 +16,7 @@ This ledger records the values quoted in the [Abstract](abstract.md) and [Result
 
 ## Frozen temporal evaluation
 
-The primary difference is linear weather minus harmonics, in log units. Annual totals use week midpoint. The two-year benchmark is 6.14 log units per 52 weeks, scaled to the number of matched weeks. The class “Shared climate response supported” requires positive totals in all four locations and at least one total above its own benchmark in each country. [Primary score table](../reports/2026-12-22_will_m5_held_out_evaluation.md#primary-temporal-fold) · [Registered rule](../notes/decisions.md#freeze-addendum-20-december-2026)
+The primary difference is linear weather minus harmonics, in log units. Annual totals use week midpoint. The two-year benchmark is 6.14 log units per 52 weeks, scaled to the number of matched weeks. The class “Shared climate response supported” requires positive totals in all four locations and at least one total above its own benchmark in each country. The criterion compares the frozen weather and harmonic predictions at their own dispersions. [Primary score table](../reports/2026-12-22_will_m5_held_out_evaluation.md#primary-temporal-fold) · [Registered rule](../notes/decisions.md#freeze-addendum-20-december-2026)
 
 | Location | Matched weeks | 2018 difference | 2019 difference | Total difference | Two-year benchmark |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -27,14 +27,14 @@ The primary difference is linear weather minus harmonics, in log units. Annual t
 
 ### Registered temporal secondaries
 
-All differences below sum 2018–2019 log scores on the same weeks as the primary. The two common-dispersion columns are linear minus harmonics, first at the harmonic fit's dispersion and then at the linear fit's dispersion. The profile column is actual-weather linear minus the separate linear refit on 2013–2016 mean seasonal weather. The last column is the separate shared neural refit minus actual-weather linear. [Common-dispersion table](../reports/2026-12-22_will_m5_held_out_evaluation.md#common-dispersion) · [Profile and neural table](../reports/2026-12-22_will_m5_held_out_evaluation.md#seasonal-profile-linear-and-four-unit-shared-neural)
+All differences below sum 2018–2019 log scores on the same weeks as the primary. The two common-dispersion columns are linear minus harmonics, first at the harmonic fit's dispersion and then at the linear fit's dispersion. At both common dispersions, Hokkaido’s lead came from 2018. In 2019, linear weather minus harmonics was −8.90 at the harmonic anchor and −3.39 at the linear anchor. The other columns compare fits at their own dispersions, using a separate linear refit on 2013–2016 mean seasonal weather and a separate shared neural refit. [Common-dispersion table](../reports/2026-12-22_will_m5_held_out_evaluation.md#common-dispersion) · [Profile and neural table](../reports/2026-12-22_will_m5_held_out_evaluation.md#seasonal-profile-linear-and-four-unit-shared-neural)
 
-| Location | Harmonic dispersion | Linear dispersion | Actual minus profile | Neural minus actual |
-| --- | ---: | ---: | ---: | ---: |
-| Hokkaido | +85.27 | +41.45 | −2.96 | −109.13 |
-| Okinawa | −99.48 | −55.42 | −8.13 | −453.00 |
-| HHS Region 1 | +5.15 | +20.68 | +25.65 | −5.57 |
-| HHS Region 5 | +66.79 | +44.97 | +56.19 | −9.40 |
+| Location | Harmonic dispersion | Linear dispersion | Profile minus harmonics, own dispersion | Actual minus profile, own dispersion | Neural minus actual, own dispersion |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hokkaido | +85.27 | +41.45 | +185.13 | −2.96 | −109.13 |
+| Okinawa | −99.48 | −55.42 | +19.32 | −8.13 | −453.00 |
+| HHS Region 1 | +5.15 | +20.68 | +113.61 | +25.65 | −5.57 |
+| HHS Region 5 | +66.79 | +44.97 | +106.11 | +56.19 | −9.40 |
 
 ## Same-country transfer
 
@@ -80,6 +80,7 @@ Each cell is frozen linear weather minus the indicated reference in log units. T
 | Quantity | Value | Source |
 | --- | --- | --- |
 | Harmonic refit floors | 1.05 for the pooled-start refit and 0.5 for the lower-floor refit | [C1 refits](https://github.com/will-s-hart/rsv-seasonality/pull/637) |
+| Lower-floor linear control | Refitting linear weather at the 0.5 floor reproduced the frozen 2017 scores to two decimal places. | [C1 refits](https://github.com/will-s-hart/rsv-seasonality/pull/637) |
 | Temporal training likelihood gains | +4.72 log units from pooled starts at the original floor and another +42.87 from lowering it | [C1 results](../notes/results.md#m7-checks-behind-the-papers-claims) |
 | Calendar and refit criteria | C1 checks the 6.14-log-unit threshold at own dispersion in Hokkaido and both US regions and whether the lead reverses at common dispersion in a US region. C2 requires a gain above 6.14 log units at own dispersion and a positive gain at each common dispersion at each location. | [C1 and C2 criteria](../notes/pilot/pilot-manuscript-checks.md#c1-harmonic-reference) |
 | C1 rainfall trigger and follow-up | The lower floor reduced the harmonic reference’s own-dispersion score by 27.94 log units in HHS Region 1 and 13.06 in HHS Region 5, both above the 6.14-log-unit trigger. At the lower floor, adding rainfall changed scores by less than one log unit in the US regions at all three settings. | [C1 and rainfall follow-up](https://github.com/will-s-hart/rsv-seasonality/pull/641) |
@@ -99,7 +100,7 @@ The table gives borrowed minus zero slopes in log units on the 2017 tuning weeks
 
 ## One-time post hoc temporal comparison (O1)
 
-Six baselines, two harmonic refits and four calendar references, were compared with frozen linear weather on all 414 complete native location-weeks of the 2018–2019 temporal hold-out, at three dispersion settings. Constant transmission in Hokkaido and calendar regression in HHS Region 1 beat frozen linear weather at all three settings. In Okinawa, linear weather beat all six at own dispersion and trailed four at both common dispersions. The HHS Region 5 contrast quoted in Results, calendar regression minus linear weather, is +80.07 log units at common harmonic dispersion and +48.57 at common linear dispersion. The published table uses the opposite subtraction. [All six O1 comparisons](https://github.com/will-s-hart/rsv-seasonality/pull/645) · [O1 protocol](../notes/decisions.md#one-time-post-hoc-comparison-o1)
+Six baselines, two harmonic refits and four calendar references, were compared with frozen linear weather on all 414 complete native location-weeks of the 2018–2019 temporal hold-out, at three dispersion settings. Constant transmission in Hokkaido and calendar regression in HHS Region 1 beat frozen linear weather at all three settings. In HHS Region 1, constant transmission also led by 7.70 log units at own dispersion, and the lower-floor harmonic refit and local annual harmonics led by 18.68 and 6.82 log units at common harmonic dispersion. In Okinawa, linear weather beat all six at own dispersion and trailed four, including calendar regression, at both common dispersions. In HHS Region 5, calendar regression led by 80.07 and 48.57 log units at common harmonic and common linear dispersion, respectively. The [table in the supplement](supplement.md#post-hoc-temporal-baselines-20182019) gives linear weather minus baseline and includes both harmonic refit triples quoted in the Discussion. [All six O1 comparisons](https://github.com/will-s-hart/rsv-seasonality/pull/645) · [O1 protocol](../notes/decisions.md#one-time-post-hoc-comparison-o1)
 
 ## Held-out sensitivity to weeks (C3)
 
