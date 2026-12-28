@@ -96,6 +96,9 @@ include(joinpath(@__DIR__, "..", "scripts", "stage_m9_bundle.jl"))
         day(id, date, value) = daily[(id, Date(date))][value]
         @test length(daily) == 1828 + 2 * 1829
         @test length(state) == 4 * 1829
+        @test M9Bundle.csv_value(3610238.0) == "3610238"
+        @test parse(Float64, M9Bundle.csv_value(5.332561643835616e6)) == 5.332561643835616e6
+        @test M9Bundle.csv_value(1e-8) == "0.00000001"
         @test day("JP-01", "2012-12-31", "population") == "1000.0"
         @test day("JP-01", "2014-10-01", "population") == "1000.0"
         @test day("JP-01", "2014-10-02", "population") == ""

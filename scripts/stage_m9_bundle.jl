@@ -193,7 +193,20 @@ function stage_country_demography(population_path, births_path, country, areas, 
     return result
 end
 
-csv_value(value) = ismissing(value) ? "" : iszero(value) ? "0" : string(value)
+function csv_value(value)
+    ismissing(value) && return ""
+    iszero(value) && return "0"
+    text = string(value)
+    occursin('e', text) || return text
+    # Expand Julia's shortest round-trip representation into plain decimal.
+    mantissa, exponent = split(text, 'e')
+    whole, fraction = split(mantissa, '.')
+    digits = whole * rstrip(fraction, '0')
+    pivot = length(whole) + parse(Int, exponent)
+    pivot <= 0 && return "0." * repeat("0", -pivot) * digits
+    pivot >= length(digits) && return digits * repeat("0", pivot - length(digits))
+    return digits[1:pivot] * "." * digits[(pivot + 1):end]
+end
 
 function write_demography(directory, ids, countries, members, states, part)
     open(joinpath(directory, "state_population_daily.csv"), "w") do io
@@ -211,8 +224,8 @@ function write_demography(directory, ids, countries, members, states, part)
             population = sum(part[member].population for member in members[id])
             births = sum(part[member].births for member in members[id])
             for (i, date) in enumerate(start:TERMINAL_DAY)
-                daily_births = date == TERMINAL_DAY ? "" : csv_value(births[i])
-                println(io, id, ",", date, ",", csv_value(population[i]), ",", daily_births)
+                count = date == TERMINAL_DAY ? "" : csv_value(births[i])
+                println(io, id, ",", date, ",", csv_value(population[i]), ",", count)
             end
             summary[id] = (population_missing=count(ismissing, population),
                            births_missing=count(ismissing, births),
