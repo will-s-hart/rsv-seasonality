@@ -204,7 +204,8 @@ using .M9FittingInputs
             @test first_state.temperature_c[1] == -1.5
             @test second_state.temperature_c[1] == 1
             @test first_state.precipitation_mm[1] == 0
-            gap = findfirst(==(Date(2014, 2, 1)), region.dates)
+            gap_date = Date(2014, 2, 1)
+            gap = findfirst(date -> date == gap_date, region.dates)
             @test ismissing(second_state.precipitation_mm[gap])
             @test all(m -> !ismissing(m.population_share[gap]), region.members)
             @test all(m -> ismissing(m.population_share[gap]), incomplete.members)
