@@ -111,7 +111,7 @@ One side leads each milestone and sees it through. The other side helps by PR. N
 | 1. M11 first PDF: cases and the pilot's preliminary estimate | 1. M10 gradients and location names |
 | 2. M9 file format, then the data | 2. M10 model versions, including the one that differs by location |
 | 3. M11 style guide, then the figure plan | 3. M10 preliminary fit and figure |
-| 4. M12 model description, comparison of simple models ([D15](decisions.md#checks-before-any-future-freeze-27-december-2026)) and simulation code | 4. M10 fit to simulated data from 57 locations |
+| 4. M12 model description, simple-model comparison ([D15](decisions.md)) and simulation code | 4. M10 fit to simulated data from 57 locations |
 | 5. M12 simulation study (needs M9 and M10) | 5. M12 neural network section, and part D |
 | 6. M13 simulations and predictions (need approval 2) | 6. M13 fits (need approvals 1 and 2) |
 
