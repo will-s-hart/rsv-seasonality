@@ -8,6 +8,7 @@ const COMPARATOR_STARTS = 8
 const COMPARATOR_ITERATIONS = 1000
 const COMPARATOR_R_FLOOR = 0.5
 const COMPARATOR_WANING = 1 / 300
+const COMPARATOR_RESTART_LIMITS = (3.0, 1.0, 0.0)
 
 function comparator_fold(row, withheld_year)
     held = findall(week -> year(row.days[first(week)] + Day(3)) == withheld_year, row.weeks)
@@ -71,6 +72,18 @@ comparator_renewal_expectation(obs::JapanObservation, mean) = mean
 comparator_renewal_expectation(obs::USObservation, mean) =
     obs.denominator.tests * conditional_test_positivity(mean, obs.denominator.tests)
 
+function comparator_unsaturate(fit, diagnostics, limit)
+    start = copy(fit.z)
+    for (k, bound) in enumerate(diagnostics["bound_diagnostics"])
+        if bound["status"] == "saturated_transform"
+            # The bounded parameters follow the weights in decoder order.
+            index = length(fit.weights) + k
+            start[index] = clamp(start[index], -limit, limit)
+        end
+    end
+    return start
+end
+
 function comparator_renewal_fit(panel, splits, variant, parent_fit=nothing)
     model = training_fit_panel(panel, variant)
     training = [comparator_training_row(row, split.kept) for (row, split) in zip(model, splits)]
@@ -90,7 +103,21 @@ function comparator_renewal_fit(panel, splits, variant, parent_fit=nothing)
     parent_fit !== nothing && fit.score < -f(last(starts)) - 1e-6 &&
         error("$variant lost likelihood relative to the nested renewal model")
     lower = training_local_lower_bounds(floor)
-    diagnostics = training_fit_diagnostics(training, fit, lower; waning=COMPARATOR_WANING, japan_shape_fitted=true)
+    diagnose(endpoint) = training_fit_diagnostics(training, endpoint, lower;
+                                                  waning=COMPARATOR_WANING, japan_shape_fitted=true)
+    diagnostics = diagnose(fit)
+    retries = 0
+    for limit in COMPARATOR_RESTART_LIMITS
+        start = comparator_unsaturate(fit, diagnostics, limit)
+        start == fit.z && break
+        candidate, _ = fit_model(f, decode, [start]; iterations=COMPARATOR_ITERATIONS)
+        push!(runs, candidate)
+        retries += 1
+        if candidate.score >= fit.score - 1e-6
+            fit = candidate
+            diagnostics = diagnose(fit)
+        end
+    end
 
     # The optimizer rejects large raw seasonal or weather coefficients with a guard.
     # Check that guard as well as the transformed bounds on nuisance parameters and dispersion.
@@ -104,6 +131,7 @@ function comparator_renewal_fit(panel, splits, variant, parent_fit=nothing)
                 all(bound -> !bound["flagged"] && isfinite(bound["log_likelihood_derivative"]), weight_bounds)
     diagnostics["converged"] = converged
     diagnostics["start_diagnostics"] = comparator_start_diagnostics(runs)
+    diagnostics["saturated_transform_restarts"] = retries
     diagnostics["weights"] = fit.weights
     diagnostics["japan_nb2_shape"] = fit.shape
     diagnostics["pcr_concentration"] = fit.concentration
@@ -111,7 +139,7 @@ function comparator_renewal_fit(panel, splits, variant, parent_fit=nothing)
     predictions = map(zip(model, fit.locals)) do (row, nuisance)
         reports, trajectory = fit_expected_reports(row, fit.weights, nuisance, true; waning=COMPARATOR_WANING)
         population_balance_error(trajectory, row.demo) < 1e-10 || error("Population balance failed")
-        parameters[row.id] = Dict("baseline_reproduction_number" => exp(nuisance[1]),
+        parameters[row.id] = Dict{String,Any}("baseline_reproduction_number" => exp(nuisance[1]),
                                   "opening_susceptible_fraction" => opening_susceptible_fraction(nuisance),
                                   "daily_prehistory_fraction" => exp(nuisance[3]),
                                   "reporting_scale" => exp(nuisance[4]))
@@ -188,6 +216,7 @@ function run_simple_comparator_cv(files::RetainedObservationFiles, weather_path,
         "japan_delay_mass" => DELAYS.japan.mass, "us_delay_mass" => DELAYS.us.mass,
         "harmonic_origin" => string(SEASONAL_ORIGIN), "harmonic_period_days" => SEASONAL_PERIOD_DAYS,
         "renewal_seeded_starts" => COMPARATOR_STARTS, "renewal_iteration_limit" => COMPARATOR_ITERATIONS,
+        "saturated_transform_restart_limits" => collect(COMPARATOR_RESTART_LIMITS),
         "calendar_starts" => CALENDAR_STARTS, "calendar_jitter" => CALENDAR_JITTER,
         "calendar_iteration_limit" => CALENDAR_ITERATIONS,
         "calendar_initial_dispersion" => Dict("Japan" => 15.0, "US" => 350.0),
@@ -222,7 +251,9 @@ function run_simple_comparator_cv(files::RetainedObservationFiles, weather_path,
                         fitted[variant][y] = arm.predictions
                         fold_records[variant] = arm.fits
                         write_comparator_scores(scores, weekly, panel, variant, y, splits[y], arm.predictions)
-                        println(y, " ", variant, " converged=", arm.fits["converged"])
+                        println(y, " ", variant, " converged=", arm.fits["converged"],
+                                " restarts=", arm.fits["saturated_transform_restarts"],
+                                " max gradient=", arm.fits["gradient_maximum"])
                         flush(stdout)
                     end
                 end

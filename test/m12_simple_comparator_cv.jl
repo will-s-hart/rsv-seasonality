@@ -35,3 +35,14 @@ end
     @test comparator_renewal_expectation(japan, 20.0) == 20.0
     @test comparator_renewal_expectation(us, 10.0) ≈ 7.5
 end
+
+@testset "Only inward-pointing bounds are reset for a retry" begin
+    fit = (z=[0.6, -85.0, 2.0, 65.0], weights=[0.6])
+    diagnostics = Dict("bound_diagnostics" => [
+        Dict("status" => "saturated_transform"),
+        Dict("status" => "interior"),
+        Dict("status" => "active_bound"),
+    ])
+    @test comparator_unsaturate(fit, diagnostics, 3.0) == [0.6, -3.0, 2.0, 65.0]
+    @test fit.z == [0.6, -85.0, 2.0, 65.0]
+end
