@@ -4,7 +4,7 @@ include("pilot_calendar_regression.jl")
 
 const COMPARATOR_YEARS = 2013:2017
 const COMPARATOR_VARIANTS = ("constant", "annual_harmonics", "shared_harmonics", "no_climate", "linear")
-const COMPARATOR_STARTS = 8
+const COMPARATOR_START_GRID = ((1.8, 8), (1.2, 4), (2.6, 4))
 const COMPARATOR_ITERATIONS = 1000
 const COMPARATOR_R_FLOOR = 0.5
 const COMPARATOR_WANING = 1 / 300
@@ -91,8 +91,10 @@ function comparator_renewal_fit(panel, splits, variant, parent_fit=nothing)
     floor = COMPARATOR_R_FLOOR
     decode = training_decoder(nweights, length(training), true, true; reproduction_number_floor=floor)
     f(z) = training_objective(training, decode(z), true; waning=COMPARATOR_WANING)
-    starts = training_starts(training, nweights, true, true; starts=COMPARATOR_STARTS, seed=SEED,
-                             reproduction_number_floor=floor)
+    starts = reduce(vcat, map(COMPARATOR_START_GRID) do (initial_reproduction_number, starts)
+        training_starts(training, nweights, true, true; starts, seed=SEED,
+                        reproduction_number_floor=floor, initial_reproduction_number)
+    end)
     if parent_fit !== nothing
         # This nested start comes from the same fold, whose observations were also masked.
         weights = variant == "no_climate" ? vec(vcat(reshape(parent_fit.weights, 2, :),
@@ -215,7 +217,9 @@ function run_simple_comparator_cv(files::RetainedObservationFiles, weather_path,
         "generation_mass" => MODEL.generation.mass, "recovery_mass" => MODEL.recovery.mass,
         "japan_delay_mass" => DELAYS.japan.mass, "us_delay_mass" => DELAYS.us.mass,
         "harmonic_origin" => string(SEASONAL_ORIGIN), "harmonic_period_days" => SEASONAL_PERIOD_DAYS,
-        "renewal_seeded_starts" => COMPARATOR_STARTS, "renewal_iteration_limit" => COMPARATOR_ITERATIONS,
+        "renewal_start_grid" => [Dict("initial_reproduction_number" => reproduction, "starts" => count)
+                                 for (reproduction, count) in COMPARATOR_START_GRID],
+        "renewal_iteration_limit" => COMPARATOR_ITERATIONS,
         "saturated_transform_restart_limits" => collect(COMPARATOR_RESTART_LIMITS),
         "calendar_starts" => CALENDAR_STARTS, "calendar_jitter" => CALENDAR_JITTER,
         "calendar_iteration_limit" => CALENDAR_ITERATIONS,
