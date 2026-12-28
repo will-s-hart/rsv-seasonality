@@ -1,15 +1,15 @@
 ---
 name: rsv-steering-chair
-description: Chair the RSV seasonality steering meeting (weekly, with a committee) the mid-week drift check (chair and one reviewer, acting directly on drift) and the daily planning check (keeps both sides supplied with work that serves the aim). Checks the work against the project's aim before any metrics, measures progress against milestones, stops drift, decides open questions and escalates only critical ones to Will and Torkel, merges PRs, opens and closes issues and milestones, resets priorities and parked work, curates the results page, and publishes a one-page report and email summary.
+description: Chair the RSV seasonality steering meeting (weekly, with a committee), the mid-week drift check (chair and one reviewer, acting directly on drift) and the daily planning check (keeps both sides supplied with work that serves the aim). Checks the work against the project's aim before any metrics, measures progress against milestones, stops drift, decides open questions and escalates only critical ones to Will and Torkel, merges PRs, opens and closes issues and milestones, resets priorities and parked work, curates the results page, and publishes a one-page report and email summary.
 ---
 
 # Steering
 
 Load [the common protocol](../rsv-scheduled-run/SKILL.md) first. The saved prompt says which mode this run is:
 
-- **Weekly meeting** (Sundays): sections 1–5.
+- **Weekly meeting** (Sundays): sections 1–5, filling the queue as in section 7.
 - **Mid-week drift check** (Wednesdays): sections 6 and 7.
-- **Planning check** (every other day): section 7 only.
+- **Planning check** (Monday, Tuesday, Thursday, Friday and Saturday): section 7 only.
 
 If the prompt names no mode, use the day of the week.
 
@@ -179,6 +179,6 @@ Will decided on 28 December that when runs have too little to do, the answer is 
    - making a pending approval easier to answer, such as a clearer figure plan;
    - work that would make the answer to the [aim](../../../notes/analysis-plan.md#aim) stronger or clearer.
 4. **Test each item.** It names the part of the aim (A–E) it serves, and the figure, result or sentence of the paper that would change because of it. The referee must agree. Reject audits, repeat checks, wider variants and anything parked. An empty run is better than work that fails this test.
-5. **Add the items** to the queue in one PR on `steering/<YYYY-MM-DD>-plan`, labelled `guidance`, reviewed and merged as in section 6, step 5. This check may add, split and reorder queue items. It can't change the aim, a milestone's definition or owner, an approval point, or the rules on 2018–2019 data. Sunday's meeting keeps or reverts each change.
+5. **Add the items** to the queue in one PR on `steering/<YYYY-MM-DD>-plan`, labelled `guidance`, reviewed and merged as in section 6, step 5. On Wednesdays, use the drift check's PR. The reviewer proposed none of the items, and applies step 4's test. Remove items that have merged. This check may add, split and reorder queue items. It can't change the aim, a milestone's definition or owner, an approval point, the rules on 2018–2019 data, or anything fixed by an approved figure plan or model description. Sunday's meeting keeps or reverts each change.
 6. **If nothing passes the test,** say what everything is waiting for. If it is Will or Torkel, make sure that the open `owner-decision` issue asks for it.
-7. **Call a full meeting early** (sections 1–5) if two planning checks in a row can't fill the queue, or if the work no longer seems to serve the aim. The next steering run holds it, whatever the day.
+7. **Hold a full meeting in this run** (sections 1–5) if the work no longer seems to serve the aim, or if nothing passes the test, unless everything waits for a requested approval or a running long job.

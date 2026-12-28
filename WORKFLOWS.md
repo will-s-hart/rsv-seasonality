@@ -32,7 +32,7 @@ How work reaches `main`, gets reviewed, is tracked and is handed between people 
 
 ## Review and merge
 
-- **Every PR needs one independent review before it merges.** Independent means a reviewer other than the author: the review role, a person, a steering member other than the one who wrote it, or the drift check's reviewer subagent.
+- **Every PR needs one independent review before it merges.** Independent means a reviewer other than the author: the review role, a person, a steering member other than the one who wrote it, or a drift or planning check's reviewer subagent.
 - **What the review checks.** The reviewer runs the `make` targets for what changed ([AGENTS.md](AGENTS.md#code-and-checks)). The reviewer reruns a fit or score only if a claim in the paper rests on it; otherwise it checks the PR's numbers against the saved output. Then it asks:
   - Which part of the [aim](notes/analysis-plan.md#aim) does it serve, and could the result have gone the other way? If neither the PR nor the reviewer can say, the disposition is **Changes needed** or **Close**.
   - Is it correct? For a fit, are the fitted cases and climate effect plausible to an epidemiologist?
@@ -84,7 +84,7 @@ Each GitHub milestone has one **tracking issue** (label `tracking`) whose body h
 | `owner: will`, `owner: torkel` | Whose remit | author, or review for handoffs |
 | `result` | Delivers a fit, score or recovery number | author |
 | `held-out` | Touches M5 machinery or 2018–2019 data; check [D14](notes/decisions.md#use-of-20182019-outcomes-after-m5-24-december-2026) and [D18](notes/decisions.md#use-of-20182019-outcomes-in-the-new-locations-28-december-2026) | author or review |
-| `guidance` | Only Will, steering (the meeting or the drift check) or an approved owner decision merges | author or review |
+| `guidance` | Only Will, steering (the meeting, or a drift or planning check) or an approved owner decision merges | author or review |
 | `needs-decision` | Can't merge or proceed until a decision is taken; steering decides or escalates it, and whoever records the decision removes the label | anyone |
 | `owner-decision` | The one open issue of decisions that steering escalated to Will and Torkel | steering |
 | `needs-access` | Blocked on access; the body states the need in general terms | anyone |
@@ -106,7 +106,7 @@ Each GitHub milestone has one **tracking issue** (label `tracking`) whose body h
 Settled choices, reset rules and working defaults are in [decisions](notes/decisions.md). Will and Torkel can decide anything directly: in an issue or comment they write themselves, or by telling an interactive session to record it. A scheduled run never records a decision as Will's or Torkel's without a link to where they made it. A direct decision counts wherever these rules accept an approved `owner-decision` item. Otherwise a decision goes through this pipeline.
 
 1. **Raise.** An agent that needs a choice adds an entry under [Proposed](notes/decisions.md#proposed) with a default, the evidence, what it blocks and the date. It doesn't say who should decide. It carries on with the default ([R4](notes/decisions.md#reset-14-december-2026)), and the PR merges normally. Use `needs-decision` only as [review](#review-and-merge) defines it.
-2. **Steering decides.** Each weekly meeting takes every Proposed entry, `needs-decision` item and question left in a PR, issue or handoff. It decides each one itself, including methods in either owner's remit and questions put to Will or Torkel, unless the question is critical to the project's direction. The drift check may decide those that block work that week. Only these are critical:
+2. **Steering decides.** Each weekly meeting takes every Proposed entry, `needs-decision` item and question left in a PR, issue or handoff. It decides each one itself, including methods in either owner's remit and questions put to Will or Torkel, unless the question is critical to the project's direction. The drift and planning checks may decide those that block work that week. Only these are critical:
    - the aim, or the scope (countries, regions and years). Anything that makes the neural network model secondary, or replaces the main comparison in [D16](notes/decisions.md#the-paper-28-december-2026), changes the aim, whatever a score says. The request must say so in its first line;
    - the three [approval points](notes/decisions.md#approval-points-28-december-2026);
    - signing off a freeze, as one item for the whole package, and any change to what a freeze specifies after its sign-off ([who runs a step](#work-held-up-by-the-other-side) isn't part of that). Before sign-off, its contents are steering's to decide: fit pins, optimiser starts and endpoints, benchmarks, fold eligibility, observation rules and the steps of the access order;

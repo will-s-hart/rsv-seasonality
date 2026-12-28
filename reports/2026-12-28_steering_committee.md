@@ -56,6 +56,6 @@
 - **Three approval points:** the figure plan, the model description and the first full PDF.
 - **Reviews** look at the figures and the PDF, not only the code and text.
 - **Writing** for Will and Torkel uses standard epidemic-modelling terms. A style guide drawn from their papers covers the manuscript.
-- **Suggested schedule** (Will and Torkel set it): Will's side, three research and two review runs a day; Torkel's side, one or two longer runs. Keep the Sunday meeting and Wednesday check.
+- **Suggested schedule** (Will and Torkel set it): Will's side, three research and two review runs a day; Torkel's side, one or two longer runs. Keep the Sunday meeting and Wednesday check. *Superseded the same day: Will prefers more steering to fewer runs, so the runs stay as they are and steering runs daily.*
 
 Checks behind this report used case data up to 2016 only. No summary email was sent, as Will asked.

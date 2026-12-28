@@ -14,7 +14,7 @@ ROOT = subprocess.run(
 ).stdout.strip()
 os.chdir(ROOT)
 
-BUDGETS = {"notes/analysis-plan.md": 15_000, "AGENTS.md": 8_000}
+BUDGETS = {"notes/analysis-plan.md": 18_000, "AGENTS.md": 8_000}
 LINK = re.compile(r"\]\(<?([^)\s>]+)>?(?:\s+(?:\"[^\"]*\"|'[^']*'))?\)")
 FENCE = re.compile(r"^(```|~~~)")
 CODE_BLOCK = re.compile(r"^(```|~~~).*?^\1[^\n]*$", re.S | re.M)

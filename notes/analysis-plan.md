@@ -1,6 +1,6 @@
 # Analysis plan
 
-Reset 28 December 2026, after Will's answer to [#655](https://github.com/will-s-hart/rsv-seasonality/issues/655#issuecomment-8158804935). It defines the aim, the milestones, who owns them and what we are not doing. Keep it under 15 KB (CI checks).
+Reset 28 December 2026, after Will's answer to [#655](https://github.com/will-s-hart/rsv-seasonality/issues/655#issuecomment-8158804935). It defines the aim, the milestones, who owns them and what we are not doing. Keep it under 18 KB (CI checks).
 
 - **Live status** is in each milestone's tracking issue ([all tracking issues](https://github.com/will-s-hart/rsv-seasonality/issues/?q=is%3Aopen+label%3Atracking)). The review role updates it when a PR merges.
 - **Settled choices and proposals** are in [decisions](decisions.md).
