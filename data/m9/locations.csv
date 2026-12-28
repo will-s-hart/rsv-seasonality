@@ -1,0 +1,58 @@
+location_id,country_code,location_name,source_region_id,source_calendar
+JP-01,JP,Hokkaido,01,japan_diagnosis
+JP-02,JP,Aomori,02,japan_diagnosis
+JP-03,JP,Iwate,03,japan_diagnosis
+JP-04,JP,Miyagi,04,japan_diagnosis
+JP-05,JP,Akita,05,japan_diagnosis
+JP-06,JP,Yamagata,06,japan_diagnosis
+JP-07,JP,Fukushima,07,japan_diagnosis
+JP-08,JP,Ibaraki,08,japan_diagnosis
+JP-09,JP,Tochigi,09,japan_diagnosis
+JP-10,JP,Gunma,10,japan_diagnosis
+JP-11,JP,Saitama,11,japan_diagnosis
+JP-12,JP,Chiba,12,japan_diagnosis
+JP-13,JP,Tokyo,13,japan_diagnosis
+JP-14,JP,Kanagawa,14,japan_diagnosis
+JP-15,JP,Niigata,15,japan_diagnosis
+JP-16,JP,Toyama,16,japan_diagnosis
+JP-17,JP,Ishikawa,17,japan_diagnosis
+JP-18,JP,Fukui,18,japan_diagnosis
+JP-19,JP,Yamanashi,19,japan_diagnosis
+JP-20,JP,Nagano,20,japan_diagnosis
+JP-21,JP,Gifu,21,japan_diagnosis
+JP-22,JP,Shizuoka,22,japan_diagnosis
+JP-23,JP,Aichi,23,japan_diagnosis
+JP-24,JP,Mie,24,japan_diagnosis
+JP-25,JP,Shiga,25,japan_diagnosis
+JP-26,JP,Kyoto,26,japan_diagnosis
+JP-27,JP,Osaka,27,japan_diagnosis
+JP-28,JP,Hyogo,28,japan_diagnosis
+JP-29,JP,Nara,29,japan_diagnosis
+JP-30,JP,Wakayama,30,japan_diagnosis
+JP-31,JP,Tottori,31,japan_diagnosis
+JP-32,JP,Shimane,32,japan_diagnosis
+JP-33,JP,Okayama,33,japan_diagnosis
+JP-34,JP,Hiroshima,34,japan_diagnosis
+JP-35,JP,Yamaguchi,35,japan_diagnosis
+JP-36,JP,Tokushima,36,japan_diagnosis
+JP-37,JP,Kagawa,37,japan_diagnosis
+JP-38,JP,Ehime,38,japan_diagnosis
+JP-39,JP,Kochi,39,japan_diagnosis
+JP-40,JP,Fukuoka,40,japan_diagnosis
+JP-41,JP,Saga,41,japan_diagnosis
+JP-42,JP,Nagasaki,42,japan_diagnosis
+JP-43,JP,Kumamoto,43,japan_diagnosis
+JP-44,JP,Oita,44,japan_diagnosis
+JP-45,JP,Miyazaki,45,japan_diagnosis
+JP-46,JP,Kagoshima,46,japan_diagnosis
+JP-47,JP,Okinawa,47,japan_diagnosis
+hhs1,US,HHS Region 1,1,cdc_mmwr
+hhs2,US,HHS Region 2,2,cdc_mmwr
+hhs3,US,HHS Region 3,3,cdc_mmwr
+hhs4,US,HHS Region 4,4,cdc_mmwr
+hhs5,US,HHS Region 5,5,cdc_mmwr
+hhs6,US,HHS Region 6,6,cdc_mmwr
+hhs7,US,HHS Region 7,7,cdc_mmwr
+hhs8,US,HHS Region 8,8,cdc_mmwr
+hhs9,US,HHS Region 9,9,cdc_mmwr
+hhs10,US,HHS Region 10,10,cdc_mmwr
