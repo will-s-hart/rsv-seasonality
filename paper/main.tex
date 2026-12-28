@@ -86,11 +86,15 @@ timing across countries.
 
 \section{Preliminary results}
 
-Outbreak timing varied across Japan and from year to year. Hokkaido
-had winter peaks early in the period, and Okinawa had peaks in summer
-or autumn (Fig.~\ref{fig:japan}). In the United States, the largest peaks
-in PCR test positivity generally occurred in winter or early spring
-(Fig.~\ref{fig:us}).
+Outbreak timing varied across Japan and from year to year.
+Kagoshima had two distinct peaks in reported cases in each year from
+2013 to 2017, one in winter or spring and one in late summer or autumn
+(Fig.~\ref{fig:japan}). This pattern also appeared in Miyazaki from
+2013 to 2016 and in Saga in 2014 and 2017. Hokkaido had winter peaks
+early in the period, and Aomori had one clear peak in December 2014.
+In the United States, PCR test positivity in Region~5 typically had one
+broad winter peak. The largest peaks across regions generally occurred
+in winter or early spring (Fig.~\ref{fig:us}).
 
 The pilot estimate comes from a daily renewal model fitted to surveillance
 from Hokkaido, Okinawa and US Department of Health and Human Services (HHS)
@@ -98,12 +102,16 @@ Regions 1 and 5 in 2013--2016. A four-unit neural network estimated a shared
 response to temperature and specific humidity. We show only weather
 conditions that occurred in the four locations (Fig.~\ref{fig:climate}).
 The multiplier describes the fitted effect of climate on reproduction
-potential before accounting for susceptible depletion. The estimated
-multiplier is lowest under some cool conditions and higher under the
-hottest and most humid conditions observed in the pilot. The main
-analysis will quantify uncertainty and
-compare it with a model whose climate effect varies monotonically over the
-observed weather.
+potential before accounting for susceptible depletion. The fitted multiplier
+changes little below about 4\,\textdegree C. It rises around
+8--10\,\textdegree C, drops sharply in some cells at
+10--14\,\textdegree C, and rises again at 16--18\,\textdegree C in more
+humid cells. It is also high in the hottest and most humid conditions
+observed in the pilot. Changes this abrupt over a few degrees are hard
+to explain biologically and may reflect overfitting to four locations.
+The shape of the climate effect remains uncertain. The main analysis will
+quantify this uncertainty and compare the freely estimated climate effect
+with one constrained to vary monotonically.
 
 \surveillancefigure{japan-surveillance}{%
   Weekly RSV case reports from paediatric sentinel sites in all 47
