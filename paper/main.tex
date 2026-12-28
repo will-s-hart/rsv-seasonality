@@ -3,6 +3,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{graphicx}
+\usepackage[pass]{geometry}
 \usepackage[hidelinks]{hyperref}
 
 \journal{Epidemics}
@@ -140,7 +141,7 @@ with one constrained to vary monotonically.
   \label{fig:climate}
 \end{figure}
 
-\clearpage
+\newgeometry{top=1in,bottom=1in,left=1.15in,right=1.15in,footskip=22pt}
 
 \section*{Main figure plan}
 
@@ -149,20 +150,12 @@ with one constrained to vary monotonically.
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
 \setlength{\unitlength}{1pt}
-\enlargethispage{22pt}
-\begin{list}{}{%
-  \setlength{\leftmargin}{-25pt}%
-  \setlength{\rightmargin}{-25pt}%
-  \setlength{\topsep}{0pt}%
-  \setlength{\parsep}{0pt}%
-}
-\item[]
 
 \newcommand{\planaxes}[2]{%
   \put(0,0){\line(1,0){#1}}\put(0,0){\line(0,1){#2}}%
 }
 \newcommand{\planfigure}[3]{%
-  \par\vspace{5pt}\textbf{#1}\par\nobreak\vspace{2pt}
+  \par\vspace{4pt}\textbf{#1}\par\nobreak\vspace{2pt}
   \begin{minipage}[t]{.39\linewidth}
     \vspace{0pt}\centering\fontsize{9}{10}\selectfont #2
   \end{minipage}\hfill
@@ -201,24 +194,33 @@ Figure layouts for three possible conclusions about a non-monotonic climate effe
 }
 
 \planfigure{2. The estimated climate effect and the fitted outbreaks}{%
-  \begin{picture}(164,56)
-    \put(38,54){\makebox(0,0){Shared + monotonic}}
-    \put(124,54){\makebox(0,0){Varies by location}}
-    \put(6,26){\planaxes{67}{20}}
-    \put(91,26){\planaxes{67}{20}}
-    \put(82,19){\makebox(0,0){Observed weather conditions}}
-    \put(39,35){\makebox(0,0){Multiplier}}
-    \put(125,35){\makebox(0,0){Same scale}}
-    \put(6,6){\makebox(0,0)[l]{Weekly surveillance}}
-    \put(94,2){\planaxes{64}{11}}
-    \put(126,7){\makebox(0,0){Data and fit}}
+  \begin{picture}(164,69)
+    \put(38,66){\makebox(0,0){Shared + monotonic}}
+    \put(124,66){\makebox(0,0){Varies by location}}
+    \put(6,40){\planaxes{67}{18}}
+    \put(91,40){\planaxes{67}{18}}
+    \put(82,33){\makebox(0,0){Observed weather conditions}}
+    \put(39,48){\makebox(0,0){Multiplier}}
+    \put(125,48){\makebox(0,0){Same scale}}
+    \put(6,11){\planaxes{67}{15}}
+    \put(39,18){\makebox(0,0){Data and fit}}
+    \put(39,3){\makebox(0,0){Week}}
+    \put(91,11){\planaxes{67}{15}}
+    \put(124,18){\makebox(0,0){Temperature}}
+    \put(124,3){\makebox(0,0){Specific humidity}}
   \end{picture}\par
-  Intervals and similar-likelihood fits
+  Intervals and fits of similar likelihood\par
+  Humidity curves at several temperatures\par
+  Over observed conditions only\par
+  Overlay estimates from larger networks
 }{%
-  \textbf{Supported.} The shared estimate rises at both ends of the observed
-  weather range and the model reproduces outbreak counts.\par
-  \textbf{Not needed.} The monotonic fit reproduces outbreak counts and fits about as well.\par
-  \textbf{Unclear.} Similar-likelihood fits allow different shapes, or the model misses outbreaks.
+  \textbf{Supported.} The shared estimate rises toward cold, dry and hot,
+  humid conditions and the model reproduces where one or two outbreaks
+  occur each year.\par
+  \textbf{Not needed.} The monotonic fit reproduces where one or two
+  outbreaks occur each year and fits about as well.\par
+  \textbf{Unclear.} Fits of similar likelihood allow different shapes,
+  or the model misses outbreaks.
 }
 
 \planfigure{3. What produces the second outbreak}{%
@@ -232,7 +234,7 @@ Figure layouts for three possible conclusions about a non-monotonic climate effe
     \put(121,0){\makebox(0,0){Time of year}}
   \end{picture}\par
   Fitted and altered models\par
-  Outbreak counts and timing with intervals
+  Outbreak counts, timing and intervals
 }{%
   \textbf{Supported.} The trajectories show where the hot, humid rise changes the second outbreak.\par
   \textbf{Not needed.} The monotonic scenario retains the second outbreak
@@ -259,35 +261,51 @@ Figure layouts for three possible conclusions about a non-monotonic climate effe
   \textbf{Unclear.} The errors show which true shapes the models confuse.
 }
 
-\planfigure{5. Rainfall and other explanations}{%
-  \begin{picture}(164,43)
-    \put(39,41){\makebox(0,0){All models}}
-    \put(122,41){\makebox(0,0){With / without rain}}
-    \put(6,13){\planaxes{67}{20}}
-    \put(91,13){\planaxes{67}{20}}
-    \put(39,5){\makebox(0,0){Fit / prediction}}
-    \put(124,5){\makebox(0,0){Observed weather}}
-    \put(39,23){\makebox(0,0){Score contrasts}}
-    \put(124,23){\makebox(0,0){Multiplier}}
+\planfigure{5. Fit, prediction and other explanations}{%
+  \begin{picture}(164,66)
+    \put(39,63){\makebox(0,0){Fit gain}}
+    \put(124,63){\makebox(0,0){Prediction gain}}
+    \put(6,38){\planaxes{67}{17}}
+    \put(91,38){\planaxes{67}{17}}
+    \multiput(14,38)(0,4){5}{\line(0,1){2}}
+    \put(91,46){\line(1,0){67}}
+    \put(41,48){\makebox(0,0){Benchmark}}
+    \put(87,46){\makebox(0,0){0}}
+    \put(39,31){\makebox(0,0){Log-likelihood gain}}
+    \put(124,31){\makebox(0,0){Locations left out}}
+    \put(39,22){\makebox(0,0){With / without rain}}
+    \put(124,22){\makebox(0,0){Detection rates}}
+    \put(6,9){\planaxes{67}{8}}
+    \put(91,9){\planaxes{67}{8}}
+    \put(39,2){\makebox(0,0){Observed weather}}
+    \put(124,2){\makebox(0,0){True shape}}
   \end{picture}\par
-  Fit and prediction by model\par
-  True and false detection rates
+  Gains over the monotonic model\par
+  Scores of alternative models\par
+  Show Japan's shift if conclusions change
 }{%
-  \textbf{Supported.} The contrast persists with rainfall and simulations show how often it arises without a non-monotonic effect.\par
-  \textbf{Not needed.} The comparison shows which simpler models fit or predict about as well.\par
-  \textbf{Unclear.} Rainfall, seasonal reporting or other seasonality may account for similar patterns.
+  \textbf{Supported.} The fit gain exceeds the monotonic simulation
+  benchmark, predictions for left-out locations are at least as accurate,
+  and the minimum and gain above the benchmark persist with rainfall
+  and with Japan's 2016--2017 baseline shift.\par
+  \textbf{Not needed.} The monotonic model fits about as well and
+  reproduces outbreak counts (Fig.~2).\par
+  \textbf{Unclear.} A clear minimum is inconclusive if the monotonic
+  model predicts better, or if adding rainfall or allowing Japan's shift
+  removes the minimum or puts the fit gain below the benchmark.
 }
 
-\vspace{7pt}
-The scenarios in Fig.~3 remove climate, impose a monotonic effect,
-remove the rise in hot, humid conditions, or fix the susceptible proportion.
-The Methods diagram shows weather \(\to\) transmission and
-transmission with the susceptible proportion \(\to\) daily infections
-\(\to\) weekly surveillance.
-\end{list}
+\vspace{5pt}
+Fig.~3 removes climate, imposes a monotonic effect, removes the hot, humid
+rise or fixes the susceptible proportion.
+The Methods diagram shows how weather affects transmission, how
+transmission and the susceptible proportion determine daily infections,
+and how infections enter weekly surveillance.
+If adding rainfall removes the hot, humid rise, rainfall may explain the
+second outbreak.
 \endgroup
 
-\clearpage
+\restoregeometry
 
 \begin{thebibliography}{3}
 
