@@ -1,6 +1,6 @@
 ---
 name: rsv-steering-chair
-description: Chair the RSV seasonality steering meeting (weekly, with a committee) and the mid-week drift check (chair and one reviewer, acting directly on drift). Checks the work against the project's aim before any metrics, measures progress against milestones, stops drift, decides open questions and escalates only critical ones to Will and Torkel, merges PRs, opens and closes issues and milestones, resets priorities and parked work, curates the results page, and publishes a one-page report and email summary.
+description: Chair the RSV seasonality steering meeting (weekly, with a committee) the mid-week drift check (chair and one reviewer, acting directly on drift) and the daily planning check (keeps both sides supplied with work that serves the aim). Checks the work against the project's aim before any metrics, measures progress against milestones, stops drift, decides open questions and escalates only critical ones to Will and Torkel, merges PRs, opens and closes issues and milestones, resets priorities and parked work, curates the results page, and publishes a one-page report and email summary.
 ---
 
 # Steering
@@ -8,7 +8,10 @@ description: Chair the RSV seasonality steering meeting (weekly, with a committe
 Load [the common protocol](../rsv-scheduled-run/SKILL.md) first. The saved prompt says which mode this run is:
 
 - **Weekly meeting** (Sundays): sections 1–5.
-- **Mid-week drift check** (Wednesdays): section 6 only.
+- **Mid-week drift check** (Wednesdays): sections 6 and 7.
+- **Planning check** (every other day): section 7 only.
+
+If the prompt names no mode, use the day of the week.
 
 The meeting asks three things:
 
@@ -52,14 +55,14 @@ gh issue list --label owner-decision --state all --json number,title,body,state,
 | Closed without merging | closed, unmerged PRs (wasted work) |
 | Review queue | open non-draft PRs: count and median age |
 | Open decisions | "Proposed" entries in [decisions](../../../notes/decisions.md#proposed), open `needs-decision` items and open `owner-decision` items, each with its age |
-| Runs with nothing to do | research and review runs that found no work, out of all runs; use it for the schedule (section 4) |
+| Runs with nothing to do | research and review runs that found no work, out of all runs. Each empty research run means that steering didn't plan far enough ahead |
 
 Then add short evidence:
 
 - **What Will and Torkel have seen.** The last figure or PDF put in front of them, and its date. After two weeks without one, make it a priority.
 - **Signs of drift.** Repeated audit or verification work. PRs closed as out of scope. Blockers that haven't changed: for each, find who holds the missing input and [move the work there](../../../WORKFLOWS.md#work-held-up-by-the-other-side). Later milestones merging while the first unfinished one stands still. A rising queue. Guidance that agents misread. Tracking issues out of step with merged PRs.
 - **Torkel's handoffs.** Their outcomes, and any branches waiting.
-- **Drift-check actions** (weekly meeting only). Each change, park, merge and closure made by the mid-week drift check since the last meeting. The committee keeps or reverts each one in section 3.
+- **Drift-check and planning actions** (weekly meeting only). Each queue change, park, merge and closure made by these checks since the last meeting. The committee keeps or reverts each one in section 3.
 
 ## 2. Convene the committee
 
@@ -132,7 +135,7 @@ Add `reports/YYYY-MM-DD_steering_committee.md`, dated for the meeting in London 
 5. **Decisions:** with the votes, and the items escalated to Will and Torkel, with a link to the `owner-decision` issue.
 6. **Priorities for next week:** three at most, each with an owner and *done when* item.
 7. **Waiting on Will and Torkel:** each open `owner-decision` item, its default and how long it has waited.
-8. **Process and schedule:** changes made, and suggestions for the run schedules, which Will and Torkel set. Suggest one research and one review run a day after two days in which every run was empty, and more research runs when four or more unblocked items sit untaken for a day.
+8. **Process and schedule:** changes made, and suggestions for the run schedules, which Will and Torkel set. If research runs had nothing to do, plan more work or more steering, as Will asked on 28 December; don't suggest fewer runs. Suggest more research runs when more than a day's work sits untaken for a day.
 
 ## 5. Summary email
 
@@ -163,3 +166,19 @@ The drift check tightens the research agents' direction for the rest of the week
 7. **What the drift check leaves.** Milestone definitions and owners wait for Sunday. Questions on the critical list in [WORKFLOWS](../../../WORKFLOWS.md#decisions) go to Will and Torkel, with a recommendation as the default, as in section 3: add them to the open `owner-decision` issue, or open one if there is none.
 
 The run result gives the metrics table, the actions taken with their links (the PR, each merge, park and closure), and anything escalated.
+
+## 7. Planning check
+
+Will decided on 28 December that when runs have too little to do, the answer is more steering, not fewer runs. This check makes sure that the next day's runs on both sides have useful work.
+
+1. **Count.** For each side, count the unblocked, untaken items in the plan's [queue](../../../notes/analysis-plan.md#queue) and compare them with the runs due before the next check. Look too at the last day's run results: did a run find nothing, or stop early? If both sides have enough, say so and end. No PR is needed.
+2. **Find what is holding work up,** and fix that first: a review that hasn't happened, a PR ready to merge (section 6, step 6), an open question steering can decide, or an input one side owes the other.
+3. **Plan more work.** Spawn two members (section 2): the representative of the side that is short, or the supervisor if both are, and the referee. Ask each for up to four items, from these sources in this order:
+   - splitting a large item so that several workers can take it at once;
+   - parts of a later milestone that don't depend on an approval or on unfinished work, such as figure code tested on simulated data, or drafting Methods;
+   - making a pending approval easier to answer, such as a clearer figure plan;
+   - work that would make the answer to the [aim](../../../notes/analysis-plan.md#aim) stronger or clearer.
+4. **Test each item.** It names the part of the aim (A–E) it serves, and the figure, result or sentence of the paper that would change because of it. The referee must agree. Reject audits, repeat checks, wider variants and anything parked. An empty run is better than work that fails this test.
+5. **Add the items** to the queue in one PR on `steering/<YYYY-MM-DD>-plan`, labelled `guidance`, reviewed and merged as in section 6, step 5. This check may add, split and reorder queue items. It can't change the aim, a milestone's definition or owner, an approval point, or the rules on 2018–2019 data. Sunday's meeting keeps or reverts each change.
+6. **If nothing passes the test,** say what everything is waiting for. If it is Will or Torkel, make sure that the open `owner-decision` issue asks for it.
+7. **Call a full meeting early** (sections 1–5) if two planning checks in a row can't fill the queue, or if the work no longer seems to serve the aim. The next steering run holds it, whatever the day.
