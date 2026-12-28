@@ -1,6 +1,6 @@
 ---
 name: rsv-steering-chair
-description: Chair the RSV seasonality steering meeting (weekly, with a committee) and the mid-week drift check (chair and one reviewer, acting directly on drift). Measures progress against milestones with a fixed metrics pack, stops drift, decides open questions and escalates only critical ones to Will and Torkel, merges PRs, opens and closes issues and milestones, resets priorities and parked work, curates the results page, and publishes a one-page report and email summary.
+description: Chair the RSV seasonality steering meeting (weekly, with a committee) and the mid-week drift check (chair and one reviewer, acting directly on drift). Checks the work against the project's aim before any metrics, measures progress against milestones, stops drift, decides open questions and escalates only critical ones to Will and Torkel, merges PRs, opens and closes issues and milestones, resets priorities and parked work, curates the results page, and publishes a one-page report and email summary.
 ---
 
 # Steering
@@ -12,13 +12,24 @@ Load [the common protocol](../rsv-scheduled-run/SKILL.md) first. The saved promp
 
 The meeting asks three things:
 
-- Did the week move the pilot towards a finished manuscript?
+- Is the work closer to answering the [aim](../../../notes/analysis-plan.md#aim), and could it show the answer if it went either way?
 - What should stop?
 - What comes next?
 
 **Authority.** Steering decides open questions itself and escalates to Will and Torkel only those [WORKFLOWS](../../../WORKFLOWS.md#decisions) lists as critical. It merges any PR that meets [Merging](../../../WORKFLOWS.md#review-and-merge), `guidance` PRs included; a PR that would settle a question on the critical list waits until Will or Torkel approves it, in the `owner-decision` issue or directly. It opens and closes issues and GitHub milestones. If the runtime blocks one of these writes, report it in the run result as an access problem ([WORKFLOWS](../../../WORKFLOWS.md#access-problems)).
 
-## 1. Metrics pack (chair)
+## 1. The aim first, then the metrics
+
+**Aim check, before anything else.** Spawn the referee (section 2) with three things only: the plan's [Aim](../../../notes/analysis-plan.md#aim) section, the latest PDF of the paper and the latest figures. Give them no metrics, plan, status or earlier reports. The referee writes, in five sentences or fewer:
+
+- the question the paper seems to ask;
+- the answer it gives so far, and the figure that shows it;
+- whether that is the aim's question. If it isn't, what is missing;
+- whether the main model could show the effect the aim is about, and could also fail to.
+
+If the paper's question isn't the aim's, closing that gap is the week's first priority, and the committee can't recommend submission. Until there is a PDF, use the figure plan or the latest figure of the data, fit and climate effect. If there is no figure at all, say so at the top of the report.
+
+**Metrics (chair).**
 
 Compute the same table every time, for the period since the last `reports/*_steering_committee.md`, and give last week's value beside each. Use `gh`; for example:
 
@@ -41,27 +52,60 @@ gh issue list --label owner-decision --state all --json number,title,body,state,
 | Closed without merging | closed, unmerged PRs (wasted work) |
 | Review queue | open non-draft PRs: count and median age |
 | Open decisions | "Proposed" entries in [decisions](../../../notes/decisions.md#proposed), open `needs-decision` items and open `owner-decision` items, each with its age |
-| Deliverables per research run | merged and open PRs, and Torkel's branches, grouped by their `Run:` line |
+| Runs with nothing to do | research and review runs that found no work, out of all runs; use it for the schedule (section 4) |
 
 Then add short evidence:
 
+- **What Will and Torkel have seen.** The last figure or PDF put in front of them, and its date. After two weeks without one, make it a priority.
 - **Signs of drift.** Repeated audit or verification work. PRs closed as out of scope. Blockers that haven't changed: for each, find who holds the missing input and [move the work there](../../../WORKFLOWS.md#work-held-up-by-the-other-side). Later milestones merging while the first unfinished one stands still. A rising queue. Guidance that agents misread. Tracking issues out of step with merged PRs.
 - **Torkel's handoffs.** Their outcomes, and any branches waiting.
 - **Drift-check actions** (weekly meeting only). Each change, park, merge and closure made by the mid-week drift check since the last meeting. The committee keeps or reverts each one in section 3.
 
 ## 2. Convene the committee
 
-Spawn four members as subagents: in Codex with `spawn_agent` (`collaboration.spawn_agent`), in Claude Code with the Agent tool. Give each the metrics pack and ask for an independent assessment and up to three proposals.
+Spawn the other three members as subagents, alongside the referee from section 1: in Codex with `spawn_agent` (`collaboration.spawn_agent`), in Claude Code with the Agent tool. Give each the referee's answer, the aim, the latest figures and the metrics pack, in that order, and ask for an independent assessment and up to three proposals. After the aim check, give the referee the metrics pack too.
 
 | Member | Lens |
 | --- | --- |
-| Will's representative | Observation, inference and scoring; Will's milestones |
-| Torkel's representative | Climate inputs, neural response and optimisation; Torkel's milestones |
+| Will's representative | Will's [interests](#what-the-representatives-push-for), and their milestones |
+| Torkel's representative | Torkel's [interests](#what-the-representatives-push-for), and their milestones |
 | Independent scientific supervisor | Is the science sound, and does the work answer the research question? What would a referee of the paper ask? |
-| Delivery critic | The shortest path to the pilot manuscript. Which work and process to stop. Where agents are over-verifying. |
+| Referee | Reads as a stranger would: does the paper answer the aim, do the figures show it, what else could explain the result, and would *Epidemics* reviewers accept it? |
+
+#### What the representatives push for
+
+They are advocates, not neutral experts. Each argues for what their person would want from the paper, and leaves balance to the supervisor and the referee.
+
+**Work out their views mainly from their published work and expertise.** Where they have said something directly, that settles it. Earlier agent output is never evidence of their views. That includes this repository's notes, reports and decisions, commits co-authored by an agent, and posts agents made from their accounts. Read the linked papers before the meeting. Say which source a position rests on, and mark anything inferred from a paper as an inference. Will or Torkel can correct these lists at any time; agents only add a direct statement, with its link.
+
+**Will** works on epidemic models: renewal equations, reproduction numbers that change over time, seasonality, and climate and disease.
+
+- **Has said** ([#655](https://github.com/will-s-hart/rsv-seasonality/issues/655#issuecomment-8158804935) and the 28 December meeting): the paper is about "using renewal models with a neural climate component to understand the climate drivers of rsv seasonality, particularly identifying a non-monotonic response driving multiple annual outbreaks in some locations". Use as many locations as possible. Write and draw figures as Hart and Loman do, and supply a PDF. Use terms Will understands. The neural network is part of the novelty.
+- **Likely wants, from the papers:**
+  - an epidemiological explanation, not a ranking of models: what drives outbreaks, and when. [Individual variation and seasonal vaccination](https://doi.org/10.1038/s41467-025-63375-5) builds a renewal model, shows it on a simple example, then uses it to answer a practical question;
+  - transmission and susceptibility kept apart, because both vary through the year (same paper);
+  - uncertainty shown and explained by source, as in [climate variability and outbreak preparedness](https://doi.org/10.1073/pnas.2507311122);
+  - fit taken seriously, with every model's estimates shown side by side ([2021](https://doi.org/10.7554/eLife.65534)); when fits are similar, the choice also rests on mechanism and intended use ([2022](https://doi.org/10.7554/eLife.70767));
+  - a result that public health readers can use, such as when outbreaks are likely in each place.
+
+**Torkel** works on learning unknown functions inside mechanistic models with neural networks, on when that is possible, and on Julia modelling software.
+
+- **Starting point:** the neural network is central to the study, and a simpler model fitting as well doesn't change that ([D16](../../../notes/decisions.md#the-paper-28-december-2026)).
+- **Likely wants, from the papers:**
+  - the neural network as the paper's model. In [Loman and Baker](https://arxiv.org/abs/2510.14140), four epidemic models fit the same simulated data equally well, but the one with the wrong simple formula gives a precise, somewhat biased recovery rate and too large an outbreak. Inference: an equally good fit is no reason to prefer a simple formula;
+  - evidence that the data determine the learned function: many independent fits without smoothing, plotted together, and likelihood profiles for the other parameters (same paper);
+  - a clear statement of what could be recovered even from perfect data, given unknown reporting and susceptibility ([theory](https://arxiv.org/abs/2606.30289); [unknown observation maps](https://arxiv.org/abs/2611.22018)). Neither paper covers our model directly;
+  - small networks, with what is truly known built in, such as bounds, and the effect of doing so shown (first paper). Here a monotonic shape is a hypothesis to test, not something known;
+  - the learned function plotted and read directly, rather than turned into a formula afterwards (same paper);
+  - varied locations more than many similar ones, because different conditions carry more information (inference: [that paper](https://arxiv.org/abs/2602.13174) studied steady states of equations, not places);
+  - reusable Julia code that others can run, as in [Catalyst](https://doi.org/10.1371/journal.pcbi.1011530).
+
+**Before any vote,** each representative says what their person would object to in the proposal, and what they would ask for instead. "Nothing" needs a reason. If a decision goes against their person's interests, they vote no, and the report records the objection even if it passes. Advocacy covers what to study and what to emphasise. It never covers hiding or softening a result.
+
+The chair covers delivery: the shortest path to the next approval point, which work and process to stop, and where agents over-verify.
 
 1. Share the proposals and disagreements. For a second round, if needed, send each member a follow-up: in Codex with `followup_task` (`collaboration.followup_task`), in Claude Code with SendMessage, or with a new subagent given the first round.
-2. Take explicit votes. A decision passes with at least three of the four votes, including the supervisor's.
+2. Take explicit votes. A decision passes with at least three of the four votes, including the supervisor's. A recommendation to submit also needs the referee's vote.
 3. **Decide the open questions.** Give the committee every Proposed entry, open `needs-decision` item and question left in a PR, issue or handoff, including those put to Will or Torkel, and vote on each. Decide it unless it is on the critical list in [WORKFLOWS](../../../WORKFLOWS.md#decisions); for those, vote on a recommendation and escalate it (section 3). First check the open `owner-decision` issue, and implement any approved item that no run has taken.
 
 ## 3. Apply the decisions within the meeting
@@ -81,13 +125,14 @@ Spawn four members as subagents: in Codex with `spawn_agent` (`collaboration.spa
 
 Add `reports/YYYY-MM-DD_steering_committee.md`, dated for the meeting in London time, to the section 3 PR as its last commit, so it describes the changes in that PR. Nothing is pushed directly to `main`: a ruleset requires a PR with passing CI. Run `make docs` before pushing, and link to other unmerged changes by their PR URL. If the section 3 PR can't merge in this run, move the report to its own PR on `steering/<YYYY-MM-DD>-report`, have a member who didn't write it review it, and merge it once CI passes. Keep the report to about a page:
 
-1. **Metrics:** the table from section 1, with last week's values.
-2. **Progress:** milestones moved, with links.
-3. **Not progress:** work that moved no milestone, and what changes to prevent it.
-4. **Decisions:** with the votes, and the items escalated to Will and Torkel, with a link to the `owner-decision` issue.
-5. **Priorities for next week:** three at most, each with an owner and *done when* item.
-6. **Waiting on Will and Torkel:** each open `owner-decision` item, its default and how long it has waited.
-7. **Process and schedule:** changes made, and suggestions for the run schedules, which Will and Torkel set.
+1. **The aim:** the referee's answer, in full.
+2. **Metrics:** the table from section 1, with last week's values.
+3. **Progress:** milestones moved, with links.
+4. **Not progress:** work that moved no milestone, and what changes to prevent it.
+5. **Decisions:** with the votes, and the items escalated to Will and Torkel, with a link to the `owner-decision` issue.
+6. **Priorities for next week:** three at most, each with an owner and *done when* item.
+7. **Waiting on Will and Torkel:** each open `owner-decision` item, its default and how long it has waited.
+8. **Process and schedule:** changes made, and suggestions for the run schedules, which Will and Torkel set. Suggest one research and one review run a day after two days in which every run was empty, and more research runs when four or more unblocked items sit untaken for a day.
 
 ## 5. Summary email
 
@@ -97,12 +142,12 @@ If the runtime authorises it, email the same summary, with the report link, to t
 
 The drift check tightens the research agents' direction for the rest of the week. **Act on drift; don't just report it.** If a change is within the limits below, make it in this run rather than leaving it for Sunday or recommending it to Will. Sunday's meeting keeps or reverts each change (section 1). There is no committee, no vote and no report file. The chair runs the check with one reviewer subagent.
 
-1. **Measure.** Compute the metrics pack (section 1) against the last weekly report. Name the drift in a few lines: the work that isn't moving a milestone, and why the agents are doing it.
+1. **Check the aim, then measure.** Ask first whether this week's work serves the [aim](../../../notes/analysis-plan.md#aim), looking at its figures. Then compute the metrics pack (section 1) against the last weekly report. Name the drift in a few lines: the work that isn't moving a milestone, and why the agents are doing it.
 2. **Fix bookkeeping.** Correct tracking issue bodies that are out of step with merged PRs. Give open PRs a missing owner label and, if they advance a milestone and aren't `guidance`, their milestone.
 3. **Close** PRs that are parked, superseded or stale, as the review role would, with one line of reason each.
 4. **Redirect.** Make the changes the evidence calls for in one PR on `steering/<YYYY-MM-DD>-drift`, labelled `guidance`. Within these limits you may change:
-   - [the plan](../../../notes/analysis-plan.md): the milestone order, stop points within a milestone, and additions to the parked list. Removals wait for Sunday or Will. For example, pause a line of work until a named event, or point research runs at the next milestone's preparation. Mark each temporary park "until <event>, or the next steering meeting".
-   - agent guidance that agents misread: `AGENTS.md`, `WORKFLOWS.md` and `.agents/`, but not the review and merge rules, the restated R1–R5 and D14 rules or this section;
+   - [the plan](../../../notes/analysis-plan.md): the milestone order, stop points within a milestone, and additions to the parked list, but never the Aim section. Removals wait for Sunday or Will. For example, pause a line of work until a named event, or point research runs at the next milestone's preparation. Mark each temporary park "until <event>, or the next steering meeting".
+   - agent guidance that agents misread: `AGENTS.md`, `WORKFLOWS.md` and `.agents/`, but not the review and merge rules, the restated R1–R5, D14 and D18 rules or this section;
    - [decisions](../../../notes/decisions.md#proposed): turn questions buried in PR or issue comments into "Proposed" entries, each with a default. Decide those that block work this week, as the meeting would (section 2, step 3), and leave the rest for Sunday;
    - [results](../../../notes/results.md): trim lines that later results supersede.
 
@@ -110,7 +155,7 @@ The drift check tightens the research agents' direction for the rest of the week
 5. **Review and merge.** Give one reviewer subagent, which had no part in writing the PR, the diff, the metrics table and [WORKFLOWS.md](../../../WORKFLOWS.md#review-and-merge). Don't give it your conclusions. Ask for a disposition as WORKFLOWS defines it, and post the review as a PR comment. Make the changes it asks for and have it re-review once. If the re-review is **Merge** and CI passes, merge the PR with a merge commit and delete the branch. Otherwise leave it open for Sunday.
 6. **Unblock the critical path.** Merge any open PR when all of these hold:
    - its latest independent review ([WORKFLOWS](../../../WORKFLOWS.md#review-and-merge)) is **Merge**, on the current head;
-   - if it is a `guidance` PR that changes the review and merge rules, the restated R1–R5 and D14 rules or this section, the weekly meeting voted it through, or an approved `owner-decision` item or a direct decision by Will or Torkel covers it;
+   - if it is a `guidance` PR that changes the review and merge rules, the restated R1–R5, D14 and D18 rules or this section, the weekly meeting voted it through, or an approved `owner-decision` item or a direct decision by Will or Torkel covers it;
    - CI passes and it merges cleanly;
    - any decision it needs is recorded: by steering, in an approved `owner-decision` item, or directly by Will or Torkel.
 

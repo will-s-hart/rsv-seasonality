@@ -137,7 +137,7 @@ For the 2013–2019 surveillance years, the following UTC bounds cover instantan
 
 Each row spans 365 local weeks and 61,320 expected timestamps per complete hourly series. In Eastern and Central time, seven spring weeks have 167 hours, seven autumn weeks have 169, and the other 351 have 168. Japan and the Atlantic territories have 168 hours in every week. A pilot can check completeness by converting successive local week boundaries to UTC and comparing the expected timestamps with the distinct hours present. Keep both occurrences of the repeated autumn hour identifiable by their UTC timestamps.
 
-The US rows give candidate clocks for the provisional HHS regions 1, 2 and 5. They do not identify the locations of contributing laboratories. Will and Torkel still need to agree which areas contribute weather and how to combine them across time zones. Check the selected clocks and lag buffer before fixing the retrieval window. [Regional selection](analysis-plan.md#scientific-aim-and-initial-country-pair) · [Region 2 geography](../data/analysis-inputs.toml)
+The US rows give candidate clocks for the provisional HHS regions 1, 2 and 5. They do not identify the locations of contributing laboratories. Will and Torkel still need to agree which areas contribute weather and how to combine them across time zones. Check the selected clocks and lag buffer before fixing the retrieval window. [Regional selection](analysis-plan.md#aim) · [Region 2 geography](../data/analysis-inputs.toml)
 
 ### Hourly precipitation at reporting-week boundaries
 

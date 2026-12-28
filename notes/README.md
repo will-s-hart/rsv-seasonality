@@ -6,7 +6,7 @@
 | --- | --- |
 | [Analysis plan](analysis-plan.md) | Milestone definitions, owners, order and parked work; live status is in the tracking issues |
 | [Results](results.md) | Current headline results by milestone |
-| [Decisions](decisions.md) | Settled choices, reset rules, pre-freeze defaults and proposals waiting on people |
+| [Decisions](decisions.md) | The paper's design, settled choices, working defaults and proposals |
 | [Modelling methodology](modelling-methodology.md) | Scientific design: hypothesis, renewal model, observation links, comparators, transfer protocol |
 | [Draft pilot manuscript figures](pilot/pilot-manuscript-figures.md) | Main and supplementary figure order, captions and rendering instructions |
 | [Checks behind the paper's claims](pilot/pilot-manuscript-checks.md) | Specifications of the M7 checks |

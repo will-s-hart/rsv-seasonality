@@ -5,16 +5,18 @@ Settled choices for the project. Check here before you propose, re-check or re-d
 Who decides ([decision pipeline](../WORKFLOWS.md#decisions)):
 
 - **Steering** (the weekly meeting, and the drift check for urgent items) decides Proposed entries and other open questions, including methods in either owner's remit.
-- **Will and Torkel** decide what steering escalates as critical to the project's direction: the aim and scope (countries, regions and years), sign-off of a freeze as a whole and any later change to it, anything that would expose held-out outcomes early, and commitments outside the repository. They answer in the open `owner-decision` issue, and can decide anything directly.
+- **Will and Torkel** decide what steering escalates as critical to the project's direction: the aim and anything that makes the neural network model secondary, the scope (countries, regions and years), sign-off of a freeze as a whole and any later change to it, anything that would expose held-out outcomes early, and commitments outside the repository. They answer in the open `owner-decision` issue, and can decide anything directly.
 
 Agents propose a change by PR, adding an entry under [Proposed](#proposed) with a default and the evidence, without saying who should decide. They then carry on with the default, as [R4](#reset-14-december-2026) allows.
 
 ## Settled
 
+**Pilot only.** D2, D10–D13, D3's split into fitting and tuning years, and D4's folds describe the finished four-location pilot. They don't govern the new paper, which follows D16–D20.
+
 | ID | Date | Decision | Source |
 | --- | --- | --- | --- |
 | D1 | Nov 2026 | **Aim.** A joint Japan–US daily renewal model with a learned temperature–specific-humidity transmission response. Climate-dependent behaviour is a hypothesis, not an assumption. The response is shared, with limited, shrunk local deviations. Transfer is tested in both directions. | [Methodology](modelling-methodology.md#central-hypothesis-and-estimand) |
-| D2 | 3 Dec | **Pilot geography.** Hokkaido, Okinawa, and HHS Regions 1 and 5. Region 2 was deferred and is now parked. | [#50](https://github.com/will-s-hart/rsv-seasonality/issues/50#issuecomment-7373237792) |
+| D2 | 3 Dec | **Pilot geography** (pilot only)**.** Hokkaido, Okinawa, and HHS Regions 1 and 5. Region 2 was deferred and is now parked. | [#50](https://github.com/will-s-hart/rsv-seasonality/issues/50#issuecomment-7373237792) |
 | D3 | 6 Dec | **Retrospective design.** Use the pinned final-vintage data and complete local weeks: Japan's Monday–Sunday diagnosis weeks and the US's Sunday–Saturday MMWR weeks. Train on 1 Jan 2013–31 Dec 2016, tune on 2017 and hold out 2018–2019. Weeks that cross a boundary are propagated but not scored. | [Steering, 6 Dec](../reports/2026-12-06_steering_committee.md) · [Cutoffs](modelling-methodology.md#retrospective-surveillance-cutoffs) |
 | D4 | 6 Dec | **Evaluation folds.** A temporal split on all four locations, plus four single-location hold-outs. Transfer is tested from Japan to the US and from the US to Japan. Blind transfer and one-multiplier calibrated transfer are scored separately. For the pilot, both cross-country directions are unavailable ([D11](#pilot-freeze)). | [Transfer design](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) · [#67](https://github.com/will-s-hart/rsv-seasonality/pull/67) |
 | D5 | Dec | **Observation streams.** Japan: the final NESID weekly reported RSV cases, with the size of the paediatric sentinel network. US: historical NREVSS PCR positives, given the reported PCR tests. Antigen tests are used only as a separate sensitivity. | [Surveillance and observation](modelling-methodology.md#how-surveillance-enters-the-comparison) |
@@ -22,12 +24,17 @@ Agents propose a change by PR, adding an entry under [Proposed](#proposed) with 
 | D7 | 3 Dec | **Demography.** The committed subset, held flat outside its annual anchors. | [Demography subset](../data/pilots/demography/) |
 | D8 | Dec | **Climate scaling.** Temperature and humidity are standardised, and the response centred, using training-period weather only. Within each fold, every retained location gets equal weight. | [Transfer design](modelling-methodology.md#climate-transfer-in-the-four-location-pilot) |
 | D9 | Nov 2026 | **Model structure.** Daily renewal with susceptible depletion and births. Model output is summed to each source's native weekly intervals. The climate response enters log reproduction. The code is generic in its element type, with gradients from ForwardDiff. | [Renewal backbone](modelling-methodology.md#daily-renewal-backbone-weekly-observation) |
-| D10 | 13 Dec | **Scope.** The pilot stays Japan–US. Canada is kept as an option for later expansion, not a current workstream. | [Steering, 13 Dec](../reports/2026-12-13_steering_committee.md) |
-| D11 | 16–20 Dec | **Pilot freeze.** Harmonics against zero-lag linear weather on the four pilot locations, with the observation laws, fit settings, fold eligibility, score, promotion rule and access order of the [pilot freeze](#pilot-freeze), its ten fit pins and its addendum. Will tags it `pilot-freeze`, and M5 runs it unchanged. | [Approval](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7769698502) · [Fit pins](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7891441653) · [#532](https://github.com/will-s-hart/rsv-seasonality/issues/532) |
+| D10 | 13 Dec | **Scope** (pilot only; [D17](#locations-28-december-2026) keeps Japan and the US)**.** The pilot stays Japan–US. Canada is kept as an option for later expansion, not a current workstream. | [Steering, 13 Dec](../reports/2026-12-13_steering_committee.md) |
+| D11 | 16–20 Dec | **Pilot freeze** (pilot only)**.** Harmonics against zero-lag linear weather on the four pilot locations, with the observation laws, fit settings, fold eligibility, score, promotion rule and access order of the [pilot freeze](#pilot-freeze), its ten fit pins and its addendum. Will tags it `pilot-freeze`, and M5 runs it unchanged. | [Approval](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7769698502) · [Fit pins](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7891441653) · [#532](https://github.com/will-s-hart/rsv-seasonality/issues/532) |
 | D12 | 22 Dec | **M5 production on Will's side.** Will's side makes the M5 blind predictions, and the ten pinned fits and the predictions are committed. Everything else in the freeze stands. | [Entry](#m5-production-on-wills-side-22-december-2026) |
 | D13 | 23 Dec | **Precipitation as a rival driver.** Test rainfall against temperature and humidity in M6 with one exploratory comparison, fitted on 2013–2016 and scored on 2017. The daily series comes from the ERA5 snapshot already pinned for the pilot. | [Entry](#precipitation-as-a-rival-weather-driver-23-december-2026) |
-| D14 | 24 Dec | **2018–2019 outcomes after M5.** Use is limited to two named M7 checks, the manuscript and the one-time O1 comparison. Nothing is fitted, tuned or selected on these years. | [Entry](#use-of-20182019-outcomes-after-m5-24-december-2026) |
+| D14 | 24 Dec | **2018–2019 outcomes after M5, in the four pilot locations.** Use is limited to two named M7 checks, the manuscript and the one-time O1 comparison. Nothing is fitted, tuned or selected on these years. | [Entry](#use-of-20182019-outcomes-after-m5-24-december-2026) |
 | D15 | 27 Dec | **Checks before any future freeze.** An independent reader lists the comparators a referee would demand. They are scored on the tuning period, and bounds and fold fits are checked, before sign-off. | [Entry](#checks-before-any-future-freeze-27-december-2026) |
+| D16 | 28 Dec | **The paper.** The aim is Will's: a neural climate response in a renewal model, to understand what drives RSV seasonality, particularly a non-monotonic response behind multiple outbreaks a year. The main comparison is a neural network for the climate effect against a version that must be monotonic. The paper is published whichever way the answer falls. | [Entry](#the-paper-28-december-2026) · [Will](https://github.com/will-s-hart/rsv-seasonality/issues/655#issuecomment-8158804935) |
+| D17 | 28 Dec | **Locations.** As many as possible in Japan and the US: all 47 prefectures and all 10 HHS regions. | [Entry](#locations-28-december-2026) |
+| D18 | 28 Dec | **2018–2019 in the 53 new locations.** Closed until the main fitted models are final, then compared with the fitted models once, as a secondary check. | [Entry](#use-of-20182019-outcomes-in-the-new-locations-28-december-2026) |
+| D19 | 28 Dec | **Approval points.** Work waits for Will or Torkel to approve the figure plan, the model description and the first full PDF. | [Entry](#approval-points-28-december-2026) |
+| D20 | 28 Dec | **Format and authors.** *Epidemics* format, with the venue decided later. Hart and Loman, equal contribution, Will corresponding. Writing, terminology and figures follow Hart and Loman's papers. | [Will](https://github.com/will-s-hart/rsv-seasonality/issues/655#issuecomment-8158804935) |
 
 ## Reset, 14 December 2026
 
@@ -35,15 +42,15 @@ Will proposed these rules in the plan-reset PR. Merging that PR approves them.
 
 | ID | Rule |
 | --- | --- |
-| R1 | **The pilot inputs are final.** No further source, provenance, vintage, revision, denominator or expansion audits. The exception is work a current milestone needs, and the PR must say which *done when* it serves. The parked list is in the [plan](analysis-plan.md#parked-work). |
+| R1 | **The pilot inputs are final, and there are no audits.** M9 builds the inputs for the new locations once ([D17](#locations-28-december-2026)). No source, provenance, vintage, revision or denominator audits, for old or new locations. The parked list is in the [plan](analysis-plan.md#parked-work). |
 | R2 | **Rerun, don't excavate.** Where the producing records of archived results are missing, a rerun of committed code on the pinned inputs supersedes those results. Stop searching for the originals. |
 | R3 | **Verify in proportion.** Test code, adding gradient checks for differentiable code. Back results with a committed command and a run record. Independent reimplementation is needed only for the final held-out scores in M5. Don't verify a verifier, chain receipts, or rehash pinned inputs that existing tools already check. |
-| R4 | **Don't wait for the freeze.** Work on training (2013–2016) and tuning (2017) data uses the provisional defaults below. Only held-out scoring waits for M4. |
-| R5 | **Protect the held-out years.** Until M4 is recorded, don't fit, score, plot or quality-check anything that uses 2018–2019 outcomes. Earlier source checks that touched those years are already logged in the [access record](pilot/pilot-evaluation-access.md), so no more access logging is needed. |
+| R4 | **Don't wait for a decision.** Work that doesn't depend on an [approval point](#approval-points-28-december-2026) carries on with the defaults below. |
+| R5 | **Protect the held-out years.** Until the main fitted models are final, don't fit, score, plot, tabulate or quality-check 2018–2019 outcomes for the 53 new locations ([D18](#use-of-20182019-outcomes-in-the-new-locations-28-december-2026)). For the four pilot locations, [D14](#use-of-20182019-outcomes-after-m5-24-december-2026) applies. No access logging is needed. |
 
 ## Provisional defaults before the freeze
 
-Use these defaults for M1–M3 unless the milestone says otherwise. Will and Torkel confirm or change them at M4.
+P1–P5 and P8 are the working defaults for M9–M12 until the M12 model description replaces them, with waning and the response models as [D16](#the-paper-28-december-2026) says. P6's comparators and P7's model choice on 2017 were for the pilot only. P1–P3's evidence comes from the pilot locations.
 
 | ID | Default | Sensitivity | Evidence |
 | --- | --- | --- | --- |
@@ -57,6 +64,8 @@ Use these defaults for M1–M3 unless the milestone says otherwise. Will and Tor
 | P8 | **Optimisation:** at least 8 seeded starts, using L-BFGS then a BFGS polish (as in #212). A fit has converged when its maximum absolute gradient is at most 1e-4. Report the spread of the best starts. | — | [#212](https://github.com/will-s-hart/rsv-seasonality/pull/212) |
 
 ## Pilot freeze
+
+Pilot only: nothing in this section, including the neural promotion rule, governs the new paper.
 
 Will and Torkel approved the proposal below at `b04ea3b` on 16 December. On 20 December they agreed steering's recommendations R1–R4 on its fit pins, the cross-country folds and an addendum, and authorised their implementation here; Will's merge approves this text. Will tags the configuration set as `pilot-freeze`, and M5 runs it unchanged. For M5 the freeze replaces the provisional defaults. [Approval](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7769698502) · [Fit pins](https://github.com/will-s-hart/rsv-seasonality/issues/108#issuecomment-7891441653) · [Agreement to the 20 December recommendations](https://github.com/will-s-hart/rsv-seasonality/issues/532)
 
@@ -134,7 +143,7 @@ US-from-Japan also needs a qualified Japan-donor harmonic fit. The diagnostic co
 
 ### M5 production on Will's side (22 December 2026)
 
-The freeze's access order names Torkel as the producer of the blind distributions. In an interactive session with the mid-week drift check, Will approved moving that work to his side and committing the ten pinned fits and the predictions. The settings, fit pins, inputs, score and access order don't change.
+The freeze's access order names Torkel as the producer of the blind distributions. In an interactive session with the mid-week drift check, Will approved moving that work to Will's side and committing the ten pinned fits and the predictions. The settings, fit pins, inputs, score and access order don't change.
 
 **Why.** Will's runs made the ten pinned fits (#432), and Torkel's side never received them. A refit can't stand in for them, because the pinned `run.toml` carries timestamps. The producers read no outcomes and leave nothing to choose, so who runs them doesn't affect the result.
 
@@ -177,12 +186,13 @@ Proposed on 21 December ([#571](https://github.com/will-s-hart/rsv-seasonality/p
 
 Decided 4–0 by the steering meeting. The bar in [R5](#reset-14-december-2026) ran until M5 released the outcomes. This entry replaces it, and the drift check's temporary rule of 23 December.
 
+- This entry covers the four pilot locations. [D18](#use-of-20182019-outcomes-in-the-new-locations-28-december-2026) covers the other 53.
 - The registered M5 scores and class never change.
 - Outside [O1](#one-time-post-hoc-comparison-o1), the saved M5 predictions and scores and the released outcomes may be used only for checks C3 and C4 in the [M7 specification](pilot/pilot-manuscript-checks.md), and for the manuscript's text, tables, five main figures and the supplement figures already on `main`. Anything beyond the registered M5 results is labelled post hoc.
 - Nothing is fitted, tuned or selected with these years.
 - Outside O1, no new or refitted model is scored on them, plotted against them or compared with them in any other way, and saved predictions aren't rescored under another dispersion, observation law, screen or set of weeks.
 - A further summary of the saved M5 output needs a steering vote. Anything that loosens these limits goes to Will and Torkel in the `owner-decision` issue.
-- On 27 December steering voted 4–0 to let the manuscript use three further summaries of the published M5 output: the seasonal-profile model's lead over harmonics, the yearly split of the common-dispersion scores in Hokkaido, and the share of the lead that remains under mean seasonal weather or a common dispersion. They need no new scoring. The paper doesn't compare any of the calendar or constant-transmission baselines with the frozen harmonics on 2018–2019. O5 in [#655](https://github.com/will-s-hart/rsv-seasonality/issues/655) asks Will and Torkel to allow this for constant transmission only.
+- On 27 December steering voted 4–0 to let the manuscript use three further summaries of the published M5 output: the seasonal-profile model's lead over harmonics, the yearly split of the common-dispersion scores in Hokkaido, and the share of the lead that remains under mean seasonal weather or a common dispersion. They need no new scoring. The paper doesn't compare any of the calendar or constant-transmission baselines with the frozen harmonics on 2018–2019. O5 in [#655](https://github.com/will-s-hart/rsv-seasonality/issues/655) asked to allow this for constant transmission; it was dropped on 28 December, because the pilot draft won't be submitted.
 
 **Why.** Everyone who designs a new comparison now knows the M5 result, so a new score on these years is weaker evidence than M5's, and repeated scoring would make it weaker still. The years can't serve as an untouched test again.
 
@@ -197,9 +207,118 @@ The owners approved the one-time exception in [#628](https://github.com/will-s-h
 
 ### Checks before any future freeze (27 December 2026)
 
+The new paper has no tuning period: compare these models by cross-validation in the four pilot locations before [approval 2](#approval-points-28-december-2026).
+
 Decided 4–0 by the steering meeting. Before any future freeze, an independent reader lists the comparators a referee would demand, always including calendar regression and constant transmission. Each is fitted and scored on the tuning period before sign-off. Every bounded parameter is checked for an active bound, and each fold's fit is checked against the solutions found in the other folds.
 
 **Why.** The pilot's simple baselines were specified on 24 December, after the held-out result of 22 December, so they could only be scored on 2018–2019 post hoc. The harmonic reference also sat on an [active bound](pilot/pilot-manuscript-checks.md#why-these-checks) that nobody had checked.
+
+## The new paper
+
+Will answered [#655](https://github.com/will-s-hart/rsv-seasonality/issues/655#issuecomment-8158804935) on 28 December, and settled further points in an [extraordinary steering meeting](../reports/2026-12-28_steering_committee.md) the same day.
+
+- **Will decided:** the aim; the neural network at its centre; the locations; that the paper is published whichever way the answer falls; how the 2018–2019 data are used; what needs approval; a second main analysis in which the climate effect differs between locations; and running the simulation study alongside the main fits.
+- **The committee worked out the rest.**
+
+### The paper (28 December 2026)
+
+**Question** (the committee's wording of Will's aim)**.** Can the effect of climate on transmission explain why some places have two RSV outbreaks a year and others have one, and does that require transmission to be higher in both cold, dry and hot, humid conditions than in between?
+
+**Model.** A daily renewal equation model with depletion of susceptible individuals, births and waning immunity. The reproduction number depends on temperature and specific humidity through a small neural network, and all locations are fitted together.
+
+**The neural network is the paper's model.** The estimated climate effect, with its uncertainty, is the main result whatever the comparisons below show. They say how strongly to interpret it. They can't replace it with a simpler model, even one that fits or predicts equally well: in [Loman and Baker](https://arxiv.org/abs/2510.14140) (section 3.7), an epidemic model with the wrong formula fits as well as the others, but its estimates are precise and somewhat biased. The paper reports them in full. The figure of the estimated climate effect also shows the monotonic estimate, and the abstract says whether a non-monotonic effect was supported. If an alternative fits or predicts as well or better, the main text says so.
+
+**What is new.** Two things, side by side in the abstract and introduction. Will asked for the neural network to be one of them.
+
+1. *The explanation.* We test whether the effect of climate on transmission explains why some places have two outbreaks a year and others one, and whether that needs a non-monotonic effect, in 57 locations in two countries. [Park et al. (2025)](https://doi.org/10.1038/s41467-025-66184-y) already found that transmission in most of Japan's island groups is lowest at intermediate humidity and temperature. They estimated one repeating yearly pattern of transmission for each island group, then compared it with average climate. [Baker et al. (2019)](https://doi.org/10.1038/s41467-019-13562-y) found, in the US and Mexico, that transmission fell with humidity and rose with rainfall, and that the effect of humidity had a minimum at intermediate values only when rainfall was left out. So we test rainfall too.
+2. *The neural network.* A neural network learns the effect of climate on transmission while the renewal equation model is fitted, from daily weather in many locations and climates at once, without choosing its shape beforehand. We then test how far the learned effect can be trusted. Neural networks have been used inside epidemic models before, including with weather, for influenza in Italy ([Ziarelli et al., 2024](https://arxiv.org/abs/2410.11545)) and influenza-like illness in one Chinese city ([Wang et al., 2025](https://doi.org/10.1016/j.jtbi.2025.112047)), so we don't claim to be the first to do that. We found no such model for RSV, and none that uses a renewal equation, but the search was short. Search properly before the paper says "to our knowledge".
+
+To support the second, the main text shows: that the network recovers known climate effects of different shapes from simulated data, with any cases where a simple formula fits about as well but gets the climate effect wrong; which parts of the estimated effect the real data determine; and that the estimate holds for larger networks. If one of these fails, the paper says so and claims less. The network doesn't have to fit or predict best, and the effect doesn't have to be non-monotonic. We say it is more accurate than simple formulas only where the simulations show it.
+
+**Two main analyses.** Park et al. found a different relationship in Hokkaido, and one curve for all of Japan fitted Okinawa poorly, so we don't assume that every location responds in the same way.
+
+1. *One climate effect everywhere.* The same network applies in every location, with a separate baseline reproduction number for each.
+2. *A climate effect that differs between locations.* The network takes one extra input, a single number fitted for each location, which can change the shape of the climate effect. These numbers are penalised towards zero, so locations differ only where the data call for it. This shows whether places respond differently to the same weather. Differences in reporting could be mistaken for this, so the simulation study tests it.
+
+**What the neural network adds.** On simulated data where we know the true climate effect, compare the network with linear and quadratic formulas, with and without a term that lets the effect of temperature depend on humidity. Report the error in the estimated climate effect and in the number of outbreaks a year, including where the network does worse. Fit the same formulas to the real data. Also show the estimated effect of humidity at several temperatures, only where there are data.
+
+**Network size.** Torkel's side proposes it, and shows that the results hold for larger networks.
+
+**Is the climate effect non-monotonic?** Using one climate effect everywhere, fit the model twice:
+
+- with the neural network free to take any shape;
+- with the same network constrained so that transmission can only increase, or only decrease, as temperature and humidity rise. Fit both directions and keep the better one. (For the code: every hidden unit's effects of temperature and of humidity have the same sign, and it is the same sign for all units; zero is allowed. Use a mixture of activation functions, as Loman and Baker do, because a monotonic network with only one is biased towards that function's shape. Check on simulated data with a monotonic effect that it fits about as well as the free network.)
+
+Both versions are smoothed, by penalising rapid changes in the climate effect over the weather that occurs. The amount of smoothing is chosen in the same way for both.
+
+**Alternative models.**
+
+- A climate effect in which transmission is lowest at intermediate conditions.
+- A linear or quadratic effect of temperature and humidity. Even the linear one can be non-monotonic in practice, because humidity rises steeply with temperature.
+- No seasonal or climate effect.
+- Annual seasonality with no climate.
+- Annual and six-monthly seasonality with no climate: the same everywhere, and different in each location.
+- Rainfall as an extra input to the network, in both the unconstrained and monotonic versions. Its own effect can take either direction.
+
+**The change in Japan in 2016–2017.** Outbreaks moved from winter to autumn in most prefectures. Park et al. could explain this by more susceptible individuals, or by a 14–23% rise in transmission. A model with a constant baseline could wrongly attribute the change to climate. So refit both main analyses, and the monotonic version, with a baseline reproduction number that can change once in each prefecture: in mid-2016, or mid-2017 in Shikoku, the dates Park et al. used. Also refit the first main analysis with only 2013–2015 data from Japan, and compare the estimated climate effect. With so few years, a weaker result there doesn't count against a non-monotonic effect.
+
+**Duration of immunity.** Estimate it, with an informative prior, and report the estimates with it fixed at 200, 300 and 400 days, taken from its likelihood profile. This matters because short-lived immunity can itself produce two outbreaks a year.
+
+**Cross-validation.** Leave out groups of neighbouring locations within 2013–2017. Choose the smoothing using only the locations being fitted, so that the locations left out give a fair comparison.
+
+**Do the data determine the climate effect?** Adapt the method of [Loman and Baker](https://arxiv.org/abs/2510.14140). Fit each main analysis from many random starting points (about 100 if run times allow), keep every fit whose log-likelihood is close to the best (they suggest within 1.92), and plot all their climate effects together. They used no smoothing penalty, so remove ours for this check, or make it as weak as the fitting allows, and show the smoothed estimate on top. Otherwise the fits could agree because of the smoothing, not the data. If they differ, the data don't determine that part of the curve, and the paper says so. Agreement doesn't prove the reverse. Their plots are for functions of one input, so show ours along the weather that occurs in each location. Show likelihood profiles for the duration of immunity, the reporting rate and the initial susceptible proportion, because these can trade off against the climate effect.
+
+**Uncertainty.** Carry it through to the number and timing of outbreaks. Refit to resampled data, resampling blocks of consecutive weeks and keeping neighbouring prefectures together. Also show the estimates when each Japanese island group, each HHS region, and Kyushu and Okinawa together are left out.
+
+**What produces the second outbreak?** Simulate the fitted model four ways: with no climate effect, with the monotonic effect, with the rise in hot, humid conditions removed, and without depletion of susceptible individuals. (For the last, fix the susceptible proportion at its mean and adjust the baseline so that cases neither grow nor decline on average.) Count outbreaks a year by a rule fixed beforehand.
+
+**Practical message.** For each location, report when outbreaks are likely and how large the second is relative to the first, with uncertainty, and discuss what this means for the timing of infant immunisation. Use the fitted models; add no new analysis.
+
+**Interpreting the results.** Report the evidence on each point below, starting with point 1. We use the word "supported" for a non-monotonic effect only if all four hold, and points 2 and 3 still hold when rainfall is added to both versions and when the baseline in Japan can change in 2016–2017. The model description sets the thresholds, including how many locations point 1 needs.
+
+1. The fitted model has two outbreaks a year where they occur, and one elsewhere.
+2. Estimated transmission rises towards both the coldest and the hottest conditions in the data.
+3. The unconstrained version fits better than the monotonic one by more than chance would explain, as judged from the [simulation study](#simulation-study).
+4. The monotonic version doesn't predict the left-out locations better. If it does, we conclude that the data can't tell us.
+
+We say that a non-monotonic effect isn't needed only if the monotonic version also gives two outbreaks a year where they occur and one elsewhere, and fits about as well. In every other case we say that the data can't tell us. If adding rainfall removes the rise in hot, humid conditions, the paper says that rainfall may explain the second outbreak. Whichever it is, the paper presents the neural network's estimate.
+
+**Main text and supplement.** The main text tells one story: where outbreaks happen once or twice a year, the estimated climate effect, how it differs between locations, what produces the second outbreak, and what the neural network adds. One figure covers the alternative models, and shows the climate effect with and without rainfall. The 2016–2017 change, fixed durations of immunity and the leave-one-region-out estimates go in the supplement, unless one of them changes the conclusion.
+
+**What we can't claim.** Temperature and humidity are strongly correlated, so describe how transmission varies over the conditions that occur, not separate effects of each. The hypothesis came partly from these data and from earlier studies, and the paper says so.
+
+### Simulation study
+
+Simulate cases using the real weather in all 57 locations, with plausible reproduction numbers and durations of immunity, then fit the unconstrained and monotonic versions.
+
+- **Timing:** it runs alongside the main fits. The approved model description fixes how it is done and how its results are used, and none of that changes once real fits have been seen. The paper draws no conclusion about a non-monotonic effect until it is finished.
+
+- **True climate effects:** none; monotonic; monotonic with an effect of rainfall; monotonic with a one-off rise in transmission in Japan, of the size Park et al. estimated; high in both cold and hot conditions; an effect of temperature that depends on humidity; a shape that none of the formulas can reproduce; and seasonality unrelated to climate. For part D, fit the formulas to the same simulated data.
+- **Seasonal reporting:** also simulate reporting that varies through the year, because it can look like an effect of climate.
+- **Differences between locations:** also simulate the same climate effect everywhere with different reporting, and check how often the second main analysis finds differences that aren't there.
+- **When we say the method has found a non-monotonic effect:** the estimate has a minimum within the conditions that occur, and the improvement in fit over the monotonic version exceeds a threshold. Set the threshold from separate simulations with a monotonic effect, choosing the smoothing and the direction exactly as in the real analysis.
+- **Number of simulations:** about 100 with a monotonic effect and 100 with a moderate non-monotonic effect, whose size is fixed beforehand; 20 for each other case. Count the separate simulations that set the threshold. If choosing the smoothing for every simulated dataset takes too long, choose it on ten datasets per case and reuse it. Settle the numbers from M10's run times, before seeing any results.
+- **Report:** how often the method finds a non-monotonic effect when there isn't one (aim: at most 5%) and when there is a moderate one (aim: at least 80%), each with its 95% interval, and how far point 4 above could reduce the second.
+
+### Locations (28 December 2026)
+
+Will wants as many locations as possible, in Japan and the US for this paper. Use all 47 prefectures and all 10 HHS regions. Exclude one only if its weather, population or testing data are missing, never because of its case pattern. HHS Region 2 uses New York and New Jersey only, and other regions with territories use their states only. For HHS regions, average the climate effect over states, not the weather. Neighbouring locations aren't independent, so don't present 57 locations as 57 independent tests.
+
+**Before approval 2,** fit models to real case data from the four pilot locations only. Plotting the 2013–2017 data from all 57 is fine.
+
+### Use of 2018–2019 outcomes in the new locations (28 December 2026)
+
+The main fits use 2013–2017. For the 53 locations outside the pilot, nobody fits, scores, plots, tabulates or quality-checks the 2018–2019 case data until the model description is approved and M13's fitted models are final, independently reviewed and merged. The models are then compared with those data once, as a secondary check that doesn't decide the conclusion. The four pilot locations are reported separately, because their 2018–2019 data have already been used ([D14](#use-of-20182019-outcomes-after-m5-24-december-2026)). Published studies, including Park et al., already describe these years in Japan, so the paper doesn't call this a blind test. Only Will or Torkel can loosen this.
+
+### Approval points (28 December 2026)
+
+Work that depends on these waits until Will or Torkel approves them, in the `owner-decision` issue or directly:
+
+1. **the figure plan** (M11): the main figures and what each would show;
+2. **the model description** (M12);
+3. **the first full PDF** (M14).
+
+Torkel is asked in particular about the neural network part of the model description. The main fits need approvals 1 and 2. Polishing the paper needs approval 3. Everything else continues. Will and Torkel are shown the first joint fit, but work doesn't wait for them.
 
 ## Proposed
 
