@@ -1,0 +1,168 @@
+\documentclass[preprint,12pt,authoryear]{elsarticle}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+
+\journal{Epidemics}
+\graphicspath{{figures/}}
+
+% A country overview can span several pages as surveillance is added.
+\newcount\SurveillancePage
+\newcount\SurveillancePages
+\newcommand{\surveillancefigure}[3]{%
+  \pdfximage{figures/#1.pdf}%
+  \SurveillancePages=\pdflastximagepages\relax
+  \SurveillancePage=1\relax
+  \begin{figure}[p]
+    \centering
+    \includegraphics[width=\linewidth,page=1]{#1}
+    \caption{#2}\label{#3}
+  \end{figure}
+  \loop\ifnum\SurveillancePage<\SurveillancePages
+    \advance\SurveillancePage by 1
+    \begin{figure}[p]
+      \centering
+      \includegraphics[width=\linewidth,page=\the\SurveillancePage]{#1}
+      \par\smallskip\small Figure~\ref{#3} (continued).
+    \end{figure}
+  \repeat
+}
+
+\hypersetup{pdfauthor={William S. Hart and Torkel Loman}}
+\begin{document}
+\begin{frontmatter}
+
+\title{Climate and the seasonality of respiratory syncytial virus in Japan and the United States}
+
+\author{William S. Hart\corref{corresponding}\fnref{equal}}
+\author{Torkel Loman\fnref{equal}}
+\cortext[corresponding]{Corresponding author.}
+\fntext[equal]{These authors contributed equally.}
+
+\begin{abstract}
+Respiratory syncytial virus (RSV) outbreaks recur at different times of year
+across Japan and the United States. We ask whether the effect of climate on
+transmission can explain why some locations have two outbreaks a year and
+others have one. This first draft shows weekly surveillance from 2013 to 2017
+in 47 Japanese prefectures and ten US regions, along with a preliminary
+estimate of the joint effect of temperature and specific
+humidity from a renewal model fitted to data from four locations. The estimate
+illustrates the range of responses over observed weather conditions. The main
+analysis will test whether the climate effect needs to be non-monotonic.
+\end{abstract}
+
+\begin{keyword}
+Respiratory syncytial virus \sep Seasonality \sep Climate \sep
+Renewal model \sep Neural network
+\end{keyword}
+
+\end{frontmatter}
+\thispagestyle{plain}
+
+\section{Introduction}
+
+Respiratory syncytial virus (RSV) causes outbreaks whose timing varies by
+location. Previous studies linked this variation to humidity and rainfall
+in North America \citep{baker2019} and to temperature, humidity and childhood
+mixing in Japan \citep{park2025}. Depletion of susceptible individuals and
+waning immunity can also alter how often outbreaks occur. We will use a
+renewal model with a neural network for the climate effect to ask whether
+transmission must be higher in both cold, dry and hot, humid conditions
+than in between to explain the observed outbreak patterns.
+
+\section{Surveillance}
+
+We show complete surveillance weeks within 2013--2017. In Japan,
+the outcome is the number of RSV cases reported by paediatric sentinel
+sites during each Monday--Sunday diagnosis week, as compiled from
+Japan's Infectious Diseases Weekly Report by \citet{park2025}.
+In the United States, the outcome is the proportion of reported
+RSV PCR tests that were positive during each Sunday--Saturday reporting
+week \citep{cdc}. Laboratory testing and sentinel reporting measure
+different aspects of RSV activity, so we use them to compare outbreak
+timing across countries.
+
+\section{Preliminary results}
+
+Outbreak timing varied across Japan and from year to year.
+Kagoshima had two distinct peaks in reported cases in each year from
+2013 to 2017, one in winter or spring and one in late summer or autumn
+(Fig.~\ref{fig:japan}). This pattern also appeared in Miyazaki from
+2013 to 2016 and in Saga in 2014 and 2017. Hokkaido had winter peaks
+early in the period, and Aomori had one clear peak in December 2014.
+In the United States, PCR test positivity in Region~5 typically had one
+broad winter peak. The largest peaks across regions generally occurred
+in winter or early spring (Fig.~\ref{fig:us}).
+
+The pilot estimate comes from a daily renewal model fitted to surveillance
+from Hokkaido, Okinawa and US Department of Health and Human Services (HHS)
+Regions 1 and 5 in 2013--2016. A four-unit neural network estimated a shared
+response to temperature and specific humidity. We show only weather
+conditions that occurred in the four locations (Fig.~\ref{fig:climate}).
+The multiplier describes the fitted effect of climate on reproduction
+potential before accounting for susceptible depletion. The fitted multiplier
+changes little below about 4\,\textdegree C. It rises around
+8--10\,\textdegree C, drops sharply in some cells at
+10--14\,\textdegree C, and rises again at 16--18\,\textdegree C in more
+humid cells. It is also high in the hottest and most humid conditions
+observed in the pilot. Changes this abrupt over a few degrees are hard
+to explain biologically and may reflect overfitting to four locations.
+The shape of the climate effect remains uncertain. The main analysis will
+quantify this uncertainty and compare the freely estimated climate effect
+with one constrained to vary monotonically.
+
+\surveillancefigure{japan-surveillance}{%
+  Weekly RSV case reports from paediatric sentinel sites in all 47
+  Japanese prefectures. Vertical scales vary by prefecture. Weeks are
+  plotted at their end date. Sources are the Infectious Diseases Weekly
+  Report tables compiled by \citet{park2025}.}{fig:japan}
+
+\surveillancefigure{us-surveillance}{%
+  Percentage of reported RSV PCR tests that were positive each week in
+  the ten US Department of Health and Human Services regions. Weeks are
+  plotted at their end date. The regions are as reported by CDC and
+  include US territories where applicable. Data are from the National
+  Respiratory and Enteric Virus Surveillance System \citep{cdc}.}{fig:us}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\linewidth]{preliminary-climate-response}
+  \caption{Preliminary estimate of the climate effect on RSV transmission.
+    Each cell shows the geometric mean of the fitted climate multiplier
+    over the observed location-days in that cell. A multiplier of one
+    corresponds to the mean fitted log climate effect across all
+    four locations during 2013--2016. The cells span
+    \(2\,^\circ\mathrm{C}\) by \(1\,\mathrm{g/kg}\). Blank cells had
+    no observed days. Colours show a point estimate from the saved
+    pilot fit.}
+  \label{fig:climate}
+\end{figure}
+
+\clearpage
+
+\begin{thebibliography}{3}
+
+\bibitem[Baker et al.(2019)]{baker2019}
+Baker, R.E., Mahmud, A.S., Wagner, C.E., Yang, W., Pitzer, V.E.,
+Viboud, C., Vecchi, G.A., Metcalf, C.J.E., Grenfell, B.T., 2019.
+Epidemic dynamics of respiratory syncytial virus in current and future
+climates. Nature Communications 10, 5512.
+\href{https://doi.org/10.1038/s41467-019-13562-y}{doi:10.1038/s41467-019-13562-y}.
+
+\bibitem[CDC(n.d.)]{cdc}
+Centers for Disease Control and Prevention (CDC), n.d.
+Respiratory Syncytial Virus Laboratory Data, National Respiratory and
+Enteric Virus Surveillance System.
+\href{https://data.cdc.gov/d/52kb-ccu2}{CDC public-use data}.
+
+\bibitem[Park et al.(2025)]{park2025}
+Park, S.W., Holmdahl, I., Howerton, E., Yang, W., Baker, R.E.,
+Vecchi, G.A., Cobey, S., Metcalf, C.J.E., Grenfell, B.T., 2025.
+Interplay between climate and childhood mixing can explain a sudden shift
+in RSV seasonality in Japan. Nature Communications 16, 11385.
+\href{https://doi.org/10.1038/s41467-025-66184-y}{doi:10.1038/s41467-025-66184-y}.
+
+\end{thebibliography}
+\end{document}
