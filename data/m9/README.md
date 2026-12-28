@@ -53,6 +53,13 @@ observations. When one Japan workbook is missing, each row keeps the available
 number and week label from the other workbook. When both are missing, the week
 label is blank and the native dates identify the row.
 
+When the Japanese workbooks are unavailable, supply the saved pilot
+training and tuning files with one `--nesid-pilot-export` argument per
+file. This fills the eligible final NESID observations in Hokkaido and
+Okinawa. Dates outside 2013–2017 are rejected. Any supplied annual
+workbook takes precedence for its year. Weeks outside the saved exports,
+including boundary weeks, retain their missing values.
+
 ## Daily weather
 
 `weather_daily.csv` has key `weather_id,date` and header

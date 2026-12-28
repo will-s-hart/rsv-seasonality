@@ -7,6 +7,7 @@ from datetime import date, timedelta
 from pathlib import Path
 import sys
 from tempfile import NamedTemporaryFile
+from unicodedata import normalize
 
 import check_surveillance_sources as native
 
@@ -117,7 +118,49 @@ def weekly_row(location, start, end, year, code, values):
     return location, start, end, year, code, count, denominator, outlier, coverage, split
 
 
-def weekly_rows(cdc_path, nesid_dir):
+def read_nesid_pilot_exports(paths):
+    observations = {}
+    fields = {
+        "location_id", "source_id", "source_version", "week_start", "week_end",
+        "source_week_code", "strict_period", "denominator_kind", "denominator", "count",
+    }
+    for path in paths:
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            reader = csv.DictReader(stream, strict=True)
+            native.require(fields <= set(reader.fieldnames or ()), f"{path.name}: incomplete pilot header")
+            for row in reader:
+                location = row["location_id"]
+                if location not in {"JP-01", "JP-47"}:
+                    continue
+                start = date.fromisoformat(row["week_start"])
+                end = date.fromisoformat(row["week_end"])
+                year, week, _ = start.isocalendar()
+                label = f"{path.name}: {location} {start}"
+                native.require(
+                    year in YEARS and (start, end) == native.japan_week_dates(year, week),
+                    f"{label}: expected a native 2013–2017 week",
+                )
+                native.require(
+                    row["source_id"] == "NESID" and row["source_version"] == f"final_annual_{year}"
+                    and row["denominator_kind"] == "paediatric_sentinel_sites",
+                    f"{label}: expected the final annual NESID observation",
+                )
+                code = row["source_week_code"]
+                native.require(normalize("NFKC", code) == f"{week}週", f"{label}: inconsistent week label")
+                values = row["count"], row["denominator"], None
+                observation = weekly_row(location, start, end, year, code, values)
+                native.require(
+                    observation[-1] and observation[-1] == row["strict_period"]
+                    and observation[-2] == "present" and observation[6] > 0,
+                    f"{label}: expected an eligible training or tuning observation",
+                )
+                key = location, start
+                native.require(key not in observations, f"{label}: duplicate pilot observation")
+                observations[key] = observation
+    return observations
+
+
+def weekly_rows(cdc_path, nesid_dir, nesid_pilot_exports=()):
     first_end = native.mmwr_year_start(FIRST_YEAR) + timedelta(days=6)
     last_end = native.mmwr_year_start(LAST_YEAR + 1) - timedelta(days=1)
     cdc_ends = tuple(
@@ -125,6 +168,7 @@ def weekly_rows(cdc_path, nesid_dir):
     )
     cdc = read_cdc(cdc_path, set(cdc_ends))
     japan = list(japan_weeks(nesid_dir))
+    pilot = read_nesid_pilot_exports(nesid_pilot_exports)
 
     with LOCATIONS.open(encoding="utf-8", newline="") as stream:
         for location in csv.DictReader(stream):
@@ -133,8 +177,11 @@ def weekly_rows(cdc_path, nesid_dir):
             if location["source_calendar"] == "japan_diagnosis":
                 index = int(region)
                 for start, end, year, code, counts, sites, published in japan:
-                    values = (counts[index], sites[index], None) if published else None
-                    yield weekly_row(location_id, start, end, year, code, values)
+                    if not published and (location_id, start) in pilot:
+                        yield pilot[location_id, start]
+                    else:
+                        values = (counts[index], sites[index], None) if published else None
+                        yield weekly_row(location_id, start, end, year, code, values)
             else:
                 for end in cdc_ends:
                     start, _ = native.week_dates(end)
@@ -144,12 +191,12 @@ def weekly_rows(cdc_path, nesid_dir):
                     )
 
 
-def stage_weekly(cdc_path, nesid_dir, output):
+def stage_weekly(cdc_path, nesid_dir, output, nesid_pilot_exports=()):
     japan_paths = [] if nesid_dir is None else [
         nesid_dir / native.workbook_name(year, table)
         for year in YEARS for table in ("8-1", "14-1")
     ]
-    inputs = [cdc_path, LOCATIONS, *japan_paths]
+    inputs = [cdc_path, LOCATIONS, *japan_paths, *nesid_pilot_exports]
     native.require(
         output.resolve() not in {path.resolve() for path in inputs},
         "output must be separate from the source files",
@@ -163,7 +210,7 @@ def stage_weekly(cdc_path, nesid_dir, output):
             temporary = Path(stream.name)
             writer = csv.writer(stream, lineterminator="\n")
             writer.writerow(WEEKLY_FIELDS)
-            writer.writerows(weekly_rows(cdc_path, nesid_dir))
+            writer.writerows(weekly_rows(cdc_path, nesid_dir, nesid_pilot_exports))
         temporary.replace(output)
     finally:
         if temporary is not None:
@@ -180,10 +227,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cdc-pcr", required=True, type=Path, help="filtered historical PCR CSV")
     parser.add_argument("--nesid-dir", type=Path, help="directory of finalized NESID annual workbooks")
+    parser.add_argument("--nesid-pilot-export", action="append", default=[], type=Path,
+                        help="training or tuning export for the two pilot prefectures")
     parser.add_argument("--output", required=True, type=Path, help="path for the staged weekly CSV")
     args = parser.parse_args()
     try:
-        stage_weekly(args.cdc_pcr, args.nesid_dir, args.output)
+        stage_weekly(args.cdc_pcr, args.nesid_dir, args.output, args.nesid_pilot_export)
     except (ValueError, OSError, csv.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
 

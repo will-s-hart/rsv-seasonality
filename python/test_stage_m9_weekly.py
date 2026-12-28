@@ -22,10 +22,10 @@ class StageM9WeeklyTests(unittest.TestCase):
         self.cdc = self.directory / "cdc-pcr.csv"
         self.output = self.directory / "processed" / "weekly.csv"
 
-    def run_stage(self, rows, nesid_dir=None):
+    def run_stage(self, rows, nesid_dir=None, pilot_exports=()):
         self.cdc.write_text(CDC_HEADER + rows, encoding="utf-8")
         with contextlib.redirect_stderr(io.StringIO()):
-            stage.stage_weekly(self.cdc, nesid_dir, self.output)
+            stage.stage_weekly(self.cdc, nesid_dir, self.output, pilot_exports)
         with self.output.open(encoding="utf-8", newline="") as stream:
             reader = csv.DictReader(stream)
             self.assertEqual(reader.fieldnames, list(stage.WEEKLY_FIELDS))
@@ -91,6 +91,24 @@ class StageM9WeeklyTests(unittest.TestCase):
             with self.subTest(start=start):
                 fields = ("source_week_code", "count", "denominator", "source_outlier", "coverage")
                 self.assertEqual(tuple(weeks[start][field] for field in fields), expected)
+
+    def test_final_nesid_pilot_export_fills_approved_weeks_only(self):
+        pilot = self.directory / "training.csv"
+        header = (
+            "location_id,source_id,source_version,source_week_code,week_start,week_end,"
+            "strict_period,denominator_kind,denominator,count\n"
+        )
+        valid = "JP-01,NESID,final_annual_2013,２週,2013-01-07,2013-01-13,train,paediatric_sentinel_sites,10,0\n"
+        pilot.write_text(header + valid, encoding="utf-8")
+        rows = self.run_stage("", pilot_exports=[pilot])
+        present = [row for row in rows if row["coverage"] == "present"]
+        self.assertEqual(len(present), 1)
+        self.assertEqual((present[0]["location_id"], present[0]["count"]), ("JP-01", "0"))
+
+        rejected = "JP-01,NESID,final_annual_2018,１週,2018-01-01,2018-01-07,tune,paediatric_sentinel_sites,,\n"
+        pilot.write_text(header + rejected, encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "expected a native 2013–2017 week"):
+            self.run_stage("", pilot_exports=[pilot])
 
     def test_invalid_cdc_input_preserves_previous_output(self):
         self.output.parent.mkdir()
