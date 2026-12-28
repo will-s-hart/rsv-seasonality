@@ -26,7 +26,7 @@ export JapanObservation, SentinelSites, SentinelReporting,
        delayed_infections, weekly_totals, expected_weekly_reports,
        conditional_test_positivity, scale_observation, fit_observation_scale, total_loglikelihood,
        sample_poisson, sample_reports, sample_positives, climate_response,
-       paired_climate_contrast, training_reports
+       paired_climate_contrast, training_reports, annual_outbreaks
 
 include("observations.jl")
 include("beta_binomial_calibration.jl")
@@ -36,5 +36,6 @@ include("demography_inputs.jl")
 include("observation_link.jl")
 include("training_profile.jl")
 include("synthetic.jl")
+include("outbreaks.jl")
 
 end

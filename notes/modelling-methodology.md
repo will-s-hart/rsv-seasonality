@@ -52,6 +52,18 @@ Keep weather-responsive indoor time, contacts and building operation within the 
 
 Use source-specific observation delays and compare timing and held-out scores on each stream's measured scale. Conditioning on the number of tests still leaves selection into testing. Weather and calendars can affect care-seeking or the tested mix even if transmission is unchanged. Assess sensitivity to independently documented reporting changes and plausible testing variation. A causal reading of the contrast would require credible assumptions about common causes of weather and transmission, climate support and the observation process. The aggregate observations leave infection attack rates, age-aligned burden, and the shares of the fitted climate response attributable to behaviour and biology unidentified. Independent age- and setting-matched contact or indoor-environment measurements can challenge the behavioural explanation. [Surveillance audit](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/audits/surveillance-audit-2013-2019.md) · [Weekly reporting QA](https://github.com/will-s-hart/rsv-seasonality/blob/pre-reset-archive/notes/audits/weekly-reporting-qa-2013-2019.md) · [Observation interface](#aggregate-observation-interface)
 
+### Weekly outbreak counts
+
+Apply `annual_outbreaks` to one series at a time. Use the same weekly activity scale and coverage for paired comparisons, such as reports per sentinel site in Japan or PCR positivity in the US. Count peaks separately in each simulated or predicted series before summarising uncertainty in their number and timing.
+
+The caller supplies the smoothing window, the required drop in activity on each side of a peak, the number of weeks within which that drop must occur, and the minimum separation between peaks. The function checks for distinct peaks across New Year, then assigns each peak by the midpoint of its native reporting week. It returns a count and the midpoint and smoothed height of every peak.
+
+A count needs each native week with a midpoint in the year, plus the context needed for smoothing, checking the drop from a peak and comparing nearby peaks. The required number of context weeks on each side is `smooth_weeks ÷ 2 + trough_weeks + min_separation_weeks - 1`. Missing or omitted weeks anywhere in that span make the count unavailable. A year with complete coverage can have zero qualifying peaks. Use outcomes authorised for the analysis, including the context weeks. Approval of the model description fixes the settings for formal comparisons.
+
+The package takes dates as integer days from a common origin. Pass `week_starts` as the native start dates converted with `Dates.value(start - origin)` and pass each calendar year as a pair of its label and the day-index range from January 1 through December 31. Convert a peak midpoint back with `origin + Day(peak.midpoint)`.
+
+Run the synthetic examples with `julia --startup-file=no --project=. test/outbreaks.jl`. They include one and two outbreaks, peak comparisons across New Year, and years with unavailable counts.
+
 ## Daily renewal backbone; weekly observation
 
 For location r and day t, use a normalized generation-interval mass function g and daily infection incidence i:
