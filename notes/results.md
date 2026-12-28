@@ -1,6 +1,8 @@
 # Current results
 
-The headline results so far, one section per milestone. Each figure links to the report or PR that produced it, which gives the command to reproduce it. M5 reports the frozen 2018–2019 evaluation.
+**These are the four-location pilot's results.** Results for the new paper (M9–M14) go in their own sections below M7 as they merge.
+
+One section per milestone. Each figure links to the report or PR that produced it, which gives the command to reproduce it. M5 reports the frozen 2018–2019 evaluation.
 
 **Updating.** A PR adds lines here only for a number the manuscript cites. They go in the milestone's section, cite the PR and replace the lines they supersede; keep each section short. The weekly steering meeting checks that each section is still current. Live status is in the [milestone tracking issues](https://github.com/will-s-hart/rsv-seasonality/issues?q=is%3Aopen+label%3Atracking); definitions are in the [plan](analysis-plan.md#current-milestones).
 

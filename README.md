@@ -6,7 +6,7 @@ The first analysis models Japan and winter-seasonal regions of the United States
 
 ## Where the project is
 
-The four-location retrospective pilot covers Hokkaido, Okinawa, and US HHS Regions 1 and 5. It trains on 2013–2016, tunes on 2017 and holds out 2018–2019. Progress is tracked by milestone:
+The paper asks whether a non-monotonic effect of climate on transmission, learned by a neural network, explains why some places have two RSV outbreaks a year and others one. It uses all 47 Japanese prefectures and all 10 US HHS regions, fitted on 2013–2017. A four-location pilot (Hokkaido, Okinawa, and HHS Regions 1 and 5) is finished. Progress is tracked by milestone:
 
 - [Milestones](https://github.com/will-s-hart/rsv-seasonality/milestones) and their [tracking issues](https://github.com/will-s-hart/rsv-seasonality/issues?q=is%3Aopen+label%3Atracking) give live status;
 - [results](notes/results.md) gives the current headline numbers;
@@ -18,7 +18,7 @@ The four-location retrospective pilot covers Hokkaido, Okinawa, and US HHS Regio
 | --- | --- |
 | [Analysis plan](notes/analysis-plan.md) | Milestone definitions, owners and parked work |
 | [Results](notes/results.md) | Current headline results by milestone |
-| [Decisions](notes/decisions.md) | Settled choices and pre-freeze defaults |
+| [Decisions](notes/decisions.md) | Settled choices and working defaults |
 | [Modelling methodology](notes/modelling-methodology.md) | Hypothesis, renewal model, observation links, comparators and transfer protocol |
 | [Literature review](notes/literature-review.md) | Evidence on climate, behaviour and RSV |
 | [Data sources](notes/data-sources.md) | Acquisition and weather staging |

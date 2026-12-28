@@ -1,5 +1,7 @@
 # Modelling methodology
 
+**The new paper's model, rivals and rule for support are in [decisions](decisions.md#the-paper-28-december-2026), which win where this document differs.** The sections on the four-location pilot are a record.
+
 The scientific design, first drafted on 18 November 2026. Read it with the [literature review](literature-review.md), the [data sources](data-sources.md) and the [analysis plan](analysis-plan.md). Settled choices and the defaults for work before the freeze are in [decisions](decisions.md); where this document gives options, those choices take precedence. The equations and design choices here are proposals, not fitted results.
 
 ## Central hypothesis and estimand

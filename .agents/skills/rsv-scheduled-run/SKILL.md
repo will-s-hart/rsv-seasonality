@@ -18,10 +18,10 @@ The scheduled agent is the **run coordinator**. A research run deals with feedba
 - **Build a queue first,** within about ten minutes. List the unblocked items from your role's sources, in order. Each deliverable is one PR or handoff. Don't add variants, or one PR per figure: a set of related figures is one deliverable. Deliverables must touch separate files on separate branches, or be explicitly stacked: branched from another deliverable's branch, with that branch as the PR base. At most two of your role's open PRs or ready branches may be stacked on unmerged bases at any time.
 - **Claim each item** before you start it, and leave items that are taken ([how](../../../WORKFLOWS.md#branches-and-pull-requests)). Runs can start two hours apart.
 - **Critical path first.** If the next item looks blocked by the other side, first try to unblock it, as [WORKFLOWS](../../../WORKFLOWS.md#work-held-up-by-the-other-side) describes.
-- **Run up to three workers at once.** Use subagents for this: in Codex, `spawn_agent` (`collaboration.spawn_agent`); in Claude Code, the Agent tool. The prompt may set each worker's model and reasoning effort. Each worker owns one deliverable for as long as it needs, so don't divide the time budget between them. When a worker finishes, start the next deliverable in the queue. The coordinator stays light:
+- **Run up to three workers at once.** Three is a limit, not a goal: one worker on the milestone that matters beats three on side work. Use subagents for this: in Codex, `spawn_agent` (`collaboration.spawn_agent`); in Claude Code, the Agent tool. The prompt may set each worker's model and reasoning effort. Each worker owns one deliverable for as long as it needs, so don't divide the time budget between them. When a worker finishes, start the next deliverable in the queue. The coordinator stays light:
   - it briefs and checks workers;
   - between checks, it handles small items itself (closing a superseded PR, a rebase, answering a question).
-- **Time limits.** These are upper limits, not targets. After **60 minutes**, start no new deliverable unless it will clearly finish before 100 minutes. At **100 minutes**, tell running workers to wrap up. By **120 minutes**, everything is pushed, and an incomplete deliverable becomes a draft PR or a **Work in progress** report that says what's left.
+- **Time limits.** These are upper limits, not targets. After **60 minutes**, start no new deliverable unless it will clearly finish before 100 minutes. At **100 minutes**, tell running workers to wrap up. By **120 minutes**, everything is pushed or running as a [long job](#long-jobs), and an incomplete deliverable becomes a draft PR or a **Work in progress** report that says what's left.
 - **Worker isolation.** Each worker gets its own clone or `git worktree` under the run's scratch root, and its own branch. Workers share the read-only pilot data and the Julia depot. They don't spawn further agents, and they don't edit the plan.
 - **Worker brief.** Give every worker:
   - the deliverable;
@@ -30,20 +30,30 @@ The scheduled agent is the **run coordinator**. A research run deals with feedba
   - the branch and base;
   - the files in scope;
   - the decisions and defaults to use;
-  - the stop point;
+  - where to stop;
   - the checks to run;
   - what to return: the link, a one-paragraph result, the checks, the limits and any follow-ups.
 
   Workers follow sections 3–6 of this protocol.
 - **Accept or retry.** When a worker returns, check that its PR or branch exists with a complete description and that CI has started. If a worker failed, relaunch it with a narrower brief, or record the blocker and move on to the next item.
 - **Ending.** When no unblocked item is left for your side, end the run and say in the run result what the next items wait for.
+- **Look before you report.** The coordinator opens every figure a worker produces. For a fit, that means the fitted cases and the estimated climate effect.
 - **No subagents?** If the runtime has none, work through the queue one deliverable at a time under the same time rules.
+
+### Long jobs
+
+A fit or a set of simulations may outlast the run, if the prompt names a place where long jobs may run.
+
+1. Time a small version first. Commit the configuration and the command.
+2. Start the job so that it survives the run, saves checkpoints and writes to persistent storage. Leave the machine usable for others.
+3. In the draft PR (or, on Torkel's side, the branch's report), list what is running, when it started, when it should end and what it will produce. Don't name the machine.
+4. End the run. The next run of the same role collects finished jobs before it starts anything new. If a job has failed or is well past its expected end, that run says why and restarts or stops it.
 
 ## 3. Scope check, for each deliverable
 
-Before a deliverable starts, write down four things; they go into its PR description or handoff report:
+Before a deliverable starts, write down these; they go into its PR description or handoff report:
 
-- the milestone;
+- the milestone, and the part of the [aim](../../../notes/analysis-plan.md#how-the-paper-answers-it) it serves;
 - the deliverable;
 - the *done when* it advances;
 - the point at which work stops.
@@ -51,7 +61,7 @@ Before a deliverable starts, write down four things; they go into its PR descrip
 If you can't name a milestone or a `task` issue, don't do the work. These are out of bounds:
 
 - parked topics;
-- 2018–2019 outcomes, except as [D14](../../../notes/decisions.md#use-of-20182019-outcomes-after-m5-24-december-2026) allows;
+- 2018–2019 outcomes, except as [D14](../../../notes/decisions.md#use-of-20182019-outcomes-after-m5-24-december-2026) and [D18](../../../notes/decisions.md#use-of-20182019-outcomes-in-the-new-locations-28-december-2026) allow;
 - new data acquisition, unless the milestone needs it.
 
 Before acting, check whether an open PR, a Torkel branch or a settled decision already covers the work.
@@ -108,4 +118,4 @@ Don't:
 
 ## 7. Clean up
 
-Wait for or stop your workers. Delete this run's scratch, including worktrees, except for retained outputs. Leave other runs' files alone. If free space is low, say so in the run result.
+Wait for or stop your workers. Delete this run's scratch, including worktrees, except for retained outputs. Leave other runs' files and listed [long jobs](#long-jobs) alone. If free space is low, say so in the run result.
