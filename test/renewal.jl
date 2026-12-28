@@ -359,3 +359,5 @@ end
         @test ad ≈ fd rtol=1e-5
     end
 end
+
+include("m12_simulate_surveillance.jl")
