@@ -36,6 +36,30 @@ Assign `train` when the entire week lies in calendar years 2013–2016 and `tune
 
 Set `coverage` to `present` if both numbers are published, `absent` if the source has no row, `suppressed` if either is suppressed, and `incomplete` if the source row has another gap. Leave unavailable numbers empty and retain any published number in the other field. A week can contribute to the preliminary likelihood if its split is set, the count is available and the denominator is positive. Preserve the CDC `source_outlier` value as `0` or `1` when supplied. Leave it empty in Japan and when unavailable. An outlier flag or a zero outcome with positive exposure does not remove an otherwise eligible week under the working defaults. [Observation and screening defaults](../../notes/decisions.md#provisional-defaults-before-the-freeze)
 
+Stage the weekly table from the six-column historical CDC PCR export filtered to
+MMWR codes `1301`–`1752` and the finalized NESID workbooks already available locally.
+
+```sh
+python3 -B python/stage_m9_weekly.py \
+  --cdc-pcr "$CDC_PCR_2013_2017" --nesid-dir "$NESID_DIR" \
+  --output data/processed/m9/weekly.csv
+```
+
+Install [the staging dependencies](../../python/requirements-demography.txt) to read
+the NESID workbooks. The command reads Tables 8-1 and 14-1 from `2013-8-1.xls`
+and `2013-14-1.xls`, then the corresponding `.xlsx` files through 2017.
+Omit `--nesid-dir` to stage the supplied CDC data with empty Japanese
+observations. When one Japan workbook is missing, each row keeps the available
+number and week label from the other workbook. When both are missing, the week
+label is blank and the native dates identify the row.
+
+When the Japanese workbooks are unavailable, supply the saved pilot
+training and tuning files with one `--nesid-pilot-export` argument per
+file. This fills the eligible final NESID observations in Hokkaido and
+Okinawa. Dates outside 2013–2017 are rejected. Any supplied annual
+workbook takes precedence for its year. Weeks outside the saved exports,
+including boundary weeks, retain their missing values.
+
 ## Daily weather
 
 `weather_daily.csv` has key `weather_id,date` and header
