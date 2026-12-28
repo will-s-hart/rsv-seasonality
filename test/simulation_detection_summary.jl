@@ -40,7 +40,7 @@ comparisons(rows...) = first(read_comparisons(comparison_csv(rows...), "syntheti
         "moderate,eval1,ok,-6,-10,true",
         "moderate,eval2,ok,-7,-10,true",
         "moderate,eval3,unconstrained_unusable,,-10,",
-        "moderate,eval4,ok,-8,-10,",
+        "moderate,eval4,ok,-6,-10,",
     )
     result = summarize_scenario(incomplete, cutoff.cutoff)
     @test result.total == 4
@@ -49,6 +49,13 @@ comparisons(rows...) = first(read_comparisons(comparison_csv(rows...), "syntheti
     @test ismissing(result.frequency) && ismissing(result.lower) && ismissing(result.upper)
     @test result.possible_lower == 0.25
     @test result.possible_upper == 0.75
+
+    below_cutoff = only(comparisons("moderate,eval5,ok,-7,-10,"))
+    result = summarize_scenario([incomplete[1], below_cutoff], cutoff.cutoff)
+    @test result.unresolved == 1
+    @test result.detected == result.not_detected == 1
+    @test result.frequency == 0.5
+    @test ismissing(result.possible_upper)
 
     push!(calibration, only(comparisons("monotonic,cal5,monotonic_unusable,-7,,")))
     cutoff = calibrate_gain(calibration, 0.20)
