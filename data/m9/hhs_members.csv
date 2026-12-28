@@ -1,0 +1,52 @@
+location_id,state_id,state_name
+hhs1,US-09,Connecticut
+hhs1,US-23,Maine
+hhs1,US-25,Massachusetts
+hhs1,US-33,New Hampshire
+hhs1,US-44,Rhode Island
+hhs1,US-50,Vermont
+hhs2,US-34,New Jersey
+hhs2,US-36,New York
+hhs3,US-10,Delaware
+hhs3,US-11,District of Columbia
+hhs3,US-24,Maryland
+hhs3,US-42,Pennsylvania
+hhs3,US-51,Virginia
+hhs3,US-54,West Virginia
+hhs4,US-01,Alabama
+hhs4,US-12,Florida
+hhs4,US-13,Georgia
+hhs4,US-21,Kentucky
+hhs4,US-28,Mississippi
+hhs4,US-37,North Carolina
+hhs4,US-45,South Carolina
+hhs4,US-47,Tennessee
+hhs5,US-17,Illinois
+hhs5,US-18,Indiana
+hhs5,US-26,Michigan
+hhs5,US-27,Minnesota
+hhs5,US-39,Ohio
+hhs5,US-55,Wisconsin
+hhs6,US-05,Arkansas
+hhs6,US-22,Louisiana
+hhs6,US-35,New Mexico
+hhs6,US-40,Oklahoma
+hhs6,US-48,Texas
+hhs7,US-19,Iowa
+hhs7,US-20,Kansas
+hhs7,US-29,Missouri
+hhs7,US-31,Nebraska
+hhs8,US-08,Colorado
+hhs8,US-30,Montana
+hhs8,US-38,North Dakota
+hhs8,US-46,South Dakota
+hhs8,US-49,Utah
+hhs8,US-56,Wyoming
+hhs9,US-04,Arizona
+hhs9,US-06,California
+hhs9,US-15,Hawaii
+hhs9,US-32,Nevada
+hhs10,US-02,Alaska
+hhs10,US-16,Idaho
+hhs10,US-41,Oregon
+hhs10,US-53,Washington

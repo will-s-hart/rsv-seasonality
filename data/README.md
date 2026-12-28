@@ -19,6 +19,10 @@ Suggested daily climate fields: `location_id`, `date`, `temperature_c`, `dewpoin
 
 See [data sources](../notes/data-sources.md) for access routes, limitations, and the initial feasibility gate.
 
+## Analysis inputs for 57 locations
+
+The [M9 input format](m9/README.md) defines the prepared Japan prefecture and US HHS files, including the US member geographies and populations needed to fit the climate response.
+
 ## Reusable pilot subsets
 
 The following limited, redistribution-eligible subsets have source attribution and SHA-256 checks.
