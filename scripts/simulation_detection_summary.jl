@@ -87,8 +87,10 @@ function summarize_scenario(comparisons, cutoff)
 
     above_cutoff = filter(comparison -> comparison.gain > cutoff, usable)
     detected = count(comparison -> comparison.supported_minimum === true, above_cutoff)
-    not_detected = length(usable) - length(above_cutoff) +
-                   count(comparison -> comparison.supported_minimum === false, above_cutoff)
+    not_detected = count(comparisons) do comparison
+        comparison.supported_minimum === false ||
+            (!ismissing(comparison.gain) && comparison.gain <= cutoff)
+    end
     if detected + not_detected != total
         return (; total, unusable, unresolved, detected, not_detected, frequency=missing, lower=missing, upper=missing,
                 possible_lower=detected / total, possible_upper=(total - not_detected) / total)

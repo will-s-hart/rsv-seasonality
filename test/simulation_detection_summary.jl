@@ -57,11 +57,23 @@ comparisons(rows...) = first(read_comparisons(comparison_csv(rows...), "syntheti
     @test result.frequency == 0.5
     @test ismissing(result.possible_upper)
 
+    absent_minimum = comparisons("moderate,eval1,monotonic_unusable,-10,,false")
+    result = summarize_scenario(absent_minimum, cutoff.cutoff)
+    @test result.total == result.unusable == result.not_detected == 1
+    @test result.unresolved == result.detected == result.frequency == result.lower == 0
+    @test result.upper ≈ 0.975
+    @test ismissing(result.possible_lower) && ismissing(result.possible_upper)
+
     push!(calibration, only(comparisons("monotonic,cal5,monotonic_unusable,-7,,")))
     cutoff = calibrate_gain(calibration, 0.20)
     @test cutoff.status == "incomplete" && cutoff.unusable == 1
     @test ismissing(cutoff.cutoff)
     @test ismissing(summarize_scenario(evaluation, cutoff.cutoff).detected)
+
+    result = summarize_scenario(absent_minimum, cutoff.cutoff)
+    @test result.unusable == 1
+    @test ismissing(result.detected) && ismissing(result.not_detected) && ismissing(result.frequency)
+    @test ismissing(result.possible_lower) && ismissing(result.possible_upper)
 
     @test_throws ErrorException comparisons("moderate,eval1,ok,-Inf,-10,true")
     @test_throws ErrorException comparisons("moderate,eval1,ok,-6,-10,yes")
