@@ -1,13 +1,13 @@
 # Analysis plan
 
-Reset 28 December 2026, after Will's answer to [#655](https://github.com/will-s-hart/rsv-seasonality/issues/655#issuecomment-8158804935). It defines the aim, the milestones, who owns them and what we are not doing. Keep it under 15 KB (CI checks).
+Reset 28 December 2026, after Will's answer to [#655](https://github.com/will-s-hart/rsv-seasonality/issues/655#issuecomment-8158804935). It defines the aim, the milestones, who owns them and what we are not doing. Keep it under 18 KB (CI checks).
 
 - **Live status** is in each milestone's tracking issue ([all tracking issues](https://github.com/will-s-hart/rsv-seasonality/issues/?q=is%3Aopen+label%3Atracking)). The review role updates it when a PR merges.
 - **Settled choices and proposals** are in [decisions](decisions.md).
 - **Scientific design** is in [methodology](modelling-methodology.md). Where it differs from [the paper's design](decisions.md#the-paper-28-december-2026), the design in decisions wins.
 - **Pilot results** are in [results](results.md).
 
-**How to use it.** Take the first item in the [queue](#queue) that is unblocked, on your side and not already taken. When there is none, end the run without pushing. Research PRs don't edit this file. Only Will, Torkel or the steering meeting changes a milestone's definition. The mid-week drift check may also change the order and stop points, and add to the parked list, until the next meeting confirms or reverts it.
+**How to use it.** Take the first item in the [queue](#queue) that is unblocked, on your side and not already taken. When there is none, end the run without pushing. Research PRs don't edit this file. Only Will, Torkel or the steering meeting changes a milestone's definition. The drift and planning checks may also add or split queue items, change the order and stop points, and add to the parked list, until the next meeting confirms or reverts it.
 
 ## Aim
 
