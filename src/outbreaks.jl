@@ -1,7 +1,13 @@
 # The caller converts native week dates and calendar-year bounds to the same
 # day index, as for the daily demography inputs.
 
-function _outbreak_mean(window)
+_outbreak_sum_value(value::Union{Integer,Rational}) = big(value)
+_outbreak_sum_value(value::Real) = value
+
+_outbreak_mean(total::Integer, weeks) = total // weeks
+_outbreak_mean(total::Real, weeks) = total / weeks
+
+function _outbreak_scaled_mean(window)
     largest = maximum(window)
     iszero(largest) && return largest / length(window)
     # Scale before summing so the mean of finite values stays finite.
@@ -52,8 +58,18 @@ function _year_outbreaks(year, days, week_starts, activity;
     values = view(activity, first_week:last_week)
     any(ismissing, values) && return unavailable
 
-    heights = [_outbreak_mean(view(values, i:(i + smooth_weeks - 1)))
-               for i in 1:(length(values) - smooth_weeks + 1)]
+    windows = (view(values, i:(i + smooth_weeks - 1))
+               for i in 1:(length(values) - smooth_weeks + 1))
+    # All windows have the same length. Compare sums to avoid rounding the
+    # means before checking equal heights or the relative drop.
+    heights = [sum(_outbreak_sum_value, window) for window in windows]
+    height_divisor = smooth_weeks
+    if any(!isfinite, heights)
+        # A floating-point sum can overflow even when the mean is finite.
+        heights = [isfinite(total) ? _outbreak_mean(total, smooth_weeks) : _outbreak_scaled_mean(window)
+                   for (total, window) in zip(heights, windows)]
+        height_divisor = 1
+    end
     first_centre = first_start + 3 + 7 * half_window
     midpoint(index) = first_centre + 7 * (index - 1)
     candidates = _outbreak_candidates(heights, trough_weeks, min_trough_drop)
@@ -65,7 +81,8 @@ function _year_outbreaks(year, days, week_starts, activity;
                  (heights[other] == heights[peak] && other < peak))
         end
     end
-    peaks = [(; midpoint=midpoint(peak), height=heights[peak]) for peak in retained]
+    peaks = [(; midpoint=midpoint(peak), height=_outbreak_mean(heights[peak], height_divisor))
+             for peak in retained]
     return (; year, count=length(peaks), peaks)
 end
 
@@ -90,6 +107,7 @@ earlier. Comparisons can cross the year boundary.
 
 Return one row per requested year. Each row has a `count` and chronological
 `peaks` with the native week `midpoint` and smoothed `height` of each peak.
+For integer or rational activity, the smoothed height is an exact rational.
 The midpoint assigns the peak to its year. A year requires every native week
 whose midpoint falls in that year, plus `smooth_weeks ÷ 2 + trough_weeks +
 min_separation_weeks - 1` weeks on each side. Missing or omitted weeks anywhere

@@ -94,6 +94,36 @@ using Test
     series[winter] = 12
     @test getproperty.(annual_outbreaks(starts, series, years; unsmoothed...), :count) == [1, 1]
 
+    # A drop from 4 to 3 meets the threshold at either count scale.
+    boundary = fill(3, length(starts))
+    boundary[winter:winter + 2] .= [4, 3, 5]
+    for counts in (boundary, 10 .* boundary, Float64.(boundary), boundary .// 10)
+        row = only(annual_outbreaks(starts, counts, years[2:2]; rule...))
+        @test row.count == 1
+        @test row.peaks[1].midpoint == midpoints[winter + 1]
+    end
+
+    # The drop from a mean of 4/3 to 1 also meets the threshold exactly.
+    for counts in (ones(Int, length(starts)), ones(length(starts)))
+        counts[winter] = 2
+        row = only(annual_outbreaks(starts, counts, years[2:2]; rule...))
+        @test row.count == 1
+        @test row.peaks[1].midpoint == midpoints[winter]
+    end
+
+    # All three central windows sum to 12, so the peak is the middle week.
+    crest = fill(2, length(starts))
+    crest[winter:winter + 4] .= [3, 2, 7, 3, 2]
+    row = only(annual_outbreaks(starts, crest, years[2:2]; rule...))
+    @test row.count == 1
+    @test row.peaks[1].midpoint == midpoints[winter + 2]
+    @test row.peaks[1].height == 4
+
+    large_counts = zeros(Int, length(starts))
+    large_counts[winter:winter + 2] .= typemax(Int)
+    peak = only(only(annual_outbreaks(starts, large_counts, years[2:2]; rule...)).peaks)
+    @test peak.height == typemax(Int)
+
     large = zeros(length(starts))
     large[winter:winter + 2] .= floatmax(Float64)
     peak = only(only(annual_outbreaks(starts, large, years[2:2]; rule...)).peaks)
