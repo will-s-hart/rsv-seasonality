@@ -82,6 +82,12 @@ using .M12SurveillanceSimulation
         shifted_rng = Xoshiro(seed)
         shifted = simulate_surveillance(shifted_rng, trajectory, first_day, weeks, tests;
                                         delay, reporting_rate=shifted_rate, dispersion)
+        indexed_weeks = [(1 + 7w):(7 + 7w) for w in 0:3]
+        indexed = RSVSeasonality.simulate_weekly_surveillance(Xoshiro(seed), trajectory,
+                                                            indexed_weeks, tests;
+                                                            delay, reporting_rate=shifted_rate, dispersion)
+        @test isequal(getproperty.(indexed, :expected_count), getproperty.(shifted.weekly, :expected_count))
+        @test getproperty.(indexed, :observation) == getproperty.(shifted.weekly, :observation)
         @test baseline.trajectory === shifted.trajectory
         @test getproperty.(shifted.weekly, :week_start) == weeks
         @test getproperty.(shifted.weekly, :week_end) == weeks .+ Day(6)
