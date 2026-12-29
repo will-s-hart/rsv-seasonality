@@ -1,0 +1,194 @@
+"""
+    RSVSeasonality.remove_hot_humid_rise(log_effect, temperature, humidity; reference)
+    RSVSeasonality.remove_hot_humid_rise(log_effect, temperature, humidity, state_population; reference)
+
+Cap the fitted log climate effect at `reference.log_effect` on days when both
+temperature and specific humidity reach `reference.temperature` and
+`reference.humidity`. The reference is an intermediate pair supported by the
+weather data, and its fitted effect uses the original training centring. An
+unavailable reference (`missing`) gives `missing`.
+
+Pass daily vectors for a prefecture. For an HHS region, pass state-by-day
+matrices using the same reference for its contributing states. Cap before
+taking the daily population-weighted mean of the state log climate effects.
+"""
+function remove_hot_humid_rise(log_effect::AbstractVector{<:Real},
+                               temperature::AbstractVector{<:Real},
+                               humidity::AbstractVector{<:Real}; reference)
+    return _cap_hot_humid(log_effect, temperature, humidity, reference)
+end
+
+function remove_hot_humid_rise(log_effect::AbstractMatrix{<:Real},
+                               temperature::AbstractMatrix{<:Real},
+                               humidity::AbstractMatrix{<:Real},
+                               state_population::AbstractMatrix{<:Real}; reference)
+    size(state_population) == size(log_effect) && size(state_population, 1) > 0 &&
+        all(n -> isfinite(n) && n > 0, state_population) ||
+        throw(ArgumentError("state populations must be positive and match the state-by-day effects"))
+    capped = _cap_hot_humid(log_effect, temperature, humidity, reference)
+    ismissing(capped) && return missing
+    return vec(sum(capped .* state_population; dims=1) ./ sum(state_population; dims=1))
+end
+
+function _cap_hot_humid(effect, temperature, humidity, reference)
+    axes(effect) == axes(temperature) == axes(humidity) ||
+        throw(ArgumentError("climate effects, temperatures and humidities must cover the same days and places"))
+    ismissing(reference) && return missing
+    all(isfinite, effect) && all(isfinite, temperature) && all(isfinite, humidity) &&
+        all(isfinite, (reference.temperature, reference.humidity, reference.log_effect)) ||
+        throw(ArgumentError("climate effects, weather and the intermediate reference must be finite"))
+    return map(effect, temperature, humidity) do f, t, q
+        f, ceiling = promote(f, reference.log_effect)
+        if t >= reference.temperature && q >= reference.humidity
+            return min(f, ceiling)
+        end
+        return f
+    end
+end
+
+function _scenario_output(log_reproduction, susceptible_fraction, history, P, delay, ascertainment)
+    daily = _delayed_infections(history, P, delay)
+    daily_reports = [_daily_value(ascertainment, t) * daily[t] for t in eachindex(daily)]
+    effective_reproduction = susceptible_fraction .* exp.(log_reproduction)
+    return (; log_reproduction, susceptible_fraction, effective_reproduction,
+            daily_infections=history[(P + 1):end], daily_reports)
+end
+
+function _fixed_susceptibility_history!(history, model, log_reproduction, adjustment, population,
+                                        fraction, importation, P, days)
+    for t in 1:days
+        pressure = _renewal_pressure(model.generation, history, P + t, _daily_value(importation, t))
+        reproduction = exp(log_reproduction[t] + adjustment)
+        isfinite(reproduction) || return false
+        history[P + t] = _new_infections(model.incidence, fraction * population[t],
+                                         population[t], reproduction, pressure)
+        isfinite(history[P + t]) || return false
+    end
+    return true
+end
+
+function _balance_fixed_susceptibility(model, log_reproduction, population, fraction, importation,
+                                       prehistory, calibration_days)
+    P = length(prehistory)
+    lags = max_lag(model.generation)
+    days = length(log_reproduction)
+    T = float(promote_type(eltype(log_reproduction), eltype(population), typeof(fraction),
+                           eltype(importation), eltype(prehistory), eltype(model.generation.mass)))
+    history = Vector{T}(undef, P + days)
+    history[1:P] .= prehistory
+    opening = sum(@view history[(P - lags + 1):P])
+    fraction > 0 && isfinite(opening) && opening > 0 || return missing
+    closing = (P + calibration_days - lags + 1):(P + calibration_days)
+    function relative_change(adjustment)
+        _fixed_susceptibility_history!(history, model, log_reproduction, adjustment,
+                                       population, fraction, importation, P, calibration_days) ||
+            return NaN
+        return sum(@view history[closing]) / opening - 1
+    end
+
+    # More transmission cannot reduce future incidence with a prescribed susceptible pool.
+    # These bounds multiply the original baseline by exp(-10) and exp(10).
+    lower, upper = oftype(fraction, -10), oftype(fraction, 10)
+    lower_change, upper_change = relative_change(lower), relative_change(upper)
+    lower_change < 0 < upper_change || return missing
+    adjustment = missing
+    for _ in 1:100
+        middle = (lower + upper) / 2
+        if !(lower < middle < upper)
+            # The root lies between neighbouring values at the working precision.
+            adjustment = abs(lower_change) <= abs(upper_change) ? lower : upper
+            break
+        end
+        change = relative_change(middle)
+        isnan(change) && return missing
+        if abs(change) <= 1e-8
+            adjustment = middle
+            break
+        elseif change < 0
+            lower, lower_change = middle, change
+        else
+            upper, upper_change = middle, change
+        end
+    end
+    ismissing(adjustment) && return missing
+    _fixed_susceptibility_history!(history, model, log_reproduction, adjustment,
+                                   population, fraction, importation, P, days) || return missing
+    return (; adjustment, history)
+end
+
+"""
+    RSVSeasonality.second_outbreak_scenarios(model, demography, initial, delay;
+                              log_baseline, climate, monotonic_climate, capped_climate,
+                              calibration_days, waning=0, importation=0, ascertainment=1)
+
+Return daily trajectories for the fitted model and four changes. Supply the
+fitted log baseline (scalar or daily vector) and daily log climate effects.
+Centre the fitted and monotonic effects on the same training weather with the
+same weights, each by its own training mean. The capped effect retains the
+original centre from the fitted model and can be `missing` when the intermediate
+reference is unsupported. Keep the fitted local baseline, opening state,
+waning, importation, demography, and ascertainment for each climate change.
+The monotonic comparison uses only the monotonic fit's climate effect.
+
+For fixed susceptibility, hold the susceptible proportion at its fitted daily
+mean over days `1:calibration_days`. Use a whole number of seasonal years so
+the endpoints are in the same phase of the seasonal cycle. Adjust the fitted
+log baseline by one constant so mean infection incidence over the last
+generation-history window of the period equals the mean over the same number
+of prehistory days. Each window spans the longest generation lag. This
+balances net growth over the calibration period. The opening incidence must
+be positive and there must be a solution strictly within log adjustments
+±10. Otherwise the fixed-susceptibility result is `missing`. The search
+stops when the relative discrepancy is at most 1e-8 or the root lies between
+neighbouring values at the working precision.
+
+Each trajectory gives daily log reproduction potential, susceptible
+proportion, their effective reproduction number (the potential multiplied by
+the susceptible proportion), daily infections, and expected daily reports.
+Use the fitted infection-to-observation delay and retain the scalar or daily
+reporting multiplier `ascertainment`. The only compartment output of the
+fixed-susceptibility trajectory is the prescribed susceptible proportion.
+"""
+function second_outbreak_scenarios(model::RenewalModel, demography::Demography,
+                                   initial::InitialState, delay::DiscreteDelay;
+                                   log_baseline, climate, monotonic_climate, capped_climate,
+                                   calibration_days::Integer, waning::Real=0, importation=0,
+                                   ascertainment=1)
+    days = model_days(demography)
+    max_lag(model.generation) <= calibration_days <= days && !(calibration_days isa Bool) ||
+        throw(ArgumentError("the calibration period must cover the generation lags and lie within the simulation"))
+    if log_baseline isa AbstractVector
+        length(log_baseline) == days ||
+            throw(ArgumentError("the log baseline needs one entry per model day"))
+    end
+    _check_daily_input(ascertainment, days, "ascertainment")
+
+    population = @view demography.population[1:days]
+    function run_climate(effect)
+        effect isa AbstractVector{<:Real} && length(effect) == days ||
+            throw(ArgumentError("climate effects need one entry per model day"))
+        log_reproduction = log_baseline .+ effect
+        trajectory = simulate_renewal(model, log_reproduction, demography, initial;
+                                      waning, importation)
+        fraction = trajectory.susceptible[1:days] ./ population
+        return _scenario_output(log_reproduction, fraction, trajectory.infection_history,
+                                trajectory.prehistory_days, delay, ascertainment)
+    end
+
+    fitted = run_climate(climate)
+    no_climate = run_climate(zero.(climate))
+    monotonic = run_climate(monotonic_climate)
+    capped = ismissing(capped_climate) ? missing : run_climate(capped_climate)
+
+    fraction = sum(@view fitted.susceptible_fraction[1:calibration_days]) / calibration_days
+    balanced = _balance_fixed_susceptibility(model, fitted.log_reproduction, population, fraction,
+                                             importation, initial.prehistory, calibration_days)
+    fixed_susceptibility = if ismissing(balanced)
+        missing
+    else
+        run = _scenario_output(fitted.log_reproduction .+ balanced.adjustment, fill(fraction, days),
+                               balanced.history, length(initial.prehistory), delay, ascertainment)
+        (; run..., log_baseline_adjustment=balanced.adjustment)
+    end
+    return (; fitted, no_climate, monotonic, capped, fixed_susceptibility)
+end

@@ -296,3 +296,5 @@ end
     @test empty_models.observed.count == 0 && ismissing(empty_models.expected.count)
     @test !empty_models.comparable
 end
+
+include("second_outbreak.jl")

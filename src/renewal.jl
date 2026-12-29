@@ -265,6 +265,15 @@ daily_infections(trajectory::RenewalTrajectory) =
 _daily_value(value::Real, t) = value
 _daily_value(values::AbstractVector, t) = values[t]
 
+function _renewal_pressure(generation, history, day, imported)
+    pressure = convert(eltype(history), imported)
+    for (k, mass) in enumerate(generation.mass)
+        lag = generation.first_lag + k - 1
+        pressure += mass * history[day - lag]
+    end
+    return pressure
+end
+
 function _check_daily_input(value::Real, days, name)
     (value isa Bool || !isfinite(value) || value < 0) &&
         throw(ArgumentError("$(name) must be finite and nonnegative"))
@@ -339,10 +348,7 @@ function simulate_renewal(model::RenewalModel, log_reproduction::AbstractVector{
     recovered[1] = remainder
 
     for t in 1:days
-        pressure = convert(T, _daily_value(importation, t))
-        for (k, g) in enumerate(generation.mass)
-            pressure += g * history[P + t - (generation.first_lag + k - 1)]
-        end
+        pressure = _renewal_pressure(generation, history, P + t, _daily_value(importation, t))
         recovering = zero(T)
         for (k, h) in enumerate(recovery.mass)
             recovering += h * history[P + t - (recovery.first_lag + k - 1)]
