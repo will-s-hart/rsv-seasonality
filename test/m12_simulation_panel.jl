@@ -17,7 +17,7 @@ function simulation_panel_location(id, country, location_index)
     population = vector(1_000_000 * location_index .+ (0:n))
     births = vector(fill(50, n))
     days = 1:n
-    start = findfirst(==(SimulationPanel.REFERENCE_START), dates)
+    start = SimulationFormat.day_index(SimulationPanel.REFERENCE_START, first(dates))
     temperature = 6 .+ location_index .+ days ./ 300
     temperature[1:(start - 1)] .= 1000 # Drives the mean if opening days leak into the reference.
     humidity = 2 .+ location_index .+ days ./ 1000
@@ -62,14 +62,17 @@ end
     end
     @test SimulationPanel.calendar_phase(Date(2013, 1, 1)) == 0
     # Scaling and centring use the same common dates and daily state shares.
-    refday = findfirst(==(Date(2013, 1, 1)), locations[1].dates)
+    refday = SimulationFormat.day_index(Date(2013, 1, 1), first(locations[1].dates))
     means = [mean(sum(member.temperature_c[day] * member.population_share[day]
                       for member in loc.members) for day in eachindex(loc.dates)
                   if loc.dates[day] >= Date(2013, 1, 1))
              for loc in locations]
     @test panel.reference.temperature_c.centre ≈ mean(means)
-    @test abs(mean(mean(input.transmission.climate_effect[findfirst(==(Date(2013, 1, 1)),
-                   input.loc.dates):end]) for input in panel.inputs)) < 1e-13
+    centred_means = map(panel.inputs) do input
+        start = SimulationFormat.day_index(Date(2013, 1, 1), first(input.loc.dates))
+        mean(input.transmission.climate_effect[start:end])
+    end
+    @test abs(mean(centred_means)) < 1e-13
     @test abs(panel.inputs[1].transmission.climate_effect[refday - 1]) > 1
     rainfall = SimulationPanel.generating_inputs(input_bundle, :monotonic_rainfall, parameters, settings)
     mm = first(first(locations).members).precipitation_mm
@@ -83,7 +86,7 @@ end
     for (input, expected) in zip(change.inputs[1:3],
                                   (Date(2016, 7, 4), Date(2017, 7, 3), Date(2016, 7, 4)))
         @test input.change_date == expected
-        day = findfirst(==(expected), input.loc.dates)
+        day = SimulationFormat.day_index(expected, first(input.loc.dates))
         @test exp(input.transmission.baseline[day] - input.transmission.baseline[day - 1]) ≈ 1.18
     end
     @test all(input -> isnothing(input.change_date) && all(==(input.transmission.baseline[1]),
