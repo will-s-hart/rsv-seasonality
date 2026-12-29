@@ -7,78 +7,15 @@ using RSVSeasonality: interpolate_population
 using SHA
 using TOML
 
-module DemographyInputCSV
-include("build_daily_demography.jl")
-end
-
-using .DemographyInputCSV: read_csv, require_columns, natality_code
+include("m9_bundle_format.jl")
+using .M9BundleFormat: read_csv, require_columns, natality_code, read_table, geography,
+    parse_measurement, day_index, native_week_starts, FIRST_DAY, LAST_DAY, TERMINAL_DAY,
+    WEATHER_FIELDS, WEATHER_COLUMNS, WEEKLY_COLUMNS, DEMOGRAPHY_HEADER, STATE_POPULATION_HEADER,
+    COVERAGE_HEADER
 
 const ROOT = dirname(@__DIR__)
-const FIRST_DAY = Dict("JP" => Date(2012, 12, 31), "US" => Date(2012, 12, 30))
-const LAST_DAY = Date(2017, 12, 31)
-const TERMINAL_DAY = LAST_DAY + Day(1)
 const POPULATION_DATE = Date(2017, 7, 1)
 const REFERENCE_MONTH = Dict("JP" => 10, "US" => 7)
-const LOCATION_COLUMNS = split("location_id,country_code,location_name,source_region_id,source_calendar", ',')
-const MEMBER_COLUMNS = split("location_id,state_id,state_name", ',')
-const WEATHER_FIELDS = ("temperature_c", "specific_humidity_g_kg", "precipitation_mm")
-const WEATHER_COLUMNS = ["weather_id", "date", WEATHER_FIELDS...]
-const WEEKLY_COLUMNS = split("location_id,week_start,week_end,source_week_year,source_week_code,count,denominator,source_outlier,coverage,split", ',')
-const COVERAGE_HEADER = "location_id,weeks_present,weeks_with_exposure,temperature_missing_days,humidity_missing_days,rainfall_missing_days,population_missing_days,births_missing_days,population_2017_07_01,status,reason"
-
-function read_table(path, columns)
-    header, rows = read_csv(path)
-    header == columns || error("$(path): expected columns $(join(columns, ','))")
-    return rows
-end
-
-region_order(id) = startswith(id, "hhs") ? (2, parse(Int, id[4:end])) : (1, parse(Int, id[4:end]))
-
-function geography(locations_path, members_path)
-    locations = read_table(locations_path, LOCATION_COLUMNS)
-    ids = [row["location_id"] for row in locations]
-    allunique(ids) && issorted(ids; by=region_order) || error("expected unique, sorted location IDs")
-    members = Dict{String, Vector{String}}()
-    countries = Dict{String, String}()
-    for row in locations
-        id, country = row["location_id"], row["country_code"]
-        calendar = row["source_calendar"]
-        if country == "JP"
-            occursin(r"^JP-\d{2}$", id) && calendar == "japan_diagnosis" ||
-                error("invalid prefecture or calendar for $(id)")
-            members[id] = [id]
-        elseif country == "US"
-            occursin(r"^hhs([1-9]|10)$", id) && calendar == "cdc_mmwr" ||
-                error("invalid HHS region or calendar for $(id)")
-            members[id] = String[]
-        else
-            error("unsupported country $(country)")
-        end
-        countries[id] = country
-    end
-    states = String[]
-    member_rows = read_table(members_path, MEMBER_COLUMNS)
-    issorted(member_rows; by=row -> (region_order(row["location_id"]), row["state_id"])) ||
-        error("expected sorted HHS membership")
-    for row in member_rows
-        id, state = row["location_id"], row["state_id"]
-        get(countries, id, "") == "US" && occursin(r"^US-\d{2}$", state) ||
-            error("invalid HHS member $(state) for $(id)")
-        push!(members[id], state)
-        push!(states, state)
-    end
-    allunique(states) || error("each state or district must belong to one HHS region")
-    all(id -> !isempty(members[id]), ids) || error("each HHS region needs members")
-    return ids, countries, members, sort!(states)
-end
-
-function parse_measurement(::Type{T}, value, path; strictly_positive=false) where T
-    isempty(value) && return missing
-    number = parse(T, value)
-    isfinite(number) && (strictly_positive ? number > 0 : number >= 0) ||
-        error("$(path): invalid value $(value)")
-    return number
-end
 
 function annual_population(path, country, areas)
     header, rows = read_csv(path)
@@ -134,13 +71,11 @@ function opening_anchors(path, areas)
     return entries
 end
 
-days_from(date, start) = Dates.value(date - start) + 1
-
 function daily_population(anchors, references, start)
-    days = days_from(LAST_DAY, start)
+    days = day_index(LAST_DAY, start)
     known_dates = filter(date -> !ismissing(get(anchors, date, missing)), references)
     isempty(known_dates) && return fill(missing, days + 1)
-    estimates = interpolate_population(days_from.(known_dates, start),
+    estimates = interpolate_population(day_index.(known_dates, start),
                                        Float64[anchors[date] for date in known_dates], days)
     function supported(date)
         lower = searchsortedlast(references, date)
@@ -159,12 +94,12 @@ function daily_population(anchors, references, start)
 end
 
 function daily_births(totals, start)
-    births = Vector{Union{Missing, Float64}}(missing, days_from(LAST_DAY, start))
+    births = Vector{Union{Missing, Float64}}(missing, day_index(LAST_DAY, start))
     for period in firstdayofmonth(start):Month(1):LAST_DAY
         source_month = period == Date(2012, 12, 1) && !haskey(totals, period) ?
                        Date(2013, 12, 1) : period
-        first_day = days_from(max(period, start), start)
-        last_day = days_from(min(lastdayofmonth(period), LAST_DAY), start)
+        first_day = day_index(max(period, start), start)
+        last_day = day_index(min(lastdayofmonth(period), LAST_DAY), start)
         births[first_day:last_day] .= get(totals, source_month, missing) / daysinmonth(period)
     end
     return births
@@ -210,14 +145,14 @@ end
 
 function write_demography(directory, ids, countries, members, states, part)
     open(joinpath(directory, "state_population_daily.csv"), "w") do io
-        println(io, "state_id,date,population")
+        println(io, STATE_POPULATION_HEADER)
         for id in states, (i, date) in enumerate(FIRST_DAY["US"]:TERMINAL_DAY)
             println(io, id, ",", date, ",", csv_value(part[id].population[i]))
         end
     end
     summary = Dict()
     open(joinpath(directory, "demography_daily.csv"), "w") do io
-        println(io, "location_id,date,population,births")
+        println(io, DEMOGRAPHY_HEADER)
         for id in ids
             start = FIRST_DAY[countries[id]]
             # Arithmetic with a missing component leaves the whole region-day missing.
@@ -229,7 +164,7 @@ function write_demography(directory, ids, countries, members, states, part)
             end
             summary[id] = (population_missing=count(ismissing, population),
                            births_missing=count(ismissing, births),
-                           reference_population=population[days_from(POPULATION_DATE, start)])
+                           reference_population=population[day_index(POPULATION_DATE, start)])
         end
     end
     return summary
@@ -277,7 +212,7 @@ function surveillance_coverage(path, ids, countries)
         country = countries[id]
         weeks_present = weeks_with_exposure = 0
         has_eligible = false
-        dates = range(FIRST_DAY[country]; step=Week(1), length=261)
+        dates = native_week_starts(country)
         for start in dates
             finish = start + Day(6)
             row_index += 1
@@ -359,7 +294,7 @@ function stage_bundle(format_dir, inputs, output; data_kind="empirical", command
     input_paths = merge(inputs, Dict("locations" => locations, "hhs-members" => hhs_members))
     digests = Dict(key => file_sha256(path) for (key, path) in input_paths)
     sources = manifest_sources(inputs["sources"], digests)
-    ids, countries, members, states = geography(locations, hhs_members)
+    (; ids, countries, members, states) = geography(locations, hhs_members)
     prefectures = filter(id -> countries[id] == "JP", ids)
     opening = opening_anchors(get(inputs, "opening-2012", nothing), union(prefectures, states))
     part = merge(stage_country_demography(inputs["jp-population"], inputs["jp-births"], "JP", prefectures, opening),

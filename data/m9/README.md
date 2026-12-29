@@ -87,6 +87,42 @@ Store each US state's or DC's population separately using the documented Census 
 
 ## Reading the bundle for fitting
 
+From the repository root, load the prepared bundle with Julia:
+
+```julia
+include("scripts/read_m9_bundle.jl")
+using .M9FittingInputs
+
+bundle = read_m9_bundle(ENV["M9_BUNDLE"])
+locations = available_locations(bundle)
+for location in locations
+    demography = renewal_demography(location)
+    for week in location.weeks
+        week.split === :train || continue
+        observation = weekly_observation(location, week)
+        ismissing(observation) && continue
+        # Use week.days to index the daily trajectory for the observation.
+    end
+end
+```
+
+`bundle.locations` includes every location in `locations.csv`, and
+`bundle[id]` retrieves an individual location. `available_locations` uses the
+staged coverage status. Pass `rainfall=true` to require complete precipitation
+as well. Each location exposes its coverage row, native dates, counts,
+denominators, source week labels and outlier flags. A blank split is `missing`.
+Select the weeks separately for each fitting fold. `weekly_observation` returns
+`missing` if the count is missing or the denominator is missing or zero.
+
+`location.dates` indexes model days, births, weather and member population
+shares. The population vectors for the location and its members have one
+extra entry for the terminal day start (2018-01-01). The US date series
+includes 2017-12-31 even though the last US surveillance week ends the day
+before. Each Japanese location has one weather member and each US region
+has its listed states or district. The reader preserves missing fields and
+returns missing shares for the whole region-day if any member population is
+missing.
+
 Join each modeled US region to its members and each member to its own weather and population for the same date. Use the daily state share `P_state(date) / sum(P_member(date))` as its weight. Evaluate the chosen climate function on the state weather using the region's fitted context, where applicable. The M10 working default is the population-weighted mean of the resulting state log climate effects, which enters the regional log reproduction number alongside the regional baseline. Japan evaluates the response once per prefecture and day. If a member lacks weather used by the model or population, the region's climate response for that date is unavailable. Renormalizing over observed states would change the modeled footprint. [Proposed choice of response scale](../../notes/decisions.md#proposed)
 
 Store variables in the physical units above. Fit the weather scales and response centre inside each fold using weather from training locations and dates only. The preliminary split uses 2013–2016 weather for scaling. Give each retained location equal total weight and give its dates equal weight. For a US location-day, distribute that day's weight across the state weather rows by the same population shares. In rainfall arms using the pilot transform, apply `log1p` to rainfall in millimetres before scaling. Use the fitted reference for all weather evaluated by that fit. [Training reference](../../notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot) · [Pilot rainfall transform](../../notes/decisions.md#precipitation-as-a-rival-weather-driver-23-december-2026)

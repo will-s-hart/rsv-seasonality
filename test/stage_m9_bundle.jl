@@ -3,6 +3,8 @@ using Test
 using TOML
 
 include(joinpath(@__DIR__, "..", "scripts", "stage_m9_bundle.jl"))
+include(joinpath(@__DIR__, "..", "scripts", "read_m9_bundle.jl"))
+using .M9FittingInputs
 
 @testset "Stage version 1 analysis bundle from partial demography" begin
     mktempdir() do tmp
@@ -61,6 +63,7 @@ include(joinpath(@__DIR__, "..", "scripts", "stage_m9_bundle.jl"))
                 country = startswith(id, "JP") ? "JP" : "US"
                 for day in M9Bundle.FIRST_DAY[country]:M9Bundle.LAST_DAY
                     temperature = id in ("US-34", "US-36") && day == Date(2014, 2, 1) ? "" : "1"
+                    id == "US-09" && (temperature = "-1.5")
                     rainfall = id == "US-23" && day == Date(2014, 2, 1) ? "" : "0"
                     println(io, join((id, day, temperature, 2, rainfall), ','))
                 end
@@ -75,6 +78,13 @@ include(joinpath(@__DIR__, "..", "scripts", "stage_m9_bundle.jl"))
                     split = M9Bundle.week_split(start, finish)
                     source_year = year(start + Day(3))
                     observations = id == "hhs2" ? ",,10,,suppressed" : "01,0,10,,present"
+                    if id == "hhs1" && i == 2
+                        observations = "1302,0,0,0,present"
+                    elseif id == "hhs1" && i == 3
+                        observations = "1303,0,10,1,present"
+                    elseif id == "hhs2" && i == 2
+                        observations = "1302,5,,,incomplete"
+                    end
                     println(io, id, ",", start, ",", finish, ",", source_year, ",", observations, ",", split)
                 end
             end
@@ -128,7 +138,7 @@ include(joinpath(@__DIR__, "..", "scripts", "stage_m9_bundle.jl"))
         @test coverage["hhs2"]["births_missing_days"] == "28"
         @test coverage["hhs2"]["population_2017_07_01"] == ""
         @test coverage["hhs2"]["population_missing_days"] == "1829"
-        @test coverage["hhs2"]["weeks_with_exposure"] == "261"
+        @test coverage["hhs2"]["weeks_with_exposure"] == "260"
         @test coverage["hhs2"]["weeks_present"] == "0"
         @test occursin("no eligible surveillance weeks", coverage["hhs2"]["reason"])
         manifest = TOML.parsefile(joinpath(output, "manifest.toml"))
@@ -137,5 +147,84 @@ include(joinpath(@__DIR__, "..", "scripts", "stage_m9_bundle.jl"))
         @test manifest["files"]["weekly.csv"] == M9Bundle.file_sha256(inputs["weekly"])
         @test length(manifest["files"]) == 7
         @test_throws ErrorException M9Bundle.stage_bundle(tmp, inputs, output)
+
+        @testset "Read the staged bundle for fitting" begin
+            bundle = read_m9_bundle(output)
+            @test bundle.data_kind == "synthetic"
+            @test [loc.id for loc in bundle.locations] == ["JP-01", "hhs1", "hhs2"]
+            @test [loc.id for loc in available_locations(bundle)] == ["hhs1"]
+            @test isempty(available_locations(bundle; rainfall=true))
+            @test_throws KeyError bundle["absent"]
+
+            japan, region, incomplete = bundle.locations
+            @test japan.source_region_id == "01"
+            @test japan.source_calendar == "japan_diagnosis"
+            @test region.source_calendar == "cdc_mmwr"
+            @test length(japan.weeks) == length(region.weeks) == 261
+            @test first(japan.dates) == Date(2012, 12, 31)
+            @test first(region.dates) == Date(2012, 12, 30)
+            @test last(japan.dates) == last(region.dates) == Date(2017, 12, 31)
+            @test last(japan.weeks).end_date == last(japan.dates)
+            @test last(region.weeks).end_date == Date(2017, 12, 30)
+            for loc in bundle.locations, week in loc.weeks
+                @test loc.dates[week.days] == week.start_date:week.end_date
+            end
+            @test length(japan.dates) == last(last(japan.weeks).days)
+            @test length(region.dates) == last(last(region.weeks).days) + 1
+            @test count(w -> ismissing(w.split), japan.weeks) == 2
+            @test count(w -> ismissing(w.split), region.weeks) == 1
+            @test first(japan.weeks).source_week_year == 2013
+            @test first(japan.weeks).source_week_code == "01"
+            @test first(japan.weeks).count == 0
+            @test first(japan.weeks).denominator == 10
+            @test ismissing(first(japan.weeks).split)
+            @test japan.weeks[2].split == :train
+            @test last(japan.weeks).split == :tune
+            @test weekly_observation(japan, japan.weeks[2]).cases == 0
+
+            @test region.weeks[2].source_outlier === false
+            @test region.weeks[2].denominator == 0
+            @test ismissing(weekly_observation(region, region.weeks[2]))
+            @test region.weeks[3].source_week_code == "1303"
+            flagged = weekly_observation(region, region.weeks[3])
+            @test flagged.positives == 0
+            @test flagged.denominator.tests == 10
+            @test flagged.source_outlier === true
+            @test incomplete.weeks[1].coverage == "suppressed"
+            @test ismissing(incomplete.weeks[1].count)
+            @test incomplete.weeks[1].denominator == 10
+            @test incomplete.weeks[2].count == 5
+            @test ismissing(incomplete.weeks[2].denominator)
+            @test ismissing(weekly_observation(incomplete, incomplete.weeks[1]))
+
+            @test only(japan.members).id == japan.id
+            @test only(japan.members).population_share[1] == 1
+            @test [m.id for m in region.members] == ["US-09", "US-23"]
+            first_state, second_state = region.members
+            @test first_state.temperature_c[1] == -1.5
+            @test second_state.temperature_c[1] == 1
+            @test first_state.precipitation_mm[1] == 0
+            gap_date = Date(2014, 2, 1)
+            gap = findfirst(date -> date == gap_date, region.dates)
+            @test ismissing(second_state.precipitation_mm[gap])
+            @test all(m -> !ismissing(m.population_share[gap]), region.members)
+            @test all(m -> ismissing(m.population_share[gap]), incomplete.members)
+            @test incomplete.members[1].population[gap] == 400
+            @test ismissing(incomplete.members[2].population[gap])
+            @test ismissing(incomplete.members[1].temperature_c[gap])
+            @test first_state.population_share[1] ≈ first_state.population[1] / region.population[1]
+            @test first_state.population_share[1] < first_state.population_share[end] ≈ 0.4
+            @test first_state.population_share[end] + second_state.population_share[end] ≈ 1
+            @test length(first_state.population) == length(first_state.population_share) + 1
+            @test last(first_state.temperature_c) == -1.5
+
+            demographic = renewal_demography(region)
+            @test length(demographic.births) == length(region.dates)
+            @test length(demographic.population) == length(region.dates) + 1
+            @test last(demographic.births) == 2
+            @test last(demographic.population) == 500
+            @test ismissing(last(incomplete.population))
+            @test_throws ArgumentError renewal_demography(incomplete)
+        end
     end
 end
