@@ -43,6 +43,8 @@ Largest lag with stored mass.
 """
 max_lag(delay::DiscreteDelay) = delay.first_lag + length(delay.mass) - 1
 
+_last_positive_lag(delay::DiscreteDelay) = delay.first_lag + findlast(>(0), delay.mass) - 1
+
 """
     delay_mass(delay::DiscreteDelay, lag)
 
@@ -212,10 +214,10 @@ model_days(demography::Demography) = length(demography.births)
     InitialState(susceptible, prehistory)
 
 Susceptible count at the start of day 1 and daily infections on days
-`1 - P, ..., 0` (oldest first). The prehistory must cover the longest
-generation and recovery lags. The initial infected pool follows from the
-prehistory and the recovery time; the recovered pool is the remainder of the
-day-1 population.
+`1 - P, ..., 0` (oldest first). The prehistory must cover all positive-probability
+generation lags and all stored recovery lags. The initial infected pool
+follows from the prehistory and the recovery time; the recovered pool is the
+remainder of the day-1 population.
 """
 struct InitialState{T<:Real}
     susceptible::T
@@ -267,9 +269,11 @@ _daily_value(values::AbstractVector, t) = values[t]
 
 function _renewal_pressure(generation, history, day, imported)
     pressure = convert(eltype(history), imported)
-    for (k, mass) in enumerate(generation.mass)
+    # Any stored lags beyond the available prehistory have zero probability.
+    last_index = min(length(generation.mass), day - generation.first_lag)
+    for k in 1:last_index
         lag = generation.first_lag + k - 1
-        pressure += mass * history[day - lag]
+        pressure += generation.mass[k] * history[day - lag]
     end
     return pressure
 end
@@ -320,8 +324,8 @@ function simulate_renewal(model::RenewalModel, log_reproduction::AbstractVector{
 
     generation, recovery = model.generation, model.recovery
     P = length(initial.prehistory)
-    P >= max(max_lag(generation), max_lag(recovery)) ||
-        throw(ArgumentError("prehistory must cover the longest generation and recovery lags"))
+    P >= max(_last_positive_lag(generation), max_lag(recovery)) ||
+        throw(ArgumentError("prehistory must cover positive-probability generation lags and all stored recovery lags"))
 
     T = float(promote_type(eltype(log_reproduction), eltype(demography.population),
                            typeof(waning), eltype(importation), eltype(initial.prehistory),
@@ -406,7 +410,7 @@ function euler_lotka_growth_rate(generation::DiscreteDelay, reproduction::Real)
         throw(ArgumentError("generation delays must start at lag one or later"))
     log_reproduction = log(reproduction)
     iszero(log_reproduction) && return zero(log_reproduction)
-    last_lag = generation.first_lag + findlast(>(0), generation.mass) - 1
+    last_lag = _last_positive_lag(generation)
     function excess(r)
         pivot = r < 0 ? last_lag : generation.first_lag
         scaled = sum(m * exp(-r * (generation.first_lag + k - 1 - pivot))

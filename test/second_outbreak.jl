@@ -91,6 +91,58 @@ end
                                              kwargs..., waning=0).fixed_susceptibility)
 end
 
+@testset "Keep exact fixed-susceptibility solutions on incidence plateaus" begin
+    days = 365
+    delay = DiscreteDelay([1.0])
+    one_day = DiscreteDelay([1.0]; first_lag=1)
+    model = RenewalModel(one_day, one_day; incidence=LinearIncidence())
+    demography = constant_demography(100, days; births_per_day=50)
+    climate = zeros(days)
+    kwargs = (; climate, monotonic_climate=climate, capped_climate=missing)
+    initial = InitialState(50, [50])
+    runs = second_outbreak_scenarios(model, demography, initial, delay;
+                                    kwargs..., log_baseline=log(3), calibration_days=days)
+    @test runs.fitted.susceptible_fraction == fill(0.5, days)
+    @test runs.fitted.daily_infections == fill(50, days)
+    @test runs.fixed_susceptibility.log_baseline_adjustment == 0
+    @test runs.fixed_susceptibility.daily_infections == runs.fitted.daily_infections
+
+    # Calibrate against day one, whose susceptible proportion is exactly one half.
+    # The original baseline gives too few infections and the upper bound reaches the cap.
+    fixed = second_outbreak_scenarios(model, demography, initial, delay;
+                                     kwargs..., log_baseline=0.0, calibration_days=1).fixed_susceptibility
+    @test fixed.log_baseline_adjustment == 10
+    @test fixed.daily_infections[1] == 50
+
+    # At the lower bound R = 1, with infection pressure 25 from each source.
+    smaller_seed = InitialState(50, [25])
+    fixed = second_outbreak_scenarios(model, demography, smaller_seed, delay;
+                                     kwargs..., log_baseline=10.0, importation=25,
+                                     calibration_days=1).fixed_susceptibility
+    @test fixed.log_baseline_adjustment == -10
+    @test fixed.daily_infections[1] == 25
+end
+
+@testset "Zero-probability generation lags leave calibration unchanged" begin
+    days = 365
+    recovery = DiscreteDelay([1.0]; first_lag=2)
+    model = RenewalModel(DiscreteDelay([0.25, 0.75]; first_lag=1), recovery)
+    # The additional lags extend past the calibration period and available prehistory.
+    padded_generation = DiscreteDelay(vcat(model.generation.mass, zeros(days)); first_lag=1)
+    padded = RenewalModel(padded_generation, recovery)
+    demography = constant_demography(10_000, days; births_per_day=1)
+    initial = InitialState(6000, [20, 5])
+    delay = DiscreteDelay([1.0]; first_lag=0)
+    climate = [0.3 * cospi(2 * t / days) for t in 1:days]
+    kwargs = (; log_baseline=0.5, climate, monotonic_climate=-climate, capped_climate=missing,
+                calibration_days=days, waning=1/300, importation=0.2)
+    runs = second_outbreak_scenarios(model, demography, initial, delay; kwargs...)
+    padded_runs = second_outbreak_scenarios(padded, demography, initial, delay; kwargs...)
+    @test padded_runs.fitted == runs.fitted
+    @test padded_runs.fixed_susceptibility == runs.fixed_susceptibility
+    @test sum(runs.fixed_susceptibility.daily_infections[end-1:end]) ≈ 25 rtol=1e-8
+end
+
 @testset "Fixed-susceptibility balance at Float32 precision" begin
     model = RenewalModel(DiscreteDelay(Float32[0.25, 0.75]; first_lag=1),
                          DiscreteDelay(Float32[1]; first_lag=3))

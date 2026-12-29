@@ -67,49 +67,54 @@ function _fixed_susceptibility_history!(history, model, log_reproduction, adjust
     return true
 end
 
-function _balance_fixed_susceptibility(model, log_reproduction, population, fraction, importation,
-                                       prehistory, calibration_days)
-    P = length(prehistory)
-    lags = max_lag(model.generation)
-    days = length(log_reproduction)
-    T = float(promote_type(eltype(log_reproduction), eltype(population), typeof(fraction),
-                           eltype(importation), eltype(prehistory), eltype(model.generation.mass)))
-    history = Vector{T}(undef, P + days)
-    history[1:P] .= prehistory
-    opening = sum(@view history[(P - lags + 1):P])
-    fraction > 0 && isfinite(opening) && opening > 0 || return missing
-    closing = (P + calibration_days - lags + 1):(P + calibration_days)
-    function relative_change(adjustment)
-        _fixed_susceptibility_history!(history, model, log_reproduction, adjustment,
-                                       population, fraction, importation, P, calibration_days) ||
-            return NaN
-        return sum(@view history[closing]) / opening - 1
-    end
+function _fixed_susceptibility_adjustment(relative_change, original)
+    iszero(relative_change(original)) && return original
 
     # More transmission cannot reduce future incidence with a prescribed susceptible pool.
     # These bounds multiply the original baseline by exp(-10) and exp(10).
-    lower, upper = oftype(fraction, -10), oftype(fraction, 10)
-    lower_change, upper_change = relative_change(lower), relative_change(upper)
+    lower, upper = oftype(original, -10), oftype(original, 10)
+    lower_change = relative_change(lower)
+    iszero(lower_change) && return lower
+    upper_change = relative_change(upper)
+    iszero(upper_change) && return upper
     lower_change < 0 < upper_change || return missing
-    adjustment = missing
     for _ in 1:100
         middle = (lower + upper) / 2
         if !(lower < middle < upper)
             # The root lies between neighbouring values at the working precision.
-            adjustment = abs(lower_change) <= abs(upper_change) ? lower : upper
-            break
+            return abs(lower_change) <= abs(upper_change) ? lower : upper
         end
         change = relative_change(middle)
         isnan(change) && return missing
-        if abs(change) <= 1e-8
-            adjustment = middle
-            break
-        elseif change < 0
+        abs(change) <= 1e-8 && return middle
+        if change < 0
             lower, lower_change = middle, change
         else
             upper, upper_change = middle, change
         end
     end
+    return missing
+end
+
+function _balance_fixed_susceptibility(model, log_reproduction, population, fraction, importation,
+                                       prehistory, calibration_days, generation_lag)
+    P = length(prehistory)
+    days = length(log_reproduction)
+    T = float(promote_type(eltype(log_reproduction), eltype(population), typeof(fraction),
+                           eltype(importation), eltype(prehistory), eltype(model.generation.mass)))
+    history = Vector{T}(undef, P + days)
+    history[1:P] .= prehistory
+    opening = sum(@view history[(P - generation_lag + 1):P])
+    fraction > 0 && isfinite(opening) && opening > 0 || return missing
+    closing = (P + calibration_days - generation_lag + 1):(P + calibration_days)
+    function relative_change(adjustment)
+        _fixed_susceptibility_history!(history, model, log_reproduction, adjustment,
+                                       population, fraction, importation, P, calibration_days) ||
+            return NaN
+        return (sum(@view history[closing]) - opening) / opening
+    end
+
+    adjustment = _fixed_susceptibility_adjustment(relative_change, zero(fraction))
     ismissing(adjustment) && return missing
     _fixed_susceptibility_history!(history, model, log_reproduction, adjustment,
                                    population, fraction, importation, P, days) || return missing
@@ -135,12 +140,17 @@ mean over days `1:calibration_days`. Use a whole number of seasonal years so
 the endpoints are in the same phase of the seasonal cycle. Adjust the fitted
 log baseline by one constant so mean infection incidence over the last
 generation-history window of the period equals the mean over the same number
-of prehistory days. Each window spans the longest generation lag. This
-balances net growth over the calibration period. The opening incidence must
-be positive and there must be a solution strictly within log adjustments
-±10. Otherwise the fixed-susceptibility result is `missing`. The search
-stops when the relative discrepancy is at most 1e-8 or the root lies between
-neighbouring values at the working precision.
+of prehistory days. Each window spans the last generation lag with positive
+probability. This balances net growth over the calibration period. The
+opening incidence must be positive and the search must find a solution with
+a log adjustment in the closed interval [−10, 10]. Otherwise the
+fixed-susceptibility result is `missing`. Use the original baseline when it
+balances incidence exactly. Then check for exact equality at the lower and
+upper bounds, in that order. Otherwise, bisect until the relative discrepancy
+is at most 1e-8 or the root lies between neighbouring values at the working
+precision, using the value with the smaller discrepancy in the latter case.
+The calibration is for forward simulation. Differentiation through the
+baseline adjustment is unsupported.
 
 Each trajectory gives daily log reproduction potential, susceptible
 proportion, their effective reproduction number (the potential multiplied by
@@ -155,8 +165,9 @@ function second_outbreak_scenarios(model::RenewalModel, demography::Demography,
                                    calibration_days::Integer, waning::Real=0, importation=0,
                                    ascertainment=1)
     days = model_days(demography)
-    max_lag(model.generation) <= calibration_days <= days && !(calibration_days isa Bool) ||
-        throw(ArgumentError("the calibration period must cover the generation lags and lie within the simulation"))
+    generation_lag = _last_positive_lag(model.generation)
+    generation_lag <= calibration_days <= days && !(calibration_days isa Bool) ||
+        throw(ArgumentError("the calibration period must cover the positive-probability generation lags and lie within the simulation"))
     if log_baseline isa AbstractVector
         length(log_baseline) == days ||
             throw(ArgumentError("the log baseline needs one entry per model day"))
@@ -182,7 +193,8 @@ function second_outbreak_scenarios(model::RenewalModel, demography::Demography,
 
     fraction = sum(@view fitted.susceptible_fraction[1:calibration_days]) / calibration_days
     balanced = _balance_fixed_susceptibility(model, fitted.log_reproduction, population, fraction,
-                                             importation, initial.prehistory, calibration_days)
+                                             importation, initial.prehistory, calibration_days,
+                                             generation_lag)
     fixed_susceptibility = if ismissing(balanced)
         missing
     else
