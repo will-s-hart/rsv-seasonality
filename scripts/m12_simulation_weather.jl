@@ -51,6 +51,7 @@ function weather_reference(locations, coordinate)
     location_mean(f, loc) = sum(f.(getproperty(loc, coordinate)) .* loc.shares) / size(loc.shares, 1)
     centre = mean(loc -> location_mean(identity, loc), locations)
     sd = sqrt(mean(loc -> location_mean(x -> (x - centre)^2, loc), locations))
+    sd > 0 || error("zero common standard deviation for $(coordinate)")
     return (; centre, sd)
 end
 
@@ -58,7 +59,8 @@ function write_coverage(io, locations, temperature, humidity)
     println(io, join(("location", "country", "year", "reference_sd", "half_width_sd",
                       "days", SEASONS...), ','))
     season_by_day = season.(DATES)
-    days_by_year = [findall(==(y), year.(DATES)) for y in year(first(DATES)):year(last(DATES))]
+    year_by_day = year.(DATES)
+    days_by_year = [findall(==(y), year_by_day) for y in unique(year_by_day)]
     for loc in locations
         t = (loc.temperatures .- temperature.centre) ./ temperature.sd
         q = (loc.humidities .- humidity.centre) ./ humidity.sd
