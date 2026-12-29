@@ -792,21 +792,26 @@ Older diagnostics were removed at the reset and are kept at the [archive tag](..
 
 ### Assemble the 57-location analysis bundle
 
-Run `stage_m9_bundle.jl` on the staged daily weather and 2013–2017 weekly
-surveillance CSVs. Supply the geography tables under `data/m9/` from the
-[bundle-format PR](https://github.com/will-s-hart/rsv-seasonality/pull/667).
-Set `M9_FORMAT` to their directory or omit `--format-dir` to use `data/m9/`
-in the current checkout. The weather table must retain one row per prefecture
-or US state and day. The weekly table must retain the native calendar rows for
-every study location, with empty fields where a count or exposure is unavailable.
+Run `stage_m9_bundle.jl` with the staged daily weather, the historical CDC
+PCR export filtered to 2013–2017, and the directory of final 2013–2017
+NESID workbooks. Install the [Python staging dependencies](../python/requirements-demography.txt)
+for the weekly surveillance step. Set `PYTHON` to the interpreter path if
+these are installed outside the default `python3` environment.
 
 ```sh
 julia --startup-file=no --project=. scripts/stage_m9_bundle.jl \
-    --format-dir "$M9_FORMAT" --weather "$M9_WEATHER" --weekly "$M9_WEEKLY" \
+    --weather "$M9_WEATHER" --cdc-pcr "$CDC_PCR_2013_2017" --nesid-dir "$NESID_DIR" \
     --jp-population "$JP_POPULATION" --jp-births "$JP_BIRTHS" \
     --us-population "$US_POPULATION" --us-births "$US_BIRTHS" \
     --opening-2012 "$OPENING_2012" --sources "$M9_SOURCES" --output "$M9_BUNDLE"
 ```
+
+This command stages the [native surveillance weeks](../data/m9/README.md#weekly-surveillance)
+as part of assembly. If weekly surveillance has already been staged, pass
+`--weekly "$M9_WEEKLY"` in place of the CDC and NESID options. The weather
+table must retain one row per prefecture or US state and day. The geography
+tables default to `data/m9/`. To supply them from another directory, use
+`--format-dir`.
 
 Use the annual resident population and monthly residence births in the
 [normalized demography schemas](../data/pilots/demography/README.md).
@@ -836,8 +841,9 @@ source. Use the corresponding option name without the leading dashes as
 `transformation`. Include the ERA5 snapshot, gridded resident counts,
 boundaries and civil clocks in weather provenance, and link to the upstream
 pins or record their checksums when available. The command adds the checksum
-of each assembled input and checksums for all output CSVs. The weekly
-surveillance source is the published region, including reports from outside
+of each assembled input and checksums for all output CSVs. Use separate
+`weekly` entries for the CDC export and NESID workbooks, including the
+upstream pins for both. The US weekly surveillance source is the published region, including reports from outside
 the modeled state footprint where applicable.
 
 Choose a new output directory. The bundle includes a run record and

@@ -160,7 +160,7 @@ def read_nesid_pilot_exports(paths):
     return observations
 
 
-def weekly_rows(cdc_path, nesid_dir, nesid_pilot_exports=()):
+def weekly_rows(cdc_path, nesid_dir, nesid_pilot_exports=(), *, locations=LOCATIONS):
     first_end = native.mmwr_year_start(FIRST_YEAR) + timedelta(days=6)
     last_end = native.mmwr_year_start(LAST_YEAR + 1) - timedelta(days=1)
     cdc_ends = tuple(
@@ -170,7 +170,7 @@ def weekly_rows(cdc_path, nesid_dir, nesid_pilot_exports=()):
     japan = list(japan_weeks(nesid_dir))
     pilot = read_nesid_pilot_exports(nesid_pilot_exports)
 
-    with LOCATIONS.open(encoding="utf-8", newline="") as stream:
+    with locations.open(encoding="utf-8", newline="") as stream:
         for location in csv.DictReader(stream):
             location_id = location["location_id"]
             region = location["source_region_id"]
@@ -191,12 +191,12 @@ def weekly_rows(cdc_path, nesid_dir, nesid_pilot_exports=()):
                     )
 
 
-def stage_weekly(cdc_path, nesid_dir, output, nesid_pilot_exports=()):
+def stage_weekly(cdc_path, nesid_dir, output, nesid_pilot_exports=(), *, locations=LOCATIONS):
     japan_paths = [] if nesid_dir is None else [
         nesid_dir / native.workbook_name(year, table)
         for year in YEARS for table in ("8-1", "14-1")
     ]
-    inputs = [cdc_path, LOCATIONS, *japan_paths, *nesid_pilot_exports]
+    inputs = [cdc_path, locations, *japan_paths, *nesid_pilot_exports]
     native.require(
         output.resolve() not in {path.resolve() for path in inputs},
         "output must be separate from the source files",
@@ -210,7 +210,7 @@ def stage_weekly(cdc_path, nesid_dir, output, nesid_pilot_exports=()):
             temporary = Path(stream.name)
             writer = csv.writer(stream, lineterminator="\n")
             writer.writerow(WEEKLY_FIELDS)
-            writer.writerows(weekly_rows(cdc_path, nesid_dir, nesid_pilot_exports))
+            writer.writerows(weekly_rows(cdc_path, nesid_dir, nesid_pilot_exports, locations=locations))
         temporary.replace(output)
     finally:
         if temporary is not None:
@@ -229,10 +229,12 @@ def main():
     parser.add_argument("--nesid-dir", type=Path, help="directory of finalized NESID annual workbooks")
     parser.add_argument("--nesid-pilot-export", action="append", default=[], type=Path,
                         help="training or tuning export for the two pilot prefectures")
+    parser.add_argument("--locations", type=Path, default=LOCATIONS, help="bundle geography CSV")
     parser.add_argument("--output", required=True, type=Path, help="path for the staged weekly CSV")
     args = parser.parse_args()
     try:
-        stage_weekly(args.cdc_pcr, args.nesid_dir, args.output, args.nesid_pilot_export)
+        stage_weekly(args.cdc_pcr, args.nesid_dir, args.output,
+                     args.nesid_pilot_export, locations=args.locations)
     except (ValueError, OSError, csv.Error) as error:
         parser.exit(1, f"{parser.prog}: {error}\n")
 
