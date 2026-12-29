@@ -81,7 +81,8 @@ end
 
 function main(args)
     length(args) == 2 || error("usage: julia --project=. scripts/m12_simulation_weather.jl BUNDLE OUTPUT")
-    bundle, output = args
+    bundle, output = abspath.(args)
+    (ispath(output) || islink(output)) && error("output path already exists: $(output)")
     started = now(UTC)
     manifest = TOML.parsefile(joinpath(bundle, "manifest.toml"))
     manifest["schema_version"] == 1 || error("expected M9 bundle schema version 1")
@@ -89,32 +90,35 @@ function main(args)
     temperature = weather_reference(locations, :temperatures)
     humidity = weather_reference(locations, :humidities)
     root = dirname(@__DIR__)
-    mkpath(output)
-    open(joinpath(output, "coverage.csv"), "w") do io
-        write_coverage(io, locations, temperature, humidity)
-    end
-    record = Dict(
-        "data_kind" => manifest["data_kind"], "julia_version" => string(VERSION),
-        "code_revision" => readchomp(`git -C $root rev-parse HEAD`),
-        "uncommitted_changes" => !isempty(read(`git -C $root status --porcelain`, String)),
-        "project_sha256" => bytes2hex(open(sha256, joinpath(root, "Project.toml"))),
-        "started_utc" => string(started), "ended_utc" => string(now(UTC)),
-        "input_sha256" => Dict(name => manifest["files"][name] for name in
-           ("locations.csv", "hhs_members.csv", "weather_daily.csv", "state_population_daily.csv")),
-        "first_day" => string(first(DATES)), "last_day" => string(last(DATES)),
-        "locations" => [loc.id for loc in locations],
-        "reference_pairs" => [[p, p] for p in REFERENCE_POINTS],
-        "half_widths_sd" => collect(HALF_WIDTHS), "primary_half_width_sd" => 0.25,
-        "weighting" => "Equal locations and days within locations; daily population shares within each US region",
-        "seasons" => collect(SEASONS),
-        "temperature_c" => Dict("mean" => temperature.centre, "sd" => temperature.sd),
-        "specific_humidity_g_kg" => Dict("mean" => humidity.centre, "sd" => humidity.sd),
-        "coverage_sha256" => bytes2hex(open(sha256, joinpath(output, "coverage.csv"))),
-    )
-    environment = joinpath(root, "Manifest.toml")
-    isfile(environment) && (record["environment_manifest_sha256"] = bytes2hex(open(sha256, environment)))
-    open(joinpath(output, "run.toml"), "w") do io
-        TOML.print(io, record; sorted=true)
+    staging_parent = mkpath(dirname(output))
+    mktempdir(staging_parent) do staging
+        open(joinpath(staging, "coverage.csv"), "w") do io
+            write_coverage(io, locations, temperature, humidity)
+        end
+        record = Dict(
+            "data_kind" => manifest["data_kind"], "julia_version" => string(VERSION),
+            "code_revision" => readchomp(`git -C $root rev-parse HEAD`),
+            "uncommitted_changes" => !isempty(read(`git -C $root status --porcelain`, String)),
+            "project_sha256" => bytes2hex(open(sha256, joinpath(root, "Project.toml"))),
+            "started_utc" => string(started), "ended_utc" => string(now(UTC)),
+            "input_sha256" => Dict(name => manifest["files"][name] for name in
+               ("locations.csv", "hhs_members.csv", "weather_daily.csv", "state_population_daily.csv")),
+            "first_day" => string(first(DATES)), "last_day" => string(last(DATES)),
+            "locations" => [loc.id for loc in locations],
+            "reference_pairs" => [[p, p] for p in REFERENCE_POINTS],
+            "half_widths_sd" => collect(HALF_WIDTHS), "primary_half_width_sd" => 0.25,
+            "weighting" => "Equal locations and days within locations; daily population shares within each US region",
+            "seasons" => collect(SEASONS),
+            "temperature_c" => Dict("mean" => temperature.centre, "sd" => temperature.sd),
+            "specific_humidity_g_kg" => Dict("mean" => humidity.centre, "sd" => humidity.sd),
+            "coverage_sha256" => bytes2hex(open(sha256, joinpath(staging, "coverage.csv"))),
+        )
+        environment = joinpath(root, "Manifest.toml")
+        isfile(environment) && (record["environment_manifest_sha256"] = bytes2hex(open(sha256, environment)))
+        open(joinpath(staging, "run.toml"), "w") do io
+            TOML.print(io, record; sorted=true)
+        end
+        mv(staging, output)
     end
 end
 
