@@ -1,9 +1,9 @@
 using Dates
 using SHA: sha256
-using Statistics: mean
 using TOML
 
 include("read_m9_bundle.jl")
+include("m9_weather_reference.jl")
 using .M9FittingInputs: optional_float, read_series
 using .M9FittingInputs.M9BundleFormat: FIRST_DAY, LAST_DAY, TERMINAL_DAY,
     WEATHER_COLUMNS, STATE_POPULATION_HEADER, day_index, geography, parse_measurement
@@ -51,14 +51,6 @@ function location_weather(bundle; rainfall=false)
             error("missing or invalid rainfall for $(id) in 2013–2017")
         return (; location..., log_rainfall=log1p.(precipitation))
     end
-end
-
-function weather_reference(locations, coordinate)
-    location_mean(f, loc) = sum(f.(getproperty(loc, coordinate)) .* loc.shares) / size(loc.shares, 1)
-    centre = mean(loc -> location_mean(identity, loc), locations)
-    sd = sqrt(mean(loc -> location_mean(x -> (x - centre)^2, loc), locations))
-    sd > 0 || error("zero common standard deviation for $(coordinate)")
-    return (; centre, sd)
 end
 
 function write_coverage(io, locations, temperature, humidity; rainfall=nothing)

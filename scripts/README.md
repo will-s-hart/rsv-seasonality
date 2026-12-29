@@ -5,6 +5,21 @@ Julia entry points. Run them from the repository root. The model, fitting, scori
 - Package scripts use `julia --startup-file=no --project=. scripts/<name>.jl`.
 - Fitting scripts use the pinned environment: `julia --startup-file=no --project=environments/pilot-profile scripts/<name>.jl`. Its [README](../environments/pilot-profile/README.md) gives the arguments.
 
+## Generate one simulation replicate on the study panel
+
+Use the full [M9 analysis bundle](../data/m9/README.md) to generate one synthetic replicate for the [simulation study](../notes/decisions.md#simulation-study). The command keeps the study weather, population, births, surveillance exposures and native week dates. The four-location pilot fit supplies the starting fractions, country baselines and reporting scales.
+
+```sh
+julia --startup-file=no --project=. scripts/m12_simulation_panel.jl \
+  "$M9_BUNDLE" "$OUTPUT" monotonic evaluation 1
+```
+
+Choose a fresh output directory and a positive replicate index. Evaluation scenarios are `flat`, `monotonic`, `monotonic_rainfall`, `japan_baseline_change`, `moderate_nonmonotonic`, `temperature_humidity_interaction`, `warm_humid_peak` and `calendar`. Use `monotonic calibration` for a separate observation draw with the same generating parameters. The `monotonic evaluation` run produces constant, seasonal and between-location reporting draws from the same daily infections. The fixed between-location offset assignment uses the M9 order of prefectures and HHS regions within country.
+
+Each simulation ID has its own version 1 M9 bundle. Pass `"$OUTPUT/<simulation-id>"` to [the fitting reader](../data/m9/README.md#reading-the-bundle-for-fitting). Weeks retain the source exposure, calendar split and eligibility under the default likelihood. The PCR outlier field is blank for synthetic counts.
+
+The parent directory holds `daily_truth.csv` with infections, susceptible counts at the start of each day, and the contributions to log reproduction potential. `weekly_truth.csv` gives generating expectations for each reporting draw wherever exposure is known, including weeks withheld by the source eligibility mask. `run.toml` records the generating settings, weather scales, reporting offsets, replicate seeds and input digests. Temperature, humidity and raw rainfall in millimetres are scaled on 2013–2017 weather, weighting locations and their dates equally, with daily state population shares within HHS regions. The generator also uses the December 2012 weather to advance the opening days of each native calendar.
+
 ## Simulation study detection frequencies
 
 Summarise how often the fitted climate effect has a supported interior minimum and the unconstrained model fits better than the monotonic model.

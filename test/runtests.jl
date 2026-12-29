@@ -253,3 +253,5 @@ include("beta_binomial_calibration.jl")
 include("pilot_target_calibration.jl")
 include("outbreak_uncertainty.jl")
 include("climate_comparison.jl")
+
+include("m12_simulation_panel.jl")
