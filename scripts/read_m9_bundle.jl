@@ -103,7 +103,7 @@ function read_series(row_value, path, columns, ids, expected_dates)
     return Dict(zip(ids, result))
 end
 
-function read_weeks(path, ids, countries)
+function read_weeks(path, ids, countries; outcomes::Bool=true)
     return read_series(path, WEEKLY_COLUMNS, ids, id -> native_week_starts(countries[id])) do row, start
         finish = start + Day(6)
         source_year = year(start + Day(3))
@@ -113,9 +113,9 @@ function read_weeks(path, ids, countries)
         first_day = day_index(start, FIRST_DAY[country])
         return NativeWeek(start, finish, first_day:(first_day + 6), source_year,
                           optional(identity, row["source_week_code"]),
-                          parse_measurement(Int, row["count"], path),
+                          outcomes ? parse_measurement(Int, row["count"], path) : missing,
                           parse_measurement(Int, row["denominator"], path),
-                          optional(value -> parse(Bool, value), row["source_outlier"]),
+                          outcomes ? optional(value -> parse(Bool, value), row["source_outlier"]) : missing,
                           row["coverage"], optional(Symbol, row["split"]))
     end
 end
@@ -131,12 +131,14 @@ function read_coverage(path, ids)
 end
 
 """
-    read_m9_bundle(directory)
+    read_m9_bundle(directory; outcomes=true)
 
 Read the staged version 1 bundle into ordered fitting locations, including
 locations with missing inputs. Use `bundle[id]` to retrieve a location.
+Set `outcomes=false` to skip parsing case counts and source outlier flags.
+Weekly denominators, native dates and coverage remain available.
 """
-function read_m9_bundle(directory)
+function read_m9_bundle(directory; outcomes::Bool=true)
     path(name) = joinpath(directory, name)
     manifest = TOML.parsefile(path("manifest.toml"))
     get(manifest, "schema_version", nothing) === 1 || error("expected M9 bundle schema version 1")
@@ -163,7 +165,7 @@ function read_m9_bundle(directory)
                          _ -> FIRST_DAY["US"]:TERMINAL_DAY) do row, _
         return parse_measurement(Float64, row["population"], state_path; strictly_positive=true)
     end
-    weeks = read_weeks(path("weekly.csv"), g.ids, g.countries)
+    weeks = read_weeks(path("weekly.csv"), g.ids, g.countries; outcomes)
     coverage = read_coverage(path("coverage.csv"), g.ids)
 
     locations = map(zip(g.locations, coverage)) do (row, availability)

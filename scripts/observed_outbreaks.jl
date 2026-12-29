@@ -3,7 +3,8 @@
 using Dates
 using SHA: sha256
 using TOML
-using RSVSeasonality: annual_outbreaks, _outbreak_observed_activity, _outbreak_timing_summary
+using RSVSeasonality: annual_outbreaks, _outbreak_observed_activity, _outbreak_timing_summary,
+                      PROVISIONAL_OUTBREAK_RULE
 
 include("read_m9_bundle.jl")
 using .M9FittingInputs: read_weeks, weekly_observation
@@ -11,8 +12,7 @@ using .M9FittingInputs.M9BundleFormat: geography
 
 const STUDY_YEARS = 2013:2017
 const ORIGIN = Date(first(STUDY_YEARS), 1, 1)
-const OUTBREAK_RULE = (smooth_weeks=3, trough_weeks=8, min_separation_weeks=8,
-                       min_trough_drop=1//4)
+const OUTBREAK_RULE = PROVISIONAL_OUTBREAK_RULE
 
 day_index(date) = Dates.value(date - ORIGIN)
 peak_date(peak) = ORIGIN + Day(peak.midpoint)
