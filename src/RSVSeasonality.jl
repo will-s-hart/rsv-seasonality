@@ -27,6 +27,10 @@ export JapanObservation, SentinelSites, SentinelReporting,
        conditional_test_positivity, scale_observation, fit_observation_scale, total_loglikelihood,
        sample_poisson, sample_reports, sample_positives, climate_response,
        centred_climate_response, paired_climate_contrast, training_reports,
+       MemberClimate, member_climate_scale, standardise_members, member_log_effect,
+       climate_average, climate_intercept, climate_rises, climate_recovery,
+       ClimateNetwork, LocationNetwork, ClimateFormula, location_surface, climate_parameters,
+       climate_value_slope, climate_roughness,
        geographic_folds, geographic_sensitivity_omissions,
        GeographicWeek, GeographicTarget, GeographicLocalParameters,
        predict_geographic_fold, geographic_renewal_predictions, score_geographic_predictions,
@@ -36,6 +40,10 @@ include("observations.jl")
 include("beta_binomial_calibration.jl")
 include("renewal.jl")
 include("climate_response.jl")
+include("member_climate.jl")
+include("climate_network.jl")
+include("climate_formula.jl")
+include("climate_contrasts.jl")
 include("demography_inputs.jl")
 include("observation_link.jl")
 include("training_profile.jl")
@@ -43,5 +51,6 @@ include("synthetic.jl")
 include("geographic_validation.jl")
 include("outbreak_uncertainty.jl")
 include("outbreaks.jl")
+include("climate_recovery.jl")
 
 end

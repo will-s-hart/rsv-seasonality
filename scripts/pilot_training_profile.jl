@@ -314,7 +314,7 @@ function fit_model(panel, affine, beta, starts; iterations=500)
     return fit_model(f, decode, starts; iterations)
 end
 
-function fit_model(f, decode, starts; iterations)
+function fit_model(f, decode, starts; iterations, newton=true)
     # This top-level worker owns its AD workspace. A nested function assigning
     # names also used by the polish below would capture shared mutable bindings.
     runs = fetch.([Threads.@spawn optimize_start(f, start, decode, iterations) for start in starts])
@@ -337,7 +337,7 @@ function fit_model(f, decode, starts; iterations)
                      gradient_maximum=g)
         end
     end
-    if best.gradient_maximum > 1e-4
+    if newton && best.gradient_maximum > 1e-4
         # A very stiff nuisance direction can leave a visible gradient after a
         # score change below floating precision. Exact curvature resolves that
         # final step without declaring a small objective change sufficient.

@@ -1,0 +1,194 @@
+using Test
+include("../scripts/m10_fit.jl")
+
+function constructed_location(i; japan=isodd(i), n=70)
+    first_day = Date(2013, 1, 1) - Day(japan ? 1 : 2)
+    dates = first_day:Day(1):first_day + Day(n - 1)
+    members = map(1:(japan ? 1 : 2)) do m
+        share = japan ? ones(n) : [isodd(t) == (m == 1) ? 0.8 : 0.2 for t in 1:n]
+        M9FittingInputs.MemberWeather("member-$m", [4i + 6m + sin(t/5) for t in 1:n],
+            [3m + cos(t/8 + i) for t in 1:n], [mod(t + m, 4) for t in 1:n],
+            100_000 .* vcat(share, last(share)), share)
+    end
+    weeks = [M9FittingInputs.NativeWeek(dates[t], dates[t+6], t:t+6, 2013, missing,
+             t == 15 ? missing : 3i, japan ? 40 : 140, missing, "present", missing)
+             for t in 1:7:n-6]
+    coverage = M9FittingInputs.LocationCoverage(0, 0, 0, 0, 0, 0, 0, missing, "available", "")
+    return M9FittingInputs.FittingLocation("site-$i", japan ? "JP" : "US", "", "", "",
+        dates, weeks, fill(100_000, n+1), fill(3, n), members, coverage)
+end
+
+function check_m10_gradient(f, z)
+    g = optimizer_gradient(f, z)(similar(z), z)
+    @test g ≈ ForwardDiff.gradient(f, z) rtol=1e-10 atol=1e-9
+    finite = map(eachindex(z)) do j
+        step = zeros(length(z))
+        step[j] = 1e-5
+        (f(z + step) - f(z - step)) / 2e-5
+    end
+    @test g ≈ finite rtol=1e-5 atol=1e-5
+    return maximum(abs, finite - g)
+end
+
+@testset "Daily population shares and the renewal likelihood" begin
+    a = MemberClimate([[0.0 2; 1 3], [10.0 4; 9 7]], [0.8 0.2; 0.2 0.8], 1:2)
+    b = MemberClimate([[99.0 6; 100 4]], ones(1, 2), 2:2)
+    scale = member_climate_scale([a, b])
+    @test scale.centre ≈ [(2 + 3.6)/4 + 3, (2.6 + 6.2)/4 + 2]
+    @test scale.scale[1]^2 ≈ (20 + 13.6)/4 + 18 - 4.4^2
+    @test member_log_effect(x -> x[1]^2, a) ≈ [20, 13.6]
+    @test climate_intercept([[20, 13.6], [99^2, 36]], [a, b]) ≈ 26.4
+    @test_throws ArgumentError MemberClimate(a.weather, ones(2, 2), 1:2)
+    @test_throws ArgumentError MemberClimate(a.weather, [0.8 0.2; missing 0.8], 1:2)
+    @test_throws ArgumentError MemberClimate(a.weather, a.shares, Int[])
+
+    sites = constructed_location.(1:3)
+    through = Date(2013, 2, 25)
+    inputs = m10_inputs(sites; through, rainfall=true)
+    @test all(row -> length(row.weeks) == 6, inputs.panel)
+    @test length(inputs.panel[2].days) == 58
+    sites[2].members[1].temperature_c[end] = missing
+    @test m10_inputs(sites; through, rainfall=true).reference == inputs.reference
+    sites[2].members[1].precipitation_mm[3] = missing
+    @test_throws ArgumentError m10_inputs(sites; through, rainfall=true)
+    @test length(m10_inputs(sites; through).panel) == 3
+    sites[2].members[1].temperature_c[3] = missing
+    @test_throws ArgumentError m10_inputs(sites; through)
+
+    calls = Ref(0)
+    function surface(w, x)
+        calls[] += 1
+        w[4] * tanh(dot(view(w, 1:3), x))
+    end
+    panel = m10_panel(inputs.panel, surface, 4)
+    f = location_objective(panel, true, true)
+    z = 0.15 .* sin.(eachindex(f.slots))
+    expected = sum(row -> length(row.climate.shares), panel)
+    f(z)
+    @test calls[] == expected
+    calls[] = 0
+    optimizer_gradient(f, z)(similar(z), z)
+    @test calls[] == expected
+    err = check_m10_gradient(f, z)
+    println("Synthetic member-days = ", expected, ", largest absolute gradient difference = ", err)
+end
+
+@testset "Mixed activations, smoothing and monotonicity" begin
+    sites = constructed_location.(1:2)
+    rows = m10_inputs(sites; through=Date(2013, 2, 25), rainfall=true).panel
+    for direction in (:free, :increasing, :decreasing)
+        net = ClimateNetwork(4; direction, rainfall=true)
+        w = 0.45 .* sin.(1:climate_parameters(net))
+        for x in ([0.1, -1.2, 0.0], [-2.0, 3.5, -1.0], [2.5, 0.8, 1.3])
+            p = climate_value_slope(net, w, x)
+            @test [p.dt, p.dq, p.dr] ≈ ForwardDiff.gradient(y -> net(w, y), x)
+            direction == :increasing && @test min(p.dt, p.dq) >= 0
+            direction == :decreasing && @test max(p.dt, p.dq) <= 0
+        end
+        f = m10_problem(rows, net; smoothing=2.0, ridge=0.0)
+        z = 0.2 .* cos.(eachindex(f.slots))
+        check_m10_gradient(f, z)
+        @test f(z) > m10_problem(rows, net; smoothing=0, ridge=0)(z)
+        # Flat temperature/humidity is allowed. The sign of rainfall is free.
+        w .= 0
+        w[13] = 1
+        w[17] = -1
+        @test climate_value_slope(net, w, zeros(3)).dr == -1
+        w[17] = 1
+        @test climate_value_slope(net, w, zeros(3)).dr == 1
+    end
+    @test_throws ArgumentError ClimateNetwork(3)
+    @test_throws ArgumentError ClimateNetwork(4; direction=:both)
+end
+
+@testset "One penalised location input" begin
+    rows = m10_inputs(constructed_location.(1:3); through=Date(2013, 2, 25)).panel
+    base = ClimateNetwork(2)
+    net = LocationNetwork(base)
+    n = climate_parameters(net)
+    f = m10_problem(rows, net; shrinkage=1.5)
+    @test maximum(f.slots) == n + 1 + 4 + 2
+    z = 0.3 .* sin.(eachindex(f.slots))
+    check_m10_gradient(f, z)
+    shared = z[1:n]
+    @test location_surface(net, shared, 0)([1, 2]) ≈ base(shared[1:8], [1, 2])
+    @test location_surface(net, shared, 1)(zeros(2)) ≈ location_surface(net, shared, -1)(zeros(2))
+    scores(x) = training_scores(f.panel, f.decode(x), true, 1/300)
+    other = copy(z)
+    other[n+2] += 1
+    @test scores(other)[[1, 3]] == scores(z)[[1, 3]]
+    @test scores(other)[2] != scores(z)[2]
+    @test f(z) - m10_problem(rows, net; shrinkage=0.5)(z) ≈ sum(abs2, z[n+1:n+3])
+    @test_throws ArgumentError m10_problem(rows, net; shrinkage=0)
+    @test all(iszero, only(m10_starts(f; starts=1))[n+1:n+3])
+end
+
+@testset "Formula comparisons and one-off baseline change" begin
+    x = [2, 3]
+    @test ClimateFormula(:linear)([1, 2], x) == 8
+    @test ClimateFormula(:linear; interaction=true)([1, 2, 3], x) == 26
+    @test ClimateFormula(:quadratic)([1, 2, 3, 4], x) == 56
+    @test ClimateFormula(:quadratic; interaction=true)([1, 2, 3, 4, 5], x) == 86
+    bowl = ClimateFormula(:minimum)
+    @test bowl([-1, 2], x) == bowl([-1, 2], -x) == 40
+    @test bowl([-1, 2], zeros(2)) == 0
+    @test_throws ArgumentError ClimateFormula(:minimum; interaction=true)
+
+    rows = m10_inputs(constructed_location.(1:3); through=Date(2013, 2, 25)).panel
+    # Shift this short synthetic calendar across the two prescribed Mondays.
+    jp = (; rows[1]..., days=rows[1].days .+ Day(Date(2016, 6, 1) - first(rows[1].days)))
+    late = (; rows[3]..., id="JP-36", days=rows[3].days .+ Day(Date(2017, 6, 1) - first(rows[3].days)))
+    @test jp.days[m10_change_day(jp)] == Date(2016, 7, 4)
+    @test late.days[m10_change_day(late)] == Date(2017, 7, 3)
+    @test isnothing(m10_change_day(rows[2]))
+    @test isnothing(m10_change_day(rows[1]))
+    for model in (ClimateFormula(:quadratic; interaction=true), bowl,
+                  ClimateNetwork(2; direction=:decreasing), LocationNetwork(ClimateNetwork(2)))
+        f = m10_problem([jp, rows[2], late], model; change=true)
+        z = 0.1 .* sin.(eachindex(f.slots))
+        check_m10_gradient(f, z)
+        weights = f.decode(z).weights
+        response = training_response(weights, first(f.panel).features)
+        for row in f.panel
+            w = weights[row.weights]
+            effect = m10_effect(w, row.features, response)
+            _, daily = prepared_features(w, row.features, response)
+            step = row.features.change
+            @test vec(daily) - effect ≈ [isnothing(step) || t < step ? 0.0 : last(w)
+                                         for t in eachindex(effect)]
+        end
+    end
+end
+
+@testset "Inner smoothing comparison retains the training reference" begin
+    @test smoothing_choice([(smoothing=10, score=-1), (smoothing=1, score=-1)]) == 1
+    @test ismissing(smoothing_choice([(smoothing=0, score=missing), (smoothing=1, score=-1)]))
+    sites = [constructed_location(i; n=1830) for i in 1:2]
+    training = m10_inputs(sites; through=Date(2016, 12, 31))
+    f = m10_problem(training.panel, ClimateNetwork(2))
+    z = 0.1 .* cos.(eachindex(f.slots))
+    fit = f.decode(z)
+    response = training_response(fit.weights, first(f.panel).features)
+    result = (; fit, response.centre, loglikelihood=-f(z))
+    score = tuning_logscore(f, result, training.reference, sites)
+    @test isfinite(score)
+    @test_throws ArgumentError tuning_logscore(f, result, training.reference, reverse(sites))
+    sites[1].members[1].temperature_c[1500:1700] .+= 5
+    @test m10_inputs(sites; through=Date(2016, 12, 31)).reference == training.reference
+    @test tuning_logscore(f, result, training.reference, sites) != score
+    @test_throws ArgumentError tune_network(sites, :free; grid=(1, 1))
+end
+
+@testset "Location curvature and deterministic score order" begin
+    rows = m10_inputs(constructed_location.(1:16); through=Date(2013, 2, 25)).panel
+    f = m10_problem(rows, ClimateFormula(:linear))
+    z = 0.05 .* cos.(eachindex(f.slots))
+    g! = optimizer_gradient(f, z)
+    H = location_curvature(f, z, g!)
+    direction = normalize(sin.(eachindex(z)))
+    step = 1e-5 .* direction
+    @test H * direction ≈ (g!(similar(z), z + step) - g!(similar(z), z - step)) / 2e-5 rtol=1e-5
+    @test iszero(H[3:6, 7:10])
+    @test map_location_scores(i -> i^2, rows, first(f.panel).features) == (1:16).^2
+    @test polish_locations(f, (; z, gradient_maximum=0.0)).z == z
+end

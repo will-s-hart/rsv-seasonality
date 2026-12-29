@@ -161,13 +161,16 @@ end
 function training_scores(panel, fit, japan_offset, waning)
     length(panel) == length(fit.locals) || throw(DimensionMismatch("expected one local vector per row"))
     response = training_response(fit.weights, first(panel).features)
-    return map(eachindex(panel)) do i
+    function score(i)
         row = panel[i]
         shape = training_location_shape(fit.shape, row.id)
         training_location_loglikelihood(row, fit.weights, fit.locals[i], japan_offset,
                                         shape, fit.concentration; waning, response)
     end
+    return map_location_scores(score, panel, first(panel).features)
 end
+
+map_location_scores(score, panel, features) = map(score, eachindex(panel))
 
 function training_objective(panel, fit, japan_offset; l2_penalty=0, deviation_l2_penalty=0, waning=WANING)
     maximum(abs, fit.weights; init=0) > CLIMATE_GUARD && return 1e12 + sum(abs2, fit.weights)

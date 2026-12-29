@@ -9,6 +9,11 @@ end
 
 include("location_gradient.jl")
 
+# The M10 tests load the fitter and the M9 reader in their own namespace.
+module ClimateFitTests
+include("m10_fit.jl")
+end
+
 @testset "Training fit configuration" begin
     example = joinpath(@__DIR__, "..", "configs", "m4", "linear-temporal.toml")
     config = TOML.parsefile(example)

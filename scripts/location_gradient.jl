@@ -40,6 +40,13 @@ end
 
 (f::LocationObjective)(z) = training_objective(f.panel, f.decode(z), f.offset; f.settings...)
 
+feature_penalty_required(features) = false
+
+function add_fit_penalty!(storage, weights, features, l2, deviation_l2)
+    penalty(w) = fit_penalty(w, features, l2, deviation_l2)
+    storage .+= ForwardDiff.gradient(penalty, weights)
+end
+
 # Differentiate the vector of location scores before summing. A perturbation
 # of local slot k changes parameter k in every location, but only location i's
 # parameter can affect score i. Keeping the centre inside scores also carries
@@ -66,9 +73,10 @@ function optimizer_gradient(f::LocationObjective, start)
 
         # The penalty belongs to the whole fit, even for shared coefficients.
         (; l2_penalty, deviation_l2_penalty) = f.settings
-        if !isempty(weights) && (!iszero(l2_penalty) || !iszero(deviation_l2_penalty))
-            penalty(w) = fit_penalty(w, first(f.panel).features, l2_penalty, deviation_l2_penalty)
-            storage[1:f.nweights] .+= ForwardDiff.gradient(penalty, weights)
+        if !isempty(weights) && (!iszero(l2_penalty) || !iszero(deviation_l2_penalty) ||
+                                 feature_penalty_required(first(f.panel).features))
+            add_fit_penalty!(view(storage, 1:f.nweights), weights, first(f.panel).features,
+                             l2_penalty, deviation_l2_penalty)
         end
         return storage
     end
