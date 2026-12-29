@@ -62,3 +62,42 @@ Rscript paper/plot-figures.R paper/figures "$RESPONSE_CSV" \
   "$INPUT_DIR/jp-figure-2013-2017.csv" \
   "$INPUT_DIR/us-figure-2013-2017.csv"
 ```
+
+### Observed outbreak-count map
+
+Use the staged empirical M9 bundle from 29 December 2026 at 11:00
+for `M9_BUNDLE`. Set `BOUNDARIES` to the directory with the staged
+geoBoundaries Japan and US files, and set `RUN_DIR` to a new scratch
+directory. The map requires R with `jsonlite` and GDAL's `ogr2ogr` with
+SQLite spatial functions.
+
+```sh
+julia --startup-file=no --project=. scripts/observed_outbreaks.jl "$M9_BUNDLE" "$RUN_DIR"
+Rscript paper/plot-observed-outbreak-map.R "$RUN_DIR/annual-outbreaks.csv" \
+  "$BOUNDARIES/jpn-adm1.geojson" "$BOUNDARIES/usa-adm1.geojson" \
+  "$M9_BUNDLE/hhs_members.csv" "$RUN_DIR/observed-outbreak-map.pdf"
+```
+
+The panel for Figure 1 shades each prefecture and HHS region by how often
+it had exactly two qualifying peaks in 2014–2016. The map groups states by
+US Department of Health and Human Services (HHS) region using the staged
+membership. The PCR series uses the regions as reported by CDC. Each
+location contributes all three years. The observation series are weekly reported cases per
+sentinel site in Japan and PCR test positivity in the US. The
+[provisional rule](../notes/modelling-methodology.md#weekly-outbreak-counts)
+uses a centred three-week mean. A peak requires a drop of at least 25%
+within eight weeks on each side, and retained peaks are at least eight
+weeks apart. The native reporting week midpoint sets the date and year.
+An annual count requires 16 weeks of context on each side. The staged
+series lack that context for 2013 and 2017. Small fluctuations can qualify
+under this rule when activity is low.
+
+`annual-outbreaks.csv` has one row per location and year from 2013
+through 2017. A blank count indicates unavailable coverage. A count of
+zero indicates a complete year with no qualifying peaks. Within a year
+with a known count, blank dates indicate absent peaks. The height ratio
+uses the first two peaks in date order and is blank where it cannot be
+calculated. `peaks.csv` lists every qualifying peak from countable years,
+so years with three or more peaks retain all dates and smoothed heights.
+US heights are fractions. `run.toml` records the staged input digests and
+the settings.
