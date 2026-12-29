@@ -279,3 +279,5 @@ function annual_surveillance_outbreaks(observed_starts::AbstractVector{<:Integer
     return _annual_surveillance_outbreaks(observed_starts, observations,
                                           expected_starts, models, years; rule...)
 end
+
+include("second_outbreak.jl")

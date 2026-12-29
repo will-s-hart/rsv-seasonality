@@ -7,12 +7,13 @@ Daily convolution `o_t = sum_l d_l i_{t-l}` of infections with an
 infection-to-observation delay, for model days `1, ..., D`. The trajectory's
 prehistory must cover the longest delay.
 """
-function delayed_infections(trajectory::RenewalTrajectory, delay::DiscreteDelay)
-    P = trajectory.prehistory_days
+delayed_infections(trajectory::RenewalTrajectory, delay::DiscreteDelay) =
+    _delayed_infections(trajectory.infection_history, trajectory.prehistory_days, delay)
+
+function _delayed_infections(history, P, delay)
     max_lag(delay) <= P ||
         throw(ArgumentError("the trajectory prehistory must cover the longest observation delay"))
-    history = trajectory.infection_history
-    days = length(trajectory.force)
+    days = length(history) - P
     T = promote_type(eltype(history), eltype(delay.mass))
     delayed = Vector{T}(undef, days)
     for t in 1:days
