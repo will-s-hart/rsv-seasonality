@@ -119,3 +119,47 @@ end
         @test_throws ErrorException run_detection_summary(calibration, evaluation, 0.5, output)
     end
 end
+
+@testset "Spurious local climate differences under varying reporting" begin
+    local_csv(rows...) = join((LOCAL_COMPARISON_HEADER, rows...), '\n') * "\n"
+    read_local(csv) = first(read_comparisons(csv, "synthetic fixture"; local_responses=true))
+    calibration = local_csv(("monotonic,cal$i,ok,-$(24 - i),-10," for i in 1:19)...)
+    evaluation = local_csv(
+        "constant_reporting,eval1,ok,-5,-10,true",
+        "constant_reporting,eval2,ok,-4,-10,false",
+        "location_reporting,eval3,ok,-4,-10,true",
+        "location_reporting,eval4,ok,-7,-10,",
+        "location_reporting,eval5,shared_unusable,-4,,false",
+        "location_reporting,eval6,incomplete_coverage,,,false",
+        "location_reporting,eval7,ok,-5,-10,true",
+    )
+    cutoff = calibrate_gain(read_local(calibration), 0.05)
+    @test cutoff.status == "ok"
+    @test cutoff.cutoff == 5
+    @test calibrate_gain(read_local(calibration)[1:18], 0.05).status == "insufficient_resolution"
+    rows = read_local(evaluation)
+    reference = summarize_scenario(rows[1:2], cutoff.cutoff; local_responses=true)
+    @test reference.frequency == 0
+    @test reference.not_detected == 2
+    @test reference.upper ≈ 1 - sqrt(0.025)
+    varying = summarize_scenario(rows[3:end], cutoff.cutoff; local_responses=true)
+    @test varying.total == 5
+    @test varying.detected == varying.not_detected == varying.unresolved == 1
+    @test varying.unusable == 2
+    @test ismissing(varying.frequency)
+    @test (varying.possible_lower, varying.possible_upper) == (0.2, 0.8)
+
+    mktempdir() do directory
+        calibration_file = joinpath(directory, "calibration.csv")
+        evaluation_file = joinpath(directory, "evaluation.csv")
+        output = joinpath(directory, "output")
+        write(calibration_file, calibration)
+        write(evaluation_file, evaluation)
+        run_detection_summary(calibration_file, evaluation_file, 0.05, output; local_responses=true)
+        lines = readlines(joinpath(output, "detection_summary.csv"))
+        @test split(lines[1], ',')[10] == "shape_difference_unresolved"
+        @test startswith(lines[2], "constant_reporting,monotonic,19,0,0.05,ok,5.0,2,0,0,0,2,0.0,")
+        @test endswith(lines[3], "5.0,5,2,1,1,1,,,,0.2,0.8")
+        @test TOML.parsefile(joinpath(output, "run.toml"))["comparison"] == "local_vs_shared"
+    end
+end
