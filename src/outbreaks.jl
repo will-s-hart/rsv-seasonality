@@ -192,16 +192,26 @@ function _outbreak_expected_activity(obs::USObservation,
     return lab_coverage(obs) == TestedWeek ? model.p : missing
 end
 
+function _second_to_first_peak_height(first_peak, second_peak)
+    hasproperty(first_peak, :height) && hasproperty(second_peak, :height) || return missing
+    first_height, second_height = first_peak.height, second_peak.height
+    all(h -> h isa Real && !(h isa Bool) && isfinite(h), (first_height, second_height)) ||
+        return missing
+    first_height > 0 && second_height >= 0 || return missing
+    ratio = if first_height isa Union{Integer,Rational} && second_height isa Union{Integer,Rational}
+        big(second_height) // big(first_height)
+    else
+        second_height / first_height
+    end
+    return isfinite(ratio) ? ratio : missing
+end
+
 function _outbreak_timing_summary(row)
     ismissing(row.count) &&
         return (; count=missing, first_peak=missing, second_peak=missing, second_to_first=missing)
     first_peak = row.count >= 1 ? row.peaks[1] : nothing
     second_peak = row.count >= 2 ? row.peaks[2] : nothing
-    second_to_first = if row.count >= 2 && first_peak.height > 0
-        second_peak.height / first_peak.height
-    else
-        missing
-    end
+    second_to_first = _second_to_first_peak_height(first_peak, second_peak)
     return (; row.count, first_peak, second_peak, second_to_first)
 end
 
@@ -256,10 +266,10 @@ has a total `count`, the chronological `first_peak` and `second_peak` with
 `midpoint` on the supplied day index and smoothed `height`, and a
 `second_to_first` height ratio. A year lacking coverage has `missing` for
 its count and peaks. A peak known to be absent in a complete year is
-`nothing`, and a ratio without two peaks and a positive first height is
-`missing`. Compare the series only where `comparable` is true, which
-requires both series to cover the same full year and its required weeks
-before and after it.
+`nothing`, and the ratio is `missing` if it cannot be calculated as a finite
+value from two measured peaks with a positive first height. Compare the series
+only where `comparable` is true. Both series must cover the same full year
+and its required weeks before and after it.
 """
 function annual_surveillance_outbreaks(observed_starts::AbstractVector{<:Integer},
                                         observations::AbstractVector{JapanObservation},

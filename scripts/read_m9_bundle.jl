@@ -217,15 +217,20 @@ end
 
 """
     weekly_observation(location, week)
+    weekly_observation(country_code, week)
 
 Construct the model's observation for a week with a count and positive
 denominator, or return `missing`. Choose the weeks for each fold separately.
 """
-function weekly_observation(location::FittingLocation, week::NativeWeek)
+weekly_observation(location::FittingLocation, week::NativeWeek) =
+    weekly_observation(location.country_code, week)
+
+function weekly_observation(country_code::AbstractString, week::NativeWeek)
     (ismissing(week.count) || ismissing(week.denominator) || iszero(week.denominator)) && return missing
-    if location.country_code == "JP"
+    if country_code == "JP"
         return JapanObservation(week.count, SentinelSites(week.denominator, ReportingUnknown))
     end
+    country_code == "US" || throw(ArgumentError("unsupported country $country_code"))
     return USObservation(PCR, week.count, ReportedTests(PCR, week.denominator);
                          source_outlier=week.source_outlier)
 end

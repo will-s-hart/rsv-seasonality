@@ -15,13 +15,14 @@ const SEASONS = ("DJF", "MAM", "JJA", "SON")
 season(date) = SEASONS[mod(month(date), 12) ÷ 3 + 1]
 
 # Read only the four covariate tables from the staged fitting bundle.
-function location_weather(bundle)
+function location_weather(bundle; rainfall=false)
     path(name) = joinpath(bundle, name)
     g = geography(path("locations.csv"), path("hhs_members.csv"))
     prefectures = filter(id -> g.countries[id] == "JP", g.ids)
     weather = read_series(path("weather_daily.csv"), WEATHER_COLUMNS, vcat(prefectures, g.states),
                           id -> FIRST_DAY[id in prefectures ? "JP" : "US"]:LAST_DAY) do row, _
-        return optional_float(row["temperature_c"]), optional_float(row["specific_humidity_g_kg"])
+        rain = rainfall ? optional_float(row["precipitation_mm"]) : missing
+        return optional_float(row["temperature_c"]), optional_float(row["specific_humidity_g_kg"]), rain
     end
     state_path = path("state_population_daily.csv")
     population = read_series(state_path, split(STATE_POPULATION_HEADER, ','), g.states,
@@ -35,7 +36,7 @@ function location_weather(bundle)
         indices = start:(start + length(DATES) - 1)
         members = g.members[id]
         temperatures = hcat([first.(weather[member][indices]) for member in members]...)
-        humidities = hcat([last.(weather[member][indices]) for member in members]...)
+        humidities = hcat([getindex.(weather[member][indices], 2) for member in members]...)
         people = country == "JP" ? ones(length(DATES), 1) :
                  hcat([population[member][indices] for member in members]...)
         for values in (temperatures, humidities, people)
@@ -43,11 +44,16 @@ function location_weather(bundle)
                 error("incomplete weather or state population for $(id) in 2013–2017")
         end
         shares = people ./ sum(people; dims=2)
-        return (; id, country, temperatures, humidities, shares)
+        location = (; id, country, temperatures, humidities, shares)
+        rainfall || return location
+        precipitation = hcat([last.(weather[member][indices]) for member in members]...)
+        all(x -> !ismissing(x) && isfinite(x) && x >= 0, precipitation) ||
+            error("missing or invalid rainfall for $(id) in 2013–2017")
+        return (; location..., log_rainfall=log1p.(precipitation))
     end
 end
 
-function write_coverage(io, locations, temperature, humidity)
+function write_coverage(io, locations, temperature, humidity; rainfall=nothing)
     println(io, join(("location", "country", "year", "reference_sd", "half_width_sd",
                       "days", SEASONS...), ','))
     season_by_day = season.(DATES)
@@ -56,8 +62,12 @@ function write_coverage(io, locations, temperature, humidity)
     for loc in locations
         t = (loc.temperatures .- temperature.centre) ./ temperature.sd
         q = (loc.humidities .- humidity.centre) ./ humidity.sd
+        r = isnothing(rainfall) ? nothing : (loc.log_rainfall .- rainfall.centre) ./ rainfall.sd
         for width in HALF_WIDTHS, reference in REFERENCE_POINTS
             inside = (abs.(t .- reference) .<= width) .& (abs.(q .- reference) .<= width)
+            if !isnothing(r)
+                inside .&= abs.(r) .<= width
+            end
             # One effective day if every member was inside. Otherwise count the
             # fraction of the region's residents whose state weather was inside.
             effective_days = vec(sum(inside .* loc.shares; dims=2))
@@ -72,20 +82,23 @@ function write_coverage(io, locations, temperature, humidity)
 end
 
 function main(args)
-    length(args) == 2 || error("usage: julia --project=. scripts/m12_simulation_weather.jl BUNDLE OUTPUT")
-    bundle, output = abspath.(args)
+    length(args) == 2 || (length(args) == 3 && args[3] == "--rainfall") ||
+        error("usage: julia --project=. scripts/m12_simulation_weather.jl BUNDLE OUTPUT [--rainfall]")
+    bundle, output = abspath.(args[1:2])
+    include_rainfall = length(args) == 3
     (ispath(output) || islink(output)) && error("output path already exists: $(output)")
     started = now(UTC)
     manifest = TOML.parsefile(joinpath(bundle, "manifest.toml"))
     manifest["schema_version"] == 1 || error("expected M9 bundle schema version 1")
-    locations = location_weather(bundle)
+    locations = location_weather(bundle; rainfall=include_rainfall)
     temperature = weather_reference(locations, :temperatures)
     humidity = weather_reference(locations, :humidities)
+    rainfall = include_rainfall ? weather_reference(locations, :log_rainfall) : nothing
     root = dirname(@__DIR__)
     staging_parent = mkpath(dirname(output))
     mktempdir(staging_parent) do staging
         open(joinpath(staging, "coverage.csv"), "w") do io
-            write_coverage(io, locations, temperature, humidity)
+            write_coverage(io, locations, temperature, humidity; rainfall)
         end
         record = Dict(
             "data_kind" => manifest["data_kind"], "julia_version" => string(VERSION),
@@ -105,6 +118,11 @@ function main(args)
             "specific_humidity_g_kg" => Dict("mean" => humidity.centre, "sd" => humidity.sd),
             "coverage_sha256" => bytes2hex(open(sha256, joinpath(staging, "coverage.csv"))),
         )
+        if include_rainfall
+            record["log1p_precipitation_mm"] = Dict(
+                "mean" => rainfall.centre, "sd" => rainfall.sd, "reference_sd" => 0,
+            )
+        end
         environment = joinpath(root, "Manifest.toml")
         isfile(environment) && (record["environment_manifest_sha256"] = bytes2hex(open(sha256, environment)))
         open(joinpath(staging, "run.toml"), "w") do io
