@@ -106,3 +106,80 @@ function sample_positives(rng, tests::Integer, model::BetaBinomialPositivity)
     b == 0 && return n
     return _rand_binomial(rng, n, conditional_test_positivity(a, b))
 end
+
+function _draw_surveillance_week(rng, signal, sites::SentinelSites, dispersion)
+    n = sites.network_sites
+    if ismissing(n)
+        return (; expected_count=missing, model=missing, observation=JapanObservation(missing, sites))
+    end
+    model = NB2(n * signal, dispersion)
+    observation = JapanObservation(sample_reports(rng, model), sites)
+    return (; expected_count=model.mu, model, observation)
+end
+
+function _draw_surveillance_week(rng, signal, tests::ReportedTests, dispersion)
+    n = tests.tests
+    if ismissing(n) || iszero(n)
+        return (; expected_count=n, model=missing, observation=USObservation(PCR, n, tests))
+    end
+    model = BetaBinomialPositivity(conditional_test_positivity(signal, n), dispersion)
+    observation = USObservation(PCR, sample_positives(rng, n, model), tests)
+    return (; expected_count=n * model.p, model, observation)
+end
+
+"""
+    RSVSeasonality.simulate_weekly_surveillance(rng, trajectory, weeks, exposure;
+                                               delay, reporting_rate, dispersion)
+
+Draw synthetic surveillance responses for one location from a supplied daily
+renewal trajectory. Provide one seven-day model-day range and one exposure
+per week. The weeks are in the location's native surveillance calendar.
+The caller supplies and owns the random number generator.
+
+`delay` is the infection-to-observation delay. Multiply delayed infections by
+`reporting_rate` on the observation day before summing over each week. The
+rate is a finite nonnegative scalar or one value per model day.
+
+- Japan takes a vector of `SentinelSites`. Multiply the weekly reporting
+  signal by the number of sites and draw from NB2 with shape `dispersion`.
+  An unavailable site count gives a missing mean and response. A known
+  network size is positive. The reporting-status field is retained, and
+  the supplied rate accounts for any change in reporting.
+- US takes a vector of PCR `ReportedTests`. With weekly signal `A` and
+  reported tests `n > 0`, draw PCR positives among `n` tests from the
+  beta-binomial with probability `A / (A + n)` and concentration `dispersion`.
+  Absent test counts give missing positives and mean. A zero-test week has
+  zero positives and expected positives. Both cases omit the probability.
+
+Each row returns delayed infections before reporting, the reporting signal
+before the exposure link, the expected count, the observation model (where
+available) and the observation with its supplied exposure. Weeks without
+exposure use no random draw. Japan draws inherit the NB2 sampler's Poisson
+mean limit.
+"""
+function simulate_weekly_surveillance(rng, trajectory::RenewalTrajectory,
+                                      weeks::AbstractVector{<:AbstractUnitRange{<:Integer}},
+                                      exposure::Union{AbstractVector{SentinelSites},
+                                                      AbstractVector{ReportedTests}};
+                                      delay::DiscreteDelay, reporting_rate, dispersion::Real)
+    length(weeks) == length(exposure) ||
+        throw(ArgumentError("supply one exposure per observation week"))
+    allunique(weeks) || throw(ArgumentError("observation weeks must be distinct"))
+    all(week -> length(week) == 7, weeks) ||
+        throw(ArgumentError("an observation week needs seven model days"))
+    if exposure isa AbstractVector{ReportedTests}
+        all(tests -> tests.method == PCR, exposure) ||
+            throw(ArgumentError("the US stream requires PCR test counts"))
+    end
+    _positive_dispersion(dispersion)
+
+    delayed = delayed_infections(trajectory, delay)
+    weekly_delayed = weekly_totals(delayed, weeks)
+    signal = weekly_totals(delayed, weeks; ascertainment=reporting_rate)
+    return map(exposure, weekly_delayed, signal) do denominator, total, mean_signal
+        return (; delayed_infections=total, reporting_signal=mean_signal,
+                _draw_surveillance_week(rng, mean_signal, denominator, dispersion)...)
+    end
+end
+
+include("synthetic_transmission.jl")

@@ -1,0 +1,5 @@
+affine==2.4.0
+numpy==2.2.6
+rasterio==1.4.4
+shapely==2.1.1
+tzdata==2025.2

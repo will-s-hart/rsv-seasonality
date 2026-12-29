@@ -5,7 +5,8 @@ JULIA ?= julia
 PYTHON ?= python3
 JL = $(JULIA) --startup-file=no
 PROFILE = --project=environments/pilot-profile
-PROFILE_REFITS = test-profile-pilot_recovery_null_refit test-profile-pilot_recovery_grid_summary
+PROFILE_REFITS = test-profile-pilot_recovery_null_refit test-profile-pilot_recovery_grid_summary \
+	test-profile-simulation_detection_summary
 PROFILE_FIT_AND_PREDICT = test-profile-pilot_training_profile test-profile-pilot_tuning_score \
 	test-profile-pilot_temporal_predictions test-profile-pilot_same_country_predictions \
 	test-profile-pilot_temporal_shared_neural test-profile-pilot_hokkaido_joint_contrast
@@ -20,6 +21,7 @@ PROFILE_FIT_AND_PREDICT += test-profile-pilot_c1_harmonic_refits
 PROFILE_FIT_AND_PREDICT += test-profile-pilot_climate_slope_profile
 PROFILE_FIT_AND_PREDICT += test-profile-pilot_calendar_regression
 PROFILE_FIT_AND_PREDICT += test-profile-pilot_c6_borrowed_slopes
+PROFILE_FIT_AND_PREDICT += test-profile-m12_simple_comparator_cv
 
 .PHONY: help check test-profile test-profile-setup test-profile-refits test-profile-fit-and-predict \
 	$(PROFILE_TARGETS) test-python docs all

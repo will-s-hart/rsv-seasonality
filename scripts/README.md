@@ -5,6 +5,29 @@ Julia entry points. Run them from the repository root. The model, fitting, scori
 - Package scripts use `julia --startup-file=no --project=. scripts/<name>.jl`.
 - Fitting scripts use the pinned environment: `julia --startup-file=no --project=environments/pilot-profile scripts/<name>.jl`. Its [README](../environments/pilot-profile/README.md) gives the arguments.
 
+## Simulation study detection frequencies
+
+Summarise how often the fitted climate effect has a supported interior minimum and the unconstrained model fits better than the monotonic model.
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile scripts/simulation_detection_summary.jl \
+  "$CALIBRATION_CSV" "$EVALUATION_CSV" "$ALPHA" results/simulation_detection_summary/"$RUN_ID"
+```
+
+Both files use this header and include one row per planned simulated dataset, including failed and unfinished fits.
+
+```csv
+scenario,simulation_id,fit_status,unconstrained_loglik,monotonic_loglik,supported_interior_minimum
+```
+
+- Use one monotonic generating scenario for calibration and separate simulations for evaluation. Use a different simulation ID for every dataset across both files. Scenario and simulation IDs use letters, digits, underscores, dots and hyphens, starting with a letter or digit. These CSVs use unquoted fields.
+- Use `ok` for a usable pair, or `unconstrained_unusable`, `monotonic_unusable`, or `both_unusable`. For a usable pair, give the unpenalised log likelihood of each selected fit on the same observations. Choose smoothing and the monotonic direction in the same way as in the analysis. Leave the scores blank for unusable fits.
+- The fitting workflow provides `true` or `false` for a supported interior minimum in each unconstrained evaluation fit, or leaves the field blank if support is unresolved. Calibration uses the log-likelihood gains of all usable pairs and can leave the minimum field blank.
+
+The proposed calibration uses the upper-tail rank among the independent monotonic simulations. With *n* calibration gains, the rank probability for a new gain is (1 + the number of calibration gains at least as large) / (*n* + 1). The command computes the equivalent cutoff for the supplied `ALPHA` and requires the new gain to strictly exceed it. Ties at the cutoff fail to clear it. The rank statement applies to an exchangeable draw from the same generating scenario and fitting procedure. If any calibration pair is unusable or `ALPHA` is below 1/(*n* + 1), the cutoff and detection frequencies are blank.
+
+The output directory contains `detection_summary.csv` and `run.toml`. For each evaluation scenario, the summary gives the detected and undetected counts, the number of unusable comparisons, and the number of usable comparisons whose minimum is unresolved. When the cutoff is available, a known absence of a supported interior minimum counts as a non-detection even if the monotonic fit is unusable. That comparison still counts as unusable. A gain at or below the cutoff also counts as a non-detection even if the minimum is unresolved. When all simulations can be classified, the denominator is the number of evaluation simulations and the 95% Clopper–Pearson interval assumes independent evaluation draws within the scenario, conditional on the chosen cutoff. If the cutoff is available and any detection outcome is unresolved, the frequency and interval are blank. The possible frequency runs from counting every unresolved simulation as undetected to counting them all as detected. These bounds use all supplied evaluation rows. The simulation workflow must include every planned row and retain the fitting run records.
+
 ## Pilot pipeline (M1–M5)
 
 | Step | Script | Environment |
@@ -766,3 +789,58 @@ weight in `temperature_humidity/parameters.toml` and
 `synthetic_two_country.jl` and the other `synthetic_*.jl` scripts, with `compare_synthetic_generation_scores.jl`, reproduce the synthetic experiments recorded in [notes/synthetic](../notes/synthetic/). M3 uses the `pilot_recovery_*` scripts instead.
 
 Older diagnostics were removed at the reset and are kept at the [archive tag](../notes/archive.md).
+
+### Assemble the 57-location analysis bundle
+
+Run `stage_m9_bundle.jl` on the staged daily weather and 2013–2017 weekly
+surveillance CSVs. Supply the geography tables under `data/m9/` from the
+[bundle-format PR](https://github.com/will-s-hart/rsv-seasonality/pull/667).
+Set `M9_FORMAT` to their directory or omit `--format-dir` to use `data/m9/`
+in the current checkout. The weather table must retain one row per prefecture
+or US state and day. The weekly table must retain the native calendar rows for
+every study location, with empty fields where a count or exposure is unavailable.
+
+```sh
+julia --startup-file=no --project=. scripts/stage_m9_bundle.jl \
+    --format-dir "$M9_FORMAT" --weather "$M9_WEATHER" --weekly "$M9_WEEKLY" \
+    --jp-population "$JP_POPULATION" --jp-births "$JP_BIRTHS" \
+    --us-population "$US_POPULATION" --us-births "$US_BIRTHS" \
+    --opening-2012 "$OPENING_2012" --sources "$M9_SOURCES" --output "$M9_BUNDLE"
+```
+
+Use the annual resident population and monthly residence births in the
+[normalized demography schemas](../data/pilots/demography/README.md).
+The committed subset supports a partial bundle. Supply the comprehensive e-Stat
+and Census population tables and e-Stat and CDC natality tables in those schemas
+when available. Population IDs include the country prefix, and birth IDs are
+two-digit prefecture or state codes without a prefix. Monthly birth rows carry an
+integer month, and annual totals are ignored. The optional `--opening-2012`
+takes a table with the 2012 anchors and December totals and can cover a subset
+of locations. Opening values are applied per prefecture or state. Use
+`--data-kind synthetic` for generated inputs.
+
+The script interpolates day-start population between consecutive annual
+anchors, with October 1 for Japan and July 1 for the US. It expects 2013–2017
+anchors and includes 2018 when a supplied country series extends into 2018 or
+later. It holds the first and last expected anchors flat at the ends and
+spreads recorded births by the number of days in each month. In the absence of
+December 2012 births for a prefecture or state, it uses the December 2013 rate.
+Missing anchors leave the intervals that depend on them empty. A missing
+monthly birth count leaves its days empty. Regional totals use every member
+listed in `hhs_members.csv`.
+
+Set `M9_SOURCES` to a TOML file with a `[[sources]]` entry for each documented
+source. Use the corresponding option name without the leading dashes as
+`input` (for example, `weather` or `jp-population`). Each entry specifies
+`version`, `url`, `download_date`, `attribution`, `coverage` and
+`transformation`. Include the ERA5 snapshot, gridded resident counts,
+boundaries and civil clocks in weather provenance, and link to the upstream
+pins or record their checksums when available. The command adds the checksum
+of each assembled input and checksums for all output CSVs. The weekly
+surveillance source is the published region, including reports from outside
+the modeled state footprint where applicable.
+
+Choose a new output directory. The bundle includes a run record and
+`coverage.csv` with complete and positive-exposure week counts, missing days,
+the 1 July 2017 resident population and the reason when a model location
+is unavailable.

@@ -81,7 +81,7 @@ Each run loads the [common protocol](.agents/skills/rsv-scheduled-run/SKILL.md) 
 | --- | --- | --- | --- |
 | Will's research | [`rsv-will-scheduled`](.agents/skills/rsv-will-scheduled/SKILL.md) | Will | Set in the scheduler |
 | Review and maintain | [`rsv-pr-review`](.agents/skills/rsv-pr-review/SKILL.md) | Will | Between research runs |
-| Steering, and the mid-week drift check | [`rsv-steering-chair`](.agents/skills/rsv-steering-chair/SKILL.md) | Will | Sunday; Wednesday |
+| Steering (three kinds of run) | [`rsv-steering-chair`](.agents/skills/rsv-steering-chair/SKILL.md) | Will | Daily |
 | Torkel's research | [`rsv-torkel-scheduled`](.agents/skills/rsv-torkel-scheduled/SKILL.md) | Torkel | Torkel's choice |
 
 Fix this file when its guidance is wrong. Keep it under 8 KB (CI checks) and put specifics in the linked documents. Keep `CLAUDE.md` as the single line `@AGENTS.md`.

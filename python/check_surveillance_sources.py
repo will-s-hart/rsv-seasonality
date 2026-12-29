@@ -246,18 +246,30 @@ def read_nesid_sites(directory, year):
     return weeks, sites
 
 
-def nesid_week_counts(year, weeks, sites, names, read_cases):
+def nesid_case_weeks(year, weeks, names):
     require(names[0] == TOTAL, f"{year} sheet names")
     sheet_weeks = [int(normalize("NFKC", name).removesuffix("週")) for name in names[1:]]
     require(sheet_weeks == list(range(1, weeks + 1)), f"{year} case week labels")
-    for week, name in zip(sheet_weeks, names[1:]):
+    return zip(sheet_weeks, names[1:])
+
+
+def nesid_case_values(read_cases, name, label):
+    cases = read_cases(name, 54)
+    column = rsv_column(cases)
+    require(column is not None, f"{label} RSV header")
+    check_areas(cases[6:54], f"{label} cases")
+    return [row[column] for row in cases[6:54]]
+
+
+def nesid_site_values(sites, week):
+    return [row[week + 2] for row in sites[5:53]]
+
+
+def nesid_week_counts(year, weeks, sites, names, read_cases):
+    for week, name in nesid_case_weeks(year, weeks, names):
         label = f"{year} week {week}"
-        cases = read_cases(name, 54)
-        column = rsv_column(cases)
-        require(column is not None, f"{label} RSV header")
-        check_areas(cases[6:54], f"{label} cases")
-        counts = integer_counts([row[column] for row in cases[6:54]], label)
-        denominators = integer_counts([row[week + 2] for row in sites[5:53]], label, 1)
+        counts = integer_counts(nesid_case_values(read_cases, name, label), label)
+        denominators = integer_counts(nesid_site_values(sites, week), label, 1)
         require(counts[0] == sum(counts[1:]), f"{label} national case sum")
         require(denominators[0] == sum(denominators[1:]), f"{label} national site sum")
         yield week, name, counts, denominators
@@ -327,6 +339,17 @@ def read_nrevss(directory):
         return parse_nrevss(csv.DictReader(stream))
 
 
+def nrevss_report_week(raw_date, code):
+    require(
+        re.fullmatch(r"[0-9]{2}[A-Z]{3}[0-9]{4}", raw_date),
+        f"Invalid report date {raw_date!r}",
+    )
+    week_end = date(int(raw_date[5:]), MONTHS.index(raw_date[2:5]) + 1, int(raw_date[:2]))
+    expected = mmwr_week_code(week_end)
+    require(code == expected, f"{raw_date}: expected MMWR week code {expected}, got {code!r}")
+    return week_end
+
+
 def parse_nrevss(rows, *, week_ends=None, require_positive_pcr_tests=True):
     weeks = set(nrevss_week_ends() if week_ends is None else week_ends)
     groups = {(method, region): {} for method in NREVSS_METHODS for region in HHS_REGIONS}
@@ -336,15 +359,8 @@ def parse_nrevss(rows, *, week_ends=None, require_positive_pcr_tests=True):
     for row in rows:
         method = row["testtype"]
         export_rows[method] += 1
-        raw_date = row["repweekdate"]
-        require(
-            re.fullmatch(r"[0-9]{2}[A-Z]{3}[0-9]{4}", raw_date),
-            f"Invalid report date {raw_date!r}",
-        )
-        week_end = date(int(raw_date[5:]), MONTHS.index(raw_date[2:5]) + 1, int(raw_date[:2]))
+        week_end = nrevss_report_week(row["repweekdate"], row["repweekcode"])
         code = row["repweekcode"]
-        expected = mmwr_week_code(week_end)
-        require(code == expected, f"{raw_date}: expected MMWR week code {expected}, got {code!r}")
         region = region_codes.get(row["hhs_region"])
         group = method, region
         if week_end not in weeks or group not in groups:

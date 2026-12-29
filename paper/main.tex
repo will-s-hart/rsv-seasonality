@@ -1,0 +1,329 @@
+\documentclass[preprint,12pt,authoryear]{elsarticle}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage[pass]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\journal{Epidemics}
+\graphicspath{{figures/}}
+
+% A country overview can span several pages as surveillance is added.
+\newcount\SurveillancePage
+\newcount\SurveillancePages
+\newcommand{\surveillancefigure}[3]{%
+  \pdfximage{figures/#1.pdf}%
+  \SurveillancePages=\pdflastximagepages\relax
+  \SurveillancePage=1\relax
+  \begin{figure}[p]
+    \centering
+    \includegraphics[width=\linewidth,page=1]{#1}
+    \caption{#2}\label{#3}
+  \end{figure}
+  \loop\ifnum\SurveillancePage<\SurveillancePages
+    \advance\SurveillancePage by 1
+    \begin{figure}[p]
+      \centering
+      \includegraphics[width=\linewidth,page=\the\SurveillancePage]{#1}
+      \par\smallskip\small Figure~\ref{#3} (continued).
+    \end{figure}
+  \repeat
+}
+
+\hypersetup{pdfauthor={William S. Hart and Torkel Loman}}
+\begin{document}
+\begin{frontmatter}
+
+\title{Climate and the seasonality of respiratory syncytial virus in Japan and the United States}
+
+\author{William S. Hart\corref{corresponding}\fnref{equal}}
+\author{Torkel Loman\fnref{equal}}
+\cortext[corresponding]{Corresponding author.}
+\fntext[equal]{These authors contributed equally.}
+
+\begin{abstract}
+Respiratory syncytial virus (RSV) outbreaks recur at different times of year
+across Japan and the United States. We ask whether the effect of climate on
+transmission can explain why some locations have two outbreaks a year and
+others have one. This first draft shows weekly surveillance from 2013 to 2017
+in 47 Japanese prefectures and ten US regions, along with a preliminary
+estimate of the joint effect of temperature and specific
+humidity from a renewal model fitted to data from four locations. The estimate
+illustrates the range of responses over observed weather conditions. The main
+analysis will test whether the climate effect needs to be non-monotonic.
+
+\smallskip
+\noindent\textit{Draft abstract endings, conditional on the main analysis.}
+
+\noindent\textit{A non-monotonic effect is supported.}
+The neural renewal model estimated higher transmission in cold, dry and
+hot, humid conditions than in between.
+Removing the estimated increase in transmission in hot, humid conditions
+reduced the number of outbreaks from two to one in simulations for some locations.
+\textit{Include the preceding sentence only if the simulations show this change.}
+
+\noindent\textit{A non-monotonic effect is unnecessary.}
+A monotonic climate effect reproduced where one or two outbreaks occurred
+each year and fitted surveillance about as well as the freely estimated effect.
+
+\noindent\textit{The evidence is inconclusive.}
+The neural renewal model estimated how transmission varied with weather.
+The data left uncertain whether a non-monotonic effect was needed to
+explain the outbreak patterns.
+\end{abstract}
+
+\begin{keyword}
+Respiratory syncytial virus \sep Seasonality \sep Climate \sep
+Renewal model \sep Neural network
+\end{keyword}
+
+\end{frontmatter}
+\thispagestyle{plain}
+
+\section{Introduction}
+
+Respiratory syncytial virus (RSV) causes outbreaks whose timing varies by
+location. Previous studies linked this variation to humidity and rainfall
+in North America \citep{baker2019} and to temperature, humidity and childhood
+mixing in Japan \citep{park2025}. Depletion of susceptible individuals and
+waning immunity can also alter how often outbreaks occur. We will use a
+renewal model with a neural network for the climate effect to ask whether
+transmission must be higher in both cold, dry and hot, humid conditions
+than in between to explain the observed outbreak patterns.
+
+\section{Surveillance}
+
+We show complete surveillance weeks within 2013--2017. In Japan,
+the outcome is the number of RSV cases reported by paediatric sentinel
+sites during each Monday--Sunday diagnosis week, as compiled from
+Japan's Infectious Diseases Weekly Report by \citet{park2025}.
+In the United States, the outcome is the proportion of reported
+RSV PCR tests that were positive during each Sunday--Saturday reporting
+week \citep{cdc}. Laboratory testing and sentinel reporting measure
+different aspects of RSV activity, so we use them to compare outbreak
+timing across countries.
+
+\newgeometry{top=0.85in,bottom=0.85in,left=1in,right=1in}
+\begingroup
+\small
+\section{Methods}
+
+\noindent\textit{Draft for review. Working settings and open choices are
+subject to approval of the model description.}
+
+\subsection{Renewal model and surveillance}
+
+We model daily RSV infections from 2013--2017 in Japanese prefectures and
+US Department of Health and Human Services (HHS) regions with weather,
+demography and surveillance data. The reproduction number in a fully
+susceptible population, \(R_t\), is the product of a location baseline and a
+daily climate multiplier. The effective reproduction number is \(R_tS_t/N_t\),
+where \(S_t\) and \(N_t\) are the susceptible and resident populations.
+With generation interval probabilities \(g_a\) and imported infection
+pressure \(\eta_t\), daily infections satisfy
+\[
+ I_t=S_t\{1-\exp(-R_t\Lambda_t/N_t)\},\qquad
+ \Lambda_t=\sum_{a\geq1}g_a I_{t-a}+\eta_t .
+\]
+Births and waning immunity replenish susceptibles. Recovery and population
+turnover complete the population balance. We fit initial susceptibility and a
+constant infection rate before each series begins. The working cap on that
+rate is 0.02 per resident per day. The proposed prior for mean immunity
+duration is lognormal, with median 300 days and log-scale standard deviation
+0.20.
+
+For fitting we use Japan's final National Epidemiological Surveillance of
+Infectious Diseases (NESID) workbooks and US PCR counts. We sum delayed
+infections over complete native weeks with outcomes and positive exposures.
+Japan's negative binomial model has quadratic overdispersion and a mean
+proportional to the number of paediatric sentinel sites. The US beta-binomial model gives
+positivity odds proportional to delayed infections divided by the PCR test
+total. We estimate one dispersion parameter per country from fitting weeks.
+
+\subsection{Climate response and alternatives}
+
+A neural network estimates the joint effect of temperature and specific
+humidity on log \(R_t\), provisionally with no weather lag. US regional log
+effects provisionally average state and DC effects by daily population. PCR
+reports can include territories outside that footprint. One model shares the
+response everywhere. The other allows it to vary through a local input
+penalised towards zero. Both the free and monotonic networks mix activation
+functions. The monotonic fit can increase in both weather variables or decrease
+in both, with flat effects allowed. We keep the better fitting direction, use
+the same smoothing selection for both networks and check that they fit
+simulated monotonic effects about as well.
+
+Renewal alternatives include a response lowest at intermediate conditions,
+linear and quadratic responses with and without a temperature--humidity
+interaction, constant transmission, local annual seasonality, and shared or
+local annual and six-monthly seasonality. We also fit local annual and
+six-monthly terms directly to surveillance with the same observation
+distributions and exposures. We add rainfall to both shared networks
+without constraining its direction. To account for Japan's shift in timing, we
+refit the two main analyses and the monotonic model with a baseline change in
+mid-2016 (mid-2017 in Shikoku) \citep{park2025}. We also refit the shared
+response using only 2013--2015 for Japan. A weaker result in this shorter
+period does not count against a non-monotonic effect.
+
+\subsection{Prediction, identifiability and uncertainty}
+
+We leave out groups of neighbouring locations. We select weather scales and
+smoothing in the retained locations and set local prediction parameters without
+target outcomes. We compare trajectories and paired weekly log predictive
+probabilities. The working optimisation uses at least eight seeded starts,
+L-BFGS then BFGS, and an
+absolute gradient limit of \(10^{-4}\). In the four-location check, omitting
+the opening year produced implausible first outbreaks, and other splits'
+solutions exposed inferior training optima despite convergence. We check
+opening states, active bounds and the spread across starts. As a diagnostic,
+we also evaluate training likelihood at solutions from other splits.
+
+We compare the smoothed estimate along observed joint weather with
+fits from about 100 random starts, if feasible, with little or no smoothing.
+We show estimates within 1.92 log-likelihood units of the best weakly
+smoothed fit. Disagreement shows where the data leave the effect uncertain.
+We show humidity contrasts at several temperatures within observed weather.
+We profile immunity duration, reporting scale and initial susceptibility, and
+show estimates at 200, 300 and 400 days of immunity.
+Refitting to resampled blocks of consecutive weeks with neighbouring
+prefectures kept together propagates uncertainty to outbreak counts and dates.
+We also omit each Japanese island group, each HHS region, and Kyushu
+and Okinawa together in turn.
+
+\subsection{Outbreak counts, simulations and interpretation}
+
+We rerun fitted trajectories with no climate effect, a monotonic effect,
+the hot and humid rise removed, and susceptibility fixed at its mean with
+the baseline adjusted for zero average growth. We count peaks in observed
+and expected reports per sentinel in Japan and PCR positivity in the US.
+The provisional rule smooths with a centred three-week mean, requires a fall of
+at least 25\% on both sides within eight weeks, and separates peaks by at
+least eight weeks. The week's midpoint assigns a peak to a year. With
+16 weeks of context on each side, counts cover complete years in
+2014--2016. We report peak dates and the second peak's height relative
+to the first, with uncertainty.
+
+On observed weather, we simulate no climate effect, a monotonic effect
+alone or with rainfall or a Japanese transmission shift, a rise towards
+both extremes, a temperature--humidity interaction, a shape outside the
+formula families, and calendar seasonality alone. We test whether seasonal or
+local reporting differences can create apparent climate effects or geographic
+variation in a shared effect. We compare the networks and formulas by their
+errors in centred log climate effects over observed weather and in annual
+outbreak counts. A detection requires a minimum within observed weather
+and an unpenalised log-likelihood gain over the monotonic
+fit above an upper-tail cutoff from separate monotonic simulations using
+the same fitting procedure. We report false detection and detection of a
+moderate effect with 95\% intervals. We aim for at most 5\% false detections
+and at least 80\% detection of the moderate effect. We plan about 100 replicates
+each for these two cases and 20 per other case, plus calibration. We assess how
+geographic prediction changes detection and narrow claims if either aim is missed.
+
+We support a non-monotonic response only if the free network reproduces
+where outbreaks occur once or twice a year, estimates rises at both
+observed weather extremes, exceeds the simulated fit-gain cutoff, and
+predicts locations left out at least as well as the monotonic network.
+The rises and fit gain must persist with rainfall and with the Japanese
+baseline change. If rainfall removes the warm, humid rise, rainfall may
+help explain the second outbreak. We conclude that non-monotonicity is
+unnecessary only if the monotonic model reproduces the outbreak pattern
+and fits about as well. Better geographic prediction by the monotonic model
+leaves the question unresolved, as does missing evidence for either conclusion.
+We report the estimated neural response and its uncertainty in all cases.
+
+After model description approval and independent review and merge of the
+final fitted models, we score their predictions once on 2018--2019 surveillance
+from the 53 new locations as a secondary check. We report the four pilot locations
+separately.
+
+\noindent\textit{Approval requires details of the network, smoothing and
+larger-network checks, fixed delays and importation, geographic groups and
+prediction rules, resampling, the hot and humid intervention, claim thresholds,
+and simulation settings and replication.}
+\par
+\endgroup
+\restoregeometry
+
+\section{Preliminary results}
+
+Outbreak timing varied across Japan and from year to year.
+Kagoshima had two distinct peaks in reported cases in each year from
+2013 to 2017, one in winter or spring and one in late summer or autumn
+(Fig.~\ref{fig:japan}). This pattern also appeared in Miyazaki from
+2013 to 2016 and in Saga in 2014 and 2017. Hokkaido had winter peaks
+early in the period, and Aomori had one clear peak in December 2014.
+In the United States, PCR test positivity in Region~5 typically had one
+broad winter peak. The largest peaks across regions generally occurred
+in winter or early spring (Fig.~\ref{fig:us}).
+
+The pilot estimate comes from a daily renewal model fitted to surveillance
+from Hokkaido, Okinawa and US Department of Health and Human Services (HHS)
+Regions 1 and 5 in 2013--2016. A four-unit neural network estimated a shared
+response to temperature and specific humidity. We show only weather
+conditions that occurred in the four locations (Fig.~\ref{fig:climate}).
+The multiplier describes the fitted effect of climate on reproduction
+potential before accounting for susceptible depletion. The fitted multiplier
+changes little below about 4\,\textdegree C. It rises around
+8--10\,\textdegree C, drops sharply in some cells at
+10--14\,\textdegree C, and rises again at 16--18\,\textdegree C in more
+humid cells. It is also high in the hottest and most humid conditions
+observed in the pilot. Changes this abrupt over a few degrees are hard
+to explain biologically and may reflect overfitting to four locations.
+The shape of the climate effect remains uncertain. The main analysis will
+quantify this uncertainty and compare the freely estimated climate effect
+with one constrained to vary monotonically.
+
+\surveillancefigure{japan-surveillance}{%
+  Weekly RSV case reports from paediatric sentinel sites in all 47
+  Japanese prefectures. Vertical scales vary by prefecture. Weeks are
+  plotted at their end date. Sources are the Infectious Diseases Weekly
+  Report tables compiled by \citet{park2025}.}{fig:japan}
+
+\surveillancefigure{us-surveillance}{%
+  Percentage of reported RSV PCR tests that were positive each week in
+  the ten US Department of Health and Human Services regions. Weeks are
+  plotted at their end date. The regions are as reported by CDC and
+  include US territories where applicable. Data are from the National
+  Respiratory and Enteric Virus Surveillance System \citep{cdc}.}{fig:us}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\linewidth]{preliminary-climate-response}
+  \caption{Preliminary estimate of the climate effect on RSV transmission.
+    Each cell shows the geometric mean of the fitted climate multiplier
+    over the observed location-days in that cell. A multiplier of one
+    corresponds to the mean fitted log climate effect across all
+    four locations during 2013--2016. The cells span
+    \(2\,^\circ\mathrm{C}\) by \(1\,\mathrm{g/kg}\). Blank cells had
+    no observed days. Colours show a point estimate from the saved
+    pilot fit.}
+  \label{fig:climate}
+\end{figure}
+
+\clearpage
+
+\begin{thebibliography}{3}
+
+\bibitem[Baker et al.(2019)]{baker2019}
+Baker, R.E., Mahmud, A.S., Wagner, C.E., Yang, W., Pitzer, V.E.,
+Viboud, C., Vecchi, G.A., Metcalf, C.J.E., Grenfell, B.T., 2019.
+Epidemic dynamics of respiratory syncytial virus in current and future
+climates. Nature Communications 10, 5512.
+\href{https://doi.org/10.1038/s41467-019-13562-y}{doi:10.1038/s41467-019-13562-y}.
+
+\bibitem[CDC(n.d.)]{cdc}
+Centers for Disease Control and Prevention (CDC), n.d.
+Respiratory Syncytial Virus Laboratory Data, National Respiratory and
+Enteric Virus Surveillance System.
+\href{https://data.cdc.gov/d/52kb-ccu2}{CDC public-use data}.
+
+\bibitem[Park et al.(2025)]{park2025}
+Park, S.W., Holmdahl, I., Howerton, E., Yang, W., Baker, R.E.,
+Vecchi, G.A., Cobey, S., Metcalf, C.J.E., Grenfell, B.T., 2025.
+Interplay between climate and childhood mixing can explain a sudden shift
+in RSV seasonality in Japan. Nature Communications 16, 11385.
+\href{https://doi.org/10.1038/s41467-025-66184-y}{doi:10.1038/s41467-025-66184-y}.
+
+\end{thebibliography}
+\end{document}
