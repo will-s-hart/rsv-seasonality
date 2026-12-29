@@ -161,3 +161,105 @@ function annual_outbreaks(week_starts::AbstractVector{<:Integer},
                            smooth_weeks, trough_weeks, min_separation_weeks, min_trough_drop)
             for (year, days) in years]
 end
+
+_outbreak_observed_activity(obs::JapanObservation) = obs.cases / obs.sites.network_sites
+
+function _outbreak_observed_activity(obs::USObservation)
+    obs.method == PCR || throw(ArgumentError("US outbreak summaries require PCR observations"))
+    return observed_positivity(obs)
+end
+
+_outbreak_expected_activity(obs::JapanObservation, model::NB2) = model.mu / obs.sites.network_sites
+
+function _outbreak_expected_activity(obs::USObservation,
+                                     model::Union{BinomialPositivity,BetaBinomialPositivity})
+    return lab_coverage(obs) == TestedWeek ? model.p : missing
+end
+
+function _outbreak_timing_summary(row)
+    ismissing(row.count) &&
+        return (; count=missing, first_peak=missing, second_peak=missing, second_to_first=missing)
+    first_peak = row.count >= 1 ? row.peaks[1] : nothing
+    second_peak = row.count >= 2 ? row.peaks[2] : nothing
+    second_to_first = if row.count >= 2 && first_peak.height > 0
+        second_peak.height / first_peak.height
+    else
+        missing
+    end
+    return (; row.count, first_peak, second_peak, second_to_first)
+end
+
+function _annual_surveillance_outbreaks(observed_starts, observations,
+                                        expected_starts, models, years; rule...)
+    Base.require_one_based_indexing(observed_starts, observations, expected_starts, models)
+    length(observed_starts) == length(observations) ||
+        throw(ArgumentError("need one observation per observed week start"))
+    length(expected_starts) == length(models) ||
+        throw(ArgumentError("need one model per expected week start"))
+    if !isempty(observed_starts) && !isempty(expected_starts)
+        mod(first(observed_starts), 7) == mod(first(expected_starts), 7) ||
+            throw(ArgumentError("observed and expected starts must use the same native week calendar"))
+    end
+
+    observed_activity = map(_outbreak_observed_activity, observations)
+    observed = annual_outbreaks(observed_starts, observed_activity, years; rule...)
+    observation_by_start = Dict(zip(observed_starts, observations))
+    expected_activity = map(expected_starts, models) do start, model
+        obs = get(observation_by_start, start, nothing)
+        return isnothing(obs) || ismissing(model) ? missing : _outbreak_expected_activity(obs, model)
+    end
+    expected = annual_outbreaks(expected_starts, expected_activity, years; rule...)
+    return map(observed, expected) do observed_row, expected_row
+        comparable = !ismissing(observed_row.count) && !ismissing(expected_row.count)
+        (; observed_row.year, observed=_outbreak_timing_summary(observed_row),
+           expected=_outbreak_timing_summary(expected_row), comparable)
+    end
+end
+
+"""
+    RSVSeasonality.annual_surveillance_outbreaks(observed_starts, observations,
+                                                expected_starts, models, years; rule...)
+
+Summarise annual outbreaks in reported and expected surveillance for one location.
+Use increasing starts for native Monday–Sunday weeks in Japan or Sunday–Saturday
+weeks in the US, on the same integer day index as the January–December bounds in
+`years`. Supply the settings and year ranges used by [`annual_outbreaks`](@ref).
+The observed and expected start vectors may cover different weeks. The exposure
+for each model is taken from the observation with the same week start.
+
+For Japan, divide the weekly reported case count and the `NB2` mean by the
+recorded sentinel network size. A missing case count with known sites affects
+the observed series alone. For the US, use reported PCR positives divided by
+reported tests and the probability from a `BetaBinomialPositivity` or
+`BinomialPositivity` model. Both rates require a positive test count. Missing
+exposure or a missing model makes the corresponding rate unavailable, and a
+reported zero with positive exposure remains zero.
+
+Return one row per requested year with `observed` and `expected` summaries. Each
+has a total `count`, the chronological `first_peak` and `second_peak` with
+`midpoint` on the supplied day index and smoothed `height`, and a
+`second_to_first` height ratio. A year lacking coverage has `missing` for
+its count and peaks. A peak known to be absent in a complete year is
+`nothing`, and a ratio without two peaks and a positive first height is
+`missing`. Compare the series only where `comparable` is true, which
+requires both series to cover the same full year and its required weeks
+before and after it.
+"""
+function annual_surveillance_outbreaks(observed_starts::AbstractVector{<:Integer},
+                                        observations::AbstractVector{JapanObservation},
+                                        expected_starts::AbstractVector{<:Integer},
+                                        models::AbstractVector{<:Union{Missing,NB2}},
+                                        years::AbstractVector{<:Pair}; rule...)
+    return _annual_surveillance_outbreaks(observed_starts, observations,
+                                          expected_starts, models, years; rule...)
+end
+
+function annual_surveillance_outbreaks(observed_starts::AbstractVector{<:Integer},
+                                        observations::AbstractVector{USObservation},
+                                        expected_starts::AbstractVector{<:Integer},
+                                        models::AbstractVector{<:Union{Missing,BinomialPositivity,
+                                                                        BetaBinomialPositivity}},
+                                        years::AbstractVector{<:Pair}; rule...)
+    return _annual_surveillance_outbreaks(observed_starts, observations,
+                                          expected_starts, models, years; rule...)
+end
