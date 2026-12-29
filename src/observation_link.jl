@@ -227,20 +227,32 @@ function fit_observation_scale(observations::AbstractVector, models::AbstractVec
 end
 
 """
-    total_loglikelihood(observations, models; kwargs...)
+    total_loglikelihood(observations, models; week_weights=nothing, kwargs...)
 
 Sum of [`observation_loglikelihood`](@ref) over paired observations and
-likelihood models, skipping weeks without an observed response. Keyword
-arguments (e.g. `coverage_adjustment` for Japan) are passed through. Returns
-zero when no week is observed.
+likelihood models, skipping weeks without an observed response. Optional
+nonnegative integer `week_weights` multiply the corresponding log-likelihood
+terms. Zero-weight weeks are skipped before evaluating their likelihood.
+Keyword arguments (e.g. `coverage_adjustment` for Japan) are passed through.
+Returns zero when no observed week has positive weight.
 """
-function total_loglikelihood(observations::AbstractVector, models::AbstractVector; kwargs...)
+function total_loglikelihood(observations::AbstractVector, models::AbstractVector;
+                             week_weights=nothing, kwargs...)
     length(observations) == length(models) ||
         throw(ArgumentError("need one likelihood model per observation"))
+    weights = if isnothing(week_weights)
+        Iterators.repeated(1, length(observations))
+    else
+        length(week_weights) == length(observations) &&
+            all(w -> w isa Integer && !(w isa Bool) && w >= 0, week_weights) ||
+            throw(ArgumentError("need one nonnegative integer weight per observation"))
+        week_weights
+    end
     total = 0.0
-    for (observation, model) in zip(observations, models)
+    for (observation, model, weight) in zip(observations, models, weights)
+        iszero(weight) && continue
         value = observation_loglikelihood(observation, model; kwargs...)
-        ismissing(value) || (total += value)
+        ismissing(value) || (total += weight * value)
     end
     return total
 end
