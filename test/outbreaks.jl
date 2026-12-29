@@ -202,3 +202,118 @@ using Test
         @test_throws ArgumentError annual_outbreaks(starts, invalid, years; rule...)
     end
 end
+
+@testset "Outbreak timing in reported and expected surveillance" begin
+    origin = Date(2019, 1, 1)
+    day(date) = Dates.value(date - origin)
+    date(index) = origin + Day(index)
+    years = [y => (day(Date(y, 1, 1)):day(Date(y, 12, 31))) for y in 2020:2023]
+    rule = (; smooth_weeks=3, trough_weeks=8, min_separation_weeks=8, min_trough_drop=1//4)
+    summarise = RSVSeasonality.annual_surveillance_outbreaks
+
+    for japan in (true, false)
+        first_start = japan ? Date(2019, 8, 5) : Date(2019, 8, 4)
+        starts = day.(first_start:Week(1):Date(2024, 5, 1))
+        midpoints = date.(starts .+ 3)
+        winter = findfirst(>=(Date(2020, 2, 1)), midpoints)
+        summer = findfirst(>=(Date(2020, 7, 1)), midpoints)
+        winter_2022 = findfirst(>=(Date(2022, 2, 1)), midpoints)
+        winter_2023 = findfirst(>=(Date(2023, 2, 1)), midpoints)
+        gap_2022 = findfirst(>=(Date(2022, 7, 1)), midpoints)
+        gap_2023 = findfirst(>=(Date(2023, 7, 1)), midpoints)
+        wave(i, peak) = max(0, 3 - abs(i - peak))
+        observed_level(i) = wave(i, winter) + 2wave(i, summer) +
+                            wave(i, winter_2022) + wave(i, winter_2023)
+        expected_level(i) = 2wave(i, winter + 1) + wave(i, summer + 1) +
+                            wave(i, winter_2022) + wave(i, winter_2023)
+        # Denominators vary even across a wave. Matching by row number instead
+        # of by week start would misalign the means and their exposures.
+        exposure(i) = isodd(i) ? 16 : 128
+        if japan
+            observations = [JapanObservation(i == gap_2022 ? missing : exposure(i) * observed_level(i),
+                                             SentinelSites(exposure(i), ReportingUnknown))
+                            for i in eachindex(starts)]
+            models = [NB2(big(expected_level(i) * exposure(i)), big"2.0") for i in eachindex(starts)]
+        else
+            observations = [USObservation(PCR, i == gap_2022 ? 0 : (exposure(i) ÷ 16) * observed_level(i),
+                                          ReportedTests(PCR, i == gap_2022 ? 0 : exposure(i)))
+                            for i in eachindex(starts)]
+            models = [BetaBinomialPositivity(expected_level(i) / 16, 2) for i in eachindex(starts)]
+        end
+        expected_weeks = setdiff(2:length(starts), [gap_2023])
+        rows = summarise(starts, observations, starts[expected_weeks], models[expected_weeks],
+                         years; rule...)
+        @test getproperty.(rows, :year) == collect(2020:2023)
+        @test getproperty.(rows, :comparable) == [true, true, false, false]
+
+        two = rows[1]
+        @test two.observed.count == two.expected.count == 2
+        @test date(two.observed.first_peak.midpoint) == midpoints[winter]
+        @test date(two.observed.second_peak.midpoint) == midpoints[summer]
+        @test date(two.expected.first_peak.midpoint) == midpoints[winter] + Week(1)
+        @test date(two.expected.second_peak.midpoint) == midpoints[summer] + Week(1)
+        @test two.observed.second_to_first == 2
+        @test two.expected.second_to_first == 1//2
+        scale = japan ? 1 : 16
+        @test two.observed.first_peak.height ≈ 7 / (3scale)
+        @test two.expected.first_peak.height ≈ 14 / (3scale)
+        japan && @test two.expected.first_peak.height isa BigFloat
+
+        flat = rows[2]
+        @test flat.observed.count == flat.expected.count == 0
+        @test flat.observed.first_peak === flat.expected.first_peak === nothing
+        @test flat.observed.second_peak === flat.expected.second_peak === nothing
+        @test ismissing(flat.observed.second_to_first) && ismissing(flat.expected.second_to_first)
+
+        gap = rows[3]
+        @test ismissing(gap.observed.count)
+        @test ismissing(gap.observed.first_peak) && ismissing(gap.observed.second_peak)
+        @test ismissing(gap.observed.second_to_first)
+        if japan
+            @test gap.expected.count == 1
+            @test date(gap.expected.first_peak.midpoint) == midpoints[winter_2022]
+            @test gap.expected.second_peak === nothing
+        else
+            @test ismissing(gap.expected.count) && ismissing(gap.expected.second_peak)
+        end
+        @test ismissing(gap.expected.second_to_first)
+
+        @test rows[4].observed.count == 1
+        @test rows[4].observed.second_peak === nothing
+        @test ismissing(rows[4].observed.second_to_first)
+        @test ismissing(rows[4].expected.count) && ismissing(rows[4].expected.first_peak)
+        # A missing model and an omitted model week have the same meaning.
+        available_models = Union{eltype(models),Missing}[models[2:end]...]
+        available_models[gap_2023 - 1] = missing
+        @test isequal(rows, summarise(starts, observations, starts[2:end], available_models,
+                                      years; rule...))
+
+        if japan
+            observations[gap_2022] = JapanObservation(0, SentinelSites(missing, ReportingUnknown))
+        else
+            observations[gap_2022] = USObservation(PCR, missing, ReportedTests(PCR, missing))
+        end
+        unavailable = only(summarise(starts, observations, starts, models, years[3:3]; rule...))
+        @test ismissing(unavailable.observed.count) && ismissing(unavailable.expected.count)
+        @test !unavailable.comparable
+        observed_weeks = setdiff(eachindex(starts), [gap_2022])
+        @test isequal(unavailable, only(summarise(starts[observed_weeks], observations[observed_weeks],
+                                                  starts, models, years[3:3]; rule...)))
+
+        @test_throws ArgumentError summarise(starts, observations, starts .+ 1, models, years; rule...)
+        @test_throws ArgumentError summarise(starts, observations[2:end], starts, models, years; rule...)
+        @test_throws ArgumentError summarise(starts, observations, starts, models[2:end], years; rule...)
+        @test_throws ArgumentError summarise(starts, observations, reverse(starts), models, years; rule...)
+    end
+
+    starts = day.(Date(2019, 8, 4):Week(1):Date(2021, 5, 1))
+    antigen = fill(USObservation(Antigen, 0, ReportedTests(Antigen, 16)), length(starts))
+    binomial = fill(BinomialPositivity(0), length(starts))
+    @test_throws ArgumentError summarise(starts, antigen, starts, binomial, years[1:1]; rule...)
+    tested = fill(USObservation(PCR, 0, ReportedTests(PCR, 16)), length(starts))
+    @test only(summarise(starts, tested, starts, binomial, years[1:1]; rule...)).expected.count == 0
+    empty_models = only(summarise(starts, tested, Int[], BinomialPositivity[],
+                                  years[1:1]; rule...))
+    @test empty_models.observed.count == 0 && ismissing(empty_models.expected.count)
+    @test !empty_models.comparable
+end
