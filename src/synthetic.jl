@@ -106,3 +106,5 @@ function sample_positives(rng, tests::Integer, model::BetaBinomialPositivity)
     b == 0 && return n
     return _rand_binomial(rng, n, conditional_test_positivity(a, b))
 end
+
+include("synthetic_transmission.jl")

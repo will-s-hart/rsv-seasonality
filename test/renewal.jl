@@ -359,3 +359,5 @@ end
         @test ad ≈ fd rtol=1e-5
     end
 end
+
+include("simulation_transmission.jl")
