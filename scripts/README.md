@@ -70,6 +70,30 @@ known shape flag. This gives one panel-wide decision per dataset. A
 missing fit or shape stays unresolved even when the other criterion
 fails. The same interval and possible-frequency calculations apply.
 
+## Compare predictive annual outbreak counts
+
+Run a synthetic example with one season containing one peak and the same season
+with an additional summer peak. Each country has a constructed native calendar
+and exposures that vary by week. The script uses 512 independent draws for each
+predictive distribution and another 512 for each set of evaluation reports.
+
+```sh
+julia --startup-file=no --project=. scripts/m12_predictive_outbreak_counts.jl
+```
+
+For each surveillance system, the output gives the evaluation count histogram
+and fraction that matches the count in the generating expected series, then the
+mean ranked probability score for each candidate on those same reports. It also
+gives the candidate predictive count histograms. Lower scores indicate better
+predictions of the sampled annual counts.
+
+For one location, call `predictive_outbreak_counts` with the original calendar
+and observations, weekly observation distributions and requested year bounds.
+Pass the settings for `annual_outbreaks` and the number of draws. Compare the
+models on the same location-years and report which years lack coverage. The
+proposed use is descriptive pending calibration against counts in expected
+outbreaks. [Proposal](../notes/decisions.md#other-proposals)
+
 ## Pilot pipeline (M1–M5)
 
 | Step | Script | Environment |
