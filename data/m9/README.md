@@ -127,6 +127,31 @@ Join each modeled US region to its members and each member to its own weather an
 
 Store variables in the physical units above. Fit the weather scales and response centre inside each fold using weather from training locations and dates only. The preliminary split uses 2013–2016 weather for scaling. Give each retained location equal total weight and give its dates equal weight. For a US location-day, distribute that day's weight across the state weather rows by the same population shares. In rainfall arms using the pilot transform, apply `log1p` to rainfall in millimetres before scaling. Use the fitted reference for all weather evaluated by that fit. [Training reference](../../notes/modelling-methodology.md#climate-transfer-in-the-four-location-pilot) · [Pilot rainfall transform](../../notes/decisions.md#precipitation-as-a-rival-weather-driver-23-december-2026)
 
+## Geographic validation
+
+Use `geographic_fold_inputs(bundle, fold)` with a fold from
+`RSVSeasonality.geographic_folds()`. It returns `retained` fitting locations
+and outcome-free `targets`. The outer scoring window includes each native
+week wholly within 2013–2017. The preliminary split labels can be used within
+the retained locations to choose smoothing before fitting all retained weeks.
+
+For each model, pass these inputs to `predict_geographic_fold`. Supply a fit
+function that takes only the retained locations and returns the shared model
+and a dictionary of `GeographicLocalParameters` by retained location ID.
+Keep the retained weather reference, selected smoothing and observation
+dispersion with the shared model. The prediction function applies that
+model's climate effect to each target, using the transferred local parameters.
+It can call `geographic_renewal_predictions` to propagate daily infections
+and obtain native-week forecast distributions. After both prediction sets
+are complete, pass `geographic_observations(bundle[target.id])` and the two
+predictions for the target to `score_geographic_predictions`.
+
+Run the worked example with
+`julia --startup-file=no --project=. test/geographic_validation.jl`. It uses
+constructed weather and surveillance weeks with prescribed model parameters.
+See the [geographic validation proposal](../../notes/decisions.md#proposed)
+for the group definitions and parameter transfer rule.
+
 ## Provenance and coverage
 
 `manifest.toml` records integer `schema_version = 1`, `data_kind` of `empirical` or `synthetic`, string keys `preparation_command` and `code_revision`, and a `[files]` table mapping every CSV filename to its SHA-256. Use a `[[sources]]` entry per source to record version, URL, download date, attribution, coverage, transformations and input checksums as in the [data conventions](../README.md).
