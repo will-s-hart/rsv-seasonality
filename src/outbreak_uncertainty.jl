@@ -74,6 +74,14 @@ function week_block_refits(refit, rng,
     end
 end
 
+function _outbreak_refit_interval!(values, level)
+    isempty(values) && return missing
+    sort!(values)
+    n = length(values)
+    tail = (1 - level) / 2
+    return (values[max(1, ceil(Int, n * tail))], values[ceil(Int, n * (1 - tail))])
+end
+
 function _peak_refit_summary(rows, order, level)
     days = Int[]
     present = 0
@@ -93,15 +101,21 @@ function _peak_refit_summary(rows, order, level)
     end
     absent = length(rows) - present
     frequency = isempty(rows) ? missing : present / length(rows)
-    sort!(days)
     n = length(days)
-    interval = if n == 0
-        missing
-    else
-        tail = (1 - level) / 2
-        (days[max(1, ceil(Int, n * tail))], days[ceil(Int, n * (1 - tail))])
-    end
+    interval = _outbreak_refit_interval!(days, level)
     return (; present, absent, frequency, dates_available=n, dates_missing=present - n, interval)
+end
+
+function _peak_height_refit_summary(rows, second_peak, level)
+    ratios = Real[]
+    for row in rows
+        (row.count < 2 || ismissing(row.peaks)) && continue
+        ratio = _second_to_first_peak_height(row.peaks[1], row.peaks[2])
+        ismissing(ratio) || push!(ratios, ratio)
+    end
+    n = length(ratios)
+    return (; ratios_available=n, ratios_missing=second_peak.present - n,
+            interval=_outbreak_refit_interval!(ratios, level))
 end
 
 """
@@ -114,6 +128,8 @@ annual outbreak rule. An omitted key, missing row or missing count means
 the annual count is unavailable. When the count is known, supply at least
 the first two peak entries that exist, each with its integer day `midpoint`.
 A present peak with no date can have a missing entry, midpoint or peaks list.
+Include the smoothed `height` of each peak when available. A peak can have a
+height and a missing midpoint.
 For an annual surveillance summary, supply the expected count and use
 `(expected.first_peak, expected.second_peak)` for the peaks.
 
@@ -121,8 +137,15 @@ The count and peak occurrence frequencies use draws with a known annual count.
 Peak occurrence refers to the first or second peak in chronological order.
 Peak date intervals use only draws with a date for that peak. They are
 equal-tailed empirical quantiles (inverse empirical distribution) on the
-original day index. The output records failed refits, unavailable counts
-among successful refits, and dates available and missing among present peaks.
+original day index. The `second_to_first.interval` uses the same quantiles
+for the second peak height divided by the first, conditional on a defined
+ratio. The heights must be finite, with a positive first height and a
+nonnegative second height, and the ratio must be finite. There is no interval
+if no draw has a defined ratio. An undated peak can contribute to the ratio.
+The output records failed refits, unavailable counts among successful refits,
+and dates available and missing among present peaks. The `second_to_first`
+counts `ratios_available` and `ratios_missing` sum to `second_peak.present`.
+Draws with fewer than two peaks are counted in `second_peak.absent`.
 """
 function summarize_outbreak_refits(refits::AbstractVector, annual_keys::AbstractVector;
                                    level::Real=0.95)
@@ -152,9 +175,11 @@ function summarize_outbreak_refits(refits::AbstractVector, annual_keys::Abstract
         end
         count_frequencies = Dict(count => (; draws=n, frequency=n / available)
                                  for (count, n) in counts)
+        first_peak = _peak_refit_summary(rows, 1, level)
+        second_peak = _peak_refit_summary(rows, 2, level)
         return (; key, draws=length(refits), failed, counts_available=available,
                 counts_unavailable=length(successful) - available, count_frequencies,
-                first_peak=_peak_refit_summary(rows, 1, level),
-                second_peak=_peak_refit_summary(rows, 2, level), level)
+                first_peak, second_peak, level,
+                second_to_first=_peak_height_refit_summary(rows, second_peak, level))
     end
 end

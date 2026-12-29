@@ -95,6 +95,7 @@ end
                            dates_missing=0, interval=(34, 48))
     @test a.second_peak == (; present=3, absent=2, frequency=0.6, dates_available=2,
                             dates_missing=1, interval=(200, 214))
+    @test isequal(a.second_to_first, (; ratios_available=0, ratios_missing=3, interval=missing))
     @test b.counts_available == 1 && b.counts_unavailable == 6
     @test b.second_peak.absent == 1 && b.second_peak.present == 0
     @test ismissing(b.second_peak.interval)
@@ -103,6 +104,7 @@ end
     @test c.first_peak.absent == 0 && ismissing(c.first_peak.frequency)
     @test c.second_peak.absent == 0 && ismissing(c.second_peak.interval)
     @test isempty(c.count_frequencies)
+    @test isequal(c.second_to_first, (; ratios_available=0, ratios_missing=0, interval=missing))
     dated = [Dict(key => row(day, day + 100)) for day in [4, 11, 18, 25, 32]]
     d = only(summarize_outbreak_refits(dated, [key]; level=0.5))
     @test d.first_peak.interval == (11, 25)
@@ -114,6 +116,59 @@ end
     @test_throws ArgumentError summarize_outbreak_refits([Dict(key => (; count=2, peaks=[]))], [key])
     @test_throws ArgumentError summarize_outbreak_refits([Dict(key => row())], [key, key])
     @test_throws ArgumentError summarize_outbreak_refits([Dict(key => row())], [key]; level=1)
+end
+
+@testset "Relative peak height in constructed refits" begin
+    key = ("example", 2026)
+    starts = collect(-60:7:430)
+    height_by_start = Dict(45 => 4, 192 => 3, 318 => 8)
+    activity = [get(height_by_start, day, 0) for day in starts]
+    years = [2026 => (1:365)]
+    rule = (; smooth_weeks=1, trough_weeks=2, min_separation_weeks=6, min_trough_drop=1//4)
+    three = only(annual_outbreaks(starts, activity, years; rule...))
+    @test three.count == 3
+    @test getproperty.(three.peaks, :height) == [4, 3, 8]
+    @test only(summarize_outbreak_refits([Dict(key => three)], [key])).second_to_first.interval ==
+          (3//4, 3//4)
+
+    function two(first_height, second_height; second_day=200)
+        (; count=2, peaks=((; midpoint=40, height=first_height),
+                           (; midpoint=second_day, height=second_height)))
+    end
+    undated_height = big"0.2500000000000000000000000001"
+    fits = [Dict(key => three), Dict(key => two(big"1.0", undated_height; second_day=missing)),
+            Dict(key => two(3, 3)), Dict(key => two(4, 0)), Dict(key => two(4, 8)),
+            Dict(key => two(0, 4)), Dict(key => two(4, missing)),
+            Dict(key => (; count=1, peaks=((; midpoint=40, height=4),))),
+            missing, Dict(), Dict(key => (; count=missing, peaks=missing))]
+    result = only(summarize_outbreak_refits(fits, [key]; level=0.5))
+    @test result.draws == 11 && result.failed == 1
+    @test result.counts_available == 8 && result.counts_unavailable == 2
+    @test result.second_peak.absent == 1 && result.second_peak.present == 7
+    @test result.second_peak.dates_available == 6 && result.second_peak.dates_missing == 1
+    @test result.second_to_first == (; ratios_available=5, ratios_missing=2,
+                                     interval=(undated_height, 1//1))
+    @test first(result.second_to_first.interval) isa BigFloat
+    @test last(result.second_to_first.interval) isa Rational
+
+    wider = only(summarize_outbreak_refits(fits, [key]))
+    @test wider.second_to_first.interval == (0//1, 2//1)
+    for heights in ((4, Inf), (4, -1), (NaN, 4), (nextfloat(0.0), 4.0))
+        undefined = only(summarize_outbreak_refits([Dict(key => two(heights...))], [key]))
+        @test isequal(undefined.second_to_first,
+                      (; ratios_available=0, ratios_missing=1, interval=missing))
+    end
+
+    if abspath(PROGRAM_FILE) == @__FILE__
+        interval_text(interval) = join(round.(float.(interval); digits=2), "–")
+        println("Constructed example, $(result.draws) draws. " *
+                "Of $(result.draws - result.failed) successful refits, " *
+                "$(result.counts_available) have a known count.")
+        println("$(result.second_peak.present) have a second outbreak, of which " *
+                "$(result.second_to_first.ratios_available) have a defined height ratio. " *
+                "The conditional 50% interval is $(interval_text(result.second_to_first.interval)) " *
+                "and the 95% interval is $(interval_text(wider.second_to_first.interval)).")
+    end
 end
 
 @testset "Synthetic renewal refits" begin
