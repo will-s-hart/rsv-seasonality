@@ -114,7 +114,7 @@ Don't:
   - the checks run;
   - the next actions and their owners;
   - anything retained, and confirmation of clean-up.
-- Keep private paths, credentials, restricted data and transcripts out of anything public.
+- Keep private paths, credentials, restricted data and transcripts out of the repository, its issues and pull requests, and anything public.
 
 ## 7. Clean up
 
