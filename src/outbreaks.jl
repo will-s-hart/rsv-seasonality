@@ -6,6 +6,20 @@ _outbreak_sum_value(value::Real) = value
 
 # Keep both the supplied binary value and the arithmetic on it exact.
 _outbreak_comparison_value(value::Base.IEEEFloat) = Rational{BigInt}(value)
+
+function _outbreak_comparison_value(value::BigFloat)
+    # Use the stored bits without rounding to the current working precision.
+    significand, power, sign = Base.decompose(value)
+    iszero(significand) && return significand // 1
+    trailing = trailing_zeros(significand)
+    power += trailing
+    # Use local floating-point arithmetic if the exponent would require a
+    # much larger integer than the precision of the input.
+    abs(power) <= max(16_384, precision(value)) || return value
+    numerator = (significand >> trailing) * sign
+    return power >= 0 ? (numerator << power) // 1 : numerator // (big(1) << -power)
+end
+
 _outbreak_comparison_value(value::Real) = _outbreak_sum_value(value)
 
 _outbreak_mean(total::Integer, weeks) = total // weeks
@@ -118,9 +132,11 @@ earlier. Comparisons can cross the year boundary.
 Return one row per requested year. Each row has a `count` and chronological
 `peaks` with the native week `midpoint` and smoothed `height` of each peak.
 For integer or rational activity, the smoothed height is an exact rational.
-Standard binary floating-point inputs are compared using their exact stored
-values. Peak heights are rounded to the floating-point output type for return.
-Rates rounded before they are supplied carry that rounding into the comparison.
+Standard binary floating-point and `BigFloat` inputs are compared using their
+exact stored values. At extreme `BigFloat` exponents, affected windows use
+floating-point arithmetic to bound the size of the rational representation.
+Peak heights are rounded to the floating-point output type for return. Rates
+rounded before they are supplied carry that rounding into the comparison.
 The midpoint assigns the peak to its year. A year requires every native week
 whose midpoint falls in that year, plus `smooth_weeks ÷ 2 + trough_weeks +
 min_separation_weeks - 1` weeks on each side. Missing or omitted weeks anywhere

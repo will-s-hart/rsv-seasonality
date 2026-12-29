@@ -127,6 +127,27 @@ using Test
     positivity[winter] = prevfloat(0.10)
     @test only(annual_outbreaks(starts, positivity, years[2:2]; rule...)).count == 0
 
+    # A BigFloat peak at the exact threshold counts, including when its
+    # stored precision exceeds the working precision used by the counter.
+    stored_precision = precision(BigFloat) + 64
+    arbitrary_precision = fill(BigFloat(5; precision=stored_precision), length(starts))
+    arbitrary_precision[winter] = BigFloat(10; precision=stored_precision)
+    row = only(annual_outbreaks(starts, arbitrary_precision, years[2:2]; rule...))
+    @test row.count == 1
+    @test getproperty.(row.peaks, :midpoint) == midpoints[[winter]]
+
+    # An extreme later window still leaves the first peak at the threshold.
+    arbitrary_precision[winter + 30:winter + 32] .= floatmax(BigFloat)
+    row = only(annual_outbreaks(starts, arbitrary_precision, years[2:2]; rule...))
+    @test row.count == 2
+    @test getproperty.(row.peaks, :midpoint) == midpoints[[winter, winter + 31]]
+    @test last(row.peaks).height == floatmax(BigFloat)
+
+    arbitrary_precision[winter] = prevfloat(arbitrary_precision[winter])
+    row = only(annual_outbreaks(starts, arbitrary_precision, years[2:2]; rule...))
+    @test row.count == 1
+    @test getproperty.(row.peaks, :midpoint) == midpoints[[winter + 31]]
+
     # All three central windows contain the same values, so the peak is the
     # middle week for both counts and rates.
     crest = fill(2, length(starts))
