@@ -181,3 +181,5 @@ function simulate_weekly_surveillance(rng, trajectory::RenewalTrajectory,
                 _draw_surveillance_week(rng, mean_signal, denominator, dispersion)...)
     end
 end
+
+include("synthetic_transmission.jl")
