@@ -2,7 +2,7 @@ module M9FittingInputs
 
 using Dates
 using RSVSeasonality: Demography, JapanObservation, SentinelSites, ReportingUnknown,
-    USObservation, ReportedTests, PCR
+    USObservation, ReportedTests, PCR, GeographicTarget, GeographicWeek
 using TOML
 
 include("m9_bundle_format.jl")
@@ -10,7 +10,8 @@ using .M9BundleFormat: read_table, geography, parse_measurement, day_index, nati
     FIRST_DAY, LAST_DAY, TERMINAL_DAY, WEATHER_COLUMNS, WEEKLY_COLUMNS, DEMOGRAPHY_HEADER,
     STATE_POPULATION_HEADER, COVERAGE_HEADER
 
-export read_m9_bundle, available_locations, renewal_demography, weekly_observation
+export read_m9_bundle, available_locations, renewal_demography, weekly_observation,
+    geographic_fold_inputs, geographic_observations
 
 const DailyValue = Union{Missing, Float64}
 const DailyValues = Vector{DailyValue}
@@ -227,6 +228,58 @@ function weekly_observation(location::FittingLocation, week::NativeWeek)
     end
     return USObservation(PCR, week.count, ReportedTests(PCR, week.denominator);
                          source_outlier=week.source_outlier)
+end
+
+# The geographic comparison has one outer evaluation window. The preliminary
+# train/tune split is available to choose settings within retained locations.
+_geographic_week(week) =
+    Date(2013, 1, 1) <= week.start_date <= week.end_date <= Date(2017, 12, 31)
+
+"""
+    geographic_fold_inputs(bundle, fold; rainfall=false)
+
+Return retained fitting locations and outcome-free prediction targets for one
+geographic fold. Prepare every target independently of its surveillance
+coverage, even if it has no observed responses. Target weeks carry dates,
+model-day ranges and exposure only. Check target weather and demography
+without reading counts or the staged outcome-derived availability status.
+"""
+function geographic_fold_inputs(bundle::FittingBundle, fold; rainfall=false)
+    retained_bundle = FittingBundle(bundle.data_kind,
+                                    filter(l -> l.id ∉ fold.targets, bundle.locations))
+    retained = available_locations(retained_bundle; rainfall)
+    targets = map(fold.targets) do id
+        location = bundle[id]
+        weeks = [GeographicWeek(week.start_date, week.end_date, week.days, week.denominator)
+                 for week in location.weeks if _geographic_week(week)]
+        demography = if any(ismissing, location.population) || any(ismissing, location.births)
+            missing
+        else
+            renewal_demography(location)
+        end
+        weather_available = all(location.members) do member
+            !any(ismissing, member.temperature_c) &&
+            !any(ismissing, member.specific_humidity_g_kg) &&
+            !any(ismissing, member.population_share) &&
+            (!rainfall || !any(ismissing, member.precipitation_mm))
+        end
+        return GeographicTarget(location.id, location.country_code, location.dates, location.members,
+                                demography, weather_available, weeks)
+    end
+    return (; retained, targets)
+end
+
+"""
+    geographic_observations(location)
+
+Read the matching target responses for scoring after both models have
+produced their outcome-free predictions. Preserve unavailable native weeks
+with a `missing` observation.
+"""
+function geographic_observations(location::FittingLocation)
+    return Dict((location.id, week.start_date, week.end_date) =>
+                weekly_observation(location, week)
+                for week in location.weeks if _geographic_week(week))
 end
 
 end # module
