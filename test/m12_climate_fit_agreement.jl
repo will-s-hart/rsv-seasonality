@@ -68,6 +68,10 @@ using .M12ClimateFitAgreement: compare_climate_fits
     @test compare_climate_fits(weeks, days, []).attempted_starts == 0
     @test_throws ArgumentError compare_climate_fits([weeks; weeks], days, [best])
     @test_throws ArgumentError compare_climate_fits(weeks, days, [best, best])
+
+    exact_best = candidate("exact best", [-5 // 1, -5 // 1])
+    exact_boundary = candidate("exact boundary", [-5 // 1, -692 // 100])
+    @test compare_climate_fits(weeks, days, [exact_best, exact_boundary]).near_best_starts == 2
 end
 
 @testset "Synthetic surveillance with supplied climate responses" begin

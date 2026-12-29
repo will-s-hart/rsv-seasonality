@@ -2,6 +2,8 @@ module M12ClimateFitAgreement
 
 export compare_climate_fits
 
+const NEAR_BEST_LIKELIHOOD_DROP = 192 // 100
+
 _finite_value(x) = x isa Real && !(x isa Bool) && isfinite(x) ? x : missing
 _at(values, key) = _finite_value(get(values, key, missing))
 
@@ -84,7 +86,7 @@ function compare_climate_fits(weekly_keys, observed_days, candidates; smoothed=n
         eligible = row.qualified && !ismissing(row.loglikelihood)
         ranked_candidate = eligible && row.role == :candidate
         drop = ranked_candidate ? best - row.loglikelihood : missing
-        near_best = ranked_candidate && row.loglikelihood >= best - 1.92
+        near_best = ranked_candidate && row.loglikelihood >= best - NEAR_BEST_LIKELIHOOD_DROP
         (; row..., eligible, loglikelihood_drop=drop, near_best)
     end
     qualified_scores_complete = all(fit_summaries) do row
