@@ -42,7 +42,7 @@ end
     actual, profile = comparison.measured, comparison.profile
     @test actual.opening_state == profile.opening_state
     @test actual.infections != profile.infections
-    july = findfirst(==(Date(2017, 7, 1)), comparison.days)
+    july = findfirst(date -> date == Date(2017, 7, 1), comparison.days)
     @test actual.supported[july] && !profile.supported[july]
     @test !actual.supported[july+1] && profile.supported[july+1]
 
