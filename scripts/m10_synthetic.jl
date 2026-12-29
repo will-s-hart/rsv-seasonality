@@ -39,7 +39,7 @@ function monotonic_example(; locations=4, prefectures=2, through=Date(2015, 12, 
         demo = constant_demography(1_000_000, length(days); births_per_day=25)
         row = (; id="synthetic-$i", country_code=japan ? "JP" : "US", days, demo, weeks, climate, weather.scale, truth)
         nuisance = [log(1.8 + 0.12sin(i)), 0.55, log(0.0003), log(japan ? 0.002 : 0.025)]
-        signals, _ = local_predictions(row, [1], nuisance, reshape(truth, 1, :); waning=1/300)
+        signals, _ = local_predictions(row, [1], nuisance, reshape(truth, 1, :); waning=-expm1(-1 / WANING_DAYS))
         if japan
             sites = SentinelSites(20, ReportingUnknown)
             observations = [JapanObservation(sample_reports(rng, NB2(20mu, 40)), sites) for mu in signals]
@@ -62,7 +62,8 @@ function describe_fit(label, result, rows; details=true)
     errors = [mean(abs2, p.effect[row.climate.reference_days] - row.truth[row.climate.reference_days])
               for (row, p) in zip(rows, predictions)]
     println(label, " LL=", loglikelihood, " penalised=", fit.score, " gradient=", fit.gradient_maximum,
-            " converged=", diagnostics["converged"], " log effect RMSE=", sqrt(mean(errors)))
+            " converged=", diagnostics["converged"], " immunity days=", result.immunity_days,
+            " log effect RMSE=", sqrt(mean(errors)))
     for b in diagnostics["bound_diagnostics"]
         b["flagged"] && println(b)
     end
@@ -96,7 +97,7 @@ function m10_record(rows, started, starts, iterations)
         "weeks" => sum(r -> length(r.weeks), rows), "starts" => starts, "maximum_iterations" => iterations,
         "maximum_curvature_restarts" => length(rows) > 4 ? MAX_REGIONAL_RESTARTS : 0,
         "iterations_per_restart" => 500, "units" => 4, "rainfall" => false, "change" => false, "smoothing" => 1.0, "ridge" => 0.1,
-        "lag_days" => 0, "daily_waning" => 1/300, "daily_importation_fraction" => IMPORTATION_FRACTION,
+        "lag_days" => 0, "daily_importation_fraction" => IMPORTATION_FRACTION,
         "generation_mass" => MODEL.generation.mass, "recovery_mass" => MODEL.recovery.mass,
         "japan_delay_mass" => DELAYS.japan.mass, "us_delay_mass" => DELAYS.us.mass,
         "prehistory_days" => HISTORY_DAYS, "lower" => training_local_lower_bounds(0.5),
@@ -120,7 +121,8 @@ function example_record(rows, started, starts, iterations)
             "baseline" => "1.8 + 0.12 sin(location index)", "opening_share" => 0.55,
             "prehistory_rate" => 0.0003, "population" => 1_000_000, "births_per_day" => 25,
             "japan_reporting" => 0.002, "us_reporting" => 0.025, "sites" => 20, "tests" => 800,
-            "japan_shape" => 40, "pcr_concentration" => 400, "members_per_us_region" => 2)))
+            "japan_shape" => 40, "pcr_concentration" => 400, "members_per_us_region" => 2,
+            "immunity_days" => WANING_DAYS, "daily_waning" => -expm1(-1 / WANING_DAYS))))
 end
 
 # Keep the original calendars, including the opening days used for
@@ -157,14 +159,15 @@ function run_example(mode, output)
     rows = scale ? monotonic_example(; locations=57, prefectures=47, through=Date(2017, 12, 31)) :
                    monotonic_example()
     record = example_record(rows, started, starts, iterations)
+    immunity_days = WANING_DAYS
     println("Synthetic, weeks=", record["weeks"])
     if scale
         # Time a complete fit including start construction, compilation and
         # diagnostics. Exclude generating the panel and printing results.
-        elapsed = @elapsed free = m10_fit(m10_problem(rows, ClimateNetwork()); starts, iterations)
+        elapsed = @elapsed free = m10_fit(m10_problem(rows, ClimateNetwork(); immunity_days); starts, iterations)
         fits = (; free)
     else
-        elapsed = @elapsed comparison = compare_networks(rows; starts, iterations)
+        elapsed = @elapsed comparison = compare_networks(rows; immunity_days, starts, iterations)
         println("Selected direction = ", comparison.selected)
         fits = (; comparison.free, comparison.increasing, comparison.decreasing)
     end
