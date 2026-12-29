@@ -106,33 +106,36 @@ timing across countries.
 
 \newgeometry{top=0.65in,bottom=0.65in,left=0.75in,right=0.75in}
 \begingroup
-\fontsize{11}{12.7}\selectfont
+\fontsize{11}{12.3}\selectfont
 \section{Methods}
 
 \subsection{Renewal model and surveillance}
 
-We fit a daily renewal model to 2013--2017 data from Japanese prefectures
-and US Department of Health and Human Services (HHS) regions. The
-reproduction number in a fully susceptible population, \(R_t\), is a local
-baseline times a climate multiplier. The effective reproduction number is
-\(R_t S_t/N_t\), where \(S_t\) and \(N_t\) are the susceptible and resident
-populations. With generation interval probabilities \(g_a\) and imported
-infection pressure \(\eta_t\), daily infections satisfy
+We fit a daily renewal model to 2013--2017 surveillance. The reproduction
+number in a fully susceptible population, \(R_t\), is a local baseline times
+a climate multiplier. The effective reproduction number is \(R_t S_t/N_t\),
+where \(S_t\) and \(N_t\) are the susceptible and resident populations. With
+generation interval probabilities \(g_a\) and imported infection pressure
+\(\eta_t\), daily infections satisfy
 \[
  I_t=S_t\{1-\exp(-R_t\Lambda_t/N_t)\},\qquad
  \Lambda_t=\sum_{a\geq1}g_a I_{t-a}+\eta_t .
 \]
-Births and waning immunity replenish susceptibles. We fit opening
-susceptibility and constant prehistory incidence, capped provisionally at
-0.02 per resident per day. The proposed lognormal prior on mean immunity
-duration has median 300 days and log-scale standard deviation 0.20.
+We retain the pilot's daily importation pressure of two per million residents
+and discretised Erlang distributions for generation and recovery times (shapes
+8 and 4, continuous means 7 and 10 days). Births and waning immunity
+replenish susceptibles. We fit opening susceptibility and constant prehistory
+incidence, capped provisionally at 0.02 per resident per day. The proposed
+lognormal prior on mean immunity duration has median 300 days and log-scale
+standard deviation 0.20.
 
-We sum delayed infections over complete native weeks with outcomes and
-positive exposure. Japan's final case counts have a negative binomial
-likelihood with quadratic overdispersion and mean proportional to sentinel
-sites. US PCR positives have a beta-binomial likelihood conditional on
-tests, with positivity odds proportional to delayed infections per test.
-Dispersion is estimated by country.
+We sum delayed infections over complete native weeks with observed outcomes
+and positive exposures. Before discretisation, the reporting delay has Erlang
+shape 4 and means of 5.5 days in Japan and 6.5 in the US. Japan's final case
+counts follow a negative binomial distribution with quadratic overdispersion
+and a mean proportional to sentinel sites. US PCR positives follow a
+beta-binomial distribution conditional on tests, with odds proportional to
+delayed infections per test. We estimate dispersion by country.
 
 \subsection{Climate response and alternatives}
 
@@ -265,8 +268,8 @@ check. For the four pilot locations we use the previously reported results.
 
 \noindent\textit{Pending are network width and penalties, smoothing,
 larger-network checks, criteria for weather coverage and for detecting local
-responses, delays, importation, optimisation, block length, and numbers of
-refits and simulation replicates.}
+responses, optimisation, block length, and numbers of refits and simulation
+replicates.}
 \par
 \endgroup
 \restoregeometry
