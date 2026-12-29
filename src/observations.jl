@@ -213,8 +213,9 @@ end
     observation_loglikelihood(obs::USObservation, model::Union{BinomialPositivity, BetaBinomialPositivity})
 
 Return the log probability of the reported response, or `missing` when
-there is no observed count (Japan) or no tested week (US). Impossible counts
-under a point-mass model have log probability `-Inf`.
+there is no observed count (Japan) or no tested week (US). A `missing`
+model is accepted only for those weeks. Impossible counts under a
+point-mass model have log probability `-Inf`.
 
 For Japan, an optional callable receives `(obs, model.mu)` and must return
 the finite, nonnegative expected reported count under the caller's coverage
@@ -241,6 +242,18 @@ function observation_loglikelihood(obs::USObservation,
     iszero(p) && return iszero(successes) ? zero(p) : oftype(p, -Inf)
     isone(p) && return successes == tests ? zero(p) : oftype(p, -Inf)
     return _test_logmass(successes, tests - successes, model)
+end
+
+function observation_loglikelihood(obs::JapanObservation, ::Missing; coverage_adjustment=nothing)
+    ismissing(obs.cases) ||
+        throw(ArgumentError("a week with reported cases requires a likelihood model"))
+    return missing
+end
+
+function observation_loglikelihood(obs::USObservation, ::Missing)
+    lab_coverage(obs) != TestedWeek ||
+        throw(ArgumentError("a week with reported tests requires a likelihood model"))
+    return missing
 end
 
 function _nb2_logmass(count, mu, phi)

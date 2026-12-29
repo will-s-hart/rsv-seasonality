@@ -66,6 +66,14 @@ using .M12SurveillanceSimulation
         @test shifted.weekly[2].expected_count > baseline.weekly[2].expected_count
         @test shifted.weekly[4].expected_count ≈ 2 * baseline.weekly[4].expected_count
 
+        observations = getproperty.(shifted.weekly, :observation)
+        models = getproperty.(shifted.weekly, :model)
+        usable = (1, 2, 4)
+        @test total_loglikelihood(observations, models) ≈
+              sum(w -> observation_loglikelihood(observations[w], models[w]), usable)
+        models[1] = missing
+        @test_throws ArgumentError total_loglikelihood(observations, models)
+
         zero_reporting = simulate_surveillance(Xoshiro(seed), trajectory, first_day, weeks, sites;
                                                delay, reporting_rate=0, dispersion)
         @test zero_reporting.weekly[1].observation.cases == zero_reporting.weekly[1].expected_count == 0
@@ -122,6 +130,14 @@ using .M12SurveillanceSimulation
         @test shifted.weekly[1].expected_count == baseline.weekly[1].expected_count
         @test shifted.weekly[4].model.p / (1 - shifted.weekly[4].model.p) ≈
               2 * baseline.weekly[4].model.p / (1 - baseline.weekly[4].model.p)
+
+        observations = getproperty.(shifted.weekly, :observation)
+        models = getproperty.(shifted.weekly, :model)
+        usable = (1, 4)
+        @test total_loglikelihood(observations, models) ≈
+              sum(w -> observation_loglikelihood(observations[w], models[w]), usable)
+        models[1] = missing
+        @test_throws ArgumentError total_loglikelihood(observations, models)
 
         @test_throws ArgumentError simulate_surveillance(Xoshiro(seed), trajectory, first_day,
                                                         weeks, tests[1:3];
