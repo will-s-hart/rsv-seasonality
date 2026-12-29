@@ -111,13 +111,32 @@ using Test
         @test row.peaks[1].midpoint == midpoints[winter]
     end
 
-    # All three central windows sum to 12, so the peak is the middle week.
+    # Doubling weekly PCR positivity from 5% to 10% gives a smoothed
+    # peak whose drop meets the 25% threshold.
+    for rate in (1//20, 0.05f0, 0.05)
+        positivity = fill(rate, length(starts))
+        positivity[winter] = 2rate
+        row = only(annual_outbreaks(starts, positivity, years[2:2]; rule...))
+        @test row.count == 1
+        @test getproperty.(row.peaks, :midpoint) == midpoints[[winter]]
+        expected_type = rate isa Rational ? Rational{BigInt} : typeof(rate)
+        @test all(peak -> peak.height isa expected_type, row.peaks)
+    end
+
+    positivity = fill(0.05, length(starts))
+    positivity[winter] = prevfloat(0.10)
+    @test only(annual_outbreaks(starts, positivity, years[2:2]; rule...)).count == 0
+
+    # All three central windows contain the same values, so the peak is the
+    # middle week for both counts and rates.
     crest = fill(2, length(starts))
     crest[winter:winter + 4] .= [3, 2, 7, 3, 2]
-    row = only(annual_outbreaks(starts, crest, years[2:2]; rule...))
-    @test row.count == 1
-    @test row.peaks[1].midpoint == midpoints[winter + 2]
-    @test row.peaks[1].height == 4
+    for (activity, height) in ((crest, 4), (crest ./ 36, 4 / 36))
+        row = only(annual_outbreaks(starts, activity, years[2:2]; rule...))
+        @test row.count == 1
+        @test getproperty.(row.peaks, :midpoint) == midpoints[[winter + 2]]
+        @test getproperty.(row.peaks, :height) ≈ [height]
+    end
 
     large_counts = zeros(Int, length(starts))
     large_counts[winter:winter + 2] .= typemax(Int)
@@ -128,6 +147,17 @@ using Test
     large[winter:winter + 2] .= floatmax(Float64)
     peak = only(only(annual_outbreaks(starts, large, years[2:2]; rule...)).peaks)
     @test peak.height == floatmax(Float64)
+
+    separated_waves = ones(length(starts))
+    separated_waves[winter] = 2
+    early_peak = only(only(annual_outbreaks(starts, separated_waves, years[2:2]; rule...)).peaks)
+    # Overflow in a later window must leave the exact-boundary peak intact.
+    separated_waves[winter + 30:winter + 32] .= floatmax(Float64)
+    row = only(annual_outbreaks(starts, separated_waves, years[2:2]; rule...))
+    @test row.count == 2
+    @test getproperty.(row.peaks, :midpoint) == midpoints[[winter, winter + 31]]
+    @test first(row.peaks) == early_peak
+    @test last(row.peaks).height == floatmax(Float64)
 
     # A smaller shoulder joins a higher peak if the intervening trough is shallow.
     series[winter + 5] = 32
