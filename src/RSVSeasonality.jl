@@ -31,7 +31,7 @@ export JapanObservation, SentinelSites, SentinelReporting,
        GeographicWeek, GeographicTarget, GeographicLocalParameters,
        predict_geographic_fold, geographic_renewal_predictions, score_geographic_predictions,
        week_block_refits, summarize_outbreak_refits, annual_outbreaks,
-       interpret_climate_comparison
+       interpret_climate_comparison, clears_calibrated_fit_gain
 
 include("observations.jl")
 include("beta_binomial_calibration.jl")

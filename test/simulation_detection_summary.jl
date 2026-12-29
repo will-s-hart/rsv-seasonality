@@ -36,6 +36,17 @@ comparisons(rows...) = first(read_comparisons(comparison_csv(rows...), "syntheti
     @test exact_binomial_interval(2, 2)[1] ≈ sqrt(0.025)
     @test exact_binomial_interval(2, 2)[2] == 1.0
 
+    negative_cutoff = calibrate_gain(comparisons("monotonic,cal5,ok,-10.5,-10,"), 0.5).cutoff
+    nonpositive = comparisons(
+        "moderate,eval5,ok,-10.06,-10,true",
+        "moderate,eval6,ok,-10,-10,",
+        "moderate,eval7,ok,-9.99,-10,true",
+    )
+    result = summarize_scenario(nonpositive, negative_cutoff)
+    @test result.detected == 1
+    @test result.not_detected == 2
+    @test result.frequency ≈ 1 / 3
+
     incomplete = comparisons(
         "moderate,eval1,ok,-6,-10,true",
         "moderate,eval2,ok,-7,-10,true",

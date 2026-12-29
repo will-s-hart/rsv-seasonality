@@ -1,6 +1,7 @@
 #!/usr/bin/env julia
 
 using Dates, SHA, TOML
+using RSVSeasonality: clears_calibrated_fit_gain
 using SpecialFunctions: beta_inc_inv
 
 const COMPARISON_HEADER =
@@ -85,12 +86,10 @@ function summarize_scenario(comparisons, cutoff)
                 frequency=missing, lower=missing, upper=missing, possible_lower=missing, possible_upper=missing)
     end
 
-    above_cutoff = filter(comparison -> comparison.gain > cutoff, usable)
-    detected = count(comparison -> comparison.supported_minimum === true, above_cutoff)
-    not_detected = count(comparisons) do comparison
-        comparison.supported_minimum === false ||
-            (!ismissing(comparison.gain) && comparison.gain <= cutoff)
-    end
+    decisions = [comparison.supported_minimum & clears_calibrated_fit_gain(comparison.gain, cutoff)
+                 for comparison in comparisons]
+    detected = count(decision -> decision === true, decisions)
+    not_detected = count(decision -> decision === false, decisions)
     if detected + not_detected != total
         return (; total, unusable, unresolved, detected, not_detected, frequency=missing, lower=missing, upper=missing,
                 possible_lower=detected / total, possible_upper=(total - not_detected) / total)
