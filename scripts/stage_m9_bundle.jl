@@ -344,8 +344,8 @@ end
 
 function main(args)
     options = Dict{String, String}()
-    required = ("jp-population", "jp-births", "us-population", "us-births", "weekly", "weather", "sources", "output")
-    optional = ("opening-2012", "data-kind", "format-dir")
+    required = ("jp-population", "jp-births", "us-population", "us-births", "weather", "sources", "output")
+    optional = ("opening-2012", "data-kind", "format-dir", "weekly", "cdc-pcr", "nesid-dir")
     iseven(length(args)) || error("each option needs a value")
     for i in 1:2:length(args)
         option = args[i]
@@ -363,7 +363,27 @@ function main(args)
     kind = pop!(options, "data-kind", "empirical")
     command = join(Base.shell_escape.(["julia", "--startup-file=no", "--project=.",
                                       "scripts/stage_m9_bundle.jl", args...]), ' ')
-    stage_bundle(format_dir, options, output; data_kind=kind, command)
+    from_sources = haskey(options, "cdc-pcr")
+    xor(haskey(options, "weekly"), from_sources) ||
+        error("supply either --weekly or --cdc-pcr with --nesid-dir")
+    from_sources == haskey(options, "nesid-dir") ||
+        error("--cdc-pcr and --nesid-dir must be supplied together")
+    if from_sources
+        ispath(output) && error("output directory already exists: $(output)")
+        cdc = pop!(options, "cdc-pcr")
+        nesid = pop!(options, "nesid-dir")
+        python = get(ENV, "PYTHON", "python3")
+        script = joinpath(ROOT, "python", "stage_m9_weekly.py")
+        locations = joinpath(format_dir, "locations.csv")
+        mktempdir() do temporary
+            weekly = joinpath(temporary, "weekly.csv")
+            run(`$python -B $script --cdc-pcr $cdc --nesid-dir $nesid --locations $locations --output $weekly`)
+            options["weekly"] = weekly
+            stage_bundle(format_dir, options, output; data_kind=kind, command)
+        end
+    else
+        stage_bundle(format_dir, options, output; data_kind=kind, command)
+    end
 end
 
 end # module
