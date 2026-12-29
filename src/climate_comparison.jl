@@ -7,8 +7,6 @@ function _climate_coverage(coverage)
     for location in locations
         location.country_code in ("JP", "US") ||
             throw(ArgumentError("each location must use one supported country code"))
-        allunique(location.years) && all(year -> year isa Integer && !(year isa Bool), location.years) ||
-            throw(ArgumentError("each location needs distinct integer count years"))
         all(location.weeks) do (key, observed)
             key isa Tuple && length(key) == 3 && first(key) == location.id && observed isa Bool
         end || throw(ArgumentError("planned weeks need native keys and a Boolean observation status"))
@@ -80,7 +78,8 @@ function _climate_score_summary(scores, plan)
         gain = has_pairs ? _paired_log_gain(free, monotonic) : missing
         complete = has_pairs && all(location -> location.complete, values(coverage)) && !ismissing(gain)
         return (; expected_locations, scored_locations=length(local_scores), observed_weeks,
-                paired_weeks, coverage, complete, gain, mean_gain=has_pairs ? gain / paired_weeks : missing)
+                paired_weeks, coverage, complete, first_log_mass=free, second_log_mass=monotonic,
+                gain, mean_gain=has_pairs ? gain / paired_weeks : missing)
     end
 end
 
@@ -157,6 +156,10 @@ function interpret_climate_comparison(annual_counts; coverage, training=missing,
     isfinite(fit_margin) && fit_margin >= 0 ||
         throw(ArgumentError("the practical fit margin must be finite and nonnegative"))
     plan = _climate_coverage(coverage)
+    for location in values(plan)
+        allunique(location.years) && all(year -> year isa Integer && !(year isa Bool), location.years) ||
+            throw(ArgumentError("each location needs distinct integer count years"))
+    end
     seen = Set()
     rows = map(collect(annual_counts)) do row
         haskey(plan, row.id) && plan[row.id].country_code == row.country_code &&

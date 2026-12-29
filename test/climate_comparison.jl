@@ -172,6 +172,60 @@ using Test
     @test compare(; primary=generic).primary.gain isa BigFloat
     @test compare(; primary=generic).conclusion === :supported
 
+    @testset "Local climate shapes on common weather" begin
+        weather = (cold_dry=true, intermediate=true, hot_humid=false)
+        plan = [merge(location, (; supported_weather=location.country_code == "JP" ? weather :
+                                                (cold_dry=false, intermediate=true, hot_humid=true)))
+                for location in coverage]
+        effects = Dict(
+            "JP-01" => (cold_dry=0.0, intermediate=0.125),
+            "JP-02" => (cold_dry=2.0, intermediate=2.0, hot_humid=20.0),
+            "hhs1" => (intermediate=0.0, hot_humid=30.0),
+        )
+        local_scores = scores(0.05, -0.02)
+        assess(; locations=plan, fitted=effects, paired=local_scores, cutoff=0.10,
+               minimum_difference=log1p(0.10)) =
+            compare_local_climate_responses(locations; effects=fitted, scores=paired, cutoff, minimum_difference)
+
+        result = assess()
+        @test result.gain ≈ 0.16
+        @test result.gain == result.local_loglik - result.shared_loglik
+        @test result.countries.US.gain < 0
+        @test result.largest_difference == 0.125
+        @test result.contrasts[1].locations == ("JP-02", "JP-01")
+        @test count(contrast -> contrast.comparable, result.contrasts) == 1
+        @test result.detected === true
+        @test assess(; minimum_difference=0.125).detected === true
+        @test assess(; minimum_difference=0.126).detected === false
+        @test assess(; cutoff=result.gain).detected === false
+        @test ismissing(assess(; cutoff=missing).detected)
+        @test assess(; paired=scores(0.0, 0.0), cutoff=-0.10).detected === false
+
+        shifts_only = copy(effects)
+        shifts_only["JP-02"] = (cold_dry=2.0, intermediate=2.125)
+        @test assess(; fitted=shifts_only).largest_difference == 0
+        @test assess(; fitted=shifts_only).detected === false
+        @test ismissing(assess(; fitted=shifts_only, paired=missing).detected)
+        unknown_effects = Dict("JP-01" => effects["JP-01"])
+        @test ismissing(assess(; fitted=unknown_effects, cutoff=1.0).detected)
+        @test ismissing(assess(; fitted=missing).detected)
+        @test ismissing(assess(; fitted=Dict("JP-01" => effects["JP-01"], "JP-02" => missing)).detected)
+        no_overlap = [merge(location, (; supported_weather=merge(weather, (; intermediate=false))))
+                      for location in plan]
+        @test ismissing(assess(; locations=no_overlap).detected)
+        @test ismissing(assess(; paired=local_scores[1:2]).detected)
+        @test ismissing(assess(; paired=scores(0.05, -0.02; omit_prediction=second_japan_week)).gain)
+        @test ismissing(assess(; paired=scores(0.05, -0.02; shift_target=second_japan_week)).gain)
+        available_local = [merge(location, (; supported_weather=plan[i].supported_weather))
+                           for (i, location) in enumerate(available_plan)]
+        @test assess(; locations=available_local,
+            paired=scores(0.05, -0.02; omit_observation=second_japan_week)).detected === true
+
+        println("In the synthetic local comparison, a ", round(100 * expm1(result.largest_difference); digits=1),
+                "% difference in climate multipliers and a gain of ", round(result.gain; digits=2),
+                " log units clear the shape and fit thresholds. With a level shift the shape difference is zero.")
+    end
+
     println("Across 6 paired weeks, the synthetic training gain is ",
             round(supported.primary.gain; digits=3), ", cutoff ", training.cutoff,
             ", and exact match for every observed one- or two-outbreak year. ",

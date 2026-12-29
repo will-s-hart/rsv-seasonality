@@ -28,6 +28,33 @@ The proposed calibration uses the upper-tail rank among the independent monotoni
 
 The output directory contains `detection_summary.csv` and `run.toml`. For each evaluation scenario, the summary gives the detected and undetected counts, the number of unusable comparisons, and the number of usable comparisons whose minimum is unresolved. When the cutoff is available, a known absence of a supported interior minimum counts as a non-detection even if the monotonic fit is unusable. That comparison still counts as unusable. A gain at or below the cutoff also counts as a non-detection even if the minimum is unresolved. When all simulations can be classified, the denominator is the number of evaluation simulations and the 95% Clopper–Pearson interval assumes independent evaluation draws within the scenario, conditional on the chosen cutoff. If the cutoff is available and any detection outcome is unresolved, the frequency and interval are blank. The possible frequency runs from counting every unresolved simulation as undetected to counting them all as detected. These bounds use all supplied evaluation rows. The simulation workflow must include every planned row and retain the fitting run records.
 
+To summarise spurious differences between locations, run the same command with
+`--local-responses` before the calibration path. Use a separate pair of files
+with the header below and the proposed `ALPHA` of 0.05.
+
+```csv
+scenario,simulation_id,fit_status,local_loglik,shared_loglik,supported_shape_difference
+```
+
+Use `compare_local_climate_responses` with the planned native weeks and
+the three joint weather reference points from the
+[local-response proposal](../notes/decisions.md#other-proposals). Mark a
+reference as covered when the sum of its four season columns in
+`m12_simulation_weather.jl`'s `coverage.csv` is at least seven equivalent
+days in three or more years, using the 0.25 standard deviation rows.
+Use the comparison's unpenalised likelihoods and shape flag. Leave the
+shape field blank when unavailable or for calibration. Use `ok` for
+complete paired likelihoods from qualified fits. Use `local_unusable`,
+`shared_unusable`, `both_unusable` or `incomplete_coverage` and leave the
+likelihoods blank when the paired likelihoods are unavailable.
+
+Calibrate on the independent shared monotonic datasets and summarise the
+constant-reporting and between-location reporting evaluation scenarios
+separately. Each evaluation row requires usable paired likelihoods and a
+known shape flag. This gives one panel-wide decision per dataset. A
+missing fit or shape stays unresolved even when the other criterion
+fails. The same interval and possible-frequency calculations apply.
+
 ## Pilot pipeline (M1–M5)
 
 | Step | Script | Environment |

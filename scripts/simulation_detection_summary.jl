@@ -1,24 +1,30 @@
 #!/usr/bin/env julia
 
 using Dates, SHA, TOML
-using RSVSeasonality: clears_calibrated_fit_gain
+using RSVSeasonality: clears_calibrated_fit_gain, detects_local_climate_difference
 using SpecialFunctions: beta_inc_inv
 
 const COMPARISON_HEADER =
     "scenario,simulation_id,fit_status,unconstrained_loglik,monotonic_loglik,supported_interior_minimum"
 const FIT_STATUSES = ("ok", "unconstrained_unusable", "monotonic_unusable", "both_unusable")
+const LOCAL_COMPARISON_HEADER =
+    "scenario,simulation_id,fit_status,local_loglik,shared_loglik,supported_shape_difference"
+const LOCAL_FIT_STATUSES = ("ok", "local_unusable", "shared_unusable", "both_unusable",
+                            "incomplete_coverage")
 
 struct SimulationComparison
     scenario::String
     simulation_id::String
     gain::Union{Missing,Float64}
-    supported_minimum::Union{Missing,Bool}
+    supported_shape::Union{Missing,Bool}
 end
 
-function read_comparisons(csv, source)
+function read_comparisons(csv, source; local_responses=false)
     lines = eachline(IOBuffer(csv))
     isempty(lines) && error("$source is empty")
-    first(lines) == COMPARISON_HEADER || error("$source has the wrong header")
+    header = local_responses ? LOCAL_COMPARISON_HEADER : COMPARISON_HEADER
+    fit_statuses = local_responses ? LOCAL_FIT_STATUSES : FIT_STATUSES
+    first(lines) == header || error("$source has the wrong header")
 
     comparisons = SimulationComparison[]
     ids = Set{String}()
@@ -26,22 +32,22 @@ function read_comparisons(csv, source)
         context = "$source:$(index + 1)"
         fields = split(line, ','; keepempty=true)
         length(fields) == 6 || error("$context: expected six fields")
-        scenario, id, status, free_loglik, mono_loglik, interior = fields
+        scenario, id, status, first_loglik, second_loglik, shape = fields
         all(field -> occursin(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$", field), (scenario, id)) ||
             error("$context: invalid scenario or simulation ID")
         id in ids && error("$context: duplicate simulation ID $id")
         push!(ids, id)
-        status in FIT_STATUSES || error("$context: unknown fit status $status")
-        interior in ("", "true", "false") || error("$context: invalid interior minimum indicator")
-        supported = isempty(interior) ? missing : interior == "true"
+        status in fit_statuses || error("$context: unknown fit status $status")
+        shape in ("", "true", "false") || error("$context: invalid climate shape indicator")
+        supported = isempty(shape) ? missing : shape == "true"
 
         gain = missing
         if status == "ok"
-            free = tryparse(Float64, free_loglik)
-            monotonic = tryparse(Float64, mono_loglik)
-            (isnothing(free) || isnothing(monotonic)) && error("$context: two log likelihoods are required")
-            isfinite(free) && isfinite(monotonic) || error("$context: log likelihoods must be finite")
-            gain = free - monotonic
+            first_fit = tryparse(Float64, first_loglik)
+            second_fit = tryparse(Float64, second_loglik)
+            (isnothing(first_fit) || isnothing(second_fit)) && error("$context: two log likelihoods are required")
+            isfinite(first_fit) && isfinite(second_fit) || error("$context: log likelihoods must be finite")
+            gain = first_fit - second_fit
             isfinite(gain) || error("$context: log-likelihood gain must be finite")
         end
         push!(comparisons, SimulationComparison(scenario, id, gain, supported))
@@ -76,18 +82,21 @@ function exact_binomial_interval(detected, total)
     return lower, upper
 end
 
-function summarize_scenario(comparisons, cutoff)
+function summarize_scenario(comparisons, cutoff; local_responses=false)
     total = length(comparisons)
     usable = filter(comparison -> !ismissing(comparison.gain), comparisons)
     unusable = total - length(usable)
-    unresolved = count(comparison -> ismissing(comparison.supported_minimum), usable)
+    unresolved = count(comparison -> ismissing(comparison.supported_shape), usable)
     if ismissing(cutoff)
         return (; total, unusable, unresolved, detected=missing, not_detected=missing,
                 frequency=missing, lower=missing, upper=missing, possible_lower=missing, possible_upper=missing)
     end
 
-    decisions = [comparison.supported_minimum & clears_calibrated_fit_gain(comparison.gain, cutoff)
-                 for comparison in comparisons]
+    decisions = map(comparisons) do comparison
+        gain, shape = comparison.gain, comparison.supported_shape
+        return local_responses ? detects_local_climate_difference(gain, cutoff, shape) :
+               shape & clears_calibrated_fit_gain(gain, cutoff)
+    end
     detected = count(decision -> decision === true, decisions)
     not_detected = count(decision -> decision === false, decisions)
     if detected + not_detected != total
@@ -99,32 +108,34 @@ function summarize_scenario(comparisons, cutoff)
             lower, upper, possible_lower=missing, possible_upper=missing)
 end
 
-function detection_summary(io, calibration, evaluation)
+function detection_summary(io, calibration, evaluation; local_responses=false)
+    shape_column = local_responses ? "shape_difference_unresolved" : "interior_minimum_unresolved"
     println(io, "scenario,calibration_scenario,calibration_total,calibration_unusable,alpha,calibration_status,",
-            "loglik_gain_cutoff,evaluation_total,evaluation_unusable,interior_minimum_unresolved,detected,",
+            "loglik_gain_cutoff,evaluation_total,evaluation_unusable,", shape_column, ",detected,",
             "not_detected,detection_frequency,lower_95,upper_95,possible_frequency_lower,possible_frequency_upper")
     by_scenario = Dict{String,Vector{SimulationComparison}}()
     for comparison in evaluation
         push!(get!(() -> SimulationComparison[], by_scenario, comparison.scenario), comparison)
     end
     for scenario in sort!(collect(keys(by_scenario)))
-        summary = summarize_scenario(by_scenario[scenario], calibration.cutoff)
+        summary = summarize_scenario(by_scenario[scenario], calibration.cutoff; local_responses)
         row = (scenario, calibration..., summary...)
         println(io, join((coalesce(value, "") for value in row), ','))
     end
 end
 
-function run_detection_summary(calibration_path, evaluation_path, alpha, output)
+function run_detection_summary(calibration_path, evaluation_path, alpha, output; local_responses=false)
     started = now(UTC)
     calibration_csv, evaluation_csv = read(calibration_path, String), read(evaluation_path, String)
-    calibration, calibration_ids = read_comparisons(calibration_csv, calibration_path)
-    evaluation, evaluation_ids = read_comparisons(evaluation_csv, evaluation_path)
+    calibration, calibration_ids = read_comparisons(calibration_csv, calibration_path; local_responses)
+    evaluation, evaluation_ids = read_comparisons(evaluation_csv, evaluation_path; local_responses)
     isdisjoint(calibration_ids, evaluation_ids) || error("Calibration and evaluation share a simulation ID")
     cutoff = calibrate_gain(calibration, alpha)
 
     repo = dirname(@__DIR__)
     record = Dict(
         "synthetic" => true,
+        "comparison" => local_responses ? "local_vs_shared" : "unconstrained_vs_monotonic",
         "commit" => readchomp(`git -C $repo rev-parse HEAD`),
         "tracked_changes_at_start" => !isempty(readchomp(`git -C $repo status --porcelain --untracked-files=no`)),
         "julia" => string(VERSION),
@@ -140,7 +151,7 @@ function run_detection_summary(calibration_path, evaluation_path, alpha, output)
     mkpath(dirname(output))
     mktempdir(dirname(output)) do directory
         open(joinpath(directory, "detection_summary.csv"), "w") do io
-            detection_summary(io, cutoff, evaluation)
+            detection_summary(io, cutoff, evaluation; local_responses)
         end
         record["end_utc"] = string(now(UTC))
         open(joinpath(directory, "run.toml"), "w") do io
@@ -151,7 +162,9 @@ function run_detection_summary(calibration_path, evaluation_path, alpha, output)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
-    length(ARGS) == 4 ||
-        error("usage: simulation_detection_summary.jl CALIBRATION.csv EVALUATION.csv ALPHA OUTPUT_DIR")
-    run_detection_summary(ARGS[1], ARGS[2], parse(Float64, ARGS[3]), ARGS[4])
+    local_responses = !isempty(ARGS) && first(ARGS) == "--local-responses"
+    args = local_responses ? ARGS[2:end] : ARGS
+    length(args) == 4 ||
+        error("usage: simulation_detection_summary.jl [--local-responses] CALIBRATION.csv EVALUATION.csv ALPHA OUTPUT_DIR")
+    run_detection_summary(args[1], args[2], parse(Float64, args[3]), args[4]; local_responses)
 end
