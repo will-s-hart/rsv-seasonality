@@ -106,16 +106,37 @@ One side leads each milestone and sees it through. The other side helps by PR. N
 
 ### Queue
 
-| Will's side | Torkel's side |
-| --- | --- |
-| 1. M11 first PDF: cases and the pilot's preliminary estimate | 1. M10 gradients and location names |
-| 2. M9 file format, then the data | 2. M10 model versions, including the one that differs by location |
-| 3. M11 style guide, then the figure plan | 3. M10 preliminary fit and figure |
-| 4. M12 model description, simple-model comparison ([D15](decisions.md)) and simulation code | 4. M10 fit to simulated data from 57 locations |
-| 5. M12 simulation study (needs M9 and M10) | 5. M12 neural network section, and part D |
-| 6. M13 simulations and predictions (need approval 2) | 6. M13 fits (need approvals 1 and 2) |
-
 **Before approval 2,** fit models to real case data from the four pilot locations only. Use simulated data for the others.
+
+For M12 preparation, propose the rules for Methods and implement them on simulated inputs. Use supplied examples of fits, peaks or summaries where needed. Leave the study and main fits until approvals 1 and 2.
+
+**Will's side**
+
+1. M9 (A–E). Finish the fitting reader and stage remaining population, births and final Japanese notifications and sentinel counts as available.
+2. M11 (A–E). Finish the style guide and figure plan for approval 1.
+3. M12 (D, E). Finish the [simple-model comparison](decisions.md#checks-before-any-future-freeze-27-december-2026), draft Methods, abstract endings, outbreak counter, surveillance simulator and detection summary.
+4. M12 (E). For prediction in neighbouring locations left out together, define the groups, assign local parameters from retained locations alone and compare paired weekly scores.
+5. M12 (A, C). Compare reported and expected cases per sentinel or PCR positivity. Use the outbreak counter for the map and timing results. Keep unavailable years and undefined second-to-first peak ratios distinct from zero.
+6. M12 (D, E). Generate daily transmission for the [simulation scenarios](decisions.md#simulation-study) to feed the surveillance simulator. Propose the moderate effect and separate calibration from evaluation.
+7. M12 (C). Simulate the four [changes to climate or susceptibility](decisions.md#the-paper-28-december-2026) for the second-outbreak figure. Specify how to remove the hot, humid rise and adjust the baseline with susceptibility fixed.
+8. M12 (B, C). Resample consecutive weeks together across neighbours, keeping the renewal model in time order. Use supplied refits to estimate uncertainty in outbreak counts and dates. Distinguish absent peaks from missing dates.
+9. M12 (B, E). Propose how many outbreak counts must agree and how close the fits must be. Test the three conclusions on supplied summaries, including rainfall, the Japanese baseline change, better monotonic predictions and missing evidence.
+10. M12. Combine the methods for approval 2. Run the study with M9 and M10 alongside M13.
+11. M13. Simulations and predictions.
+
+**Torkel's side**
+
+1. M10 (B). Compute gradients by location and remove fixed location names. Match previous gradients and fits.
+2. M10 (B). Average state log climate effects by daily population under the [working default](decisions.md#proposed). Compute the training mean once per evaluation. Test gradients with unequal populations.
+3. M10 (B). Propose network size. Implement free and monotonic networks with mixed activations, both monotonic directions, common smoothing selection and an optional unrestricted rainfall effect. Compare fits on simulated monotonic data.
+4. M10 (B). Add one penalised input per location for the figure comparing shared and local climate effects.
+5. M10 (D, E). Implement the agreed formulas, response lowest at intermediate conditions and one-off Japanese baseline change for the model comparisons.
+6. M10 (B). Preliminary four-location fit and figure.
+7. M10 (B). Time the fit to simulated data from 57 locations and report convergence.
+8. M12 (B, E). Define and compute both rises from a minimum over observed combinations of temperature and humidity for the detection summary. Leave the result unresolved where data are sparse.
+9. M12 (B). Write the network section including size and penalties.
+10. M12 (D). Measure errors in centred climate effects and annual outbreak counts against known values for the same simulated locations and years. Report part D with the study.
+11. M13. Main fits after approvals 1 and 2.
 
 ## Papers for the style guide
 
