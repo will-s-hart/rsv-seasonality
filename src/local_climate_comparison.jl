@@ -29,10 +29,11 @@ end
     detects_local_climate_difference(gain, cutoff, shape_difference)
 
 Apply the global decision. A missing gain, cutoff or shape comparison
-leaves detection unresolved.
+leaves detection unresolved, as does a nonfinite gain or cutoff.
 """
 function detects_local_climate_difference(gain, cutoff, shape_difference)
     any(ismissing, (gain, cutoff, shape_difference)) && return missing
+    isfinite(gain) && isfinite(cutoff) || return missing
     return shape_difference && clears_calibrated_fit_gain(gain, cutoff)
 end
 

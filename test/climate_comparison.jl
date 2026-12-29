@@ -20,7 +20,7 @@ using Test
     second_japan_week = native_key("JP-02", start_date("JP"), 2)
 
     function scores(japan_gain, us_gain; omit_prediction=nothing, omit_target=nothing,
-                    omit_observation=nothing, shift_target=nothing)
+                    omit_observation=nothing, shift_target=nothing, impossible_shared_week=nothing)
         return map(locations) do (id, country, _)
             japan = country == "JP"
             start = start_date(country)
@@ -50,7 +50,8 @@ using Test
                 if key != omit_prediction
                     free[key] = (; denominator=1, distribution=distribution(-one(gain) + gain))
                 end
-                mono[key] = (; denominator=1, distribution=distribution(-one(gain)))
+                shared_logmass = key == impossible_shared_week ? -Inf : -one(gain)
+                mono[key] = (; denominator=1, distribution=distribution(shared_logmass))
             end
             target = GeographicTarget(id, country, dates, (), missing, true, weeks)
             return score_geographic_predictions(target, observations, free, mono)
@@ -200,6 +201,18 @@ using Test
         @test assess(; cutoff=result.gain).detected === false
         @test ismissing(assess(; cutoff=missing).detected)
         @test assess(; paired=scores(0.0, 0.0), cutoff=-0.10).detected === false
+
+        first_us_week = native_key("hhs1", start_date("US"), 1)
+        paired = scores(0.05, -0.02; impossible_shared_week=first_us_week)
+        us_score = last(paired)
+        @test us_score.complete_comparison
+        @test us_score.gain == Inf
+        @test ismissing(detects_local_climate_difference(us_score.gain, result.cutoff, true))
+        @test ismissing(assess(; paired).detected)
+        for nonfinite in (Inf, -Inf, NaN)
+            @test ismissing(detects_local_climate_difference(nonfinite, result.cutoff, false))
+            @test ismissing(detects_local_climate_difference(result.gain, nonfinite, true))
+        end
 
         shifts_only = copy(effects)
         shifts_only["JP-02"] = (cold_dry=2.0, intermediate=2.125)
