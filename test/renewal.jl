@@ -360,4 +360,5 @@ end
     end
 end
 
+include("m12_simulate_surveillance.jl")
 include("simulation_transmission.jl")
