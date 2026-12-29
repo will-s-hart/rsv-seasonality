@@ -7,6 +7,8 @@ module HarmonicStartTests
 include("pilot_harmonic_starts.jl")
 end
 
+include("location_gradient.jl")
+
 @testset "Training fit configuration" begin
     example = joinpath(@__DIR__, "..", "configs", "m4", "linear-temporal.toml")
     config = TOML.parsefile(example)

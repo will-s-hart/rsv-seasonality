@@ -92,8 +92,8 @@ function comparator_renewal_fit(panel, splits, variant, parent_fit=nothing)
     training = [comparator_training_row(row, split.kept) for (row, split) in zip(model, splits)]
     nweights = training_weight_count(training)
     floor = COMPARATOR_R_FLOOR
-    decode = training_decoder(nweights, length(training), true, true; reproduction_number_floor=floor)
-    f(z) = training_objective(training, decode(z), true; waning=COMPARATOR_WANING)
+    f = location_objective(training, true, true; reproduction_number_floor=floor, waning=COMPARATOR_WANING)
+    decode = f.decode
     starts = reduce(vcat, map(COMPARATOR_START_GRID) do (initial_reproduction_number, starts)
         training_starts(training, nweights, true, true; starts, seed=SEED,
                         reproduction_number_floor=floor, initial_reproduction_number)

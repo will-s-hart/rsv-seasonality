@@ -55,8 +55,8 @@ end
 function observation_export_target(locations)
     held = setdiff(IDS, locations)
     length(held) == 1 && return only(held)
-    Set(held) == Set(("JP-01", "JP-47")) && return "japan"
-    Set(held) == Set(("hhs1", "hhs5")) && return "us"
+    Set(held) == Set(filter(Geo.is_japan, IDS)) && return "japan"
+    Set(held) == Set(filter(!Geo.is_japan, IDS)) && return "us"
     return "none"
 end
 
@@ -211,13 +211,20 @@ function load_panel(bundle, weather_file, screen, lag; locations=IDS, tuning=fal
     return panel, ref, inputs.training
 end
 
+# New panels supply country_code. Older pilot rows encode the stream in the ID.
+function training_is_japan(row)
+    hasproperty(row, :country_code) || return Geo.is_japan(row.id)
+    row.country_code in ("JP", "US") || throw(ArgumentError("unknown surveillance country"))
+    return row.country_code == "JP"
+end
+
 function local_predictions(row, weights, nuisance)
-    coefficients = Geo.is_japan(row.id) ? weights[[1, 2]] : weights[[1, 3]]
+    coefficients = training_is_japan(row) ? weights[[1, 2]] : weights[[1, 3]]
     return local_predictions(row, coefficients, nuisance, row.features)
 end
 
 function local_predictions(row, coefficients, nuisance, features; waning=WANING)
-    delay = Geo.is_japan(row.id) ? DELAYS.japan : DELAYS.us
+    delay = training_is_japan(row) ? DELAYS.japan : DELAYS.us
     result = training_reports(coefficients, features, row.demo, MODEL, delay;
                               intercept=nuisance[1], susceptible_fraction=opening_susceptible_fraction(nuisance),
                               prehistory_daily_fraction=exp(nuisance[3]), log_reporting=nuisance[4],
@@ -262,7 +269,9 @@ end
 function parameter_map(z, affine, beta)
     n = size(affine.basis, 2)
     weights = affine.offset + affine.basis * z[1:n]
-    locals = [decode_local(z[n + 4(i-1)+1:n + 4i]) for i in 1:4]
+    nlocations, remainder = divrem(length(z) - n - beta, 4)
+    nlocations > 0 && remainder == 0 || throw(DimensionMismatch("expected four local parameters per location"))
+    locals = [decode_local(z[n + 4(i-1)+1:n + 4i]) for i in 1:nlocations]
     concentration = beta ? exp(bounded(z[end], log(KAPPA_BOUNDS[1]), log(KAPPA_BOUNDS[2]))) : nothing
     return (; weights, locals, concentration)
 end
@@ -273,9 +282,15 @@ function encode_fit(fit, affine, beta; concentration=350.0)
     return z
 end
 
+# Constrained profiles may couple coordinates across locations. Keep dense AD
+# for arbitrary functions and dispatch on the unrestricted objective below.
+function optimizer_gradient(f, start)
+    config = ForwardDiff.GradientConfig(f, start, ForwardDiff.Chunk{4}())
+    return (storage, z) -> ForwardDiff.gradient!(storage, f, z, config)
+end
+
 function optimize_start(f, start, decode, iterations)
-        config = ForwardDiff.GradientConfig(f, start, ForwardDiff.Chunk{4}())
-        gradient!(storage, z) = ForwardDiff.gradient!(storage, f, z, config)
+        gradient! = optimizer_gradient(f, start)
         result = Optim.optimize(f, gradient!, start, Optim.LBFGS(),
                                 Optim.Options(iterations=iterations, g_abstol=1e-4,
                                               f_reltol=1e-11, x_abstol=0.0,
@@ -308,8 +323,7 @@ function fit_model(f, decode, starts; iterations)
     # correlated opening/reporting ridge. Require the selected fit to pass the
     # stronger gradient check, with function-change stopping disabled.
     if best.gradient_maximum > 1e-4
-        config = ForwardDiff.GradientConfig(f, best.z, ForwardDiff.Chunk{4}())
-        gradient!(storage, z) = ForwardDiff.gradient!(storage, f, z, config)
+        gradient! = optimizer_gradient(f, best.z)
         polished = Optim.optimize(f, gradient!, best.z, Optim.BFGS(),
                                   Optim.Options(iterations=2iterations, g_abstol=1e-5,
                                                 f_reltol=0.0, f_abstol=0.0,
@@ -327,7 +341,7 @@ function fit_model(f, decode, starts; iterations)
         # A very stiff nuisance direction can leave a visible gradient after a
         # score change below floating precision. Exact curvature resolves that
         # final step without declaring a small objective change sufficient.
-        newton_gradient!(storage, z) = ForwardDiff.gradient!(storage, f, z)
+        newton_gradient! = optimizer_gradient(f, best.z)
         newton_hessian!(storage, z) = ForwardDiff.hessian!(storage, f, z)
         result = Optim.optimize(f, newton_gradient!, newton_hessian!, best.z,
                                 Optim.NewtonTrustRegion(),
@@ -354,7 +368,7 @@ function starting_fits(panel, count)
         locals = map(panel) do row
             nuisance = [log(1.8), susceptible, log(history), -5.0]
             means, _ = local_predictions(row, weights, nuisance)
-            observed = sum(Geo.is_japan(row.id) ? obs.cases : obs.positives for obs in row.observations)
+            observed = sum(training_is_japan(row) ? obs.cases : obs.positives for obs in row.observations)
             expected = sum(means)
             nuisance[4] = clamp(nuisance[4] + log(observed / expected), -18, -0.1)
             nuisance
@@ -379,8 +393,8 @@ function exact_contributions(panel, fit)
         means, trajectory = local_predictions(row, fit.weights, nuisance)
         population_balance_error(trajectory, row.demo) < 1e-10 || error("Population balance failed")
         for (week, obs, mean) in zip(row.rows, row.observations, means)
-            probability = Geo.is_japan(row.id) ? NaN : conditional_test_positivity(mean, obs.denominator.tests)
-            model = Geo.is_japan(row.id) ? NB2(mean, JAPAN_SHAPE) : fit.concentration === nothing ?
+            probability = training_is_japan(row) ? NaN : conditional_test_positivity(mean, obs.denominator.tests)
+            model = training_is_japan(row) ? NB2(mean, JAPAN_SHAPE) : fit.concentration === nothing ?
                     BinomialPositivity(probability) : BetaBinomialPositivity(probability, fit.concentration)
             mass = observation_loglikelihood(obs, model)
             push!(contributions, (; row.id, week, mean, probability, mass))

@@ -3,11 +3,15 @@
 using Dates
 using LinearAlgebra
 using SHA
+using TOML
 using Statistics
 using RSVSeasonality: climate_response
 
 const REGIONAL_SHA = "5db82de8f5196456b5637268e15afbfd7759804475458ec26b5754a5a81093c3"
-const LOCATIONS = ("JP-01", "JP-47", "hhs1", "hhs5")
+# The historical export uses the same ordered subset as the pinned demography.
+const LOCATIONS = let manifest = TOML.parsefile(joinpath(@__DIR__, "..", "data", "analysis-inputs.toml"))
+    Tuple(sort!(collect(keys(manifest["pilot_demography"]["sha256"]))))
+end
 const REFERENCE = Date(2013, 1, 1):Day(1):Date(2016, 12, 31)
 const COEFFICIENTS = (shared=("x", "z"), mixed=("x", "Jz", "Uz"),
                       separate=("Jx", "Jz", "Ux", "Uz"))
