@@ -224,19 +224,16 @@ multiplier in \([-10,10]\) balances incidence.
 On study weather, we simulate constant transmission, a decreasing climate
 effect alone or with rainfall or Japan's baseline change, rises at both
 extremes, a temperature--humidity interaction, a localised warm, humid
-maximum, and calendar seasonality alone. Under the proposed moderate effect,
-transmission is 20\% higher at one standard deviation above or below both
-weather means than at the joint mean. We check that these joint weather
-conditions occur. Generating parameters use within-country
-averages from the pilot linear fit and 300 days of mean immunity. We compare
-errors in centred log climate effects and annual counts across networks and
-formulas.
+maximum, and calendar seasonality alone. The proposed moderate effect raises
+transmission 20\% at one standard deviation above or below both weather means
+relative to their joint mean. We check that these conditions occur. We use
+within-country pilot linear-fit averages and 300 days of mean immunity.
+Across networks and formulas we compare centred log climate effect and annual count errors.
 
-We vary reporting while holding the same monotonic climate response and
-infections fixed. For twofold seasonal variation in reporting, we measure false
-detection of non-monotonicity. For twofold variation between locations, we fit
-the model with local climate responses and report the fraction of replicates
-with spurious differences.
+We hold the monotonic climate response and infections fixed. With twofold
+seasonal variation in reporting, we measure false detection of non-monotonicity.
+With twofold variation between locations, we fit local responses and report
+the fraction of replicates with spurious differences.
 
 Detection requires a minimum within observed weather and a positive
 unpenalised log-likelihood gain over the monotonic fit strictly above the
@@ -245,26 +242,30 @@ detection rates with exact 95\% intervals or bounds for unresolved outcomes.
 We assess how geographic prediction affects detection and narrow claims if
 false detection exceeds 5\% or moderate-effect detection falls below 80\%.
 
-For each observed count (one or two) in each country, agreement requires
-matches in at least 80\% of location-years and at least one match in 80\% of
-locations. We require both counts overall, two-outbreak years in at least two
-locations and count data in both countries.
+For each observed count (one or two) and country, we require matches in at
+least 80\% of location-years and at least once in 80\% of locations. We require
+both counts overall, two-outbreak years in at least two locations and count data
+in both countries. Missing fitted counts in observed one- or two-outbreak years
+leave that model's count comparison unresolved.
 
-We support non-monotonicity if the unconstrained fit meets the count rule,
-rises towards both observed extremes and clears the fit-gain cutoff. The
-rises and gain must persist with rainfall and Japan's baseline change.
-If adding rainfall removes the hot, humid rise, rainfall may explain the second outbreak.
-For either conclusion, the unconstrained model must predict omitted locations
-at least as well as the monotonic model in each country. If a support criterion
-fails, non-monotonicity is unnecessary when the monotonic fit meets the count
-rule and the absolute mean training log score difference per week is at most
-\(\log(1.05)\) in each country. Other cases are unresolved. The conclusion
-requires a complete simulation study. We report the neural estimate with
-uncertainty in all cases. Earlier studies and preliminary data informed the hypothesis.
+Support requires the unconstrained fit to meet the count rule, rise towards
+both observed extremes and clear the fit-gain cutoff. The rises and positive
+gains above cutoff must persist with rainfall and with Japan's baseline change.
+Each sensitivity has its own cutoff from independent monotonic simulations
+using the corresponding fitting procedure. If rainfall removes the hot, humid
+rise, it may explain the second outbreak. Incomplete geographic predictions
+leave that comparison unresolved. Both conclusions require the unconstrained
+model to predict omitted locations at least as well as the
+monotonic model in each country. Non-monotonicity is unnecessary only if a
+support criterion is known to fail, monotonic counts agree and the absolute
+mean training log score difference per week is at most \(\log(1.05)\) in each
+country. Other cases are unresolved. Both conclusions require a complete
+simulation study. We always report the neural estimate with uncertainty.
+Earlier studies and preliminary data informed the hypothesis.
 
-After Methods approval and independent review and merge of final fits, we
-compare 2018--2019 predictions once in the 53 new locations as a secondary
-check. For the four pilot locations we use the previously reported results.
+After Methods approval and independent review and merge of final fits, we make
+one secondary comparison of 2018--2019 predictions in the 53 new locations.
+For the four pilot locations we use the previously reported results.
 
 \noindent\textit{Pending are network width and penalties, smoothing,
 larger-network checks, criteria for weather coverage and for detecting local
