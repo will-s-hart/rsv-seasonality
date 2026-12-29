@@ -15,8 +15,7 @@ function calendar_basis(week_start)
     return (1.0, sinpi(2phase), cospi(2phase), sinpi(4phase), cospi(4phase))
 end
 
-function calendar_training_row(row)
-    selected = findall(r -> r["strict_period"] == "train", row.rows)
+function calendar_training_row(row, selected=findall(r -> r["strict_period"] == "train", row.rows))
     basis = [calendar_basis(Date(row.rows[i]["week_start"])) for i in selected]
     return (; row.id, basis, observations=row.observations[selected], constants=row.constants[selected])
 end
@@ -75,7 +74,7 @@ function calendar_objective(panel, coefficients, dispersion)
     end
 end
 
-function fit_calendar_country(panel, initial_dispersion)
+function optimize_calendar_country(panel, initial_dispersion)
     starts = calendar_initial_points(panel, initial_dispersion)
     bounds = log.(CALENDAR_DISPERSION_BOUNDS)
     decode(z) = (coefficients=calendar_coefficients(z), dispersion=exp(bounded(z[end], bounds...)))
@@ -88,7 +87,13 @@ function fit_calendar_country(panel, initial_dispersion)
     # Also check the gradient before bounding the log dispersion.
     unbounded(z) = calendar_objective(panel, calendar_coefficients(z), exp(z[end]))
     natural_z = [vec(fit.coefficients); log(fit.dispersion)]
-    raw_gradient_maximum = maximum(abs, ForwardDiff.gradient(unbounded, natural_z))
+    natural_gradient = ForwardDiff.gradient(unbounded, natural_z)
+    return (; fit, runs, natural_gradient)
+end
+
+function fit_calendar_country(panel, initial_dispersion)
+    (; fit, runs, natural_gradient) = optimize_calendar_country(panel, initial_dispersion)
+    raw_gradient_maximum = maximum(abs, natural_gradient)
     max(fit.gradient_maximum, raw_gradient_maximum) <= CALENDAR_GRADIENT_LIMIT ||
         error("calendar regression failed its gradient cutoff for $(join(getproperty.(panel, :id), ", "))")
     scores = Dict(row.id => sum(calendar_logmass(obs, dot(weights, basis), fit.dispersion)

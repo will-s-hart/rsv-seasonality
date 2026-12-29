@@ -165,9 +165,10 @@ function training_decoder(nweights, nlocations, offset, beta;
 end
 
 function training_starts(panel, nweights, offset, beta; starts, seed,
-                         reproduction_number_floor=DEFAULT_REPRODUCTION_NUMBER_FLOOR)
+                         reproduction_number_floor=DEFAULT_REPRODUCTION_NUMBER_FLOOR,
+                         initial_reproduction_number=1.8)
     lower = training_local_lower_bounds(reproduction_number_floor)
-    initial_log_r = log(1.8)
+    initial_log_r = log(initial_reproduction_number)
     if initial_log_r <= first(lower)
         initial_log_r = (first(lower) + first(LOCAL_UPPER)) / 2
     end
