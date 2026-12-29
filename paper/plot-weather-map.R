@@ -21,21 +21,24 @@ read_weather <- function(file, expected_ids, variables) {
   aggregate(weather[variables], weather["weather_id"], mean)
 }
 
-read_map <- function(file, ids, keys, property, projection, display_bounds = c(-Inf, -Inf, Inf, Inf)) {
+read_map <- function(file, ids, keys, property, projection,
+                     display_bounds = c(-Inf, -Inf, Inf, Inf), sql = NULL) {
   destination <- tempfile(fileext = ".geojson")
   on.exit(unlink(destination))
   quoted_keys <- paste0("'", gsub("'", "''", keys, fixed = TRUE), "'")
   filter <- sprintf("%s IN (%s)", property, paste(quoted_keys, collapse = ", "))
   # Simplify in the source CRS for legibility and compactness at print size.
   # GDAL projects the resulting rings into metres before drawing them.
+  selection <- if (is.null(sql)) c("-where", shQuote(filter)) else
+    c("-dialect", "SQLite", "-sql", shQuote(sql))
   arguments <- c("-f", "GeoJSON", "-lco", "COORDINATE_PRECISION=1",
-                 "-simplify", "0.008", "-where", shQuote(filter), "-t_srs", shQuote(projection))
+                 "-simplify", "0.008", selection, "-t_srs", shQuote(projection))
   status <- system2("ogr2ogr", c(arguments, shQuote(destination), shQuote(file)))
   if (status != 0) stop("ogr2ogr could not prepare ", file)
   features <- jsonlite::read_json(destination)$features
   feature_keys <- vapply(features, function(feature) feature$properties[[property]], character(1))
   if (!setequal(keys, feature_keys) || anyDuplicated(feature_keys)) {
-    stop("Expected one mapped boundary for each weather place in ", file)
+    stop("Expected one boundary for each requested map area in ", file)
   }
   polygons <- lapply(features, function(feature) {
     geometry <- feature$geometry
@@ -61,6 +64,11 @@ read_map <- function(file, ids, keys, property, projection, display_bounds = c(-
   names(polygons) <- ids[match(feature_keys, keys)]
   polygons
 }
+
+japan_projection <- "+proj=lcc +lat_1=30 +lat_2=45 +lat_0=36 +lon_0=138 +datum=WGS84"
+hawaii_projection <- "+proj=laea +lat_0=20.5 +lon_0=-157 +datum=WGS84"
+japan_display_bounds <- c(-Inf, -800000, 800000, Inf)
+hawaii_display_bounds <- c(-460000, -Inf, Inf, 250000)
 
 # Page positions are in inches, measured from the top left.
 page_height <- 7.60
@@ -128,32 +136,35 @@ draw_row <- function(title, values, ids, ticks, colours, maps, y) {
   label("Hawaii", 2.995, y + 1.77, 7, just = "centre")
 }
 
+read_hhs_members <- function(file) {
+  members <- read.csv(file, colClasses = "character")
+  if (nrow(members) != 51L || anyDuplicated(members$state_id) ||
+      !setequal(members$state_name, c(state.name, "District of Columbia"))) {
+    stop("Expected all 50 US states and the District of Columbia in hhs_members.csv")
+  }
+  members
+}
+
 main <- function(args) {
   if (length(args) != 5L) {
     stop("Usage: Rscript paper/plot-weather-map.R WEATHER JAPAN_GEOJSON US_GEOJSON HHS_MEMBERS PDF")
   }
   if (!nzchar(Sys.which("ogr2ogr"))) stop("Install GDAL with the ogr2ogr executable")
   japan_ids <- sprintf("JP-%02d", seq_len(47))
-  members <- read.csv(args[4], colClasses = "character")
-  if (nrow(members) != 51L || anyDuplicated(members$state_id) ||
-      !setequal(members$state_name, c(state.name, "District of Columbia"))) {
-    stop("Expected all 50 US states and the District of Columbia in hhs_members.csv")
-  }
+  members <- read_hhs_members(args[4])
   variables <- c("temperature_c", "specific_humidity_g_kg", "precipitation_mm")
   weather <- read_weather(args[1], c(japan_ids, members$state_id), variables)
 
-  japan_projection <- "+proj=lcc +lat_1=30 +lat_2=45 +lat_0=36 +lon_0=138 +datum=WGS84"
   japan <- japan_ids[japan_ids != "JP-47"]
   mainland <- members[!members$state_name %in% c("Alaska", "Hawaii"), ]
   maps <- list(
     japan = read_map(args[2], japan, japan, "shapeISO", japan_projection,
-                     display_bounds = c(-Inf, -800000, 800000, Inf)),
+                     display_bounds = japan_display_bounds),
     okinawa = read_map(args[2], "JP-47", "JP-47", "shapeISO", japan_projection),
     contiguous = read_map(args[3], mainland$state_id, mainland$state_name, "shapeName", "EPSG:5070"),
     alaska = read_map(args[3], "US-02", "Alaska", "shapeName", "EPSG:3338"),
     hawaii = read_map(args[3], "US-15", "Hawaii", "shapeName",
-                      "+proj=laea +lat_0=20.5 +lon_0=-157 +datum=WGS84",
-                      display_bounds = c(-460000, -Inf, Inf, 250000))
+                      hawaii_projection, display_bounds = hawaii_display_bounds)
   )
 
   grDevices::pdf(args[5], width = page_width, height = page_height,
@@ -187,4 +198,4 @@ main <- function(args) {
   label("US boundaries from the Census Bureau (public domain).", 0.18, 7.52, 7)
 }
 
-main(commandArgs(trailingOnly = TRUE))
+if (sys.nframe() == 0L) main(commandArgs(trailingOnly = TRUE))
