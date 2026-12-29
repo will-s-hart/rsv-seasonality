@@ -9,6 +9,9 @@ const COMPARATOR_ITERATIONS = 1000
 const COMPARATOR_R_FLOOR = 0.5
 const COMPARATOR_WANING = 1 / 300
 const COMPARATOR_RESTART_LIMITS = (3.0, 1.0, 0.0)
+const OPENING_SUSCEPTIBILITY_SHIFTS = (0.0, 0.005, 0.01, 0.025, 0.05, 0.1, 0.2, 0.4)
+const OPENING_LOG_PREHISTORY_SHIFTS = (0.0, 0.125, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0)
+const OPENING_TRAINING_LOG_LOSS = 2.0
 
 function comparator_fold(row, withheld_year)
     held = findall(week -> year(row.days[first(week)] + Day(3)) == withheld_year, row.weeks)
@@ -162,6 +165,104 @@ end
 comparator_observation(obs::JapanObservation) = (obs.cases, obs.sites.network_sites)
 comparator_observation(obs::USObservation) = (obs.positives, obs.denominator.tests)
 
+function comparator_saved_local(parameters)
+    history = parameters["daily_prehistory_fraction"]
+    remaining = 1 - history * mean_delay(MODEL.recovery)
+    lower = training_local_lower_bounds(COMPARATOR_R_FLOOR)
+    return [log(parameters["baseline_reproduction_number"]),
+            clamp(parameters["opening_susceptible_fraction"] / remaining, lower[2], LOCAL_UPPER[2]),
+            clamp(log(history), lower[3], LOCAL_UPPER[3]), log(parameters["reporting_scale"])]
+end
+
+function comparator_opening_grid(value, shifts, lower, upper)
+    return sort!(unique([lower, upper,
+                         (clamp(value + sign * shift, lower, upper) for shift in shifts for sign in (-1, 1))...]))
+end
+
+function comparator_opening_candidates(training, fit, nuisance, lower)
+    likelihood(local_state) = training_location_loglikelihood(training, fit.weights, local_state,
+                                                               true, fit.shape, fit.concentration;
+                                                               waning=COMPARATOR_WANING)
+    reference = likelihood(nuisance)
+    fractions = comparator_opening_grid(nuisance[2], OPENING_SUSCEPTIBILITY_SHIFTS, lower[2], LOCAL_UPPER[2])
+    histories = comparator_opening_grid(nuisance[3], OPENING_LOG_PREHISTORY_SHIFTS, lower[3], LOCAL_UPPER[3])
+    grid = map(Iterators.product(fractions, histories)) do (fraction, history)
+        state = [nuisance[1], fraction, history, nuisance[4]]
+        return (; state, training_delta=likelihood(state) - reference)
+    end
+    candidates = filter(candidate -> candidate.training_delta >= -OPENING_TRAINING_LOG_LOSS, grid)
+    return (; reference, candidates)
+end
+
+function write_comparator_opening_candidates(io, panel, source)
+    csv(io, "variant", "omitted_year", "location_id", "fitted_state", "opening_susceptible_fraction",
+        "daily_prehistory_fraction", "training_log_score_difference", "omitted_log_score",
+        "observed_peak", "predicted_peak", "predicted_peak_week")
+    lower = training_local_lower_bounds(COMPARATOR_R_FLOOR)
+    for variant in COMPARATOR_VARIANTS
+        model = training_fit_panel(panel, variant)
+        for y in COMPARATOR_YEARS
+            saved = source["folds"][string(y)][variant]
+            fit = (weights=Float64.(saved["weights"]), shape=saved["japan_nb2_shape"],
+                   concentration=saved["pcr_concentration"])
+            reconstructed = 0.0
+            for row in model
+                nuisance = comparator_saved_local(saved["locations"][row.id])
+                split = comparator_fold(row, y)
+                training = comparator_training_row(row, split.kept)
+                omitted = comparator_training_row(row, split.held)
+                reference, candidates = comparator_opening_candidates(training, fit, nuisance, lower)
+                reconstructed += reference
+                counts, exposures = zip(comparator_observation.(omitted.observations)...)
+                observed_peak = maximum(counts ./ exposures)
+                for (state, training_delta) in candidates
+                    reports, _ = fit_expected_reports(omitted, fit.weights, state, true; waning=COMPARATOR_WANING)
+                    means = comparator_renewal_expectation.(omitted.observations, reports)
+                    score = sum(exact_training_mass(obs, report, fit) for (obs, report) in zip(omitted.observations, reports))
+                    peak, i = findmax(means ./ exposures)
+                    csv(io, variant, y, row.id, state == nuisance, opening_susceptible_fraction(state),
+                        exp(state[3]), training_delta, score, observed_peak, peak, omitted.rows[i]["week_start"])
+                end
+            end
+            isapprox(reconstructed, -saved["objective"]; atol=1e-6, rtol=0) ||
+                error("Reconstructed $variant training likelihood for $y disagrees with the saved fit")
+        end
+    end
+end
+
+function run_comparator_opening_sensitivity(files::RetainedObservationFiles, weather_path, source_path, output)
+    ispath(output) && throw(ArgumentError("choose a new output directory"))
+    started = now(UTC)
+    source = TOML.parsefile(source_path)
+    inputs = fit_observations(files, "baseline", IDS; tuning=true)
+    panel, _ = build_pilot_panel(inputs, Geo.read_weather(weather_path), 0, IDS; tuning=true)
+    digests = Dict(inputs.digests..., "weather_sha256" => Geo.REGIONAL_SHA,
+                   "demography_sha256" => Dict(row.id => row.demography_sha256 for row in panel))
+    all(get(source, key, nothing) == value for (key, value) in digests) ||
+        error("Sensitivity inputs do not match the comparator run")
+    record = Dict{String,Any}(
+        "commit" => readchomp(`git -C $ROOT rev-parse HEAD`),
+        "uncommitted_changes" => !isempty(readchomp(`git -C $ROOT --no-optional-locks status --porcelain`)),
+        "julia" => string(VERSION), "synthetic" => false, "started_at_utc" => started,
+        "environment_sha256" => digest(joinpath(ROOT, "environments/pilot-profile/Manifest.toml")),
+        digests..., "source_run_sha256" => digest(source_path), "source_commit" => source["commit"],
+        "susceptible_share_of_noninfected_shifts" => collect(OPENING_SUSCEPTIBILITY_SHIFTS),
+        "log_prehistory_shifts" => collect(OPENING_LOG_PREHISTORY_SHIFTS),
+        "opening_parameter_bounds" => [training_local_lower_bounds(COMPARATOR_R_FLOOR)[2:3], LOCAL_UPPER[2:3]],
+        "training_log_loss" => OPENING_TRAINING_LOG_LOSS,
+        "rule" => "Vary the two opening state parameters at one location, holding all other parameters fixed. The grid includes the fitted values and bounds. Retain by training likelihood before scoring the omitted weeks.",
+    )
+    dest = abspath(output)
+    mktempdir(mkpath(dirname(dest))) do scratch
+        result = mkdir(joinpath(scratch, "opening_sensitivity"))
+        open(io -> write_comparator_opening_candidates(io, panel, source), joinpath(result, "candidates.csv"), "w")
+        record["finished_at_utc"] = now(UTC)
+        open(io -> TOML.print(io, record; sorted=true), joinpath(result, "run.toml"), "w")
+        mv(result, dest)
+    end
+    return dest
+end
+
 function write_comparator_scores(scores, weekly, panel, variant, omitted_year, splits, predictions)
     for (row, split, p) in zip(panel, splits, predictions)
         weeks = length(split.held)
@@ -273,9 +374,14 @@ function run_simple_comparator_cv(files::RetainedObservationFiles, weather_path,
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
-    files, args = fit_observation_args(ARGS; tuning=true)
-    files isa RetainedObservationFiles && length(args) == 2 ||
-        error("usage: m12_simple_comparator_cv.jl --retained-observations DEMOGRAPHY TRAINING_CSV 2017_CSV WEATHER NEW_OUTPUT")
+    sensitivity = !isempty(ARGS) && first(ARGS) == "--opening-sensitivity"
+    files, args = fit_observation_args(sensitivity ? ARGS[2:end] : ARGS; tuning=true)
+    files isa RetainedObservationFiles && length(args) == (sensitivity ? 3 : 2) ||
+        error("usage: m12_simple_comparator_cv.jl [--opening-sensitivity] --retained-observations DEMOGRAPHY TRAINING_CSV 2017_CSV WEATHER [SOURCE_RUN_TOML] NEW_OUTPUT")
     BLAS.set_num_threads(1)
-    run_simple_comparator_cv(files, args...)
+    if sensitivity
+        run_comparator_opening_sensitivity(files, args...)
+    else
+        run_simple_comparator_cv(files, args...)
+    end
 end

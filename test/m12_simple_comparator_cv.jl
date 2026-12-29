@@ -46,3 +46,16 @@ end
     @test comparator_unsaturate(fit, diagnostics, 3.0) == [0.6, -3.0, 2.0, 65.0]
     @test fit.z == [0.6, -85.0, 2.0, 65.0]
 end
+
+@testset "Opening sensitivity starts at the saved physical state" begin
+    nuisance = [log(1.8), 0.95, log(0.02), log(0.01)]
+    parameters = Dict("baseline_reproduction_number" => exp(nuisance[1]),
+                      "opening_susceptible_fraction" => opening_susceptible_fraction(nuisance),
+                      "daily_prehistory_fraction" => exp(nuisance[3]),
+                      "reporting_scale" => exp(nuisance[4]))
+    restored = comparator_saved_local(parameters)
+    @test restored ≈ nuisance
+    @test restored[2] == LOCAL_UPPER[2]
+    grid = comparator_opening_grid(restored[2], (0.0, 0.1, 1.0), LOCAL_LOWER[2], LOCAL_UPPER[2])
+    @test grid ≈ [LOCAL_LOWER[2], 0.85, LOCAL_UPPER[2]]
+end
