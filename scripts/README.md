@@ -5,6 +5,29 @@ Julia entry points. Run them from the repository root. The model, fitting, scori
 - Package scripts use `julia --startup-file=no --project=. scripts/<name>.jl`.
 - Fitting scripts use the pinned environment: `julia --startup-file=no --project=environments/pilot-profile scripts/<name>.jl`. Its [README](../environments/pilot-profile/README.md) gives the arguments.
 
+## Simulation study detection frequencies
+
+Summarise how often the fitted climate effect has a supported interior minimum and the unconstrained model fits better than the monotonic model.
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile scripts/simulation_detection_summary.jl \
+  "$CALIBRATION_CSV" "$EVALUATION_CSV" "$ALPHA" results/simulation_detection_summary/"$RUN_ID"
+```
+
+Both files use this header and include one row per planned simulated dataset, including failed and unfinished fits.
+
+```csv
+scenario,simulation_id,fit_status,unconstrained_loglik,monotonic_loglik,supported_interior_minimum
+```
+
+- Use one monotonic generating scenario for calibration and separate simulations for evaluation. Use a different simulation ID for every dataset across both files. Scenario and simulation IDs use letters, digits, underscores, dots and hyphens, starting with a letter or digit. These CSVs use unquoted fields.
+- Use `ok` for a usable pair, or `unconstrained_unusable`, `monotonic_unusable`, or `both_unusable`. For a usable pair, give the unpenalised log likelihood of each selected fit on the same observations. Choose smoothing and the monotonic direction in the same way as in the analysis. Leave the scores blank for unusable fits.
+- The fitting workflow provides `true` or `false` for a supported interior minimum in each unconstrained evaluation fit, or leaves the field blank if support is unresolved. Calibration uses the log-likelihood gains of all usable pairs and can leave the minimum field blank.
+
+The proposed calibration uses the upper-tail rank among the independent monotonic simulations. With *n* calibration gains, the rank probability for a new gain is (1 + the number of calibration gains at least as large) / (*n* + 1). The command computes the equivalent cutoff for the supplied `ALPHA` and requires the new gain to strictly exceed it. Ties at the cutoff fail to clear it. The rank statement applies to an exchangeable draw from the same generating scenario and fitting procedure. If any calibration pair is unusable or `ALPHA` is below 1/(*n* + 1), the cutoff and detection frequencies are blank.
+
+The output directory contains `detection_summary.csv` and `run.toml`. For each evaluation scenario, the summary gives the detected and undetected counts, the number of unusable comparisons, and the number of usable comparisons whose minimum is unresolved. When the cutoff is available, a known absence of a supported interior minimum counts as a non-detection even if the monotonic fit is unusable. That comparison still counts as unusable. A gain at or below the cutoff also counts as a non-detection even if the minimum is unresolved. When all simulations can be classified, the denominator is the number of evaluation simulations and the 95% Clopper–Pearson interval assumes independent evaluation draws within the scenario, conditional on the chosen cutoff. If the cutoff is available and any detection outcome is unresolved, the frequency and interval are blank. The possible frequency runs from counting every unresolved simulation as undetected to counting them all as detected. These bounds use all supplied evaluation rows. The simulation workflow must include every planned row and retain the fitting run records.
+
 ## Pilot pipeline (M1–M5)
 
 | Step | Script | Environment |
