@@ -211,13 +211,21 @@ function load_panel(bundle, weather_file, screen, lag; locations=IDS, tuning=fal
     return panel, ref, inputs.training
 end
 
+# Older pilot rows have only the identifier. New panels carry the country explicitly.
+function training_is_japan(row)
+    hasproperty(row, :country_code) || return Geo.is_japan(row.id)
+    row.country_code == "JP" && return true
+    row.country_code == "US" && return false
+    throw(ArgumentError("unknown training country code $(row.country_code)"))
+end
+
 function local_predictions(row, weights, nuisance)
-    coefficients = Geo.is_japan(row.id) ? weights[[1, 2]] : weights[[1, 3]]
+    coefficients = training_is_japan(row) ? weights[[1, 2]] : weights[[1, 3]]
     return local_predictions(row, coefficients, nuisance, row.features)
 end
 
 function local_predictions(row, coefficients, nuisance, features; waning=WANING)
-    delay = Geo.is_japan(row.id) ? DELAYS.japan : DELAYS.us
+    delay = training_is_japan(row) ? DELAYS.japan : DELAYS.us
     result = training_reports(coefficients, features, row.demo, MODEL, delay;
                               intercept=nuisance[1], susceptible_fraction=opening_susceptible_fraction(nuisance),
                               prehistory_daily_fraction=exp(nuisance[3]), log_reporting=nuisance[4],

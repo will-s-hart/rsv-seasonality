@@ -65,7 +65,7 @@ function check_neural_settings(variant, hidden_units, l2_penalty, deviation_l2_p
 end
 
 function training_fit_panel(panel, variant; hidden_units=nothing, reference=nothing)
-    mixed_countries = any(row -> Geo.is_japan(row.id), panel) && any(row -> !Geo.is_japan(row.id), panel)
+    mixed_countries = any(training_is_japan, panel) && any(!training_is_japan, panel)
     variant == "country_mixed_neural" && !mixed_countries &&
         throw(ArgumentError("country_mixed_neural needs fitted locations from both countries"))
     map(enumerate(panel)) do (i, row)
@@ -87,7 +87,7 @@ function training_fit_panel(panel, variant; hidden_units=nothing, reference=noth
         elseif variant in NEURAL_VARIANTS
             shared = SharedNeuralWeather(row.standardised_weather, reference)
             if variant == "country_mixed_neural"
-                features = CountryMixedNeuralWeather(shared, Geo.is_japan(row.id) ? 1 : -1)
+                features = CountryMixedNeuralWeather(shared, training_is_japan(row) ? 1 : -1)
                 weights = 1:5hidden_units
             else
                 features = shared
@@ -95,7 +95,7 @@ function training_fit_panel(panel, variant; hidden_units=nothing, reference=noth
             end
         else
             features = row.features
-            weights = mixed_countries && !Geo.is_japan(row.id) ? [1, 3] : (1:2)
+            weights = mixed_countries && !training_is_japan(row) ? [1, 3] : (1:2)
         end
         return (; row..., features, weights)
     end
@@ -104,7 +104,7 @@ end
 function fit_expected_reports(row, weights, nuisance, japan_offset; waning=WANING)
     local_weights, features = model_features(view(weights, row.weights), row.features)
     means, trajectory = local_predictions(row, local_weights, nuisance, features; waning)
-    if japan_offset && Geo.is_japan(row.id)
+    if japan_offset && training_is_japan(row)
         means = [mean * obs.sites.network_sites for (mean, obs) in zip(means, row.observations)]
     end
     return means, trajectory
@@ -128,9 +128,9 @@ function fit_penalty(weights, features::CountryMixedNeuralWeather, l2, deviation
            deviation_l2 * sum(abs2, view(weights, common+1:length(weights)))
 end
 
-training_location_shape(shape, id) = shape
-training_location_shape(shapes::NamedTuple, id) =
-    Geo.is_japan(id) ? getproperty(shapes, Symbol(id)) : nothing
+training_location_shape(shape, row) = shape
+training_location_shape(shapes::NamedTuple, row) =
+    training_is_japan(row) ? getproperty(shapes, Symbol(row.id)) : nothing
 
 function training_location_loglikelihood(row, weights, nuisance, japan_offset, shape, concentration; waning)
     means, _ = fit_expected_reports(row, weights, nuisance, japan_offset; waning)
@@ -142,7 +142,7 @@ function training_objective(panel, fit, japan_offset; l2_penalty=0, deviation_l2
     maximum(abs, fit.weights; init=0) > CLIMATE_GUARD && return 1e12 + sum(abs2, fit.weights)
     score = zero(eltype(fit.weights))
     for (row, nuisance) in zip(panel, fit.locals)
-        shape = training_location_shape(fit.shape, row.id)
+        shape = training_location_shape(fit.shape, row)
         score += training_location_loglikelihood(row, fit.weights, nuisance, japan_offset,
                                                  shape, fit.concentration; waning)
     end
@@ -189,7 +189,7 @@ function training_starts(panel, nweights, offset, beta; starts, seed,
         for row in panel
             nuisance = [initial_log_r, susceptible, log(history), -5.0]
             means, _ = fit_expected_reports(row, weights, nuisance, offset)
-            observed = sum(Geo.is_japan(row.id) ? obs.cases : obs.positives for obs in row.observations)
+            observed = sum(training_is_japan(row) ? obs.cases : obs.positives for obs in row.observations)
             nuisance[4] = clamp(nuisance[4] + log(observed / sum(means)), -18, -0.1)
             append!(z, encode_local(nuisance, lower))
         end
@@ -206,8 +206,8 @@ function unrestricted_training_fit(panel, japan_law, pcr_law; starts, iterations
                                    reproduction_number_floor=DEFAULT_REPRODUCTION_NUMBER_FLOOR)
     nweights = training_weight_count(panel)
     nlocations = length(panel)
-    offset = japan_law == "nb2_offset" && any(row -> Geo.is_japan(row.id), panel)
-    beta = pcr_law == "beta_binomial" && any(row -> !Geo.is_japan(row.id), panel)
+    offset = japan_law == "nb2_offset" && any(training_is_japan, panel)
+    beta = pcr_law == "beta_binomial" && any(!training_is_japan, panel)
     decode = training_decoder(nweights, nlocations, offset, beta; reproduction_number_floor)
     # Use the same baseline reporting-scale initialization for every waning setting.
     initial = training_starts(panel, nweights, offset, beta; starts, seed, reproduction_number_floor)
@@ -257,11 +257,11 @@ end
 
 function training_bound_diagnostics(panel, fit, lower; waning=WANING, japan_shape_fitted=true)
     japan_offset = fit.shape !== nothing
-    japan_rows = findall(row -> Geo.is_japan(row.id), panel)
-    us_rows = findall(row -> !Geo.is_japan(row.id), panel)
+    japan_rows = findall(training_is_japan, panel)
+    us_rows = findall(!training_is_japan, panel)
     gradients = map(zip(panel, fit.locals)) do (row, nuisance)
-        japan = Geo.is_japan(row.id)
-        dispersion = japan ? training_location_shape(fit.shape, row.id) : fit.concentration
+        japan = training_is_japan(row)
+        dispersion = japan ? training_location_shape(fit.shape, row) : fit.concentration
         vary_dispersion = dispersion !== nothing && (!japan || japan_shape_fitted)
         point = vary_dispersion ? vcat(nuisance, log(dispersion)) : nuisance
         # Differentiate directly in the decoded coordinates, including log dispersion.
@@ -283,7 +283,7 @@ function training_bound_diagnostics(panel, fit, lower; waning=WANING, japan_shap
     if japan_shape_fitted && fit.shape isa NamedTuple
         for i in japan_rows
             id = panel[i].id
-            shape = training_location_shape(fit.shape, id)
+            shape = training_location_shape(fit.shape, panel[i])
             push!(diagnostics, training_bound_diagnostic("log_japan_nb2_shape", log(shape),
                                                         shape_bounds..., last(gradients[i]); location=id))
         end
@@ -316,7 +316,7 @@ function write_training_fit(output, panel, fit, runs, record; waning=WANING, by_
     japan_offset = fit.shape !== nothing
     if fit.shape isa NamedTuple
         parameters["japan_nb2_shape_by_location"] = Dict(string(id) => shape for (id, shape) in pairs(fit.shape))
-    elseif any(row -> Geo.is_japan(row.id), panel)
+    elseif any(training_is_japan, panel)
         parameters["japan_nb2_shape"] = something(fit.shape, JAPAN_SHAPE)
     end
     fit.concentration !== nothing && (parameters["pcr_concentration"] = fit.concentration)
@@ -327,7 +327,7 @@ function write_training_fit(output, panel, fit, runs, record; waning=WANING, by_
         sum(zip(panel, fit.locals)) do (row, nuisance)
             means, trajectory = fit_expected_reports(row, fit.weights, nuisance, japan_offset; waning)
             population_balance_error(trajectory, row.demo) < 1e-10 || error("Population balance failed")
-            dispersion = (; shape=training_location_shape(fit.shape, row.id), fit.concentration)
+            dispersion = (; shape=training_location_shape(fit.shape, row), fit.concentration)
             masses = [exact_training_mass(obs, mean, dispersion) for (obs, mean) in zip(row.observations, means)]
             score = sum(masses)
             csv(io, row.id, length(row.weeks), score)

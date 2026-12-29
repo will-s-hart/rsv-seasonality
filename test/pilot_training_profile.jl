@@ -371,6 +371,49 @@ end
         end
     end
 
+    @testset "Location-specific dispersion follows the country code after renaming" begin
+        function labelled_panel(jp_id, us_id)
+            training_fit_panel([(; raw[1]..., id=jp_id, country_code="JP"),
+                                (; raw[2]..., id=us_id, country_code="US")], "linear")
+        end
+        function labelled_fit(id, shape=3.5)
+            (; weights=[0.2, -0.1], locals=[local_parameters, local_parameters],
+               shape=NamedTuple{(Symbol(id),)}((shape,)), concentration=200.0)
+        end
+
+        original = labelled_panel("JP-01", "hhs5")
+        original_fit = labelled_fit("JP-01")
+        loss = training_objective(original, original_fit, true)
+        bounds = training_bound_diagnostics(original, original_fit, LOCAL_LOWER)
+        renamed = labelled_panel("site-1", "hhs5")
+        renamed_fit = labelled_fit("site-1")
+        @test training_objective(renamed, renamed_fit, true) == loss
+        for d in bounds
+            get(d, "location_id", nothing) == "JP-01" && (d["location_id"] = "site-1")
+        end
+        @test training_bound_diagnostics(renamed, renamed_fit, LOCAL_LOWER) == bounds
+        shape_bound = only(filter(d -> d["parameter"] == "log_japan_nb2_shape", bounds))
+        @test shape_bound["location_id"] == "site-1"
+        loglik(x) = -training_objective(renamed, labelled_fit("site-1", exp(x)), true)
+        x, h = log(3.5), 1e-5
+        @test shape_bound["log_likelihood_derivative"] ≈ (loglik(x+h) - loglik(x-h)) / (2h) atol=1e-6
+
+        # A US row with a Japanese-looking ID must still use PCR concentration.
+        @test training_objective(labelled_panel("site-1", "JP-02"), renamed_fit, true) == loss
+        mktempdir() do output
+            result = (; renamed_fit..., score=-loss, iterations=0, gradient_maximum=Inf)
+            total = write_training_fit(output, renamed, result, [result], Dict{String,Any}())
+            @test total ≈ -loss atol=1e-9
+            saved = TOML.parsefile(joinpath(output, "parameters.toml"))
+            @test saved["japan_nb2_shape_by_location"] == Dict("site-1" => 3.5)
+            rows = plain_csv(read(joinpath(output, "locations.csv"), String))
+            @test first(rows)["location_id"] == "site-1"
+            means, _ = fit_expected_reports(first(original), original_fit.weights, local_parameters, true)
+            expected = sum(observation_loglikelihood(o, NB2(m, 3.5)) for (o, m) in zip(japan, means))
+            @test parse(Float64, first(rows)["log_likelihood"]) ≈ expected atol=1e-9
+        end
+    end
+
     @testset "Location-specific Japan shapes" begin
         hokkaido = (; raw[1]..., id="JP-01")
         fixed = training_fit_panel([hokkaido, raw...], "fixed_mixed")
