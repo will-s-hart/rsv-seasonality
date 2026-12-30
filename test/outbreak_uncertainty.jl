@@ -2,6 +2,7 @@ module OutbreakUncertaintyTests
 
 using Random
 using RSVSeasonality
+using RSVSeasonality: remove_hot_humid_rise
 using Test
 
 include("dual_number.jl")
@@ -118,6 +119,59 @@ end
     @test_throws ArgumentError summarize_outbreak_refits([Dict(key => row())], [key]; level=1)
 end
 
+@testset "Paired annual outbreak counts" begin
+    key = ("neighbour 1", 2026)
+    other = ("neighbour 2", 2026)
+    annual(count) = (; count, peaks=missing)
+    pair(fitted, capped) = (; fitted=annual(fitted), capped=annual(capped))
+    unchanged = [Dict(key => pair(2, 2)), Dict(key => pair(1, 1))]
+    changed = [Dict(key => pair(2, 1)), Dict(key => pair(1, 2))]
+    for scenario in (:fitted, :capped)
+        marginal(refits) = summarize_outbreak_refits(
+            [Dict(key => getproperty(fit[key], scenario)) for fit in refits], [key])[1].count_frequencies
+        @test marginal(changed) == marginal(unchanged)
+    end
+    @test only(summarize_paired_outbreak_refits(unchanged, [key])).two_to_one.frequency == 0
+    @test only(summarize_paired_outbreak_refits(changed, [key])).two_to_one.frequency == 0.5
+
+    cap_unavailable = Dict(key => (; fitted=annual(missing), capped=missing))
+    fits = [changed...,
+            Dict(key => pair(2, 0), other => pair(0, 0)),
+            Dict(key => pair(3, 1)),
+            Dict(key => pair(2, missing)),
+            Dict(key => pair(missing, 1)),
+            cap_unavailable,
+            Dict(other => (; fitted=annual(2), capped=missing)),
+            Dict(key => missing), missing]
+    b, a = summarize_paired_outbreak_refits(fits, [other, key])
+    @test a.key == key && b.key == other
+    @test a.draws == 10 && a.failed == 1
+    @test a.pairs_available == 4 && a.counts_unavailable == 4 && a.cap_unavailable == 1
+    @test a.transition_frequencies == Dict(transition => (; draws=1, frequency=0.25)
+        for transition in [(2, 1), (1, 2), (2, 0), (3, 1)])
+    @test a.two_to_one == (; draws=1, frequency=0.25, all_draws_bounds=(0.1, 0.7))
+    @test b.pairs_available == 1 && b.counts_unavailable == 7 && b.cap_unavailable == 1
+    @test b.transition_frequencies == Dict((0, 0) => (; draws=1, frequency=1.0))
+    @test b.two_to_one == (; draws=0, frequency=0.0, all_draws_bounds=(0.0, 0.9))
+
+    unresolved = only(summarize_paired_outbreak_refits([cap_unavailable, missing], [key]))
+    @test unresolved.cap_unavailable == 1 && unresolved.failed == 1
+    @test unresolved.pairs_available == 0 && isempty(unresolved.transition_frequencies)
+    @test isequal(unresolved.two_to_one, (; draws=0, frequency=missing, all_draws_bounds=(0.0, 1.0)))
+
+    incompatible = only(summarize_paired_outbreak_refits(
+        [Dict(key => (; fitted=annual(1), capped=missing)), Dict(key => pair(missing, 2))], [key]))
+    @test incompatible.cap_unavailable == 1 && incompatible.counts_unavailable == 1
+    @test incompatible.pairs_available == 0 && isempty(incompatible.transition_frequencies)
+    @test isequal(incompatible.two_to_one, (; draws=0, frequency=missing, all_draws_bounds=(0.0, 0.0)))
+
+    @test_throws ArgumentError summarize_paired_outbreak_refits(changed, [key, key])
+    @test_throws ArgumentError summarize_paired_outbreak_refits(changed, [other])
+    @test_throws ArgumentError summarize_paired_outbreak_refits([Dict(key => annual(2))], [key])
+    @test_throws ArgumentError summarize_paired_outbreak_refits([Dict(key => pair(2, -1))], [key])
+    @test_throws ArgumentError summarize_paired_outbreak_refits([Dict(key => pair(true, 1))], [key])
+end
+
 @testset "Relative peak height in constructed refits" begin
     key = ("example", 2026)
     starts = collect(-60:7:430)
@@ -186,11 +240,19 @@ end
     exposure = [site.network_sites for site in sites]
     shape = 30
 
-    function predictions(amplitude, location)
+    function predictions(amplitude, location; cap_warm_rise=false)
         shift = (location - 1) * 14
         cool = [exp(-((day - 70 - shift) / 24)^2) for day in 1:364]
         warm = [exp(-((day - 245 - shift) / 23)^2) for day in 1:364]
-        log_reproduction = log(0.68) .+ 0.42 .* cool .+ amplitude .* warm
+        climate = 0.42 .* cool .+ amplitude .* warm
+        if cap_warm_rise
+            temperature = 18 .+ 8 .* warm
+            humidity = 8 .+ 3 .* warm
+            cap_reference = (; temperature=18 + 8 * 0.03, humidity=8 + 3 * 0.03,
+                             log_effect=amplitude * 0.03)
+            climate = remove_hot_humid_rise(climate, temperature, humidity; reference=cap_reference)
+        end
+        log_reproduction = log(0.68) .+ climate
         initial = InitialState(425_000, fill(7.0, 7))
         trajectory = simulate_renewal(model, log_reproduction, demo, initial;
                                       waning=1 / 300, importation=12.0)
@@ -221,8 +283,11 @@ end
                                     week_weights=weights[loc]) for loc in 1:2)
         end
         amplitude = argmax(score, candidates)
-        return (; amplitude, annual=Dict(keys[loc] => annual_readout(predictions(amplitude, loc))
-                                        for loc in 1:2))
+        annual = Dict(keys[loc] => (;
+            fitted=annual_readout(predictions(amplitude, loc)),
+            capped=annual_readout(predictions(amplitude, loc; cap_warm_rise=true)),
+        ) for loc in 1:2)
+        return (; amplitude, annual)
     end
 
     reference = fit([ones(Int, length(weeks)) for _ in 1:2])
@@ -231,19 +296,27 @@ end
     @test minimum_reports > 0 && maximum_reports > minimum_reports
     block_weeks, draws = 8, 40
     fits = week_block_refits(fit, rng, starts, [[1, 2]]; block_weeks, draws)
-    readout = summarize_outbreak_refits(getproperty.(fits, :annual), keys)
+    paired = summarize_paired_outbreak_refits(getproperty.(fits, :annual), keys)
+    fitted = [Dict(key => pair.fitted for (key, pair) in fit.annual) for fit in fits]
+    readout = summarize_outbreak_refits(fitted, keys)
     @test all(row -> row.failed == 0 && row.counts_available == draws, readout)
     @test all(row -> row.first_peak.present == draws, readout)
     @test all(row -> row.second_peak.present + row.second_peak.absent == draws, readout)
     @test all(row -> 0 < row.second_peak.dates_available < draws, readout)
     @test all(row -> Set(Base.keys(row.count_frequencies)) == Set([1, 2]), readout)
     @test any(fit -> fit.amplitude != reference.amplitude, fits)
+    for (row, original) in zip(paired, readout)
+        @test row.pairs_available == draws
+        @test Set(Base.keys(row.transition_frequencies)) == Set([(1, 1), (2, 1)])
+        @test row.two_to_one.draws == original.count_frequencies[2].draws
+        @test row.two_to_one.all_draws_bounds == (row.two_to_one.frequency, row.two_to_one.frequency)
+    end
 
     if abspath(PROGRAM_FILE) == @__FILE__
         println("Synthetic renewal example, seed $(seed), $(draws) draws, blocks of $(block_weeks) weeks")
         println("Warm-weather log reproduction coefficient, planted $(truth), full fit $(reference.amplitude), refits $(extrema(getproperty.(fits, :amplitude)))")
         println("Neighbour 1 fitted mean cases per week $(round(minimum_reports; digits=1)) to $(round(maximum_reports; digits=1))")
-        for row in readout
+        for (row, comparison) in zip(readout, paired)
             one = row.count_frequencies[1].draws
             two = row.count_frequencies[2].draws
             println("$(first(row.key)) had $(row.draws - row.failed) successful refits, " *
@@ -251,6 +324,8 @@ end
                     "Conditional 95% intervals for the first and second peak day " *
                     "were $(row.first_peak.interval) and $(row.second_peak.interval), " *
                     "using $(row.first_peak.dates_available) and $(row.second_peak.dates_available) dates.")
+            println("The cap changed two outbreaks to one in $(comparison.two_to_one.draws) of " *
+                    "$(comparison.pairs_available) usable pairs.")
         end
     end
 end
