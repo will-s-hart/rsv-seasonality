@@ -145,11 +145,11 @@ humidity on log \(R_t\). We provisionally use same-day weather, which fitted
 the pilot better than a one-week lag. For US regions, we average state and DC
 log effects by daily population. Region 2 uses New York and New Jersey.
 PCR reports can include territories outside the modelled area.
-We fit a shared response and one with a fitted input per location penalised
-towards zero. Both shared networks mix activation functions. We fit the
-monotonic network in both directions and keep the better fit. Transmission
-must vary in the same direction with both inputs, with flat effects allowed.
-We select smoothing identically and check both fits on simulated monotonic data.
+We fit a shared response and one with an extra input per location penalised
+towards zero. Both shared networks mix activation functions. We keep the
+better of both monotonic directions, each requiring the same direction for
+both inputs and allowing flat effects. We penalise rapid changes over observed
+weather and use the same smoothing selection procedure.
 
 Renewal alternatives include a minimum at intermediate conditions, linear
 and quadratic effects with and without a temperature--humidity interaction,
@@ -158,120 +158,123 @@ and six-monthly seasonality. Calendar regression fits the local seasonal
 terms directly to surveillance with the same likelihoods. We also allow
 unconstrained rainfall effects in both shared networks.
 
-We refit the two main networks and the monotonic network with a change in
-Japan's baseline after surveillance week 26 of 2016 (2017 in Shikoku).
-These dates extend the regional analysis of \citet{park2025} to prefectures.
-We also restrict Japan to 2013--2015 when fitting the shared network.
-If evidence is weaker over these years, we assess support using the full
-period.
+We refit all three networks with a change in Japan's baseline after
+surveillance week 26 of 2016 (2017 in Shikoku), extending the regional
+analysis of \citet{park2025} to prefectures. We also fit the shared network
+with Japan restricted to 2013--2015. We assess support over the full period
+if evidence is weaker in the shorter series.
 
 \subsection{Prediction, identifiability and uncertainty}
 
-We omit Hokkaido, Tohoku, Kanto, Chubu, Kinki, Chugoku, Shikoku,
-Kyushu or Okinawa, or HHS region pairs 1--2, 3--4, 5--7, 6--8 or 9--10.
-We scale weather, centre the climate effect and select monotonic direction
-using retained locations. We provisionally choose smoothing on retained
-2017 weeks, then refit on all retained years. We predict with local weather,
-demography and exposure, and equally weight retained estimates within each country.
-We average baselines, reporting scales and baseline changes on the log scale,
-and opening states on their original scales. The local neural input is zero.
-We compare trajectories and sum paired weekly log predictive probabilities by
-country on prespecified complete weeks, reporting coverage gaps.
+We omit Hokkaido, Tohoku, Kanto, Chubu, Kinki, Chugoku, Shikoku, Kyushu or
+Okinawa, or HHS region pairs 1--2, 3--4, 5--7, 6--8 or 9--10. We scale weather,
+centre the climate effect and choose monotonic direction on retained locations.
+We provisionally select smoothing on their 2017 weeks and refit on all years.
+We predict with local weather, demography and exposure, weighting retained
+estimates equally within country. We average baselines, reporting scales and
+baseline changes on the log scale and opening states on their original scales.
+The local neural input is zero. We compare trajectories and sum paired weekly
+log predictive probabilities by country on prespecified complete weeks,
+reporting gaps.
 
 Omitting the first year in the four-location comparison gave implausibly
-large outbreaks, motivating opening-state checks and reporting that year
-separately. We check active bounds and compare training likelihoods across
-starts and at estimates from other splits, which sometimes improved pilot fits.
+large outbreaks. We check opening states and report that year separately.
+We check active bounds and compare training likelihoods across starts and
+at estimates from other splits, which sometimes improved pilot fits.
 
-To assess where the data determine the climate effect, we compare the
-smoothed estimate along observed weather with weakly smoothed or unsmoothed
-fits within 1.92 log-likelihood units of the best of those fits, using about
-100 starts if feasible. We show humidity contrasts at several temperatures
-and check larger networks. We profile immunity duration, reporting and
-opening susceptibility, including fixed immunity durations of 200, 300 and
-400 days. We omit each Japanese island group, each HHS region, and Kyushu
-and Okinawa together in turn.
+Along observed weather we compare centred effects from the smoothed estimate
+and qualifying weakly smoothed or unsmoothed fits within 1.92 unpenalised
+log-likelihood units of their best, using common weeks and about 100 starts
+if feasible. Divergence shows where the effect is undetermined. We check
+larger networks and show humidity contrasts at fixed temperatures where both
+endpoints recur. We profile immunity duration, reporting and opening
+susceptibility, and refit with immunity at 200, 300 and 400 days. We omit
+each Japanese island group, each HHS region, and Kyushu and Okinawa together
+in turn.
 
-We resample disjoint blocks of consecutive weeks within groups of neighbours.
-Block frequencies weight weekly log likelihoods at their original dates
-throughout the group.
-Refits retain priors and penalties. We distinguish failed fits, unavailable
-counts, absent peaks and missing dates in count frequencies and date intervals.
+We resample disjoint blocks of consecutive weeks within groups of neighbours,
+weighting weekly log likelihoods at their original dates by block frequencies
+throughout the group. Refits retain priors and penalties. Count frequencies
+and date intervals distinguish failed fits, unavailable counts, absent peaks
+and missing dates.
 
 \subsection{Outbreak counts and simulations of the second outbreak}
 
-We use the same rule to count and date outbreaks in observed, fitted and
-simulated cases per sentinel or PCR positivity. The centred three-week mean
-must fall by at least 25\% on both sides of a peak within eight weeks.
-Peaks must be at least eight weeks apart, including across New Year, with
-priority to higher peaks and earlier ties. Week midpoints date peaks and assign
-them to years. A count in 2014--2016 requires complete data for that year and
-16 weeks on each side. The height ratio requires two peaks and positive first height.
+We count outbreaks in cases per sentinel or PCR positivity. The centred
+three-week mean must fall by at least 25\% within eight weeks on each side
+of a peak. Peaks must be at least eight weeks apart across all years, with
+priority to higher peaks and earlier ties. Week midpoints date peaks and
+assign years. Counts in 2014--2016 require a complete year and 16 weeks on
+each side. The height ratio requires two peaks and a positive first height.
 
-We rerun the fitted model with no climate effect, the monotonic effect centred
-on the same training weather, or a cap on the hot, humid rise. We cap the log
-effect at its intermediate minimum when both weather variables meet or exceed
-their values there, before averaging state effects. The cap is unavailable
-without a minimum supported by observed weather. Planned Figure~3 shows how it
-changes outbreak counts.
-To test depletion we fix the susceptible proportion at its fitted daily mean
-over whole seasonal years. We multiply the baseline to match closing and
-prehistory mean incidence over windows spanning the longest generation lag.
-The comparison is unavailable when opening incidence is zero or no log
-multiplier in \([-10,10]\) balances incidence.
+We sample weekly reports at fixed fitted parameters and known site or test
+totals. We apply the same outbreak rule and coverage to draws and observations.
+We describe counts, dates and heights, recording zero for covered years without a peak.
+Ranked probability scores compare predicted cumulative probabilities for counts
+in sampled reports with observed counts. These scores are descriptive pending
+calibration. Agreement on outbreak numbers in expected surveillance remains unresolved.
+
+We rerun the model without climate, with a monotonic effect centred on the
+same training weather, and with the hot, humid rise capped at the intermediate
+minimum where both inputs reach or exceed their values there. We cap log
+effects before averaging states. Figure~3 shows where removing the rise changes
+two outbreaks to one, with uncertainty. This comparison requires observed
+weather to support the minimum. To test depletion, we fix susceptibility at its mean over whole
+seasonal years and scale the baseline to match closing and prehistory mean
+incidence over the longest generation lag. We require positive opening
+incidence and a balancing log multiplier in \([-10,10]\).
 
 \subsection{Simulation study and interpretation}
 
-On study weather, we simulate constant transmission, a decreasing climate
-effect alone or with rainfall or Japan's baseline change, rises at both
-extremes, a temperature--humidity interaction, a localised warm, humid
-maximum, and calendar seasonality alone. The proposed moderate effect raises
-transmission 20\% at one standard deviation above or below both weather means
-relative to their joint mean. We check that these conditions occur. We use
-within-country pilot linear-fit averages and 300 days of mean immunity.
-Across networks and formulas we compare centred log climate effect and annual count errors.
+Using observed weather we simulate constant transmission, a decreasing
+response alone or with rainfall or Japan's baseline change, rises at both
+extremes, a temperature--humidity interaction, a localised warm, humid peak,
+and calendar seasonality alone. The moderate effect raises transmission by
+20\% from the joint mean to one standard deviation above or below both means.
+We check that these
+conditions occur. We use country averages from pilot linear fits and mean
+immunity of 300 days. We compare network and formula errors in centred log
+effects and expected annual counts. With monotonic infections fixed, twofold
+reporting variation across seasons tests false detection and variation
+across locations tests spurious differences in local responses.
 
-We hold the monotonic climate response and infections fixed. With twofold
-seasonal variation in reporting, we measure false detection of non-monotonicity.
-With twofold variation between locations, we fit local responses and report
-the fraction of replicates with spurious differences.
+We fit 2013--2016 in 80 separate constant-reporting datasets, ten per scenario.
+We pool their 2017 log predictive scores on a common grid to choose one smoothing
+strength per model and fitting configuration. We reuse it for the corresponding
+full-panel fits to observed, calibration and evaluation data, choosing monotonic
+direction anew. We check that the two networks fit about equally well when the
+simulated effect is monotonic. We estimate the 5\% upper-tail cutoff on 100
+separate monotonic datasets, refitting them for each sensitivity's cutoff.
+Independent evaluation uses 100 datasets each for the monotonic and moderate
+effects, 20 per other scenario, and the monotonic reporting variants.
 
-Detection requires a minimum within observed weather and a positive
-unpenalised log-likelihood gain over the monotonic fit strictly above the
-cutoff from independent, identically fitted monotonic simulations. We report
-detection rates with exact 95\% intervals or bounds for unresolved outcomes.
-We assess how geographic prediction affects detection and narrow claims if
-false detection exceeds 5\% or moderate-effect detection falls below 80\%.
+Detection requires an observed-weather minimum and a positive unpenalised
+log-likelihood gain over the monotonic fit strictly above the calibrated
+cutoff. We report exact 95\% intervals for detection rates or bounds for
+unresolved outcomes, and assess how geographic prediction affects detection.
+We narrow claims if false detection exceeds 5\% or moderate-effect detection
+falls below 80\%.
 
-For each observed count (one or two) and country, we require matches in at
-least 80\% of location-years and at least once in 80\% of locations. We require
-both counts overall, two-outbreak years in at least two locations and count data
-in both countries. Missing fitted counts in observed one- or two-outbreak years
-leave that model's count comparison unresolved.
-
-Support requires the unconstrained fit to meet the count rule, rise towards
-both observed extremes and clear the fit-gain cutoff. The rises and positive
-gains above cutoff must persist with rainfall and with Japan's baseline change.
-Each sensitivity has its own cutoff from independent monotonic simulations
-using the corresponding fitting procedure. If rainfall removes the hot, humid
-rise, it may explain the second outbreak. Incomplete geographic predictions
-leave that comparison unresolved. Both conclusions require the unconstrained
-model to predict omitted locations at least as well as the
-monotonic model in each country. Non-monotonicity is unnecessary only if a
-support criterion is known to fail, monotonic counts agree and the absolute
-mean training log score difference per week is at most \(\log(1.05)\) in each
-country. Other cases are unresolved. Both conclusions require a complete
-simulation study. We always report the neural estimate with uncertainty.
+Support requires count agreement for the unconstrained model, rises towards
+both observed extremes and a positive gain above cutoff. The rises and gain
+must pass again with rainfall and with Japan's baseline change. Rainfall may
+explain the second outbreak if it removes the hot, humid rise.
+Non-monotonicity is unnecessary only if a support criterion is known to fail,
+the monotonic counts agree and mean weekly training log scores differ by at
+most \(\log(1.05)\) in each country. Both conclusions require a complete
+simulation study and paired predictions for omitted locations with scores
+at least as high for the unconstrained model in each country. Other cases
+are unresolved. We always report the neural estimate with uncertainty.
 Earlier studies and preliminary data informed the hypothesis.
 
-After Methods approval and independent review and merge of final fits, we make
-one secondary comparison of 2018--2019 predictions in the 53 new locations.
-For the four pilot locations we use the previously reported results.
+After Methods approval and independent review and merge of final fits, we
+compare 2018--2019 predictions once in the 53 new locations as a secondary
+check and use reported results for the four pilot locations.
 
-\noindent\textit{Pending are network width and penalties, smoothing,
-larger-network checks, criteria for weather coverage and for detecting local
-responses, optimisation, block length, and numbers of refits and simulation
-replicates.}
+\noindent\textit{Pending are count agreement, network width and penalties,
+smoothing candidates, larger-network checks, weather coverage and local
+response criteria, optimisation, and block length. Fitting times determine
+the final numbers of starts, refits and simulation replicates.}
 \par
 \endgroup
 \restoregeometry
@@ -462,7 +465,7 @@ Figure layouts for three possible conclusions about a non-monotonic climate effe
   Fitted and altered models\par
   Outbreak counts, timing and intervals
 }{%
-  \textbf{Supported.} The trajectories show where the hot, humid rise changes the second outbreak.\par
+  \textbf{Supported.} Show where removing the hot, humid rise changes two outbreaks to one, with uncertainty.\par
   \textbf{Not needed.} The monotonic scenario retains the second outbreak
   and fixing the susceptible proportion tests why.\par
   \textbf{Unclear.} Changes in outbreaks vary across plausible fits or scenarios.
