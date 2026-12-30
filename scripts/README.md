@@ -17,6 +17,8 @@ julia --startup-file=no --project=environments/pilot-profile --threads=4 scripts
 
 `compare` fits free, increasing and decreasing responses to the same decreasing climate effect. `scale` times one shared fit to 47 synthetic prefectures and ten synthetic regions, each region with two members. Each command writes a run record. The generator fixes immunity duration at 300 days and the fitted model uses the same value. These are numerical examples, outside the detection study.
 
+If a large fit (more than four locations) still exceeds the gradient tolerance and a Newton step fails, [the optimiser](m10_polish.jl) restarts BFGS at the current solution. It uses the absolute eigenvalues of the estimated Hessian, floored at 0.001, to scale the search. Only a lower penalised objective can replace the previous solution on a restart. The limit is five restarts of up to 500 iterations each. The final gradient and parameter-bound checks are unchanged. The timing includes these steps, compilation of the fit and diagnostics, and excludes the construction of the synthetic panel.
+
 To fit a retained set of locations from a synthetic bundle in the fitting environment, use
 
 ```julia
@@ -34,6 +36,18 @@ println(result.diagnostics)
 Supply `LocationNetwork(shared)` for a penalised location input. Give `m10_problem` the keyword `change=true` for a separate baseline step in each eligible prefecture. Use `compare_networks(inputs.panel)` to fit both monotonic directions and the free network. For rainfall, use `rainfall=true` in location selection, input preparation and network construction or comparison. Set `through` to the last training date when preparing inputs, or `japan_through` for a shorter Japanese history. The fit stores the training scale and log-effect centre together. For an outcome-free geographic target from `geographic_fold_inputs`, use `target_climate_effect(m10_surface(problem, result), target, result.reference)`. This sets any local input to zero. For temporal prediction at retained site `i`, `m10_surface(problem, result; index=i)` uses its fitted input. The climate effect excludes any baseline change.
 
 `ClimateFormula(:linear)` and `ClimateFormula(:quadratic)` each accept `interaction=true`. `ClimateFormula(:minimum)` has its minimum at mean training weather. Use `training_fit_panel(inputs.panel, variant)` and `unrestricted_training_fit` for the existing constant and harmonic models. For the [proposed smoothing comparison](../notes/decisions.md#proposed), call `tune_network(locations, model)` on the retained set for each of `:free`, `:monotonic` and `:varying`. It fits through 2016, scores complete 2017 weeks and refits through 2017. It returns the candidates and flags an unavailable choice if a required fit fails. In the tuning year a baseline change absent from the training window has zero increment.
+
+## Preliminary four-location figure
+
+Run [the preliminary fit](m10_preliminary.jl) on the [prepared bundle](../data/m9/README.md#reading-the-bundle-for-fitting). It selects only the four IDs in the [pilot demography manifest](../data/analysis-inputs.toml), even when other locations are available. Replace the bundle path with `--synthetic` to generate a separate four-location example with a known decreasing climate effect.
+
+```sh
+out=$(mktemp -d)
+julia --startup-file=no --project=environments/pilot-profile --threads=4 \
+  scripts/m10_preliminary.jl "$M9_BUNDLE" "$out/fit"
+```
+
+The shared four-unit network uses eight seeded starts, smoothing 1, coefficient penalty 0.1 and mean immunity fixed at 300 days for this preliminary illustration. All usable weeks wholly within 2013–2017 contribute, including weeks across the former training boundary. The command writes the run record, parameters and location likelihoods. On convergence, `preliminary.svg` shows weekly cases per sentinel or PCR positivity beside the geometric mean of the seven daily climate multipliers. Only weeks with a count and positive exposure are drawn. A multiplier of one corresponds to the fitted geometric mean across training days with equal weight per location. The figure shows one fit without uncertainty intervals.
 
 ## Comparing known and estimated climate effects
 

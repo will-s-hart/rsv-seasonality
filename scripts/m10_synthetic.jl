@@ -81,32 +81,21 @@ function describe_fit(label, result, rows; details=true)
     end
 end
 
-function example_record(rows, started, starts, iterations)
+function m10_record(rows, started, starts, iterations)
     snapshot = get(ENV, "RSV_SOURCE_COMMIT", nothing)
     commit = isnothing(snapshot) ? readchomp(`git -C $ROOT rev-parse HEAD`) : snapshot
     occursin(r"^[0-9a-f]{40}$", commit) || error("invalid snapshot commit")
     dirty = !isnothing(snapshot) || !isempty(readchomp(`git -C $ROOT status --porcelain`))
-    data = IOBuffer()
-    for r in rows
-        print(data, r.id, r.days, r.weeks, r.observations, r.demo.population, r.demo.births,
-              r.climate.weather, r.climate.shares)
-    end
     return Dict{String,Any}(
         "commit" => commit, "tracked_changes" => dirty, "julia" => string(VERSION),
         "environment_sha256" => digest(joinpath(dirname(Base.active_project()), "Manifest.toml")),
-        "inputs_sha256" => bytes2hex(sha256(take!(data))), "synthetic" => true,
-        "generator" => "monotonic", "generator_seed" => 20261229, "optimiser_seed" => SEED,
-        "generator_source_sha256" => digest(@__FILE__),
-        "generating_model" => Dict("cold_dry_multiplier" => 1.2,
-            "baseline" => "1.8 + 0.12 sin(location index)", "opening_share" => 0.55,
-            "prehistory_rate" => 0.0003, "population" => 1_000_000, "births_per_day" => 25,
-            "japan_reporting" => 0.002, "us_reporting" => 0.025, "sites" => 20, "tests" => 800,
-            "japan_shape" => 40, "pcr_concentration" => 400, "members_per_us_region" => 2),
+        "optimiser_seed" => SEED,
         "threads" => Threads.nthreads(), "blas_threads" => BLAS.get_num_threads(),
         "training_bounds" => ["2013-01-01", string(last(first(rows).days))],
         "locations" => [r.id for r in rows], "prefectures" => count(training_is_japan, rows),
         "weeks" => sum(r -> length(r.weeks), rows), "starts" => starts, "maximum_iterations" => iterations,
-        "units" => 4, "rainfall" => false, "change" => false, "smoothing" => 1.0, "ridge" => 0.1,
+        "maximum_curvature_restarts" => length(rows) > 4 ? MAX_REGIONAL_RESTARTS : 0,
+        "iterations_per_restart" => 500, "units" => 4, "rainfall" => false, "change" => false, "smoothing" => 1.0, "ridge" => 0.1,
         "lag_days" => 0, "daily_waning" => 1/300, "daily_importation_fraction" => IMPORTATION_FRACTION,
         "generation_mass" => MODEL.generation.mass, "recovery_mass" => MODEL.recovery.mass,
         "japan_delay_mass" => DELAYS.japan.mass, "us_delay_mass" => DELAYS.us.mass,
@@ -115,6 +104,23 @@ function example_record(rows, started, starts, iterations)
         "japan_law" => "nb2_offset", "pcr_law" => "beta_binomial", "screen" => "all complete weeks",
         "japan_shape_bounds" => collect(JAPAN_SHAPE_BOUNDS), "pcr_concentration_bounds" => collect(KAPPA_BOUNDS),
         "started_at_utc" => started, "models" => Dict{String,Any}())
+end
+
+function example_record(rows, started, starts, iterations)
+    data = IOBuffer()
+    for r in rows
+        print(data, r.id, r.days, r.weeks, r.observations, r.demo.population, r.demo.births,
+              r.climate.weather, r.climate.shares)
+    end
+    return merge(m10_record(rows, started, starts, iterations), Dict{String,Any}(
+        "inputs_sha256" => bytes2hex(sha256(take!(data))), "synthetic" => true,
+        "generator" => "monotonic", "generator_seed" => 20261229,
+        "generator_source_sha256" => digest(@__FILE__),
+        "generating_model" => Dict("cold_dry_multiplier" => 1.2,
+            "baseline" => "1.8 + 0.12 sin(location index)", "opening_share" => 0.55,
+            "prehistory_rate" => 0.0003, "population" => 1_000_000, "births_per_day" => 25,
+            "japan_reporting" => 0.002, "us_reporting" => 0.025, "sites" => 20, "tests" => 800,
+            "japan_shape" => 40, "pcr_concentration" => 400, "members_per_us_region" => 2)))
 end
 
 function run_example(mode, output)

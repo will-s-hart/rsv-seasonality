@@ -1,5 +1,5 @@
 using Test
-include("../scripts/m10_fit.jl")
+include("../scripts/m10_preliminary.jl")
 
 function constructed_location(i; japan=isodd(i), n=70)
     first_day = Date(2013, 1, 1) - Day(japan ? 1 : 2)
@@ -216,4 +216,52 @@ end
     @test iszero(H[3:6, 7:10])
     @test map_location_scores(i -> i^2, rows, first(f.panel).features) == (1:16).^2
     @test polish_locations(f, (; z, gradient_maximum=0.0)).z == z
+end
+
+@testset "Resume optimisation when a Newton step has negative curvature" begin
+    # One negative and one stiff positive direction at the starting point.
+    loss(z) = (z[1]^2 - 1)^2 + 500(z[2] - z[1])^2
+    gradient!(storage, point) = ForwardDiff.gradient!(storage, loss, point)
+    z = [0.2, 0.2]
+    H = Symmetric(ForwardDiff.hessian(loss, z))
+    @test !isposdef(H)
+    @test isnothing(newton_refinement(loss, (; z), gradient!, H))
+    candidate, steps = curvature_restart(loss, z, gradient!, H)
+    @test 0 < steps <= 500
+    @test loss(candidate) < loss(z)
+    @test maximum(abs, gradient!(similar(z), candidate)) <= TRAINING_GRADIENT_TOLERANCE
+    @test abs.(candidate) ≈ ones(2) atol=1e-4
+end
+
+@testset "Preliminary fit uses the pilot subset and weekly observation units" begin
+    function named_site(i, id)
+        site = constructed_location(i; japan=Geo.is_japan(id))
+        return M9FittingInputs.FittingLocation(id, site.country_code, id, "", "", site.dates,
+            site.weeks, site.population, site.births, site.members, site.coverage)
+    end
+    sites = [named_site(i, id) for (i, id) in enumerate(IDS)]
+    extra = constructed_location(5)
+    bundle = M9FittingInputs.FittingBundle("synthetic", [extra; reverse(sites)])
+    @test preliminary_locations(bundle) == sites
+    @test_throws KeyError preliminary_locations(M9FittingInputs.FittingBundle("synthetic", [extra; sites[2:end]]))
+    rows = m10_inputs(sites; through=Date(2013, 2, 25)).panel
+    series = map(rows) do row
+        effect = zeros(length(row.days))
+        effect[first(row.weeks[1])] = 7log(1.1)
+        p = (; row.id, expected=fill(7, length(row.weeks)), effect)
+        @test_throws ArgumentError preliminary_series(row, (; p..., id="other"), row.id)
+        preliminary_series(row, p, row.id)
+    end
+    for (i, s) in enumerate(series)
+        scale = s.japan ? 1/40 : 100/140
+        @test s.observed ≈ fill(3i * scale, 6)
+        @test s.fitted ≈ fill(7 * scale, 6)
+        @test first(s.climate) ≈ 1.1
+        @test first(s.dates) == rows[i].days[11]
+        @test count(==('M'), weekly_path(s.dates, s.fitted, Dates.value, identity)) == 2
+    end
+    svg = sprint(io -> preliminary_svg(io, series; synthetic=true))
+    @test occursin("Synthetic example", svg)
+    @test !occursin("Known multiplier", svg)
+    @test !occursin("NaN", svg)
 end
