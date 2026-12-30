@@ -30,13 +30,14 @@ using .M9FittingInputs: FittingBundle, FittingLocation, LocationCoverage, Member
 end
 
 function synthetic_geographic_location(id; report_count=10, target_count_missing=false,
-                                       rows_missing=false, weather_missing=false)
+                                       rows_missing=false, weather_missing=false,
+                                       opening_population=2_000.0, denominators=nothing)
     japan = startswith(id, "JP")
     country = japan ? "JP" : "US"
     opening = Date(2012, 12, japan ? 31 : 30)
     days = 42
     dates = opening:Day(1):(opening + Day(days - 1))
-    population = fill(2_000.0, days + 1)
+    population = fill(opening_population, days + 1)
     temperature = repeat([0.0, 2.0, 0.0, -2.0, 0.0, 0.0]; inner=7)
     member = MemberWeather(id, temperature, fill(5.0, days), zeros(days), population, ones(days))
     weather_missing && (member.temperature_c[1] = missing)
@@ -44,7 +45,7 @@ function synthetic_geographic_location(id; report_count=10, target_count_missing
         start = dates[7 * (w - 1) + 1]
         finish = start + Day(6)
         count = w == 5 || target_count_missing ? missing : (w == 3 ? 0 : report_count)
-        denominator = w == 6 ? 0 : (japan ? 5 : 200)
+        denominator = isnothing(denominators) ? (w == 6 ? 0 : (japan ? 5 : 200)) : denominators[w]
         w == 6 && !target_count_missing && (count = 0)
         return NativeWeek(start, finish, (7 * (w - 1) + 1):(7 * w), 2013, string(w), count,
                           denominator, w == 2 ? true : missing,
@@ -103,7 +104,8 @@ end
         @test dayofweek(first(target.weeks).start_date) == (fold.country_code == "JP" ? 1 : 7)
         @test first(target.weeks).end_date - first(target.weeks).start_date == Day(6)
         @test free.donor_ids == (fold.country_code == "JP" ? ["JP-02", "JP-03"] : ["hhs3", "hhs4"])
-        @test free.parameters.susceptible_fraction + free.parameters.prehistory_daily_fraction *
+        transferred = free.parameters[target.id]
+        @test transferred.susceptible_fraction + transferred.prehistory_daily_fraction *
               mean_delay(model.recovery) < 1
         observations = geographic_observations(location)
         f = free.predictions[target.id]
@@ -200,6 +202,104 @@ end
         @test ismissing(unusable.predictions[target.id])
         @test_throws ArgumentError predict_geographic_fold(predict_fixture, predict_fixture,
             fold, inputs.retained, ())
+    end
+end
+
+@testset "Synthetic reporting transfer across populations and testing volumes" begin
+    model = RenewalModel(DiscreteDelay([1.0]; first_lag=2), DiscreteDelay([1.0]; first_lag=5))
+    # All forecast reports in this fixture come from the known prehistory.
+    delay = DiscreteDelay([1.0]; first_lag=42)
+    prehistory = 0.002
+    profiles = (
+        (; country_code="JP", donors=("JP-01", "JP-04"), targets=("JP-02", "JP-03"),
+           sensitivity=2.0, tests=ntuple(_ -> nothing, 4), typical_volume=(1, 1, 1, 1)),
+        (; country_code="US", donors=("hhs3", "hhs4"), targets=("hhs1", "hhs2"),
+           sensitivity=3.0, tests=((50, 100, 300, 1_100), (100, 400, 800, 2_000),
+                                   (120, 210, 390, 600), (400, 800, 1_600, 2_400)),
+           typical_volume=(200, 600, 300, 1_200)),
+    )
+    populations = (1_000.0, 4_000.0, 500.0, 8_000.0)
+
+    for (; country_code, donors, targets, sensitivity, tests, typical_volume) in profiles
+        fold = (; country_code, targets)
+        ids = (donors..., targets...)
+        locations = collect(map(ids, populations, tests) do id, opening_population, tests
+            denominators = isnothing(tests) ? nothing : (100_000, tests..., 0)
+            return synthetic_geographic_location(id; opening_population, denominators,
+                                                target_count_missing=id in targets)
+        end)
+        for loc in locations
+            loc.population[end] *= 1.25  # Closing population is irrelevant to reporting transfer.
+        end
+        same_country = geographic_fold_inputs(FittingBundle("synthetic", locations), fold)
+        other_country = synthetic_geographic_location(country_code == "JP" ? "hhs10" : "JP-47")
+        retained = [same_country.retained; other_country]
+        raw_scales = sensitivity .* collect(typical_volume) ./ collect(populations)
+        function run_transfer(log_scales; inputs=same_country, retained=retained)
+            function fit(locations)
+                locals = Dict(loc.id => GeographicLocalParameters(0.0, 0.8, prehistory,
+                    loc.id == other_country.id ? 0.0 : log_scales[findfirst(==(loc.id), donors)])
+                    for loc in locations)
+                return (; shared=10.0, locals)
+            end
+            return predict_geographic_fold(fit, fixture_prediction, fold, retained, inputs.targets)
+        end
+        function fixture_prediction(dispersion, target, parameters, context)
+            return geographic_renewal_predictions(target, parameters, zeros(length(target.dates)),
+                                                   model, delay, dispersion)
+        end
+        transferred = run_transfer(log.(raw_scales[1:2]))
+        @test transferred.donor_ids == collect(donors)
+        for (i, target) in enumerate(same_country.targets)
+            @test all(ismissing, values(geographic_observations(locations[i + 2])))
+            parameters = transferred.parameters[target.id]
+            @test exp(parameters.log_reporting_scale) ≈ raw_scales[i + 2]
+            raw_mean = sqrt(raw_scales[1] * raw_scales[2])
+            raw_parameters = GeographicLocalParameters(0.0, 0.8, prehistory, log(raw_mean))
+            predictions = transferred.predictions[target.id]
+            raw = fixture_prediction(10.0, target, raw_parameters, 0)
+            @test length(predictions) == 4
+            for key in keys(predictions)
+                (; denominator, distribution) = predictions[key]
+                if country_code == "JP"
+                    @test distribution.mu / denominator ≈ 7 * prehistory * sensitivity
+                else
+                    signal = 7 * prehistory * sensitivity * typical_volume[i + 2]
+                    @test distribution.p ≈ signal / (denominator + signal)
+                end
+            end
+            key = (target.id, first(target.weeks).start_date, first(target.weeks).end_date)
+            reported_rate(prediction) = country_code == "JP" ?
+                prediction.distribution.mu / prediction.denominator : prediction.distribution.p
+            expected = reported_rate(predictions[key])
+            unscaled = reported_rate(raw[key])
+            @test !isapprox(unscaled, expected; rtol=0.1)
+            println("Synthetic ", target.id, " first complete week, ",
+                    country_code == "JP" ? "cases per sentinel" : "PCR positivity",
+                    ": transferred ", round(expected; digits=6),
+                    ", raw coefficient mean ", round(unscaled; digits=6))
+            predicted_rate(scales) = reported_rate(run_transfer(scales).predictions[target.id][key])
+            @test dual_gradient(predicted_rate, log.(raw_scales[1:2])) ≈
+                  central_difference_gradient(predicted_rate, log.(raw_scales[1:2]); step=1e-6) rtol=1e-7
+        end
+
+        if country_code == "US"
+            unavailable = synthetic_geographic_location(first(targets);
+                denominators=(100_000, 0, missing, 0, missing, 0), target_count_missing=true)
+            altered = copy(locations)
+            altered[3] = unavailable
+            inputs = geographic_fold_inputs(FittingBundle("synthetic", altered), fold)
+            incomplete = run_transfer(log.(raw_scales[1:2]); inputs)
+            @test ismissing(incomplete.parameters[first(targets)])
+            @test ismissing(incomplete.predictions[first(targets)])
+            @test incomplete.predictions[last(targets)] == transferred.predictions[last(targets)]
+            altered[1] = synthetic_geographic_location(first(donors);
+                denominators=(100_000, 0, missing, 0, missing, 0))
+            inputs = geographic_fold_inputs(FittingBundle("synthetic", altered), fold)
+            incomplete = run_transfer(log.(raw_scales[1:2]); inputs, retained=[inputs.retained; other_country])
+            @test all(ismissing, values(incomplete.parameters))
+            @test all(ismissing, values(incomplete.predictions))
+        end
     end
 end
 
