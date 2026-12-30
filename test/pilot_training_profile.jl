@@ -14,6 +14,11 @@ module ClimateFitTests
 include("m10_fit.jl")
 end
 
+# Exercise the simulator and the regional fitter together on the same draw.
+module PanelRecoveryTests
+include("m12_panel_recovery.jl")
+end
+
 @testset "Training fit configuration" begin
     example = joinpath(@__DIR__, "..", "configs", "m4", "linear-temporal.toml")
     config = TOML.parsefile(example)

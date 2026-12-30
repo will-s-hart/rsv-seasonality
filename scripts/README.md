@@ -62,7 +62,22 @@ out=$(mktemp -d)
 julia --startup-file=no --project=environments/pilot-profile --threads=2 scripts/m12_example_recovery.jl "$out/example"
 ```
 
-The [recovery calculation](../src/climate_recovery.jl) compares expected cases per sentinel or PCR positivity, using the same exposure in each pair. The CSV gives daily log effect errors and outbreak count errors by location and year for converged fits. Blank counts mean insufficient weekly context. All fits, including failures, appear in the run record.
+To compare the five models on a draw from [the panel simulator](#generate-one-simulation-replicate-on-the-study-panel), give the directory of that draw, a fresh output directory, the network smoothing strength, the number of starts and the model. This example constructs four synthetic locations, with a localised peak in warm, humid weather, varying exposures and one suppressed report. It uses separate seeds from the planned study and fixes smoothing at 1.
+
+```sh
+out=$(mktemp -d)
+julia --startup-file=no --project=environments/pilot-profile \
+  test/m12_panel_recovery.jl "$out/draws"
+julia --startup-file=no --project=environments/pilot-profile --threads=4 \
+  scripts/m12_example_recovery.jl --panel "$out/draws/example-constant" "$out/fit" 1 2 all
+```
+
+For separate fits replace `all` with `network`, `linear`, `linear_product`, `quadratic` or `quadratic_product`. The product is temperature times specific humidity. Only the network uses the supplied smoothing strength. For the study, use the value selected on the independent smoothing datasets. The command uses the current fixed-immunity fitter. It requires a synthetic bundle and the [matching simulation record and truth tables](m12_recovery_inputs.jl) in the parent directory.
+
+The [recovery calculation](../src/climate_recovery.jl) centres the generating and fitted daily log effects separately, giving each location equal weight. It excludes the opening days before 2013. It compares outbreaks in expected cases per sentinel or PCR positivity, dividing both weekly means by the same exposure. Only weeks entering the fit are eligible, even if the simulator gives a mean for a suppressed report.
+
+- `recovery.csv` gives root mean squared log effect error and absolute outbreak count error by location and year. For converged fits a blank count means insufficient weekly coverage, including the 16 weeks either side. A zero means complete coverage and no qualifying outbreak. Unconverged fits retain all location-years with blank errors.
+- `weekly.csv` gives sampled counts and generating and fitted mean counts. `daily.csv` gives log climate effects, including opening days. Both retain unqualified fits for inspection. Check convergence in `run.toml` before using either series. The record includes start diagnostics, settings and file digests.
 
 For a shared fit, call `climate_rises(x -> net(result.fit.weights[1:climate_parameters(net)], x), [row.climate for row in inputs.panel])`. Check convergence first. The [support rule](../src/climate_contrasts.jl) tests the paired means and one standard deviation above and below, with log rainfall at its mean if included. Use the returned `supported_interior_minimum` for the detection summary. A missing value leaves the field blank.
 
