@@ -3,6 +3,7 @@ module M12PooledSmoothing
 using Dates: Date, Day
 using RSVSeasonality: TRANSMISSION_SCENARIOS, simulation_replicate
 
+"""Return the planned independent constant-reporting smoothing dataset IDs."""
 function smoothing_simulation_ids(replicates_per_scenario=10)
     replicates_per_scenario isa Integer && !(replicates_per_scenario isa Bool) &&
         replicates_per_scenario > 0 || throw(ArgumentError("expected a positive replicate count"))
@@ -49,6 +50,9 @@ Choose one smoothing strength per model and fitting configuration. Each trial
 has `configuration`, `model`, `simulation_id`, `smoothing` and `candidates`.
 Candidates have the regional fitter's fields `direction`, `result.fit.score`
 (the penalised training objective) and `result.diagnostics["converged"]`.
+Supply the training candidates from 2013–2016 for every strength, including
+both directions in the monotonic comparison. An exact training tie selects
+the increasing direction.
 
 Call `score_weeks(trial, candidate)` only for the training-selected candidate.
 It must return actual `(location_id, week_start) => log_score` pairs or
@@ -59,6 +63,19 @@ constant-reporting smoothing datasets per transmission scenario.
 The returned dictionary is keyed by `(configuration, model)`. Each entry has
 `smoothing` and `totals`, with scores and directions for each planned dataset.
 Selection is missing if any trial or score in the grid is unavailable.
+The lower strength wins an exact tie in the pooled score.
+
+```julia
+results = pooled_smoothing(trials, planned_weeks, (:default, :rainfall)) do trial, candidate
+    weekly_scores(candidate.problem, candidate.result, locations[trial.simulation_id])
+end
+strength = results[:default, :monotonic].smoothing
+```
+
+`weekly_scores` is the adapter to the regional forecasting loop. It needs to
+return actual weekly scores with their keys. Call the training trial loop
+before its dataset-specific refit. For a constructed example, run
+`julia --startup-file=no --project=. test/m12_pooled_smoothing.jl`.
 """
 function pooled_smoothing(score_weeks, trials, planned_weeks, configurations;
                           grid=(0, 1, 10, 100), models=(:free, :monotonic),

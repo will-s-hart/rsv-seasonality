@@ -36,46 +36,6 @@ Each simulation ID has its own version 1 M9 bundle. Pass `"$OUTPUT/<simulation-i
 
 The parent directory holds `daily_truth.csv` with infections, susceptible counts at the start of each day, and the contributions to log reproduction potential. `weekly_truth.csv` gives generating expectations for each reporting draw wherever exposure is known, including weeks withheld by the source eligibility mask. `run.toml` records the generating settings, weather scales, reporting offsets, replicate seeds and input digests. Temperature, humidity and raw rainfall in millimetres are scaled on 2013–2017 weather, weighting locations and their dates equally, with daily state population shares within HHS regions. The generator also uses the December 2012 weather to advance the opening days of each native calendar.
 
-## Choose smoothing across simulated surveillance datasets
-
-Use `smoothing_simulation_ids()` in [the pooling module](m12_pooled_smoothing.jl)
-for the planned 80 constant-reporting datasets. Fix the eligible
-`(location_id, week_start)` keys from the native surveillance calendar before
-fitting. Use the same complete 2017 weeks in every dataset and a common
-smoothing grid in every model and fitting configuration.
-
-```julia
-include("scripts/m12_pooled_smoothing.jl")
-using .M12PooledSmoothing: pooled_smoothing, smoothing_simulation_ids
-
-results = pooled_smoothing(trials, planned_weeks, (:default, :rainfall);
-                           grid=(0, 1, 10, 100)) do trial, selected
-    weekly_scores(selected.problem, selected.result, locations[trial.simulation_id])
-end
-strength = results[:default, :monotonic].smoothing
-```
-
-Each entry in `trials` carries the configuration, model, simulation ID,
-smoothing strength and the regional fitter's training candidates from
-2013–2016. The pooling module calls the scoring function only for the
-candidate with the best qualifying penalised training objective. Both
-monotonic directions must qualify and an exact training tie selects the
-increasing fit.
-
-The example's `weekly_scores` is the adapter to the regional forecasting
-loop. It supplies the actual week keys and individual log predictive masses
-as `(location_id, week_start) => log_score` pairs. The regional fitter
-currently reports a single 2017 total after projecting the selected training
-fit. Its forecasting loop needs to expose those weekly values, and its
-training trials need to be callable before the dataset-specific refit.
-
-Pooling adds the weekly scores and then the totals across datasets. The
-smaller smoothing strength wins an exact tie. If any planned fit or weekly
-score is unavailable at any strength, the selection for that model and
-configuration is missing. The result retains trial scores, directions and
-availability for each dataset. For a constructed example, run
-`julia --startup-file=no --project=. test/m12_pooled_smoothing.jl`.
-
 ## Check how surveillance sampling changes annual outbreak counts
 
 Use the full 2013–2017 M9 bundle and a fresh output directory.
