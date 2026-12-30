@@ -219,8 +219,9 @@ Predict weekly distributions conditional on a retained fit. `climate_effect`
 contains the daily centred log effects evaluated with its retained reference
 and smoothing setting. Add the transferred log baseline, and optionally the
 baseline change starting on model day `change_day`. Convert opening fractions
-and importation per resident to counts using target population. Predict Japan
-reports with a sentinel-site offset and NB2 shape, and US PCR positivity with
+and daily importation per resident to counts using the target's opening
+population, as in the fitted renewal model. Predict Japan reports with a
+sentinel-site offset and NB2 shape, and US PCR positivity with
 the observed test denominator and beta-binomial concentration. Keys are
 `(location_id, start_date, end_date)` and each value carries the denominator
 used. A target without required daily inputs can return `missing`.
@@ -244,7 +245,7 @@ function geographic_renewal_predictions(target::GeographicTarget, parameters::Ge
         throw(ArgumentError("a baseline change needs a prescribed model day"))
     end
     trajectory = simulate_renewal(model, log_reproduction, demography, initial; waning,
-                                  importation=importation_fraction .* demography.population[1:end-1])
+                                  importation=importation_fraction * n)
     scale = exp(parameters.log_reporting_scale)
     _check_observation_scale(scale)
     weeks = filter(_geographic_exposed, target.weeks)

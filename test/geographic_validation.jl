@@ -302,3 +302,28 @@ end
         end
     end
 end
+
+@testset "Geographic predictions use the fitting importation pressure" begin
+    opening = Date(2013, 1, 7)
+    dates = opening:Day(1):(opening + Day(13))
+    demography = Demography(collect(100_000.0:1_000.0:114_000.0), fill(1_000.0, 14))
+    weeks = [GeographicWeek(dates[first(days)], dates[last(days)], days, 5)
+             for days in (1:7, 8:14)]
+    target = GeographicTarget("JP-01", "JP", dates, (), demography, true, weeks)
+    model = RenewalModel(DiscreteDelay([1.0]; first_lag=2), DiscreteDelay([1.0]; first_lag=5))
+    delay = DiscreteDelay([1.0]; first_lag=1)
+    parameters = GeographicLocalParameters(log(1.2), 0.8, 0.0, log(0.1))
+    importation_fraction = 2e-6
+
+    training = training_reports(Float64[], zeros(0, length(dates)), demography, model, delay;
+        intercept=parameters.log_baseline, susceptible_fraction=parameters.susceptible_fraction,
+        prehistory_daily_fraction=parameters.prehistory_daily_fraction,
+        log_reporting=parameters.log_reporting_scale, waning=0, importation_fraction)
+    predictions = geographic_renewal_predictions(target, parameters, zeros(length(dates)),
+        model, delay, 10.0; importation_fraction)
+
+    for week in weeks
+        key = (target.id, week.start_date, week.end_date)
+        @test predictions[key].distribution.mu ≈ week.denominator * sum(training.daily[week.days])
+    end
+end
