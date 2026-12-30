@@ -1,6 +1,9 @@
 # The caller converts native week dates and calendar-year bounds to the same
 # day index, as for the daily demography inputs.
 
+const PROVISIONAL_OUTBREAK_RULE = (smooth_weeks=3, trough_weeks=8, min_separation_weeks=8,
+                                   min_trough_drop=1//4)
+
 _outbreak_sum_value(value::Union{Integer,Rational}) = big(value)
 _outbreak_sum_value(value::Real) = value
 
