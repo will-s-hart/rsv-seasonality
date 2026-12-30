@@ -105,10 +105,10 @@ Summarise how often the fitted climate effect has a supported interior minimum a
 
 ```sh
 julia --startup-file=no --project=environments/pilot-profile scripts/simulation_detection_summary.jl \
-  "$CALIBRATION_CSV" "$EVALUATION_CSV" "$ALPHA" results/simulation_detection_summary/"$RUN_ID"
+  --planned-study "$CALIBRATION_CSV" "$EVALUATION_CSV" "$ALPHA" results/simulation_detection_summary/"$RUN_ID"
 ```
 
-Both files use this header and include one row per planned simulated dataset, including failed and unfinished fits.
+Both files use this header. Include each fit's status when available.
 
 ```csv
 scenario,simulation_id,fit_status,unconstrained_loglik,monotonic_loglik,supported_interior_minimum
@@ -118,9 +118,20 @@ scenario,simulation_id,fit_status,unconstrained_loglik,monotonic_loglik,supporte
 - Use `ok` for a usable pair, or `unconstrained_unusable`, `monotonic_unusable`, or `both_unusable`. For a usable pair, give the unpenalised log likelihood of each selected fit on the same observations. Choose smoothing and the monotonic direction in the same way as in the analysis. Leave the scores blank for unusable fits.
 - The fitting workflow provides `true` or `false` for a supported interior minimum in each unconstrained evaluation fit, or leaves the field blank if support is unresolved. Calibration uses the log-likelihood gains of all usable pairs and can leave the minimum field blank.
 
+`--planned-study` uses the [proposed replicate counts](../notes/decisions.md#proposed)
+and the dataset IDs written by `m12_simulation_panel.jl`. It expects 100 monotonic
+calibration datasets and evaluates 100 datasets each for `monotonic`,
+`moderate_nonmonotonic` and `seasonal_reporting`, plus 20 for each of the other
+six transmission scenarios. Use the simulator's scenario name for constant
+reporting and `seasonal_reporting` for that reporting variant. A file can contain
+just the header. An absent row contributes an unusable comparison with unknown
+shape. An absent calibration row makes the cutoff unavailable. The run record
+gives the number of omitted rows in each file. For other simulation sets, omit
+the flag and provide one row for every dataset, including unfinished fits.
+
 The proposed calibration uses the upper-tail rank among the independent monotonic simulations. With *n* calibration gains, the rank probability for a new gain is (1 + the number of calibration gains at least as large) / (*n* + 1). The command computes the equivalent cutoff for the supplied `ALPHA` and requires the new gain to strictly exceed it. Ties at the cutoff fail to clear it. The rank statement applies to an exchangeable draw from the same generating scenario and fitting procedure. If any calibration pair is unusable or `ALPHA` is below 1/(*n* + 1), the cutoff and detection frequencies are blank.
 
-The output directory contains `detection_summary.csv` and `run.toml`. For each evaluation scenario, the summary gives the detected and undetected counts, the number of unusable comparisons, and the number of usable comparisons whose minimum is unresolved. When the cutoff is available, a known absence of a supported interior minimum counts as a non-detection even if the monotonic fit is unusable. That comparison still counts as unusable. A gain at or below the cutoff also counts as a non-detection even if the minimum is unresolved. When all simulations can be classified, the denominator is the number of evaluation simulations and the 95% Clopper–Pearson interval assumes independent evaluation draws within the scenario, conditional on the chosen cutoff. If the cutoff is available and any detection outcome is unresolved, the frequency and interval are blank. The possible frequency runs from counting every unresolved simulation as undetected to counting them all as detected. These bounds use all supplied evaluation rows. The simulation workflow must include every planned row and retain the fitting run records.
+The output directory contains `detection_summary.csv` and `run.toml`. For each evaluation scenario, the summary gives the detected and undetected counts, the number of unusable comparisons, and the number of usable comparisons whose minimum is unresolved. When the cutoff is available, a known absence of a supported interior minimum counts as a non-detection even if the monotonic fit is unusable. That comparison still counts as unusable. A gain at or below the cutoff also counts as a non-detection even if the minimum is unresolved. When all simulations can be classified, the denominator is the number of evaluation simulations and the 95% Clopper–Pearson interval assumes independent evaluation draws within the scenario, conditional on the chosen cutoff. If the cutoff is available and any detection outcome is unresolved, the frequency and interval are blank. The possible frequency runs from counting every unresolved simulation as undetected to counting them all as detected. These bounds use all planned datasets in study mode and all supplied evaluation rows otherwise. Retain the fitting run records.
 
 To summarise spurious differences between locations, run the same command with
 `--local-responses` before the calibration path. Use a separate pair of files
@@ -144,7 +155,9 @@ likelihoods blank when the paired likelihoods are unavailable.
 
 Calibrate on the independent shared monotonic datasets and summarise the
 constant-reporting and between-location reporting evaluation scenarios
-separately. Each evaluation row requires usable paired likelihoods and a
+separately. With `--planned-study --local-responses`, use the same 100 calibration
+IDs, and use `monotonic` for the 100 constant-reporting evaluation datasets and
+`between_location_reporting` for the 100 alternative draws. Each evaluation row requires usable paired likelihoods and a
 known shape flag. This gives one panel-wide decision per dataset. A
 missing fit or shape stays unresolved even when the other criterion
 fails. The same interval and possible-frequency calculations apply.

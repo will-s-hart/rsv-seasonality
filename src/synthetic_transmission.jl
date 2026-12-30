@@ -188,3 +188,23 @@ function simulation_replicate(scenario::Symbol, role::Symbol, index::Integer)
     end
     return (; simulation_id="$role-$scenario-$index", seed)
 end
+
+"""
+    observation_draws(scenario, role, index)
+
+Identifiers and independent seeds for the surveillance draws of one transmission
+replicate. Monotonic evaluation also draws both alternative reporting variants
+from the same underlying infection history.
+"""
+function observation_draws(scenario, role, index)
+    replicate = simulation_replicate(scenario, role, index)
+    draws = [(; replicate..., reporting=:constant)]
+    if scenario == :monotonic && role == :evaluation
+        for (variant, stream) in ((:seasonal_reporting, 9), (:between_location_reporting, 10))
+            label = replace(string(variant), '_' => '-')
+            push!(draws, (; simulation_id="$role-$scenario-$label-$index",
+                           seed=16 * Int(index) + stream, reporting=variant))
+        end
+    end
+    return draws
+end

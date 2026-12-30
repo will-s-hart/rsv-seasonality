@@ -1,7 +1,7 @@
 module M12SimulationPanel
 
 using Dates, Random, RSVSeasonality, TOML
-using RSVSeasonality: simulation_replicate, simulation_climate_effect, simulation_climate_centre, simulation_transmission
+using RSVSeasonality: observation_draws, simulation_climate_effect, simulation_climate_centre, simulation_transmission
 using SHA: sha256
 using Statistics: median
 
@@ -17,7 +17,6 @@ const ENTRY_POINT = "scripts/m12_simulation_panel.jl"
 const PILOT_PINS = "data/pilots/m5-blind/fits/temporal/linear"
 const WEATHER_COORDINATES = Symbol.(WEATHER_FIELDS)
 const DONORS = ("JP" => ("JP-01", "JP-47"), "US" => ("hhs1", "hhs5"))
-const DRAWS = (:constant, :seasonal_reporting, :between_location_reporting)
 const REPORTING_AMPLITUDE = log(2) / 2
 const REPORTING_OFFSET_SEED = 11
 const REFERENCE_START = Date(2013, 1, 1)
@@ -30,18 +29,6 @@ const JAPAN_BASELINE_MULTIPLIER = 1.18
 const SHIKOKU = only(fold.targets for fold in geographic_folds() if fold.id == :shikoku)
 const COPIED_TABLES = ("locations.csv", "hhs_members.csv", "weather_daily.csv",
                        "state_population_daily.csv", "demography_daily.csv", "coverage.csv")
-
-function observation_draws(scenario, role, index)
-    replicate = simulation_replicate(scenario, role, index)
-    draws = [(; replicate..., reporting=first(DRAWS))]
-    if scenario == :monotonic && role == :evaluation
-        for (variant, stream) in zip(DRAWS[2:end], (9, 10))
-            push!(draws, (; simulation_id="evaluation-monotonic-$(replace(string(variant), '_' => '-'))-$index",
-                           seed=16 * Int(index) + stream, reporting=variant))
-        end
-    end
-    return draws
-end
 
 function reporting_offsets(locations)
     rng = Xoshiro(REPORTING_OFFSET_SEED)
