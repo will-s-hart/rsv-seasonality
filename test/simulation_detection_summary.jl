@@ -163,3 +163,127 @@ end
         @test TOML.parsefile(joinpath(output, "run.toml"))["comparison"] == "local_vs_shared"
     end
 end
+
+function summary_rows(output)
+    lines = readlines(joinpath(output, "detection_summary.csv"))
+    header = split(first(lines), ',')
+    return Dict(fields[1] => Dict(zip(header, fields)) for fields in split.(lines[2:end], ','))
+end
+
+const STUDY_CALIBRATION = ["monotonic,calibration-monotonic-$index,ok,$(index - 200),-200,"
+                           for index in 1:100]
+
+function study_score(scenario, index, gain; shape=true)
+    variant = scenario in (:seasonal_reporting, :between_location_reporting)
+    transmission = variant ? :monotonic : scenario
+    reporting = variant ? scenario : :constant
+    draw = only(filter(draw -> draw.reporting == reporting, observation_draws(transmission, :evaluation, index)))
+    return "$scenario,$(draw.simulation_id),ok,$(gain - 200),-200,$shape"
+end
+
+@testset "Planned detection study" begin
+    expected_totals = Dict(string(scenario) => 20 for scenario in TRANSMISSION_SCENARIOS)
+    merge!(expected_totals, Dict("monotonic" => 100, "moderate_nonmonotonic" => 100, "seasonal_reporting" => 100))
+    expected_detections = Dict("monotonic" => 5, "moderate_nonmonotonic" => 80, "seasonal_reporting" => 10)
+    scores = [study_score(Symbol(scenario), index, index <= get(expected_detections, scenario, 0) ? 97 : 96)
+              for (scenario, total) in expected_totals for index in 1:total]
+    mktempdir() do directory
+        calibration = joinpath(directory, "calibration.csv")
+        evaluation = joinpath(directory, "evaluation.csv")
+        write(calibration, comparison_csv(STUDY_CALIBRATION...))
+        write(evaluation, comparison_csv(reverse(scores)...))
+        run(output) = detection_summary_cli(["--planned-study", calibration, evaluation, "0.05", output])
+
+        output = joinpath(directory, "complete")
+        run(output)
+        rows = summary_rows(output)
+        @test keys(rows) == keys(expected_totals)
+        for (scenario, total) in expected_totals
+            row = rows[scenario]
+            detections = get(expected_detections, scenario, 0)
+            @test row["calibration_total"] == "100"
+            @test row["loglik_gain_cutoff"] == "96.0"
+            @test row["evaluation_total"] == string(total)
+            @test row["evaluation_unusable"] == "0"
+            @test row["detection_frequency"] == string(detections / total)
+        end
+        @test parse(Float64, rows["monotonic"]["upper_95"]) ≈ 0.1128 atol=0.0001
+
+        write(evaluation, comparison_csv(study_score(:moderate_nonmonotonic, 1, 97),
+                                         study_score(:moderate_nonmonotonic, 2, 96; shape="")))
+        output = joinpath(directory, "partial_evaluation")
+        run(output)
+        rows = summary_rows(output)
+        moderate = rows["moderate_nonmonotonic"]
+        @test moderate["evaluation_unusable"] == "98"
+        @test moderate["detected"] == moderate["not_detected"] == "1"
+        @test moderate["detection_frequency"] == moderate["lower_95"] == moderate["upper_95"] == ""
+        @test (moderate["possible_frequency_lower"], moderate["possible_frequency_upper"]) == ("0.01", "0.99")
+        @test rows["flat"]["evaluation_unusable"] == "20"
+        @test rows["seasonal_reporting"]["evaluation_unusable"] == "100"
+        @test (rows["flat"]["possible_frequency_lower"], rows["flat"]["possible_frequency_upper"]) == ("0.0", "1.0")
+        record = TOML.parsefile(joinpath(output, "run.toml"))
+        @test record["planned_study"]
+        @test (record["calibration_omitted"], record["evaluation_omitted"]) == (0, 418)
+
+        write(calibration, comparison_csv(STUDY_CALIBRATION[1:99]...))
+        output = joinpath(directory, "partial_calibration")
+        run(output)
+        moderate = summary_rows(output)["moderate_nonmonotonic"]
+        @test (moderate["calibration_total"], moderate["calibration_unusable"]) == ("100", "1")
+        @test moderate["calibration_status"] == "incomplete"
+        @test moderate["loglik_gain_cutoff"] == moderate["possible_frequency_upper"] == ""
+
+        write(calibration, comparison_csv())
+        write(evaluation, comparison_csv())
+        output = joinpath(directory, "header_only")
+        @test_throws "has no simulation rows" run_detection_summary(calibration, evaluation, 0.05, output)
+        run(output)
+        rows = summary_rows(output)
+        @test keys(rows) == keys(expected_totals)
+        @test all(row -> row["calibration_unusable"] == "100" &&
+                         row["evaluation_unusable"] == row["evaluation_total"], values(rows))
+
+        eval_score = study_score(:monotonic, 1, 97)
+        invalid = joinpath(directory, "invalid")
+        for (calibration_rows, evaluation_rows, message) in (
+            ((eval_score,), (), "outside the planned datasets"),
+            ((first(STUDY_CALIBRATION),), (first(STUDY_CALIBRATION),), "share a simulation ID"),
+            ((replace(first(STUDY_CALIBRATION), "monotonic," => "flat,"),), (), "requires scenario monotonic"),
+            ((), (replace(eval_score, "monotonic," => "flat,"),), "requires scenario monotonic"),
+            ((), (study_score(:flat, 21, 97),), "outside the planned datasets"),
+            ((), ("flat,smoothing-flat-1,ok,-103,-200,true",), "outside the planned datasets"),
+            ((), (study_score(:between_location_reporting, 1, 97),), "outside the planned datasets"),
+            ((), (eval_score, eval_score), "duplicate simulation ID"),
+        )
+            write(calibration, comparison_csv(calibration_rows...))
+            write(evaluation, comparison_csv(evaluation_rows...))
+            @test_throws message run(invalid)
+            @test !ispath(invalid)
+        end
+    end
+end
+
+@testset "Planned local-response comparison" begin
+    mktempdir() do directory
+        calibration = joinpath(directory, "calibration.csv")
+        evaluation = joinpath(directory, "evaluation.csv")
+        local_csv(rows...) = join((LOCAL_COMPARISON_HEADER, rows...), '\n') * "\n"
+        write(calibration, local_csv(STUDY_CALIBRATION...))
+        write(evaluation, local_csv(study_score(:monotonic, 1, 97; shape=false),
+                                    study_score(:between_location_reporting, 1, 97)))
+        output = joinpath(directory, "output")
+        detection_summary_cli(["--local-responses", "--planned-study", calibration, evaluation, "0.05", output])
+        rows = summary_rows(output)
+        @test Set(keys(rows)) == Set(["monotonic", "between_location_reporting"])
+        @test all(row -> row["calibration_total"] == row["evaluation_total"] == "100" &&
+                         row["loglik_gain_cutoff"] == "96.0" && row["evaluation_unusable"] == "99", values(rows))
+        @test rows["monotonic"]["possible_frequency_upper"] == "0.99"
+        @test rows["between_location_reporting"]["possible_frequency_lower"] == "0.01"
+        @test TOML.parsefile(joinpath(output, "run.toml"))["evaluation_omitted"] == 198
+
+        write(evaluation, local_csv(study_score(:seasonal_reporting, 1, 97)))
+        @test_throws "outside the planned datasets" detection_summary_cli(
+            ["--planned-study", "--local-responses", calibration, evaluation, "0.05", joinpath(directory, "invalid")])
+    end
+end

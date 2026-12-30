@@ -2,6 +2,7 @@
 
 using Dates, SHA, TOML
 using RSVSeasonality: clears_calibrated_fit_gain, detects_local_climate_difference
+using RSVSeasonality: TRANSMISSION_SCENARIOS, observation_draws
 using SpecialFunctions: beta_inc_inv
 
 const COMPARISON_HEADER =
@@ -19,7 +20,7 @@ struct SimulationComparison
     supported_shape::Union{Missing,Bool}
 end
 
-function read_comparisons(csv, source; local_responses=false)
+function read_comparisons(csv, source; local_responses=false, allow_empty=false)
     lines = eachline(IOBuffer(csv))
     isempty(lines) && error("$source is empty")
     header = local_responses ? LOCAL_COMPARISON_HEADER : COMPARISON_HEADER
@@ -52,8 +53,38 @@ function read_comparisons(csv, source; local_responses=false)
         end
         push!(comparisons, SimulationComparison(scenario, id, gain, supported))
     end
-    isempty(comparisons) && error("$source has no simulation rows")
+    isempty(comparisons) && !allow_empty && error("$source has no simulation rows")
     return comparisons, ids
+end
+
+function planned_detection_datasets(; local_responses)
+    calibration_scenario = :monotonic
+    calibration = [draw.simulation_id => string(calibration_scenario) for index in 1:100
+                   for draw in observation_draws(calibration_scenario, :calibration, index)]
+    evaluation = Pair{String,String}[]
+    scenarios = local_responses ? (:monotonic,) : TRANSMISSION_SCENARIOS
+    reporting_variant = local_responses ? :between_location_reporting : :seasonal_reporting
+    for scenario in scenarios
+        total = scenario in (:monotonic, :moderate_nonmonotonic) ? 100 : 20
+        for index in 1:total, draw in observation_draws(scenario, :evaluation, index)
+            draw.reporting in (:constant, reporting_variant) || continue
+            label = draw.reporting == :constant ? scenario : draw.reporting
+            push!(evaluation, draw.simulation_id => string(label))
+        end
+    end
+    allunique(first.(vcat(calibration, evaluation))) || error("Planned simulation IDs must be distinct")
+    return calibration, evaluation
+end
+
+function complete_comparisons(comparisons, planned, source)
+    scenarios = Dict(planned)
+    for (; scenario, simulation_id) in comparisons
+        expected = get(scenarios, simulation_id, nothing)
+        isnothing(expected) && error("$source: simulation ID $simulation_id is outside the planned datasets for this file")
+        scenario == expected || error("$source: simulation ID $simulation_id requires scenario $expected, got $scenario")
+    end
+    scores = Dict(comparison.simulation_id => comparison for comparison in comparisons)
+    return [get(scores, id, SimulationComparison(scenario, id, missing, missing)) for (id, scenario) in planned]
 end
 
 function calibrate_gain(comparisons, alpha)
@@ -124,12 +155,20 @@ function detection_summary(io, calibration, evaluation; local_responses=false)
     end
 end
 
-function run_detection_summary(calibration_path, evaluation_path, alpha, output; local_responses=false)
+function run_detection_summary(calibration_path, evaluation_path, alpha, output;
+                               local_responses=false, planned_study=false)
     started = now(UTC)
     calibration_csv, evaluation_csv = read(calibration_path, String), read(evaluation_path, String)
-    calibration, calibration_ids = read_comparisons(calibration_csv, calibration_path; local_responses)
-    evaluation, evaluation_ids = read_comparisons(evaluation_csv, evaluation_path; local_responses)
+    calibration, calibration_ids = read_comparisons(calibration_csv, calibration_path;
+                                                    local_responses, allow_empty=planned_study)
+    evaluation, evaluation_ids = read_comparisons(evaluation_csv, evaluation_path;
+                                                  local_responses, allow_empty=planned_study)
     isdisjoint(calibration_ids, evaluation_ids) || error("Calibration and evaluation share a simulation ID")
+    if planned_study
+        planned_calibration, planned_evaluation = planned_detection_datasets(; local_responses)
+        calibration = complete_comparisons(calibration, planned_calibration, calibration_path)
+        evaluation = complete_comparisons(evaluation, planned_evaluation, evaluation_path)
+    end
     cutoff = calibrate_gain(calibration, alpha)
 
     repo = dirname(@__DIR__)
@@ -146,6 +185,11 @@ function run_detection_summary(calibration_path, evaluation_path, alpha, output;
         "confidence_level" => 0.95,
         "start_utc" => string(started),
     )
+    if planned_study
+        record["planned_study"] = true
+        record["calibration_omitted"] = length(calibration) - length(calibration_ids)
+        record["evaluation_omitted"] = length(evaluation) - length(evaluation_ids)
+    end
     output = abspath(output)
     ispath(output) && error("Output already exists at $output")
     mkpath(dirname(output))
@@ -161,10 +205,16 @@ function run_detection_summary(calibration_path, evaluation_path, alpha, output;
     end
 end
 
+function detection_summary_cli(args)
+    usage = "usage: simulation_detection_summary.jl [--planned-study] [--local-responses] CALIBRATION.csv EVALUATION.csv ALPHA OUTPUT_DIR"
+    length(args) >= 4 || error(usage)
+    flags = args[1:end-4]
+    allunique(flags) && all(flag -> flag in ("--planned-study", "--local-responses"), flags) || error(usage)
+    calibration, evaluation, alpha, output = args[end-3:end]
+    run_detection_summary(calibration, evaluation, parse(Float64, alpha), output;
+                          planned_study="--planned-study" in flags, local_responses="--local-responses" in flags)
+end
+
 if abspath(PROGRAM_FILE) == @__FILE__
-    local_responses = !isempty(ARGS) && first(ARGS) == "--local-responses"
-    args = local_responses ? ARGS[2:end] : ARGS
-    length(args) == 4 ||
-        error("usage: simulation_detection_summary.jl [--local-responses] CALIBRATION.csv EVALUATION.csv ALPHA OUTPUT_DIR")
-    run_detection_summary(args[1], args[2], parse(Float64, args[3]), args[4]; local_responses)
+    detection_summary_cli(ARGS)
 end
