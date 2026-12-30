@@ -59,3 +59,42 @@ end
     grid = comparator_opening_grid(restored[2], (0.0, 0.1, 1.0), LOCAL_LOWER[2], LOCAL_UPPER[2])
     @test grid ≈ [LOCAL_LOWER[2], 0.85, LOCAL_UPPER[2]]
 end
+
+@testset "Constant-transmission starts depend only on retained observations" begin
+    days = Date(2013, 11, 25):Day(1):Date(2014, 1, 12)
+    weeks = [i:i+6 for i in 1:7:length(days)]
+    sites = SentinelSites(20, ReportingUnknown)
+    counts = [1, 2, 3, 5, 8, 13, 8]
+    observations = [JapanObservation(count, sites) for count in counts]
+    rows = [Dict("week_start" => string(days[first(week)])) for week in weeks]
+    demo = constant_demography(100_000.0, length(days); births_per_day=5)
+    row = (; id="JP-01", days, weeks, observations, rows, demo, constants=zeros(length(weeks)),
+           features=zeros(0, length(days)), weights=1:0)
+    split = comparator_fold(row, 2014)
+    changed_counts = copy(counts)
+    changed_counts[split.held] .= 700
+    changed = merge(row, (; observations=[JapanObservation(count, sites) for count in changed_counts]))
+    lower = training_local_lower_bounds(COMPARATOR_R_FLOOR)
+    original = (; weights=Float64[], shape=15.0, concentration=350.0,
+                locals=[[log(1.8), 0.55, log(1e-4), -6.0]])
+    retained = [comparator_training_row(row, split.kept)]
+    search = comparator_constant_start(retained, original, lower)
+    @test search.starts == comparator_constant_start(
+        [comparator_training_row(changed, split.kept)], original, lower).starts
+    decode = training_decoder(0, 1, true, true; reproduction_number_floor=COMPARATOR_R_FLOOR)
+    objective(z) = training_objective(retained, decode(z), true; waning=COMPARATOR_WANING)
+    @test objective(last(search.starts)) <= objective(first(search.starts)) + COMPARATOR_SCORE_TOLERANCE
+end
+
+@testset "Paired comparator log scores use the same omitted weeks" begin
+    sites = SentinelSites(20, ReportingUnknown)
+    row = (; id="JP-01", weeks=[1:7, 8:14], observations=[JapanObservation(2, sites), JapanObservation(4, sites)],
+           rows=[Dict("week_start" => date) for date in ("2013-12-23", "2013-12-30")])
+    prediction(masses) = (; means=[2.0, 2.0], logmasses=masses, converged=true)
+    scores, weekly = IOBuffer(), IOBuffer()
+    write_constant_refit_rows(scores, weekly, [row], 2014, [(; kept=[1], held=[2])],
+                              [prediction([-300.0, -5.0])], [prediction([-200.0, -2.0])],
+                              [prediction([-100.0, -6.0])], false)
+    @test chomp(String(take!(scores))) == "2014,JP-01,1,-6.0,1.0,4.0,true,false"
+    @test occursin("2014,JP-01,2013-12-30,true,", String(take!(weekly)))
+end

@@ -5,6 +5,22 @@ Julia entry points. Run them from the repository root. The model, fitting, scori
 - Package scripts use `julia --startup-file=no --project=. scripts/<name>.jl`.
 - Fitting scripts use the pinned environment: `julia --startup-file=no --project=environments/pilot-profile scripts/<name>.jl`. Its [README](../environments/pilot-profile/README.md) gives the arguments.
 
+## Refit the constant-transmission comparator
+
+Use the baseline-screened four-location observation exports from 2013–2016 and 2017, the matching demography and weather, and `run.toml` from the [original simple-model comparison](https://github.com/will-s-hart/rsv-seasonality/pull/678). Choose a fresh output directory.
+
+```sh
+julia --threads=6 --startup-file=no --project=environments/pilot-profile scripts/m12_simple_comparator_cv.jl \
+  --constant-refits --retained-observations "$DEMOGRAPHY_DIR" "$PILOT_2013_2016_CSV" "$PILOT_2017_CSV" \
+  "$REGIONAL_WEATHER" "$SOURCE_RUN_TOML" "results/m12_simple_comparator_cv/$RUN_ID"
+```
+
+This mode refits the constant-transmission model with 2013, 2014 or 2016 omitted in turn. With dispersion fixed at the original estimate for that omission, it searches separately at each location from the original parameters, the best point on the opening-state grid, and twelve deterministic starts that use only retained weeks. It then fits all parameters jointly from the assembled estimates and from the original estimate. The model keeps the original observation laws, immunity duration and parameter bounds.
+
+After fitting, the command checks the retained-week likelihood at the original constant-transmission estimates from the other omissions and repeats the opening-state grid around the new estimate. The training check passes if the refit meets the gradient and bound checks and neither diagnostic improves its likelihood beyond numerical tolerance. This check covers the parameter values tested.
+
+`scores.csv` gives each constant-transmission fit's omitted-year log score relative to the original calendar regression on the same weeks. A positive difference favours the constant-transmission model. If the refit passes its convergence checks but the broader training check fails, its score is provisional. `weekly.csv` gives fitted and predicted weekly surveillance, with omitted weeks marked. `run.toml` records the inputs, likelihoods and optimisation checks.
+
 ## Generate one simulation replicate on the study panel
 
 Use the full [M9 analysis bundle](../data/m9/README.md) to generate one synthetic replicate for the [simulation study](../notes/decisions.md#simulation-study). The command keeps the study weather, population, births, surveillance exposures and native week dates. The four-location pilot fit supplies the starting fractions, country baselines and reporting scales.
