@@ -71,19 +71,29 @@ Rscript paper/plot-figures.R paper/figures "$M9_BUNDLE" "$RESPONSE_CSV"
 
 ### Preliminary regional fit
 
-Use the same 2013–2017 empirical bundle as the surveillance panels. From the
+Set `FIT_DIR` to the saved fit indexed under **Preliminary four-location
+regional fit, 30 December 2026, 09:00 London** in the project's private
+artifact index. To recreate the fit, use the same 2013–2017 empirical bundle
+as the surveillance panels. From the
 [fitting revision used for the figure](https://github.com/will-s-hart/rsv-seasonality/tree/579c0121e4d3fad0c16a4072e4c794226b3b438f),
 run the command below. The script selects Hokkaido, Okinawa and HHS Regions
 1 and 5, fits the shared climate response and writes `preliminary.svg` and a
-run record. Use a new `FIT_DIR`.
+run record. Use a new `FIT_DIR` for this step.
 
 ```sh
 julia --startup-file=no --project=environments/pilot-profile --threads=4 \
   scripts/m10_preliminary.jl "$M9_BUNDLE" "$FIT_DIR"
 ```
 
-Convert the vector figure with `rsvg-convert --format pdf` and save it as
-`paper/figures/preliminary-regional-fit.pdf` in the paper checkout.
+From the paper checkout, convert the saved SVG to PDF. The stylesheet
+enlarges the labels for print and the shorter PDF page crops the old
+footer. The corresponding details are in the manuscript caption.
+
+```sh
+rsvg-convert --format pdf --stylesheet paper/preliminary-regional-fit.css \
+  --page-width 1120px --page-height 766px \
+  --output paper/figures/preliminary-regional-fit.pdf "$FIT_DIR/preliminary.svg"
+```
 
 ### Observed outbreak-count map
 

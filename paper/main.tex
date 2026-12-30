@@ -337,11 +337,12 @@ with one constrained to vary monotonically.
 
 A separate preliminary fit uses 2013--2017 surveillance from the same four
 locations and averages the state-level climate effects within US regions
-(Fig.~\ref{fig:regional-preliminary}). It follows the broad seasonal pattern.
-The highest fitted week differs from the highest reported week in each location. In HHS Region~1,
-the largest fitted summer positivity occurred in a week with one PCR test
-and fewer than one expected positive result. The fitted climate multiplier
-changes sharply between some consecutive weeks in Hokkaido and the US regions.
+(Fig.~\ref{fig:regional-preliminary}). The estimated climate multiplier
+shows implausibly steep week-to-week changes in Hokkaido and the US regions.
+The fit follows the broad seasonal patterns, but the highest fitted
+week differs from the highest reported week in all four locations. In HHS
+Region~1, the highest fitted summer positivity occurred in weeks with very
+few PCR tests, and the fit underestimates the rise in positivity in late 2017.
 
 \begin{figure}[p]
   \centering
@@ -380,13 +381,20 @@ changes sharply between some consecutive weeks in Hokkaido and the US regions.
 \begin{landscape}
 \begin{figure}[p]
   \centering
-  \includegraphics[width=\linewidth,height=0.83\textheight,keepaspectratio]{preliminary-regional-fit}
+  \includegraphics[width=\linewidth,height=0.74\textheight,keepaspectratio]{preliminary-regional-fit}
   \caption{Preliminary renewal model fit in Hokkaido, Okinawa and HHS Regions
-    1 and 5, 2013--2017. Points and blue lines show reported and fitted cases
-    per sentinel or PCR test positivity. Orange lines show weekly geometric
-    means of the daily climate multiplier before susceptible depletion.
-    One denotes the geometric mean over training days, with equal weight
-    per location. Gaps indicate weeks without usable surveillance.}
+    1 and 5, 2013--2017. Points show reported cases per sentinel site in Japan
+    and PCR test positivity in the US. Blue lines show fitted values. Orange
+    lines show weekly geometric means of the daily climate multiplier before
+    susceptible depletion. A multiplier of one
+    denotes the geometric mean across the fitting period, weighting locations
+    equally. Gaps indicate weeks without usable surveillance. Some week-to-week
+    changes in the multiplier are implausibly steep. In Region~1, the three weeks
+    with the highest fitted summer positivity had one, two and two PCR tests,
+    with fewer than one expected positive in each. The fit underestimates the
+    rise in late 2017. The figure
+    shows one fit with the mean duration of immunity fixed at 300 days and
+    no uncertainty intervals.}
   \label{fig:regional-preliminary}
 \end{figure}
 \end{landscape}
