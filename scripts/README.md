@@ -157,6 +157,43 @@ models on the same location-years and report which years lack coverage. The
 proposed use is descriptive pending calibration against counts in expected
 outbreaks. [Proposal](../notes/decisions.md#other-proposals)
 
+## Distinguish one from two expected outbreaks in the study calendars
+
+Use the full 2013–2017 M9 bundle and a fresh output directory.
+
+```sh
+julia --startup-file=no --project=. scripts/m12_outbreak_count_evidence.jl \
+  "$M9_BUNDLE" "$OUTPUT"
+```
+
+The command uses the same two synthetic expected surveillance series and
+constant reporting parameters as the [sampling check](#check-how-surveillance-sampling-changes-annual-outbreak-counts).
+Within each location-year, the series have the same native weeks, coverage,
+sentinel sites or PCR tests, and dispersion. It skips parsing source case
+counts and outlier flags. It selects years where the outbreak rule finds one
+peak in one expectation and two in the other, in either scenario order.
+
+Each selected pair uses 512 draws per expectation for the forecast histograms
+and 512 independent draws per expectation for evaluation. For each evaluation
+count, choose the expectation whose forecast gives that count greater frequency.
+Give half credit for ties, including counts absent from both forecasts. Average
+the two class-specific correct classification fractions with equal weights. A
+count that gives no information about the expectation has an expected accuracy
+of 50% with these weights. The score gain is the fair ranked probability score of the
+alternative forecast minus that of the generating forecast on the same
+independent draws. Positive values favour the generating expectation.
+
+`annual-pairs.csv` lists all planned location-years. An unavailable expected
+count is blank, and zero means a covered year without a qualifying peak.
+Classification and score columns are blank outside the selected pairs. The
+peak ratio divides the smaller by the larger expected peak height in the
+two-peak series. `sampled-counts.csv` gives the nonzero histogram frequencies,
+including any draws with zero outbreaks. The command prints country means
+with each selected location-year weighted equally and records seeds and input
+identifiers in `run.toml`. The means apply to these selected differences in
+expected surveillance at fixed parameters. The trajectories can also differ
+in overall activity, peak sizes and timing.
+
 ## Pilot pipeline (M1–M5)
 
 | Step | Script | Environment |

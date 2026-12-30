@@ -220,6 +220,7 @@ end
 include("renewal.jl")
 include("outbreaks.jl")
 include("predictive_outbreak_counts.jl")
+include("m12_outbreak_count_evidence.jl")
 include("synthetic_pilot_observations.jl")
 include("pilot_evaluation_score.jl")
 include("pilot_held_out_block_resampling.jl")
