@@ -1,24 +1,22 @@
-# Draw the paper figures from in-window surveillance and a saved pilot response.
+# Draw the surveillance panels and, optionally, the saved pilot response.
 args <- commandArgs(trailingOnly = TRUE)
-if (length(args) < 3L) {
-    stop("Usage: Rscript plot-figures.R OUTPUT_DIR RESPONSE_CSV SURVEILLANCE_CSV [...]")
+if (!length(args) %in% c(2L, 3L)) {
+    stop("Usage: Rscript paper/plot-figures.R OUTPUT_DIR M9_BUNDLE [RESPONSE_CSV]")
 }
 
 output <- args[[1L]]
+bundle <- args[[2L]]
 dir.create(output, recursive = TRUE, showWarnings = FALSE)
 period <- as.Date(c("2013-01-01", "2017-12-31"))
 years <- seq(period[1], period[2], by = "year")
-prefectures <- c(
-    "Hokkaido", "Aomori", "Iwate", "Miyagi", "Akita", "Yamagata", "Fukushima",
-    "Ibaraki", "Tochigi", "Gunma", "Saitama", "Chiba", "Tokyo", "Kanagawa",
-    "Niigata", "Toyama", "Ishikawa", "Fukui", "Yamanashi", "Nagano", "Gifu",
-    "Shizuoka", "Aichi", "Mie", "Shiga", "Kyoto", "Osaka", "Hyogo", "Nara",
-    "Wakayama", "Tottori", "Shimane", "Okayama", "Hiroshima", "Yamaguchi",
-    "Tokushima", "Kagawa", "Ehime", "Kochi", "Fukuoka", "Saga", "Nagasaki",
-    "Kumamoto", "Oita", "Miyazaki", "Kagoshima", "Okinawa"
-)
-japan <- setNames(prefectures, sprintf("JP-%02d", seq_along(prefectures)))
-us <- setNames(paste("Region", 1:10), paste0("hhs", 1:10))
+
+locations <- read.csv(file.path(bundle, "locations.csv"))
+location_names <- setNames(locations$location_name, locations$location_id)
+japan <- location_names[locations$country_code == "JP"]
+us <- location_names[locations$country_code == "US"]
+if (anyDuplicated(locations$location_id) || length(japan) != 47 || length(us) != 10) {
+    stop("Expected 47 Japanese prefectures and ten US regions")
+}
 
 read_surveillance <- function(path) {
     columns <- c("location_id", "week_start", "week_end", "denominator", "count")
@@ -26,68 +24,80 @@ read_surveillance <- function(path) {
     rows$week_start <- as.Date(rows$week_start)
     rows$week_end <- as.Date(rows$week_end)
     if (anyNA(rows[c("location_id", "week_start", "week_end")]) ||
-        any(rows$week_start < period[1] | rows$week_end > period[2]) ||
         any(rows$week_end - rows$week_start != 6) ||
-        any(!rows$location_id %in% c(names(japan), names(us)))) {
-        stop("Expected seven-day weeks entirely within 2013–2017 at known locations")
+        anyDuplicated(rows[c("location_id", "week_end")]) ||
+        !setequal(rows$location_id, names(location_names))) {
+        stop("Expected unique seven-day surveillance weeks at all staged locations")
     }
-    rows
+
+    # Restrict the plots to complete weeks within the inclusive study period.
+    rows <- rows[rows$week_start >= period[1] & rows$week_end <= period[2], ]
+    rows$midpoint <- rows$week_start + 3L
+    rows$value <- NA_real_
+    valid <- !is.na(rows$count) & !is.na(rows$denominator) & rows$denominator > 0
+    rows$value[valid] <- rows$count[valid] / rows$denominator[valid]
+    is_us <- rows$location_id %in% names(us)
+    rows$value[is_us] <- 100 * rows$value[is_us]
+    if (!setequal(rows$location_id[valid], names(location_names))) {
+        stop("Expected at least one observed week per location within the study period")
+    }
+    split(rows, rows$location_id)
 }
 
-surveillance <- do.call(rbind, lapply(args[-c(1, 2)], read_surveillance))
-if (anyDuplicated(surveillance[c("location_id", "week_end")])) {
-    stop("Duplicate location and week")
-}
-
-plot_surveillance <- function(path, locations, is_us) {
-    rows <- surveillance[surveillance$location_id %in% names(locations), ]
-    rows$value <- rows$count
-    if (is_us) {
-        rows$value <- 100 * rows$count / rows$denominator
-        rows$value[!is.finite(rows$value) | rows$denominator <= 0] <- NA_real_
-    }
-    available <- locations[names(locations) %in% rows$location_id[!is.na(rows$value)]]
-    if (!length(available)) {
-        stop("No surveillance to plot for ", path)
-    }
-    message(length(available), " of ", length(locations), " locations in ", path)
-    missing <- locations[!names(locations) %in% names(available)]
-    if (length(missing)) message("Awaiting data: ", paste(missing, collapse = ", "))
-
-    columns <- if (is_us || length(available) <= 2) 2L else 3L
-    panels_per_page <- if (is_us) 10L else 12L
-    panels <- split(available, (seq_along(available) - 1L) %/% panels_per_page)
-    nrows <- ceiling(length(panels[[1L]]) / columns)
-    pdf(path, width = 6.65, height = 0.42 + 1.52 * nrows, pointsize = 11,
+start_surveillance_pdf <- function(path, nrows, columns, row_height = 1.52) {
+    pdf(path, width = 6.65, height = 0.42 + row_height * nrows, pointsize = 11,
         useDingbats = FALSE)
-    on.exit(dev.off())
     par(mfrow = c(nrows, columns), oma = c(0.35, 1.6, 0, 0),
         mar = c(2.1, 2.65, 1.9, 0.55), mgp = c(1.5, 0.35, 0),
         tcl = -0.23, xaxs = "i", yaxs = "i",
         cex = 1, col.axis = "#26343D", col.main = "#26343D")
-    if (is_us) {
-        common_limits <- range(pretty(c(0, rows$value), n = 4))
-    }
+}
+
+draw_surveillance <- function(series, title, ticks) {
+    plot(series$midpoint, series$value, xlim = period, ylim = range(ticks),
+         type = "n", axes = FALSE, ann = FALSE)
+    abline(h = ticks, v = years, col = "#E3E8EC", lwd = 0.7)
+    axis.Date(1, at = years, format = "%Y", cex.axis = 0.70, col = "#8B969C")
+    axis(2, at = ticks, las = 1, cex.axis = 0.79, col = "#8B969C")
+    points(series$midpoint, series$value, col = "#165969", pch = 15, cex = 0.3)
+    title(main = title, line = 0.52, cex.main = 0.95, adj = 0)
+}
+
+surveillance_ticks <- function(series) {
+    values <- unlist(lapply(series, function(rows) rows$value), use.names = FALSE)
+    if (all(is.na(values) | values == 0)) return(c(0, 1))
+    pretty(c(0, values), n = 4)
+}
+
+plot_surveillance <- function(path, surveillance, locations, columns, panels_per_page,
+                              label, common_ticks = NULL) {
+    panels <- split(locations, (seq_along(locations) - 1L) %/% panels_per_page)
+    nrows <- ceiling(length(panels[[1L]]) / columns)
+    start_surveillance_pdf(path, nrows, columns)
+    on.exit(dev.off())
     for (page in panels) {
         for (id in names(page)) {
-            series <- rows[rows$location_id == id, ]
-            # Complete the native week calendar so a missing week breaks the line.
-            weeks <- seq(min(series$week_end), max(series$week_end), by = "week")
-            values <- series$value[match(weeks, series$week_end)]
-            limits <- if (is_us) common_limits else range(pretty(c(0, values), n = 3))
-            if (limits[2] <= 0) limits <- c(0, 1)
-            ticks <- pretty(limits, n = if (is_us) 4 else 3)
-            plot(weeks, values, xlim = period, ylim = limits, type = "n",
-                 axes = FALSE, ann = FALSE)
-            abline(h = ticks, v = years, col = "#E3E8EC", lwd = 0.7)
-            axis.Date(1, at = years, format = "%Y", cex.axis = 0.70, col = "#8B969C")
-            axis(2, at = ticks, las = 1, cex.axis = 0.79, col = "#8B969C")
-            lines(weeks, values, col = "#165969", lwd = 1.03)
-            title(main = page[[id]], line = 0.52, cex.main = 0.95, adj = 0)
+            series <- surveillance[[id]]
+            ticks <- if (is.null(common_ticks)) surveillance_ticks(list(series)) else common_ticks
+            draw_surveillance(series, page[[id]], ticks)
         }
         for (unused in seq_len(nrows * columns - length(page))) plot.new()
-        label <- if (is_us) "PCR tests positive (%)" else "Weekly RSV case reports"
         mtext(label, side = 2, line = 0.22, outer = TRUE, cex = 0.9)
+    }
+}
+
+plot_examples <- function(path, surveillance, japan_examples, us_examples) {
+    start_surveillance_pdf(path, 2, 2, row_height = 1.22)
+    on.exit(dev.off())
+    # Fill each country column before moving to the next one.
+    par(mfcol = c(2, 2), mar = c(1.8, 4.05, 1.62, 0.55), cex = 1)
+    for (country in list(japan_examples, us_examples)) {
+        ticks <- surveillance_ticks(surveillance[names(country)])
+        label <- if (names(country)[1L] %in% names(japan)) "Cases per sentinel site" else "PCR positivity (%)"
+        for (id in names(country)) {
+            draw_surveillance(surveillance[[id]], country[[id]], ticks)
+            mtext(label, side = 2, line = 2.18, cex = 0.78)
+        }
     }
 }
 
@@ -140,6 +150,14 @@ plot_response <- function(path, source) {
     mtext("Climate\nmultiplier", side = 3, at = 0, adj = 0, line = 0.24, cex = 0.9)
 }
 
-plot_surveillance(file.path(output, "japan-surveillance.pdf"), japan, FALSE)
-plot_surveillance(file.path(output, "us-surveillance.pdf"), us, TRUE)
-plot_response(file.path(output, "preliminary-climate-response.pdf"), args[[2L]])
+surveillance <- read_surveillance(file.path(bundle, "weekly.csv"))
+plot_examples(file.path(output, "outbreak-surveillance.pdf"), surveillance,
+              japan[c("JP-24", "JP-47")], us[c("hhs2", "hhs8")])
+plot_surveillance(file.path(output, "japan-surveillance.pdf"), surveillance, japan,
+                  columns = 3, panels_per_page = 12, label = "Cases per sentinel site")
+plot_surveillance(file.path(output, "us-surveillance.pdf"), surveillance, us,
+                  columns = 2, panels_per_page = 10, label = "PCR positivity (%)",
+                  common_ticks = surveillance_ticks(surveillance[names(us)]))
+if (length(args) == 3L) {
+    plot_response(file.path(output, "preliminary-climate-response.pdf"), args[[3L]])
+}

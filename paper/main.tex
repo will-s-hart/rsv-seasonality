@@ -94,10 +94,11 @@ than in between to explain the observed outbreak patterns.
 
 \section{Surveillance}
 
-We show complete surveillance weeks within 2013--2017. In Japan,
-the outcome is the number of RSV cases reported by paediatric sentinel
-sites during each Monday--Sunday diagnosis week, as compiled from
-Japan's Infectious Diseases Weekly Report by \citet{park2025}.
+We show complete surveillance weeks within 2013--2017. For the
+Japanese plots and outbreak counts, we divide reported RSV cases by the
+number of paediatric sentinel sites in each prefecture and Monday--Sunday
+diagnosis week. Both measures come from the final annual Infectious
+Diseases Weekly Report tables \citep{jihs}.
 In the United States, the outcome is the proportion of reported
 RSV PCR tests that were positive during each Sunday--Saturday reporting
 week \citep{cdc}. Laboratory testing and sentinel reporting measure
@@ -277,15 +278,41 @@ replicates.}
 
 \section{Preliminary results}
 
-Outbreak timing varied across Japan and from year to year.
-Kagoshima had two distinct peaks in reported cases in each year from
-2013 to 2017, one in winter or spring and one in late summer or autumn
-(Fig.~\ref{fig:japan}). This pattern also appeared in Miyazaki from
-2013 to 2016 and in Saga in 2014 and 2017. Hokkaido had winter peaks
-early in the period, and Aomori had one clear peak in December 2014.
-In the United States, PCR test positivity in Region~5 typically had one
-broad winter peak. The largest peaks across regions generally occurred
-in winter or early spring (Fig.~\ref{fig:us}).
+From 2014 to 2016, exactly two peaks met the provisional outbreak
+rule in 64 of 141 Japanese prefecture-years and 17 of 30 US
+region-years (Fig.~\ref{fig:observed}A). Four prefectures and two US
+regions had exactly two qualifying peaks in all three years.
+Annual counts were unavailable in 2013 and 2017 because the series
+lacked the 16 weeks of surrounding surveillance needed on one side.
+
+The smaller smoothed peak was less than one-tenth the height of the
+larger one in 45 of the 64 prefecture-years and 15 of the 17 region-years
+with exactly two qualifying peaks. Mie and US HHS Region~8 had one
+dominant peak in each countable year, with a second peak under 5\% of
+its height. During those years, the highest weekly rates occurred in
+October or December in Mie and February or March in Region~8.
+Okinawa showed two larger peaks and a third small peak in 2014
+(Fig.~\ref{fig:observed}B). These differences in peak height
+limit what the counts alone tell us about the recurrence of distinct
+outbreaks. Weekly series for all locations are in Figs.~\ref{fig:japan}
+and~\ref{fig:us}.
+
+\begin{figure}[p]
+  \centering
+  \makebox[\linewidth][l]{\textbf{A}}\par
+  \includegraphics[width=\linewidth]{observed-outbreak-map}\par\smallskip
+  \makebox[\linewidth][l]{\textbf{B}}\par
+  \includegraphics[width=\linewidth]{outbreak-surveillance}
+  \caption{Where and when RSV outbreaks occur in Japan and the United States.
+    (A) The number of years with exactly two qualifying peaks in the
+    smoothed weekly series for each prefecture and US Department of
+    Health and Human Services (HHS) region, 2014--2016.
+    (B) Weekly reported RSV cases per paediatric sentinel site and the
+    percentage of reported RSV PCR tests that were positive at selected
+    locations, 2013--2017. Each point is plotted at the midpoint of its
+    surveillance week.}
+  \label{fig:observed}
+\end{figure}
 
 The pilot estimate comes from a daily renewal model fitted to surveillance
 from Hokkaido, Okinawa and US Department of Health and Human Services (HHS)
@@ -304,19 +331,6 @@ The shape of the climate effect remains uncertain. The main analysis will
 quantify this uncertainty and compare the freely estimated climate effect
 with one constrained to vary monotonically.
 
-\surveillancefigure{japan-surveillance}{%
-  Weekly RSV case reports from paediatric sentinel sites in all 47
-  Japanese prefectures. Vertical scales vary by prefecture. Weeks are
-  plotted at their end date. Sources are the Infectious Diseases Weekly
-  Report tables compiled by \citet{park2025}.}{fig:japan}
-
-\surveillancefigure{us-surveillance}{%
-  Percentage of reported RSV PCR tests that were positive each week in
-  the ten US Department of Health and Human Services regions. Weeks are
-  plotted at their end date. The regions are as reported by CDC and
-  include US territories where applicable. Data are from the National
-  Respiratory and Enteric Virus Surveillance System \citep{cdc}.}{fig:us}
-
 \begin{figure}[p]
   \centering
   \includegraphics[width=\linewidth]{preliminary-climate-response}
@@ -330,6 +344,28 @@ with one constrained to vary monotonically.
     pilot fit.}
   \label{fig:climate}
 \end{figure}
+
+\clearpage
+\begingroup
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\theHfigure}{surveillance.\arabic{figure}}
+\setcounter{figure}{0}
+
+\surveillancefigure{japan-surveillance}{%
+  Weekly reported RSV cases per paediatric sentinel site in all 47
+  Japanese prefectures, 2013--2017. Vertical scales vary by prefecture.
+  Points mark native week midpoints. The source is the final annual
+  Infectious Diseases Weekly Report tables \citep{jihs}.}{fig:japan}
+
+\surveillancefigure{us-surveillance}{%
+  Percentage of reported RSV PCR tests that were positive each week in
+  the ten US Department of Health and Human Services regions, 2013--2017.
+  Points mark native week midpoints. The regions are as reported by CDC
+  and include US territories where applicable. Data are from the National
+  Respiratory and Enteric Virus Surveillance System \citep{cdc}.}{fig:us}
+
+\clearpage
+\endgroup
 
 \newgeometry{top=1in,bottom=1in,left=1.15in,right=1.15in,footskip=22pt}
 
@@ -497,7 +533,7 @@ second outbreak.
 
 \restoregeometry
 
-\begin{thebibliography}{3}
+\begin{thebibliography}{4}
 
 \bibitem[Baker et al.(2019)]{baker2019}
 Baker, R.E., Mahmud, A.S., Wagner, C.E., Yang, W., Pitzer, V.E.,
@@ -511,6 +547,12 @@ Centers for Disease Control and Prevention (CDC), n.d.
 Respiratory Syncytial Virus Laboratory Data, National Respiratory and
 Enteric Virus Surveillance System.
 \href{https://data.cdc.gov/d/52kb-ccu2}{CDC public-use data}.
+
+\bibitem[JIHS(n.d.)]{jihs}
+Japan Institute for Health Security (JIHS), n.d.
+Infectious Diseases Weekly Report, final annual surveillance tables 8-1
+and 14-1, 2013--2017.
+\href{https://id-info.jihs.go.jp/surveillance/idwr/annual/2024/archive/index.html}{Annual tables archive}.
 
 \bibitem[Park et al.(2025)]{park2025}
 Park, S.W., Holmdahl, I., Howerton, E., Yang, W., Baker, R.E.,

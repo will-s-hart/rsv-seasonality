@@ -20,6 +20,38 @@ Each simulation ID has its own version 1 M9 bundle. Pass `"$OUTPUT/<simulation-i
 
 The parent directory holds `daily_truth.csv` with infections, susceptible counts at the start of each day, and the contributions to log reproduction potential. `weekly_truth.csv` gives generating expectations for each reporting draw wherever exposure is known, including weeks withheld by the source eligibility mask. `run.toml` records the generating settings, weather scales, reporting offsets, replicate seeds and input digests. Temperature, humidity and raw rainfall in millimetres are scaled on 2013–2017 weather, weighting locations and their dates equally, with daily state population shares within HHS regions. The generator also uses the December 2012 weather to advance the opening days of each native calendar.
 
+## Check how surveillance sampling changes annual outbreak counts
+
+Use the full 2013–2017 M9 bundle and a fresh output directory.
+
+```sh
+julia --startup-file=no --project=. scripts/m12_outbreak_observation.jl \
+  "$M9_BUNDLE" "$OUTPUT" 16
+```
+
+The command reuses the decreasing and moderate non-monotonic climate scenarios
+with constant reporting. The daily infections, weekly expected surveillance
+and observation parameters are fixed within each scenario. The 16 seeded
+draws per scenario repeat only the sampling of reports. Use one draw per
+scenario to time the command. The simulation uses study weather, demography,
+weekly sentinel sites or PCR tests, and the dates and availability of
+surveillance. It skips parsing source case counts and outlier flags.
+
+The comparison uses the [provisional outbreak rule](../src/outbreaks.jl) on
+simulated and expected cases per sentinel site or PCR positivity. Both series
+use the same native weeks with available surveillance and positive exposure.
+The annual table includes every planned location-year in 2013–2017. A blank
+count means the year lacks a required week. A zero means coverage was complete
+and no peaks qualified. The smaller-to-larger height ratio is reported when
+there are exactly two qualifying peaks and the ratio is defined. A small peak
+is below one-tenth the height of its paired peak.
+
+`summary.csv` gives agreement, directional changes between one and two peaks,
+and small peaks by surveillance system and draw. Use the draw as the unit of
+repetition, since location-years repeat the same weather, demography and
+expected surveillance. The exercise measures observation noise at these settings
+before any model fitting. The seeds and input digests are in `run.toml`.
+
 ## Weather support for humidity contrasts
 
 Use the full [M9 analysis bundle](../data/m9/README.md) to find where the same

@@ -197,6 +197,14 @@ using .M9FittingInputs
             @test ismissing(incomplete.weeks[2].denominator)
             @test ismissing(weekly_observation(incomplete, incomplete.weeks[1]))
 
+            without_outcomes = read_m9_bundle(output; outcomes=false)
+            for (original, metadata) in zip(bundle.locations, without_outcomes.locations)
+                @test all(w -> ismissing(w.count) && ismissing(w.source_outlier), metadata.weeks)
+                for field in (:start_date, :denominator, :coverage)
+                    @test isequal(getproperty.(original.weeks, field), getproperty.(metadata.weeks, field))
+                end
+            end
+
             @test only(japan.members).id == japan.id
             @test only(japan.members).population_share[1] == 1
             @test [m.id for m in region.members] == ["US-09", "US-23"]

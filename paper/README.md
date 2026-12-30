@@ -16,29 +16,37 @@ Ubuntu, use the packages `latexmk`, `texlive-latex-recommended`,
 
 The output is `paper/build/main.pdf`. The Paper PDF workflow builds it on
 pull requests that change `paper/` and attaches it as the `rsv-paper` artifact.
-The three vector figures in [figures](figures/) are sufficient to build the
-PDF. Generating figures from the source data is a separate step.
+The committed vector figures in [figures](figures/) are sufficient to
+build the PDF. Generating figures from the source data is a separate step.
 
 ## Reproduce the figures
 
-The surveillance panels include complete native weeks within 2013–2017.
+### Weekly surveillance panels
 
-- Japan uses the 47 prefectures' paediatric sentinel case counts from the
-  Infectious Diseases Weekly Report tables compiled by Park et al. The
-  figure uses the publication's companion data, which can differ from
-  the final annual tables used in the pilot.
-  [Paper](https://doi.org/10.1038/s41467-025-66184-y) · [Companion data](https://github.com/parksw3/perturbation/blob/30792e9e2b7d689139b2d4d0bc9b9c8fa9be4d21/data/japan_rsv.csv)
-- The United States uses CDC's reported PCR positives divided by reported PCR
-  tests, by week and HHS region. The download requests PCR records through
-  2017. The series reflect the full regions as reported by CDC.
-  [NREVSS public-use dataset](https://data.cdc.gov/d/52kb-ccu2)
+Set `M9_BUNDLE` to the full empirical bundle staged on 29 December 2026
+at 11:00 London time (`inputs/m9-bundle-full-20261229-1100` in the
+project's private artifact index). The renderer uses `weekly.csv` and
+`locations.csv` from this bundle. [Staged bundle](https://github.com/will-s-hart/rsv-seasonality/pull/690)
 
-Stage the two surveillance extracts into a scratch directory with Python
-3.11 or later.
+For Japan, divide weekly reported RSV cases by the number of paediatric
+sentinel sites. Both are from the final annual Infectious Diseases
+Weekly Report tables. For the US, divide reported RSV PCR positives by
+reported tests and express the result as a percentage. The series use the
+HHS regions as reported by CDC. These are the same rates used for the
+outbreak count, with US positivity expressed as a percentage in the plots.
+Points mark the midpoints of native weeks that fall entirely within
+2013–2017. [Japanese annual tables](https://id-info.jihs.go.jp/surveillance/idwr/annual/2024/archive/index.html) · [CDC surveillance](https://data.cdc.gov/d/52kb-ccu2)
+
+Run from the repository root with base R. This draws Figure 1B for
+Mie, Okinawa and HHS Regions 2 and 8, plus the full series for all
+57 locations in Figures S1 and S2. Figure 1A uses the committed map.
 
 ```sh
-python3 -B python/stage_first_paper_surveillance.py "$INPUT_DIR"
+Rscript paper/plot-figures.R paper/figures "$M9_BUNDLE"
+(cd paper && latexmk -pdf -interaction=nonstopmode -halt-on-error -outdir=build main.tex)
 ```
+
+### Preliminary climate response
 
 The preliminary climate figure uses the saved, zero-lag shared neural
 estimate with four hidden units and an L2 penalty of 0.1, fitted to the
@@ -55,12 +63,10 @@ julia --startup-file=no --project=environments/pilot-profile \
   "$FIT_DIR" "$REGIONAL_WEATHER_CSV" "$RESPONSE_DIR"
 ```
 
-Draw the figures with base R.
+Supply `RESPONSE_CSV` to also draw the preliminary climate panel.
 
 ```sh
-Rscript paper/plot-figures.R paper/figures "$RESPONSE_CSV" \
-  "$INPUT_DIR/jp-figure-2013-2017.csv" \
-  "$INPUT_DIR/us-figure-2013-2017.csv"
+Rscript paper/plot-figures.R paper/figures "$M9_BUNDLE" "$RESPONSE_CSV"
 ```
 
 ### Observed outbreak-count map
@@ -78,12 +84,10 @@ Rscript paper/plot-observed-outbreak-map.R "$RUN_DIR/annual-outbreaks.csv" \
   "$M9_BUNDLE/hhs_members.csv" "$RUN_DIR/observed-outbreak-map.pdf"
 ```
 
-The panel for Figure 1 shades each prefecture and HHS region by how often
+Figure 1A shades each prefecture and HHS region by how often
 it had exactly two qualifying peaks in 2014–2016. The map groups states by
 US Department of Health and Human Services (HHS) region using the staged
-membership. The PCR series uses the regions as reported by CDC. Each
-location contributes all three years. The observation series are weekly reported cases per
-sentinel site in Japan and PCR test positivity in the US. The
+membership. Each location contributes all three years. The
 [provisional rule](../notes/modelling-methodology.md#weekly-outbreak-counts)
 uses a centred three-week mean. A peak requires a drop of at least 25%
 within eight weeks on each side, and retained peaks are at least eight
