@@ -27,6 +27,7 @@ _outbreak_agreement(rows, model) =
     (; one=_agreement_for_count(rows, 1, model), two=_agreement_for_count(rows, 2, model))
 
 function _count_agreement(counts, model, threshold)
+    ismissing(threshold) && return missing
     any(country -> country.omitted_years > 0, counts) && return missing
     countries = map(country -> getproperty(country, model), counts)
     classes = (countries.JP.one, countries.JP.two, countries.US.one, countries.US.two)
@@ -109,7 +110,7 @@ end
 """
     interpret_climate_comparison(annual_counts; coverage, training=missing, rainfall=missing,
                                  japan_baseline=missing, geographic=missing,
-                                 simulation_complete=false, count_agreement=4//5,
+                                 simulation_complete=false, count_agreement=missing,
                                  fit_margin=log1p(0.05))
 
 Apply the proposed interpretation to the two shared climate responses.
@@ -122,11 +123,13 @@ is eligible for scoring and false where it is known to be unavailable.
 
 Supply one row per planned location-year with fields `id`, `country_code`,
 `year`, `observed`, `unconstrained` and `monotonic`. Use a missing observed
-count for a year that the outbreak-counting rule cannot assess. An omitted
-planned location-year leaves the count agreement unresolved. Count agreement
-uses the observed one- and two-outbreak years. It requires
-both classes overall, a second outbreak in at least two locations, and an
-observed one- or two-outbreak year in each country.
+count for a year that the outbreak-counting rule cannot assess. The default
+reports annual count summaries and leaves agreement unresolved for both
+models. An explicit `count_agreement` threshold in `(0, 1]` exercises the
+provisional exact-match rule. That rule uses the observed one- and two-outbreak
+years and requires both classes overall, a second outbreak in at least two
+locations, and an observed one- or two-outbreak year in each country. An
+omitted planned location-year leaves agreement unresolved even with a threshold.
 
 For each training comparison, supply `cold_dry` and `hot_humid` as
 true, false or missing for rises from a common interior minimum within
@@ -147,12 +150,14 @@ support criteria pass. Unnecessary requires a known failed support
 criterion, monotonic count agreement and practical training equivalence
 within each country. An unavailable support criterion leaves the conclusion
 unresolved when all the other support criteria could hold.
+With the default count criterion, the conclusion is unresolved.
 """
 function interpret_climate_comparison(annual_counts; coverage, training=missing, rainfall=missing,
                                       japan_baseline=missing, geographic=missing,
-                                      simulation_complete::Bool=false, count_agreement=4//5,
+                                      simulation_complete::Bool=false, count_agreement=missing,
                                       fit_margin=log1p(0.05))
-    0 < count_agreement <= 1 || throw(ArgumentError("count agreement must lie in (0, 1]"))
+    (ismissing(count_agreement) || 0 < count_agreement <= 1) ||
+        throw(ArgumentError("count agreement must be missing or lie in (0, 1]"))
     isfinite(fit_margin) && fit_margin >= 0 ||
         throw(ArgumentError("the practical fit margin must be finite and nonnegative"))
     plan = _climate_coverage(coverage)
