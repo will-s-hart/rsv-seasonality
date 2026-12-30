@@ -60,10 +60,11 @@ using Test
 
     training = (; cold_dry=true, hot_humid=true, cutoff=0.10, scores=scores(0.03, 0.03))
     geographic = scores(0.02, 0.0)
+    # Opt in to the provisional threshold to exercise the three conclusions.
     function compare(annual=counts; plan=coverage, primary=training, rainfall=training, baseline=training,
                      held_out=geographic, simulation_complete=true)
         return interpret_climate_comparison(annual; coverage=plan, training=primary, rainfall,
-            japan_baseline=baseline, geographic=held_out, simulation_complete)
+            japan_baseline=baseline, geographic=held_out, simulation_complete, count_agreement=4//5)
     end
 
     supported = compare()
@@ -74,6 +75,30 @@ using Test
     @test supported.country_counts.US.unconstrained.two.observed_years == 0
     @test supported.location_counts["JP-02"].unavailable_observed_years == 1
 
+    no_hot_humid_rise = merge(training, (; hot_humid=false))
+    @testset "Descriptive counts by default" begin
+        evidence = (; coverage, rainfall=training, japan_baseline=training, geographic,
+                    simulation_complete=true)
+        descriptive = interpret_climate_comparison(counts; training, evidence...)
+        @test ismissing(descriptive.free_agrees)
+        @test ismissing(descriptive.mono_agrees)
+        @test descriptive.country_counts == supported.country_counts
+        @test descriptive.location_counts == supported.location_counts
+        @test ismissing(descriptive.support)
+        @test descriptive.conclusion === :unresolved
+
+        failed_shape = interpret_climate_comparison(counts; training=no_hot_humid_rise, evidence...)
+        @test ismissing(failed_shape.free_agrees)
+        @test ismissing(failed_shape.mono_agrees)
+        @test failed_shape.support === false
+        @test failed_shape.fits_equivalent === true
+        @test failed_shape.conclusion === :unresolved
+
+        println("With descriptive count summaries, the comparison is ", descriptive.conclusion,
+                " even with complete agreement in the annual counts, and ",
+                failed_shape.conclusion, " when the hot, humid rise fails.")
+    end
+
     tied_cutoff = merge(training, (; cutoff=supported.primary.gain))
     tied = compare(; primary=tied_cutoff)
     @test tied.primary.clears_cutoff === false
@@ -81,7 +106,7 @@ using Test
     negative_gain = merge(training, (; cutoff=-0.5, scores=scores(-0.01, -0.01)))
     @test compare(; primary=negative_gain).conclusion === :unnecessary
     @test compare(; primary=merge(training, (; cold_dry=false))).conclusion === :unnecessary
-    @test compare(; primary=merge(training, (; hot_humid=false))).conclusion === :unnecessary
+    @test compare(; primary=no_hot_humid_rise).conclusion === :unnecessary
     rainy = compare(; rainfall=merge(training, (; hot_humid=false)))
     @test rainy.rainfall_removes_hot_humid_rise === true
     @test rainy.conclusion === :unnecessary
@@ -242,7 +267,7 @@ using Test
     println("Across 6 paired weeks, the synthetic training gain is ",
             round(supported.primary.gain; digits=3), ", cutoff ", training.cutoff,
             ", and exact match for every observed one- or two-outbreak year. ",
-            "The rule returns ", supported.conclusion, ", ", tied.conclusion,
+            "The provisional threshold returns ", supported.conclusion, ", ", tied.conclusion,
             " at the cutoff, and ", compare(; held_out=scores(0.02, -0.01)).conclusion,
             " when the monotonic model predicts the US locations better.")
 end
