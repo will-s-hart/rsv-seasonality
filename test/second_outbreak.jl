@@ -1,6 +1,7 @@
 using Dates
 using RSVSeasonality
-using RSVSeasonality: remove_hot_humid_rise, second_outbreak_scenarios
+using RSVSeasonality: PROVISIONAL_OUTBREAK_RULE, remove_hot_humid_rise,
+                      second_outbreak_scenarios, second_outbreak_surveillance
 using Test
 
 if !isdefined(@__MODULE__, :Dual)
@@ -186,12 +187,11 @@ end
                                     calibration_days, waning=1 / 300, importation=0.5,
                                     ascertainment=0.1)
 
-    starts = collect(1:7:(days - 6))
-    weeks = [t:(t + 6) for t in starts]
-    sites = SentinelSites(5, ReportingComplete)
-    observations = [JapanObservation(missing, sites) for _ in weeks]
+    native_week(t, sites) = GeographicWeek(start_date + Day(t - 1), start_date + Day(t + 5),
+                                           t:(t + 6), sites)
+    weeks = [native_week(t, 5 + mod(i, 4)) for (i, t) in enumerate(1:7:(days - 6))]
     years = [2014 => (day(Date(2014, 1, 1)):day(Date(2014, 12, 31)))]
-    rule = (; smooth_weeks=3, trough_weeks=8, min_separation_weeks=8, min_trough_drop=1//4)
+    summary = only(second_outbreak_surveillance(runs, weeks, years; country_code="JP"))
     expected = (
         fitted=[Date(2014, 3, 20), Date(2014, 7, 31)],
         no_climate=Date[],
@@ -199,20 +199,75 @@ end
         capped=[Date(2014, 2, 6)],
         fixed_susceptibility=[Date(2014, 3, 6), Date(2014, 9, 4)],
     )
-    for (name, run) in pairs(runs)
-        means = weekly_totals(run.daily_reports, weeks)
-        models = [NB2(mu, 8) for mu in means]
-        summary = only(RSVSeasonality.annual_surveillance_outbreaks(starts, observations,
-                                                                   starts, models, years; rule...))
-        peaks = filter(!isnothing, [summary.expected.first_peak, summary.expected.second_peak])
+    for (name, expected_dates) in pairs(expected)
+        row = summary[name]
+        peaks = row.peaks
         dates = [start_date + Day(peak.midpoint - 1) for peak in peaks]
-        @test summary.expected.count == length(expected[name])
-        @test dates == expected[name]
+        @test row.count == length(expected_dates)
+        @test dates == expected_dates
         if abspath(PROGRAM_FILE) == @__FILE__
             heights = [round(peak.height; digits=2) for peak in peaks]
             println((; scenario=name, dates, expected_cases_per_sentinel=heights))
         end
     end
+    indices = [week.days for week in weeks]
+    weekly_per_sentinel = weekly_totals(runs.fitted.daily_reports, indices)
+    @test summary.fitted == only(annual_outbreaks(first.(indices), weekly_per_sentinel, years;
+                                                 PROVISIONAL_OUTBREAK_RULE...))
     @test runs.capped.log_reproduction ≈ log(1.7) .+ capped
     @test runs.fixed_susceptibility.log_baseline_adjustment ≈ 0.01350448 atol=1e-7
+
+    gap = copy(weeks)
+    gap_week = findfirst(w -> w.start_date == Date(2013, 12, 16), weeks)
+    gap[gap_week] = native_week(first(gap[gap_week].days), missing)
+    incomplete = only(second_outbreak_surveillance(runs, gap, years; country_code="JP"))
+    @test ismissing(incomplete.fitted.count) && ismissing(incomplete.fitted.peaks)
+    @test ismissing(incomplete.capped.count)
+    @test ismissing(incomplete.no_climate.count)
+    unavailable = merge(runs, (; capped=missing, fixed_susceptibility=missing))
+    unsupported = only(second_outbreak_surveillance(unavailable, weeks, years; country_code="JP"))
+    @test unsupported.fitted == summary.fitted
+    @test ismissing(unsupported.capped) && ismissing(unsupported.fixed_susceptibility)
+
+    key = ("JP-synthetic", summary.year)
+    refits = (summary, incomplete, unsupported)
+    paired = only(summarize_paired_outbreak_refits([Dict(key => row) for row in refits], [key]))
+    @test (paired.pairs_available, paired.counts_unavailable, paired.cap_unavailable) == (1, 1, 1)
+    @test paired.two_to_one == (; draws=1, frequency=1.0, all_draws_bounds=(1 / 3, 1.0))
+    marginal = only(summarize_outbreak_refits([Dict(key => row.fitted) for row in refits], [key]))
+    first_peak, second_peak = summary.fitted.peaks
+    ratio = second_peak.height / first_peak.height
+    @test marginal.counts_available == 2
+    @test marginal.second_to_first.interval == (ratio, ratio)
+end
+
+@testset "Expected PCR positivity on native US weeks" begin
+    start_date = Date(2013, 7, 1)  # Model starts on Monday before the first Sunday report week.
+    day(date) = Dates.value(date - start_date) + 1
+    weeks = [GeographicWeek(start_date + Day(t - 1), start_date + Day(t + 5),
+                            t:(t + 6), 12 * (10 + i)) for (i, t) in enumerate(7:7:728)]
+    daily = zeros(last(last(weeks).days))
+    peak_weeks = (40, 64)
+    for (peak, background_multiple) in zip(peak_weeks, (1, 3))
+        for week in weeks[(peak - 1):(peak + 1)]
+            daily[last(week.days)] = week.denominator / background_multiple
+        end
+    end
+    fitted = (; daily_reports=daily)
+    runs = (; fitted, no_climate=(; daily_reports=zero(daily)), monotonic=fitted,
+            capped=missing, fixed_susceptibility=missing)
+    years = [y => (day(Date(y, 1, 1)):day(Date(y, 12, 31))) for y in 2014:2015]
+    complete, incomplete = second_outbreak_surveillance(runs, weeks, years; country_code="US")
+    @test complete.year == 2014 && complete.fitted.count == 2
+    @test complete.fitted.peaks == [
+        (; midpoint=day(weeks[w].start_date + Day(3)), height) for (w, height) in zip(peak_weeks, (0.5, 0.25))
+    ]
+    @test complete.no_climate.count == 0 && isempty(complete.no_climate.peaks)
+    @test incomplete.year == 2015 && ismissing(incomplete.fitted.count)
+
+    untested = copy(weeks)
+    week = untested[peak_weeks[1]]
+    untested[peak_weeks[1]] = GeographicWeek(week.start_date, week.end_date, week.days, 0)
+    row = first(second_outbreak_surveillance(runs, untested, years; country_code="US"))
+    @test ismissing(row.fitted.count) && ismissing(row.no_climate.count)
 end
