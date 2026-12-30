@@ -144,11 +144,13 @@ function main(args)
         for country in ("JP", "US")
             println(country, ' ', country_summary(filter(row -> row.country == country, rows)))
         end
+        environment = joinpath(dirname(Base.active_project()), "Manifest.toml")
         write_toml(joinpath(staging, "run.toml"), Dict(
             "data_kind" => "synthetic", "fit_starts" => 0,
             "command" => "julia --startup-file=no --project=. $ENTRY_POINT \"\$M9_BUNDLE\" \"\$OUTPUT\"",
             "code_revision" => readchomp(`git -C $ROOT rev-parse HEAD`),
             "uncommitted_changes" => !isempty(readchomp(`git -C $ROOT --no-optional-locks status --porcelain`)),
+            "environment_manifest_sha256" => isfile(environment) ? file_sha256(environment) : "no Manifest.toml",
             "bundle_manifest_sha256" => file_sha256(joinpath(bundle_dir, "manifest.toml")),
             "parameter_sha256" => Dict(name => file_sha256(path) for (name, path) in pins),
             "julia_version" => string(VERSION), "started_utc" => string(started), "ended_utc" => string(now(UTC)),
