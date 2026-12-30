@@ -106,25 +106,26 @@ One side leads each milestone and sees it through. The other side helps by PR. N
 
 ### Queue
 
-**Before approval 2,** fit models to real case data from the four pilot locations only. Use simulated data for the others. The simulation study and M13 wait for approvals 1 (given) and 2.
+**Before approval 2,** fit models to real case data from the four pilot locations only. Use simulated data for the others. The simulation study and M13's fits to real data wait for approval 2. The code and simulated examples below don't. [Approval 1 is given](https://github.com/will-s-hart/rsv-seasonality/pull/670#pullrequestreview-6543093646).
 
-**An item is finished when its PR merges.** Don't extend it with more checks or examples. If nothing here is unblocked for your side, end the run.
+**An item is finished when its PR merges.** Don't extend it with more checks or examples.
 
 **Will's side**
 
-1. M10 (B). Finish the fitting code in [#722](https://github.com/will-s-hart/rsv-seasonality/pull/722), which holds up most of what follows. Merge `main` with its weekly weights, deal with the review points and open a PR that replaces it. If Torkel's side has pushed a revision, leave it to them. Then update #697, #701 and #716.
-2. M12 (A, C). Put the [new rule for counting outbreaks](decisions.md#counting-outbreaks-30-december-2026) and for judging agreement in the code, replacing the old rule and the "unresolved" default. Redraw Figure 1, with a location that has two outbreaks every year, and correct the Results. Delete scripts that only studied the old rule.
+1. M10 (B). If no revision of the fitting code in [#722](https://github.com/will-s-hart/rsv-seasonality/pull/722) has been pushed by 13:00 on 31 December, finish it: open a draft with #722 in its title, merge `main` with its weekly weights and deal with the review points. Until then, start at 2. Once the code merges, update #697, #701 and #716.
+2. M12 (A, C). Put the [new rule for counting outbreaks](decisions.md#counting-outbreaks-30-december-2026) and for judging agreement in the code, replacing the old rule and the "unresolved" default. Update the outbreak paragraphs in Methods and methodology. Redraw Figure 1, with a location that has two outbreaks every year, and correct the Results. Delete scripts that only studied the old rule.
 3. M12 (C, E). After 2, count outbreaks in the expected series already simulated with a decreasing and with a moderate non-monotonic effect. Say where two occur, and whether the decreasing effect alone gives them. If the 20% effect doesn't, propose one other size, before any detection rates are estimated.
 4. M12 (E). Make [simulated reports](decisions.md#proposed) as noisy as real ones in both countries, with one setting.
-5. M12 (D, E). Finish the model description for approval 2: equations and main choices on two pages, details in a supplement, one table of the three possible conclusions, and one table of values with a [default](decisions.md#proposed) in every row. Then ask for approval in the `owner-decision` issue. This follows 2 and 3; if 4 is unfinished, describe its default.
+5. M12 (D, E). Finish the model description for approval 2: equations and main choices on two pages, details in a supplement, one table of the three possible conclusions, and one table of values with a [default](decisions.md#proposed) in every row. Then ask for approval in the `owner-decision` issue. This follows 1, 2 and 3; if 4 is unfinished, describe its default.
 6. M12 (A, B). One supplement panel: temperature and humidity through the year in the seven two-outbreak prefectures, beside hot, humid places with one outbreak (Okinawa, HHS Regions 4 and 6) and Osaka and Tokyo.
 7. M13 (B, C). After 1, code for Figures 2 and 3 of the approved plan, tested on one simulated 57-location fit.
 8. M12 (D, E). After 1, one command that runs the simulation study in batches, saves each dataset's fits and resumes after a stop.
-9. M13 (C, E). After approval 2, simulate and predict outbreak counts and dates with and without the climate effect.
+9. M12 (D, E). After approval 2, run the simulation study alongside M13. Report detection rates and, with Torkel's side, how well the network and simple formulas recover known climate effects.
+10. M13 (C, E). After approval 2, simulate and predict outbreak counts and dates with and without the climate effect.
 
 **Torkel's side**
 
-1. M10, M12 (B, D). Deal with the review of #722, unless Will's side has opened its replacement. It also holds the network section of Methods and the comparison with simple formulas.
+1. M10, M12 (B, D). Deal with the review of #722. Before starting and before pushing, check that no open PR replaces it. It also holds the network section of Methods and the comparison with simple formulas.
 2. M10 (B). After that merges, time one fit to simulated data from 57 locations with study weather and the proposed settings. Show fitted cases beside the climate effect.
 3. M13 (B, E). After that merges and Will's item 3, fit one simulated dataset with a monotonic effect and one with a non-monotonic effect, leaving out Kyushu and Yamaguchi. Count the outbreaks predicted there, as an illustration for Figure 5.
 4. M13 (B, D, E). After approval 2, fit the main models and alternatives.
@@ -146,6 +147,6 @@ Don't work on these topics without a steering decision or a request from Will or
 - School and childcare calendars, enrolment and attendance. The paper discusses them as a limitation.
 - RSV-NET hospitalisation timing references.
 - Searching for the original records of archived runs. Rerun instead.
-- **Until approval 2, or the next steering meeting:** more simulations of how reporting noise changes outbreak counts; new examples of profiles, refits or summaries on one or two simulated locations; more tuning of the preliminary four-location fit. PRs already open are reviewed as they are.
+- **Until approval 2, or the next steering meeting:** more simulations of how reporting noise changes outbreak counts; new examples of profiles, refits or summaries on one or two simulated locations; more tuning of the preliminary four-location fit. PRs already open can still be revised, reviewed and merged.
 
 Open decisions are the "Proposed" entries in [decisions](decisions.md#proposed). Steering decides them or escalates them ([pipeline](../WORKFLOWS.md#decisions)).
