@@ -238,6 +238,38 @@ identifiers in `run.toml`. The means apply to these selected differences in
 expected surveillance at fixed parameters. The trajectories can also differ
 in overall activity, peak sizes and timing.
 
+## Test whether weekly reports can resolve a second outbreak
+
+Use the staged 2013–2017 M9 bundle and a fresh output directory.
+
+```sh
+julia --startup-file=no --project=. scripts/m12_second_outbreak_evidence.jl \
+  "$M9_BUNDLE" "$OUTPUT"
+```
+
+The synthetic comparison uses the 2015 native calendars and exposures of
+Hokkaido and HHS Region 1, with the same negative binomial shape and PCR
+beta-binomial concentration as the simulation panel. The reader skips source
+case counts and outlier flags. Both expectations have the same background
+activity and winter peak. The two-outbreak expectation adds a smooth summer
+peak centred on native week 30 with 10%, 25% or 50% of the first peak’s height
+before smoothing. The existing counter verifies one and two expected outbreaks
+and the unchanged first peak. The added peak also increases expected annual
+reports. The command prints that increase and the smoothed peak height ratio.
+
+The score sums the weekly log mass under the two-outbreak expectation minus
+that under the one-outbreak expectation for the same sampled reports. Weeks
+with identical expectations contribute zero. For each comparison, 1,999 draws
+from the one-outbreak expectation set a 5% upper-tail rank cutoff. A gain has
+to be positive and strictly exceed the cutoff to count as detection. A separate
+2,000 draws per expectation give the number of false detections and missed
+second outbreaks, and the mean gain when each expectation generates the reports.
+The comparison assumes both expected series and the reporting law are known
+in advance, including the date and height of the candidate summer peak.
+Failing the cutoff leaves a second outbreak unresolved. The count agreement
+criterion in the climate comparison remains unresolved. The command also writes
+settings and results to `run.toml`.
+
 ## Pilot pipeline (M1–M5)
 
 | Step | Script | Environment |
