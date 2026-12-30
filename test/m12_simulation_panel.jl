@@ -1,9 +1,33 @@
 using Dates, Random, RSVSeasonality, Statistics, TOML, Test
+using RSVSeasonality: TRANSMISSION_SCENARIOS
 
 include("../scripts/m12_simulation_panel.jl")
 const SimulationPanel = M12SimulationPanel
 const SimulationInputs = SimulationPanel.M9FittingInputs
 const SimulationFormat = SimulationInputs.M9BundleFormat
+
+@testset "Distinct simulation datasets for smoothing, calibration and evaluation" begin
+    smoothing = [only(SimulationPanel.observation_draws(scenario, :smoothing, index))
+                 for scenario in TRANSMISSION_SCENARIOS for index in 1:10]
+    calibration = [only(SimulationPanel.observation_draws(:monotonic, :calibration, index))
+                   for index in 1:100]
+    evaluation = [draw for scenario in TRANSMISSION_SCENARIOS
+                  for index in 1:(scenario in (:monotonic, :moderate_nonmonotonic) ? 100 : 20)
+                  for draw in SimulationPanel.observation_draws(scenario, :evaluation, index)]
+    draws = vcat(smoothing, calibration, evaluation)
+    @test allunique(getproperty.(draws, :simulation_id))
+    @test allunique([SimulationPanel.REPORTING_OFFSET_SEED; getproperty.(draws, :seed)])
+    @test all(draw -> draw.reporting == :constant, smoothing)
+    @test all(draw -> draw.reporting == :constant, calibration)
+
+    max_block = typemax(Int) ÷ 16
+    last_variants = SimulationPanel.observation_draws(:monotonic, :evaluation, max_block)
+    @test getproperty.(last_variants, :simulation_id) ==
+          ["evaluation-monotonic-$max_block",
+           "evaluation-monotonic-seasonal-reporting-$max_block",
+           "evaluation-monotonic-between-location-reporting-$max_block"]
+    @test getproperty.(last_variants, :seed) == 16 * max_block .+ [2, 9, 10]
+end
 
 function simulation_panel_week(start, i, denominator, count; split=:train)
     return SimulationInputs.NativeWeek(start, start + Day(6), (7i - 6):7i, year(start + Day(3)),
