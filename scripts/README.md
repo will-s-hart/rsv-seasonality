@@ -129,6 +129,21 @@ shape. An absent calibration row makes the cutoff unavailable. The run record
 gives the number of omitted rows in each file. For other simulation sets, omit
 the flag and provide one row for every dataset, including unfinished fits.
 
+To measure how much geographic prediction reduces detection of the moderate
+non-monotonic effect, add `--geographic="$GEOGRAPHIC_CSV"` before the positional
+arguments. Use `--planned-study` for the unconstrained versus monotonic
+comparison. Give `simulation_id,geographic_pass` for the same moderate-effect
+evaluation datasets, using `geographic_pass` from `interpret_climate_comparison`.
+It is true when the unconstrained model predicts at least as well in both
+countries, false when a complete comparison favours the monotonic model in
+either country, and blank when geographic prediction is unresolved.
+
+`geographic_detection_summary.csv` reports detection with geographic prediction
+required and the share of simulations detected before this requirement but
+excluded by it. Both use all planned moderate-effect datasets. A missing row
+leaves geography unknown. When any decisions are unresolved, the frequency
+bounds show what is possible if the missing evidence goes either way.
+
 The proposed calibration uses the upper-tail rank among the independent monotonic simulations. With *n* calibration gains, the rank probability for a new gain is (1 + the number of calibration gains at least as large) / (*n* + 1). The command computes the equivalent cutoff for the supplied `ALPHA` and requires the new gain to strictly exceed it. Ties at the cutoff fail to clear it. The rank statement applies to an exchangeable draw from the same generating scenario and fitting procedure. If any calibration pair is unusable or `ALPHA` is below 1/(*n* + 1), the cutoff and detection frequencies are blank.
 
 The output directory contains `detection_summary.csv` and `run.toml`. For each evaluation scenario, the summary gives the detected and undetected counts, the number of unusable comparisons, and the number of usable comparisons whose minimum is unresolved. When the cutoff is available, a known absence of a supported interior minimum counts as a non-detection even if the monotonic fit is unusable. That comparison still counts as unusable. A gain at or below the cutoff also counts as a non-detection even if the minimum is unresolved. When all simulations can be classified, the denominator is the number of evaluation simulations and the 95% Clopper–Pearson interval assumes independent evaluation draws within the scenario, conditional on the chosen cutoff. If the cutoff is available and any detection outcome is unresolved, the frequency and interval are blank. The possible frequency runs from counting every unresolved simulation as undetected to counting them all as detected. These bounds use all planned datasets in study mode and all supplied evaluation rows otherwise. Retain the fitting run records.

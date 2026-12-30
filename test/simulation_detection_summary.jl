@@ -287,3 +287,55 @@ end
             ["--planned-study", "--local-responses", calibration, evaluation, "0.05", joinpath(directory, "invalid")])
     end
 end
+
+@testset "Geographic prediction on the same moderate-effect simulations" begin
+    mktempdir() do directory
+        calibration = joinpath(directory, "calibration.csv")
+        evaluation = joinpath(directory, "evaluation.csv")
+        geography = joinpath(directory, "geography.csv")
+        write(calibration, comparison_csv(STUDY_CALIBRATION...))
+        write(evaluation, comparison_csv(
+            (study_score(:moderate_nonmonotonic, i, i <= 80 ? 97 : 96) for i in 1:100)...))
+        moderate_id(i) = only(observation_draws(:moderate_nonmonotonic, :evaluation, i)).simulation_id
+        rows = ["$(moderate_id(i)),$(i <= 65)" for i in 1:75]
+        header = "simulation_id,geographic_pass"
+        write(geography, join([header; reverse(rows); "$(moderate_id(76)),"], '\n') * "\n")
+        summarize(output) = detection_summary_cli(["--planned-study", "--geographic=$geography",
+                                                     calibration, evaluation, "0.05", output])
+
+        output = joinpath(directory, "incomplete_geography")
+        summarize(output)
+        @test summary_rows(output)["moderate_nonmonotonic"]["detection_frequency"] == "0.8"
+        file = "geographic_detection_summary.csv"
+        report = readlines(joinpath(output, file))
+        @test report[2] == "retained_detection,100,25,ok,65,30,,,,0.65,0.7"
+        @test report[3] == "detection_loss,100,25,ok,10,85,,,,0.1,0.15"
+        @test TOML.parsefile(joinpath(output, "run.toml"))["geographic_sha256"] ==
+              bytes2hex(sha256(read(geography)))
+
+        # Missing geography on known non-detections cannot change either answer.
+        open(geography, "a") do io
+            foreach(i -> println(io, moderate_id(i), ",true"), 76:80)
+        end
+        @test_throws "duplicate simulation ID" summarize(joinpath(directory, "duplicate"))
+        write(geography, join([header; rows; ["$(moderate_id(i)),true" for i in 76:80]], '\n') * "\n")
+        output = joinpath(directory, "resolved")
+        summarize(output)
+        report = readlines(joinpath(output, file))
+        @test startswith(report[2], "retained_detection,100,20,ok,70,30,0.7,")
+        @test startswith(report[3], "detection_loss,100,20,ok,10,90,0.1,")
+        @test parse(Float64, split(report[3], ',')[8]) ≈ 0.0490 atol=0.0001
+
+        write(calibration, comparison_csv(STUDY_CALIBRATION[1:99]...))
+        output = joinpath(directory, "incomplete_calibration")
+        summarize(output)
+        @test readlines(joinpath(output, file))[2] == "retained_detection,100,20,incomplete,,,,,,,"
+
+        open(geography, "a") do io
+            println(io, "evaluation-flat-1,true")
+        end
+        @test_throws "outside the planned moderate-effect evaluation" summarize(joinpath(directory, "unplanned"))
+        @test_throws "requires the planned unconstrained-versus-monotonic study" run_detection_summary(
+            calibration, evaluation, 0.05, joinpath(directory, "no_plan"); geographic_path=geography)
+    end
+end
