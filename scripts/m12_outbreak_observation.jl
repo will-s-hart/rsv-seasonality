@@ -22,17 +22,22 @@ function observation_draws(scenario_index, replicates)
             for replicate in 1:replicates]
 end
 
-function paired_counts(loc, weekly)
+function covered_schedule(loc)
     # The source coverage flag describes whether both numbers were available.
     # Match the expected series to the sampled series on this same calendar.
     eligible = findall(loc.weeks) do week
         return week.coverage == "present" && coalesce(week.denominator > 0, false)
     end
     starts = [first(loc.weeks[i].days) for i in eligible]
-    observations = [weekly[i].observation for i in eligible]
-    models = [weekly[i].model for i in eligible]
     years = [y => (day_index(Date(y, 1, 1), first(loc.dates)):
                    day_index(Date(y, 12, 31), first(loc.dates))) for y in YEARS]
+    return (; eligible, starts, years)
+end
+
+function paired_counts(loc, weekly)
+    (; eligible, starts, years) = covered_schedule(loc)
+    observations = [weekly[i].observation for i in eligible]
+    models = [weekly[i].model for i in eligible]
     return annual_surveillance_outbreaks(starts, observations, starts, models, years; RULE...)
 end
 
