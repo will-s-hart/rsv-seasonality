@@ -5,6 +5,49 @@ Julia entry points. Run them from the repository root. The model, fitting, scori
 - Package scripts use `julia --startup-file=no --project=. scripts/<name>.jl`.
 - Fitting scripts use the pinned environment: `julia --startup-file=no --project=environments/pilot-profile scripts/<name>.jl`. Its [README](../environments/pilot-profile/README.md) gives the arguments.
 
+## Fitting the climate response
+
+Use [m10_fit.jl](m10_fit.jl) with the [fitting bundle](../data/m9/README.md#reading-the-bundle-for-fitting). Supply only retained locations. Before model approval, use synthetic data outside the four pilot locations. The examples below generate all their weather, demography and surveillance in Julia. From a checkout, run
+
+```sh
+out=$(mktemp -d)
+julia --startup-file=no --project=environments/pilot-profile --threads=2 scripts/m10_synthetic.jl compare "$out/compare"
+julia --startup-file=no --project=environments/pilot-profile --threads=4 scripts/m10_synthetic.jl scale "$out/scale"
+```
+
+`compare` fits free, increasing and decreasing responses to the same decreasing climate effect. `scale` times one shared fit to 47 synthetic prefectures and ten synthetic regions, each region with two members. Each command writes a run record. The generator fixes immunity duration at 300 days and the fitted model uses the same value. These are numerical examples, outside the detection study.
+
+To fit a retained set of locations from a synthetic bundle in the fitting environment, use
+
+```julia
+include("scripts/m10_fit.jl")
+bundle = read_m9_bundle(ENV["M9_BUNDLE"])
+@assert bundle.data_kind == "synthetic"
+locations = available_locations(bundle)
+inputs = m10_inputs(locations)
+shared = ClimateNetwork(4)
+problem = m10_problem(inputs.panel, shared)
+result = m10_fit(problem)
+println(result.diagnostics)
+```
+
+Supply `LocationNetwork(shared)` for a penalised location input. Give `m10_problem` the keyword `change=true` for a separate baseline step in each eligible prefecture. Use `compare_networks(inputs.panel)` to fit both monotonic directions and the free network. For rainfall, use `rainfall=true` in location selection, input preparation and network construction or comparison. Set `through` to the last training date when preparing inputs, or `japan_through` for a shorter Japanese history. The fit stores the training scale and log-effect centre together. For an outcome-free geographic target from `geographic_fold_inputs`, use `target_climate_effect(m10_surface(problem, result), target, result.reference)`. This sets any local input to zero. For temporal prediction at retained site `i`, `m10_surface(problem, result; index=i)` uses its fitted input. The climate effect excludes any baseline change.
+
+`ClimateFormula(:linear)` and `ClimateFormula(:quadratic)` each accept `interaction=true`. `ClimateFormula(:minimum)` has its minimum at mean training weather. Use `training_fit_panel(inputs.panel, variant)` and `unrestricted_training_fit` for the existing constant and harmonic models. For the [proposed smoothing comparison](../notes/decisions.md#proposed), call `tune_network(locations, model)` on the retained set for each of `:free`, `:monotonic` and `:varying`. It fits through 2016, scores complete 2017 weeks and refits through 2017. It returns the candidates and flags an unavailable choice if a required fit fails. In the tuning year a baseline change absent from the training window has zero increment.
+
+## Comparing known and estimated climate effects
+
+Run a single constructed example with a decreasing climate effect and five fits on the same draw.
+
+```sh
+out=$(mktemp -d)
+julia --startup-file=no --project=environments/pilot-profile --threads=2 scripts/m12_example_recovery.jl "$out/example"
+```
+
+The [recovery calculation](../src/climate_recovery.jl) compares expected cases per sentinel or PCR positivity, using the same exposure in each pair. The CSV gives daily log effect errors and outbreak count errors by location and year for converged fits. Blank counts mean insufficient weekly context. All fits, including failures, appear in the run record.
+
+For a shared fit, call `climate_rises(x -> net(result.fit.weights[1:climate_parameters(net)], x), [row.climate for row in inputs.panel])`. Check convergence first. The [support rule](../src/climate_contrasts.jl) tests the paired means and one standard deviation above and below, with log rainfall at its mean if included. Use the returned `supported_interior_minimum` for the detection summary. A missing value leaves the field blank.
+
 ## Refit the constant-transmission comparator
 
 Use the baseline-screened four-location observation exports from 2013–2016 and 2017, the matching demography and weather, and `run.toml` from the [original simple-model comparison](https://github.com/will-s-hart/rsv-seasonality/pull/678). Choose a fresh output directory.
