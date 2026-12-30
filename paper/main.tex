@@ -335,14 +335,14 @@ The shape of the climate effect remains uncertain. The main analysis will
 quantify this uncertainty and compare the freely estimated climate effect
 with one constrained to vary monotonically.
 
-A separate preliminary fit uses 2013--2017 surveillance from the same four
-locations and averages the state-level climate effects within US regions
-(Fig.~\ref{fig:regional-preliminary}). The estimated climate multiplier
-shows implausibly steep week-to-week changes in Hokkaido and the US regions.
-The fit follows the broad seasonal patterns, but the highest fitted
-week differs from the highest reported week in all four locations. In HHS
-Region~1, the highest fitted summer positivity occurred in weeks with very
-few PCR tests, and the fit underestimates the rise in positivity in late 2017.
+A separate four-location fit averages state log climate effects by daily
+population in each US region (Fig.~\ref{fig:regional-preliminary}). We chose
+smoothing by predicting 2017 from fits through 2016 and refitted on all five
+years. The Region~1 multiplier more than tripled in a week as specific
+humidity rose, then more than halved as all states warmed and dried slightly.
+Such large changes in estimated transmission remain hard to explain
+biologically. The fit follows broad seasonal patterns and underestimates
+the late-2017 rise in Region~1 PCR positivity.
 
 \begin{figure}[p]
   \centering
@@ -388,8 +388,9 @@ few PCR tests, and the fit underestimates the rise in positivity in late 2017.
     lines show weekly geometric means of the daily climate multiplier before
     susceptible depletion. A multiplier of one
     denotes the geometric mean across the fitting period, weighting locations
-    equally. Gaps indicate weeks without usable surveillance. Some week-to-week
-    changes in the multiplier are implausibly steep. In Region~1, the three weeks
+    equally. Gaps indicate weeks without usable surveillance. The fit
+    uses smoothing selected on 2017 surveillance. Some week-to-week changes
+    in the multiplier remain implausibly steep. In Region~1, the three weeks
     with the highest fitted summer positivity had one, two and two PCR tests,
     with fewer than one expected positive in each. The fit underestimates the
     rise in late 2017. The figure

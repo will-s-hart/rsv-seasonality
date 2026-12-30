@@ -71,23 +71,35 @@ Rscript paper/plot-figures.R paper/figures "$M9_BUNDLE" "$RESPONSE_CSV"
 
 ### Preliminary regional fit
 
-Set `FIT_DIR` to the saved fit indexed under **Preliminary four-location
-regional fit, 30 December 2026, 09:00 London** in the project's private
-artifact index. To recreate the fit, use the same 2013–2017 empirical bundle
-as the surveillance panels. From the
-[fitting revision used for the figure](https://github.com/will-s-hart/rsv-seasonality/tree/579c0121e4d3fad0c16a4072e4c794226b3b438f),
-run the command below. The script selects Hokkaido, Okinawa and HHS Regions
-1 and 5, fits the shared climate response and writes `preliminary.svg` and a
-run record. Use a new `FIT_DIR` for this step.
+The temporal tuning check reproduced the parameters and curves of the
+original fit. To redraw the figure, set `FIT_DIR` to the saved fit indexed
+under **Preliminary four-location regional fit, 30 December 2026, 09:00
+London**. The tuning record is indexed under **Preliminary four-location
+regional fit with selected smoothing, 30 December 2026, 21:00 London**.
+
+To recreate the fit, use the same 2013–2017 empirical bundle as the
+surveillance panels. Set `FITTER_DIR` to a checkout of the
+[regional fitting revision](https://github.com/will-s-hart/rsv-seasonality/tree/86164a59469d295ef8e08659c766e54ac32477d7)
+with its `environments/pilot-profile` environment instantiated. Run the
+command from the paper checkout with a new `FIT_DIR`.
 
 ```sh
-julia --startup-file=no --project=environments/pilot-profile --threads=4 \
-  scripts/m10_preliminary.jl "$M9_BUNDLE" "$FIT_DIR"
+julia --startup-file=no --project="$FITTER_DIR/environments/pilot-profile" --threads=4 \
+  scripts/fit-preliminary-regional.jl "$FITTER_DIR" "$M9_BUNDLE" "$FIT_DIR"
 ```
 
-From the paper checkout, convert the saved SVG to PDF. The stylesheet
-enlarges the labels for print and the shorter PDF page crops the old
-footer. The corresponding details are in the manuscript caption.
+The script selects Hokkaido, Okinawa and HHS Regions 1 and 5. For this
+four-location temporal tuning check, it fits the network on 2013–2016
+at each of four smoothing strengths (0, 1, 10 and 100), chooses the
+strength with the highest total log predictive probability on complete
+2017 weeks, and refits on 2013–2017. A tie favours the smaller strength.
+Smoothing for the main study is planned on separate simulated datasets
+with pooled scores. The run record gives the tuning scores and
+optimisation diagnostics. On convergence the script writes fitted
+weekly series and `preliminary.svg`.
+
+Convert the saved SVG to PDF with larger labels for print. The page height
+leaves the figure notes to the manuscript caption.
 
 ```sh
 rsvg-convert --format pdf --stylesheet paper/preliminary-regional-fit.css \
