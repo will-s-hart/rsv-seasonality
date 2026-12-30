@@ -71,13 +71,7 @@ Rscript paper/plot-figures.R paper/figures "$M9_BUNDLE" "$RESPONSE_CSV"
 
 ### Preliminary regional fit
 
-The temporal tuning check reproduced the parameters and curves of the
-original fit. To redraw the figure, set `FIT_DIR` to the saved fit indexed
-under **Preliminary four-location regional fit, 30 December 2026, 09:00
-London**. The tuning record is indexed under **Preliminary four-location
-regional fit with selected smoothing, 30 December 2026, 21:00 London**.
-
-To recreate the fit, use the same 2013–2017 empirical bundle as the
+To recreate the fits, use the same 2013–2017 empirical bundle as the
 surveillance panels. Set `FITTER_DIR` to a checkout of the
 [regional fitting revision](https://github.com/will-s-hart/rsv-seasonality/tree/86164a59469d295ef8e08659c766e54ac32477d7)
 with its `environments/pilot-profile` environment instantiated. Run the
@@ -94,17 +88,18 @@ at each of four smoothing strengths (0, 1, 10 and 100), chooses the
 strength with the highest total log predictive probability on complete
 2017 weeks, and refits on 2013–2017. A tie favours the smaller strength.
 Smoothing for the main study is planned on separate simulated datasets
-with pooled scores. The run record gives the tuning scores and
-optimisation diagnostics. On convergence the script writes fitted
-weekly series and `preliminary.svg`.
+with pooled scores.
 
-Convert the saved SVG to PDF with larger labels for print. The page height
-leaves the figure notes to the manuscript caption.
+The script also refits at strengths 10 and 100, the two stronger
+penalties in the original grid. It records the tuning scores and
+optimisation diagnostics and saves the matched weekly series. Figure S3
+shows the selected fit and the strongest sensitivity fit. Use
+`--figure "$FIT_DIR"` in place of `"$M9_BUNDLE" "$FIT_DIR"` in the
+command above to redraw the comparison from the saved series.
 
 ```sh
-rsvg-convert --format pdf --stylesheet paper/preliminary-regional-fit.css \
-  --page-width 1120px --page-height 766px \
-  --output paper/figures/preliminary-regional-fit.pdf "$FIT_DIR/preliminary.svg"
+rsvg-convert --format pdf --output paper/figures/preliminary-regional-fit.pdf \
+  "$FIT_DIR/comparison.svg"
 ```
 
 ### Observed outbreak-count map

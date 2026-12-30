@@ -335,14 +335,14 @@ The shape of the climate effect remains uncertain. The main analysis will
 quantify this uncertainty and compare the freely estimated climate effect
 with one constrained to vary monotonically.
 
-A separate four-location fit averages state log climate effects by daily
-population in each US region (Fig.~\ref{fig:regional-preliminary}). We chose
-smoothing by predicting 2017 from fits through 2016 and refitted on all five
-years. The Region~1 multiplier more than tripled in a week as specific
-humidity rose, then more than halved as all states warmed and dried slightly.
-Such large changes in estimated transmission remain hard to explain
-biologically. The fit follows broad seasonal patterns and underestimates
-the late-2017 rise in Region~1 PCR positivity.
+In the four-location refit, smoothing selected by predicting 2017 gave an
+abrupt change in the Region~1 multiplier (Fig.~\ref{fig:regional-preliminary}).
+It more than tripled as specific humidity rose, then more than halved as
+all states warmed and specific humidity fell slightly. Only four or five
+tests were positive in each of those three weeks. Stronger smoothing
+removed this swing and retained the broad seasons, with worse predictions
+for 2017. Both fits underestimated the late-2017 rise in Region~1 positivity.
+The magnitude of short-term transmission changes remains uncertain.
 
 \begin{figure}[p]
   \centering
@@ -382,20 +382,17 @@ the late-2017 rise in Region~1 PCR positivity.
 \begin{figure}[p]
   \centering
   \includegraphics[width=\linewidth,height=0.74\textheight,keepaspectratio]{preliminary-regional-fit}
-  \caption{Preliminary renewal model fit in Hokkaido, Okinawa and HHS Regions
-    1 and 5, 2013--2017. Points show reported cases per sentinel site in Japan
-    and PCR test positivity in the US. Blue lines show fitted values. Orange
-    lines show weekly geometric means of the daily climate multiplier before
-    susceptible depletion. A multiplier of one
-    denotes the geometric mean across the fitting period, weighting locations
-    equally. Gaps indicate weeks without usable surveillance. The fit
-    uses smoothing selected on 2017 surveillance. Some week-to-week changes
-    in the multiplier remain implausibly steep. In Region~1, the three weeks
-    with the highest fitted summer positivity had one, two and two PCR tests,
-    with fewer than one expected positive in each. The fit underestimates the
-    rise in late 2017. The figure
-    shows one fit with the mean duration of immunity fixed at 300 days and
-    no uncertainty intervals.}
+  \caption{Preliminary renewal model fits, 2013--2017. Points show cases per
+    sentinel site in Hokkaido and Okinawa and PCR positivity in HHS Regions
+    1 and 5. Open circles mark weeks with at most two tests in Region~1.
+    Lines show point estimates for surveillance (left) and the climate
+    multiplier (right) under smoothing selected by predicting 2017 (solid)
+    and the strongest smoothing compared (dashed). The multiplier is the weekly
+    geometric mean of the daily climate effect before susceptible depletion.
+    One denotes the geometric mean across fitting days, weighting locations
+    equally. The US fits average state log multipliers by daily population.
+    Gaps mark weeks without usable surveillance. Mean immunity duration was
+    fixed at 300 days.}
   \label{fig:regional-preliminary}
 \end{figure}
 \end{landscape}
