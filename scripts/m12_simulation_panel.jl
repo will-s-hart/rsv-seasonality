@@ -311,7 +311,8 @@ function local_parameters_record(input)
 end
 
 function main(args)
-    length(args) == 5 || error("usage: julia --project=. $ENTRY_POINT BUNDLE OUTPUT SCENARIO ROLE INDEX")
+    length(args) == 5 ||
+        error("usage: julia --project=. $ENTRY_POINT BUNDLE OUTPUT SCENARIO {smoothing|calibration|evaluation} INDEX")
     bundle_dir, output = abspath.(args[1:2])
     scenario, role = Symbol.(args[3:4])
     index = parse(Int, args[5])
