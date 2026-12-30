@@ -98,7 +98,7 @@ end
     @test shifted[2] > unchanged[2]
 end
 
-@testset "Generic scenario arithmetic and distinct replicate streams" begin
+@testset "Generic scenario arithmetic" begin
     weather = Float32[-1 0 1; -1 0 1]
     effects = simulation_climate_effect(:moderate_nonmonotonic, weather; moderate_multiplier=1.20f0)
     @test eltype(effects) == Float32
@@ -117,14 +117,32 @@ end
     end
     parameters = [1.20, log(1.6)]
     @test dual_gradient(loss, parameters) ≈ central_difference_gradient(loss, parameters) rtol=1e-6
+end
 
-    calibration = [simulation_replicate(:monotonic, :calibration, i) for i in 1:10]
-    evaluation = [simulation_replicate(scenario, :evaluation, i)
-                  for scenario in TRANSMISSION_SCENARIOS for i in 1:10]
-    both = vcat(calibration, evaluation)
-    @test allunique(getproperty.(both, :simulation_id))
-    @test allunique(getproperty.(both, :seed))
-    @test first(calibration) == simulation_replicate(:monotonic, :calibration, 1)
+@testset "Replicate seed bounds and stable calibration and evaluation IDs" begin
+    max_block = typemax(Int) ÷ 16
+    @test simulation_replicate(:monotonic, :calibration, max_block) ==
+          (simulation_id="calibration-monotonic-$max_block", seed=16 * max_block)
+    legacy_scenarios = (:flat, :monotonic, :monotonic_rainfall, :japan_baseline_change,
+                        :moderate_nonmonotonic, :temperature_humidity_interaction, :warm_humid_peak, :calendar)
+    for (ordinal, scenario) in enumerate(legacy_scenarios)
+        @test simulation_replicate(scenario, :evaluation, max_block) ==
+              (simulation_id="evaluation-$scenario-$max_block", seed=16 * max_block + ordinal)
+        max_index = (max_block - ordinal) ÷ length(legacy_scenarios) + 1
+        first_draw = simulation_replicate(scenario, :smoothing, 1)
+        @test first_draw == (simulation_id="smoothing-$scenario-1", seed=16 * ordinal + 11)
+        last_seed = simulation_replicate(scenario, :smoothing, big(max_index)).seed
+        @test 16 * (max_block - 7) <= last_seed <= typemax(Int)
+        @test mod(last_seed, 16) == 11
+        @test_throws ArgumentError simulation_replicate(scenario, :smoothing, max_index + 1)
+    end
+    for role in (:calibration, :evaluation)
+        @test_throws ArgumentError simulation_replicate(:monotonic, role, max_block + 1)
+    end
+    for role in (:smoothing, :calibration, :evaluation), index in (0, -1, true, typemax(UInt128))
+        @test_throws ArgumentError simulation_replicate(:monotonic, role, index)
+    end
     @test_throws ArgumentError simulation_replicate(:flat, :calibration, 1)
-    @test_throws ArgumentError simulation_replicate(:monotonic, :evaluation, 0)
+    @test_throws ArgumentError simulation_replicate(:monotonic, :other, 1)
+    @test_throws ArgumentError simulation_replicate(:other, :smoothing, 1)
 end

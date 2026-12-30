@@ -156,16 +156,35 @@ end
     simulation_replicate(scenario, role, index)
 
 A stable identifier and RNG seed for a simulation replicate. Use distinct RNG
-instances seeded independently from these values. Only the plain monotonic
-scenario may calibrate the detection cutoff. `index` starts at one within
-each scenario and role. Replicate counts are set separately.
+instances seeded independently from these values. The `:smoothing` and
+`:evaluation` roles support every scenario. Only the plain monotonic scenario
+may use `:calibration` to calibrate the detection cutoff. `index` starts at one
+within each scenario and role. Replicate counts are set separately.
 """
 function simulation_replicate(scenario::Symbol, role::Symbol, index::Integer)
     _check_transmission_scenario(scenario)
-    role == :evaluation || (role == :calibration && scenario == :monotonic) ||
+    role in (:smoothing, :calibration, :evaluation) ||
+        throw(ArgumentError("unknown simulation role: $role"))
+    (role != :calibration || scenario == :monotonic) ||
         throw(ArgumentError("only the plain monotonic scenario can be used for calibration"))
-    !(index isa Bool) && 0 < index <= (typemax(Int) - 8) ÷ 16 ||
+
+    # Each block of 16 seeds reserves 0–10 for calibration and evaluation,
+    # including both evaluation reporting variants. Assign residue 11 to
+    # smoothing, with one block per scenario and index. Block zero is unused
+    # by replicates (seed 11 is already used for fixed reporting offsets).
+    scenario_ordinal = findfirst(==(scenario), TRANSMISSION_SCENARIOS)
+    max_block = typemax(Int) ÷ 16
+    max_index = role == :smoothing ?
+        (max_block - scenario_ordinal) ÷ length(TRANSMISSION_SCENARIOS) + 1 : max_block
+    !(index isa Bool) && 0 < index <= max_index ||
         throw(ArgumentError("replicate index must be a positive integer in the supported seed range"))
-    stream = role == :calibration ? 0 : findfirst(==(scenario), TRANSMISSION_SCENARIOS)
-    return (; simulation_id="$role-$scenario-$index", seed=16 * Int(index) + stream)
+
+    seed = if role == :smoothing
+        block = length(TRANSMISSION_SCENARIOS) * (Int(index) - 1) + scenario_ordinal
+        16 * block + 11
+    else
+        stream = role == :calibration ? 0 : scenario_ordinal
+        16 * Int(index) + stream
+    end
+    return (; simulation_id="$role-$scenario-$index", seed)
 end

@@ -11,10 +11,10 @@ Use the full [M9 analysis bundle](../data/m9/README.md) to generate one syntheti
 
 ```sh
 julia --startup-file=no --project=. scripts/m12_simulation_panel.jl \
-  "$M9_BUNDLE" "$OUTPUT" monotonic evaluation 1
+  "$M9_BUNDLE" "$OUTPUT" monotonic smoothing 1
 ```
 
-Choose a fresh output directory and a positive replicate index. Evaluation scenarios are `flat`, `monotonic`, `monotonic_rainfall`, `japan_baseline_change`, `moderate_nonmonotonic`, `temperature_humidity_interaction`, `warm_humid_peak` and `calendar`. Use `monotonic calibration` for a separate observation draw with the same generating parameters. The `monotonic evaluation` run produces constant, seasonal and between-location reporting draws from the same daily infections. The fixed between-location offset assignment uses the M9 order of prefectures and HHS regions within country.
+Choose a fresh output directory and a positive replicate index. The `smoothing` and `evaluation` roles support all eight scenarios. These are `flat`, `monotonic`, `monotonic_rainfall`, `japan_baseline_change`, `moderate_nonmonotonic`, `temperature_humidity_interaction`, `warm_humid_peak` and `calendar`. Each smoothing replicate produces one constant-reporting dataset, with its own identifier and random seed for choosing the smoothing strength. Use `monotonic calibration` for separate constant-reporting datasets to set the detection cutoff. The `monotonic evaluation` run produces constant, seasonal and between-location reporting draws from the same daily infections. The fixed between-location offset assignment uses the M9 order of prefectures and HHS regions within country.
 
 Each simulation ID has its own version 1 M9 bundle. Pass `"$OUTPUT/<simulation-id>"` to [the fitting reader](../data/m9/README.md#reading-the-bundle-for-fitting). Weeks retain the source exposure, calendar split and eligibility under the default likelihood. The PCR outlier field is blank for synthetic counts.
 
