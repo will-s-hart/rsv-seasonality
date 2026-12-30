@@ -3,6 +3,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{graphicx}
+\usepackage{pdflscape}
 \usepackage[pass]{geometry}
 \usepackage[hidelinks]{hyperref}
 
@@ -334,6 +335,14 @@ The shape of the climate effect remains uncertain. The main analysis will
 quantify this uncertainty and compare the freely estimated climate effect
 with one constrained to vary monotonically.
 
+A separate preliminary fit uses 2013--2017 surveillance from the same four
+locations and averages the state-level climate effects within US regions
+(Fig.~\ref{fig:regional-preliminary}). It follows the broad seasonal pattern.
+The highest fitted week differs from the highest reported week in each location. In HHS Region~1,
+the largest fitted summer positivity occurred in a week with one PCR test
+and fewer than one expected positive result. The fitted climate multiplier
+changes sharply between some consecutive weeks in Hokkaido and the US regions.
+
 \begin{figure}[p]
   \centering
   \includegraphics[width=\linewidth]{preliminary-climate-response}
@@ -366,6 +375,21 @@ with one constrained to vary monotonically.
   Points mark native week midpoints. The regions are as reported by CDC
   and include US territories where applicable. Data are from the National
   Respiratory and Enteric Virus Surveillance System \citep{cdc}.}{fig:us}
+
+\clearpage
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\linewidth,height=0.83\textheight,keepaspectratio]{preliminary-regional-fit}
+  \caption{Preliminary renewal model fit in Hokkaido, Okinawa and HHS Regions
+    1 and 5, 2013--2017. Points and blue lines show reported and fitted cases
+    per sentinel or PCR test positivity. Orange lines show weekly geometric
+    means of the daily climate multiplier before susceptible depletion.
+    One denotes the geometric mean over training days, with equal weight
+    per location. Gaps indicate weeks without usable surveillance.}
+  \label{fig:regional-preliminary}
+\end{figure}
+\end{landscape}
 
 \clearpage
 \endgroup
