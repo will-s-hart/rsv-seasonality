@@ -207,48 +207,46 @@ priority to higher peaks and earlier ties. Week midpoints date peaks and
 assign years. Counts in 2014--2016 require a complete year and 16 weeks on
 each side. The height ratio requires two peaks and a positive first height.
 
-We draw weekly reports from the observation models at fixed fitted parameters
-and known site or test totals, keeping the outbreak rule, calendar and
-available weeks. A covered year can have zero peaks. On common coverage we
-report count probabilities and ranked probability scores against observed
-counts by location and year. We describe observed and expected counts,
-dates and heights. Sampling can add peaks and give similar count
-distributions for one- and two-peak expectations. The count criterion stays
-unresolved until an agreement rule is calibrated against known expectations
-across peak heights, dates and reporting conditions.
+We sample weekly reports at fixed fitted parameters and known site or test
+totals. We apply the same outbreak rule and coverage to draws and observations.
+We describe counts, dates and heights, recording zero for covered years without a peak.
+Ranked probability scores compare predicted cumulative probabilities for counts
+in sampled reports with observed counts. These scores are descriptive pending
+calibration. Agreement on outbreak numbers in expected surveillance remains unresolved.
 
-We rerun the model with no climate effect, a monotonic effect centred on
-the same training weather, or the hot, humid rise capped at its supported
-intermediate minimum where both inputs meet or exceed their values there.
-We cap log effects before averaging states. To test depletion, we fix the
-susceptible proportion at its fitted daily mean over whole seasonal years.
-We scale the baseline to match closing and prehistory mean incidence over
-the longest generation lag. This requires positive opening incidence and a
-balancing log multiplier in \([-10,10]\). Figure~3 compares trajectories.
+We rerun the model without climate, with a monotonic effect centred on the
+same training weather, and with the hot, humid rise capped at the intermediate
+minimum where both inputs reach or exceed their values there. We cap log
+effects before averaging states. Figure~3 shows where removing the rise changes
+two outbreaks to one, with uncertainty. This comparison requires observed
+weather to support the minimum. To test depletion, we fix susceptibility at its mean over whole
+seasonal years and scale the baseline to match closing and prehistory mean
+incidence over the longest generation lag. We require positive opening
+incidence and a balancing log multiplier in \([-10,10]\).
 
 \subsection{Simulation study and interpretation}
 
-Using observed weather we simulate constant transmission, a decreasing response
-alone or with rainfall or Japan's baseline change, rises at both extremes,
-a temperature--humidity interaction, a localised warm, humid peak, and
-calendar seasonality alone. The proposed moderate effect raises transmission
-20\% one standard deviation above or below both means, relative to their joint
-mean. We check that those conditions occur. We use country averages from
-pilot linear fits and 300 days of mean immunity. We compare network and
-formula errors in centred log climate effects and expected annual counts.
-With monotonic infections fixed, twofold variation in reporting across seasons
-tests false detection and across locations tests spurious differences in
-local responses.
+Using observed weather we simulate constant transmission, a decreasing
+response alone or with rainfall or Japan's baseline change, rises at both
+extremes, a temperature--humidity interaction, a localised warm, humid peak,
+and calendar seasonality alone. The moderate effect raises transmission by
+20\% from the joint mean to one standard deviation above or below both means.
+We check that these
+conditions occur. We use country averages from pilot linear fits and mean
+immunity of 300 days. We compare network and formula errors in centred log
+effects and expected annual counts. With monotonic infections fixed, twofold
+reporting variation across seasons tests false detection and variation
+across locations tests spurious differences in local responses.
 
-We propose choosing smoothing for each model and setting on ten datasets
-per scenario with constant reporting. We fit 2013--2016 and maximise total
-2017 log predictive score on a common grid. Full-panel fits to observations
-and simulations use these strengths and choose monotonic direction anew.
-We estimate the 5\% upper-tail cutoff on 100 separate monotonic datasets.
-For each sensitivity we refit those same datasets with its own procedure and
-set its own cutoff. Independent evaluation uses 100 datasets each for the
-monotonic and moderate effects, 20 per other scenario, and the monotonic
-reporting variants.
+We fit 2013--2016 in 80 separate constant-reporting datasets, ten per scenario.
+We pool their 2017 log predictive scores on a common grid to choose one smoothing
+strength per model and fitting configuration. We reuse it for the corresponding
+full-panel fits to observed, calibration and evaluation data, choosing monotonic
+direction anew. We check that the two networks fit about equally well when the
+simulated effect is monotonic. We estimate the 5\% upper-tail cutoff on 100
+separate monotonic datasets, refitting them for each sensitivity's cutoff.
+Independent evaluation uses 100 datasets each for the monotonic and moderate
+effects, 20 per other scenario, and the monotonic reporting variants.
 
 Detection requires an observed-weather minimum and a positive unpenalised
 log-likelihood gain over the monotonic fit strictly above the calibrated
@@ -467,7 +465,7 @@ Figure layouts for three possible conclusions about a non-monotonic climate effe
   Fitted and altered models\par
   Outbreak counts, timing and intervals
 }{%
-  \textbf{Supported.} The trajectories show where the hot, humid rise changes the second outbreak.\par
+  \textbf{Supported.} Show where removing the hot, humid rise changes two outbreaks to one, with uncertainty.\par
   \textbf{Not needed.} The monotonic scenario retains the second outbreak
   and fixing the susceptible proportion tests why.\par
   \textbf{Unclear.} Changes in outbreaks vary across plausible fits or scenarios.
