@@ -36,6 +36,38 @@ Each simulation ID has its own version 1 M9 bundle. Pass `"$OUTPUT/<simulation-i
 
 The parent directory holds `daily_truth.csv` with infections, susceptible counts at the start of each day, and the contributions to log reproduction potential. `weekly_truth.csv` gives generating expectations for each reporting draw wherever exposure is known, including weeks withheld by the source eligibility mask. `run.toml` records the generating settings, weather scales, reporting offsets, replicate seeds and input digests. Temperature, humidity and raw rainfall in millimetres are scaled on 2013–2017 weather, weighting locations and their dates equally, with daily state population shares within HHS regions. The generator also uses the December 2012 weather to advance the opening days of each native calendar.
 
+## Profile opening susceptibility and reporting on simulated surveillance
+
+```sh
+julia --startup-file=no --threads=4 --project=environments/pilot-profile \
+  scripts/m12_nuisance_profiles.jl "results/m12_nuisance_profiles/$RUN_ID"
+```
+
+The command generates two years of surveillance in two synthetic locations and
+fits one shared neural climate response. Choose a fresh output directory. At
+each preset grid point, it holds either the opening susceptible fraction or
+the reporting coefficient fixed in the simulated Japanese location and refits
+all other free parameters jointly. The reporting coefficient multiplies
+delayed infections before applying the sentinel-site offset. The opening
+fraction is a share of all residents at the start of the first week. All fits
+use the same observations and no climate penalty. Mean immunity duration is
+fixed at 300 days.
+
+`profile.csv` reports unpenalised weekly surveillance log likelihoods and
+changes in the centred daily log climate effect relative to the unrestricted
+fit. Each point selects the highest likelihood fit that passes the free gradient
+and bound checks, or the highest likelihood fit overall if every candidate
+fails. The table flags the highest likelihood candidate and qualification
+separately, and records the start for each candidate. Each fixed point starts
+from the same seeds and the first unrestricted fit. A second pass uses the
+best interior endpoint at each point and the closest qualifying neighbour
+from the first pass, where available. The unrestricted fit uses the highest
+qualifying fixed fit in place of a neighbour. `weekly.csv` and `daily.csv` save all
+candidate curves, including unsuccessful fits. `run.toml` records the generating
+settings, fitted parameters and convergence diagnostics. This demonstration
+uses the dense training fitter. The study profiles still need the regional
+fitter.
+
 ## Check how surveillance sampling changes annual outbreak counts
 
 Use the full 2013–2017 M9 bundle and a fresh output directory.
