@@ -118,24 +118,33 @@ function summarize_scenario(comparisons, cutoff; local_responses=false)
     usable = filter(comparison -> !ismissing(comparison.gain), comparisons)
     unusable = total - length(usable)
     unresolved = count(comparison -> ismissing(comparison.supported_shape), usable)
-    if ismissing(cutoff)
-        return (; total, unusable, unresolved, detected=missing, not_detected=missing,
-                frequency=missing, lower=missing, upper=missing, possible_lower=missing, possible_upper=missing)
-    end
+    ismissing(cutoff) && return (; total, unusable, unresolved, unavailable_frequency()...)
 
     decisions = map(comparisons) do comparison
         gain, shape = comparison.gain, comparison.supported_shape
         return local_responses ? detects_local_climate_difference(gain, cutoff, shape) :
-               shape & clears_calibrated_fit_gain(gain, cutoff)
+               nonmonotonic_detection(comparison, cutoff)
     end
+    return (; total, unusable, unresolved, decision_frequency(decisions)...)
+end
+
+nonmonotonic_detection(comparison, cutoff) =
+    comparison.supported_shape & clears_calibrated_fit_gain(comparison.gain, cutoff)
+
+unavailable_frequency() =
+    (; detected=missing, not_detected=missing, frequency=missing, lower=missing,
+       upper=missing, possible_lower=missing, possible_upper=missing)
+
+function decision_frequency(decisions)
+    total = length(decisions)
     detected = count(decision -> decision === true, decisions)
     not_detected = count(decision -> decision === false, decisions)
     if detected + not_detected != total
-        return (; total, unusable, unresolved, detected, not_detected, frequency=missing, lower=missing, upper=missing,
+        return (; detected, not_detected, frequency=missing, lower=missing, upper=missing,
                 possible_lower=detected / total, possible_upper=(total - not_detected) / total)
     end
     lower, upper = exact_binomial_interval(detected, total)
-    return (; total, unusable, unresolved, detected, not_detected, frequency=detected / total,
+    return (; detected, not_detected, frequency=detected / total,
             lower, upper, possible_lower=missing, possible_upper=missing)
 end
 
@@ -155,8 +164,48 @@ function detection_summary(io, calibration, evaluation; local_responses=false)
     end
 end
 
+function read_geographic_comparisons(csv, source, planned_ids)
+    lines = eachline(IOBuffer(csv))
+    !isempty(lines) && first(lines) == "simulation_id,geographic_pass" ||
+        error("$source: expected simulation_id,geographic_pass header")
+    decisions = Dict{String,Union{Missing,Bool}}()
+    for (index, line) in enumerate(lines)
+        context = "$source:$(index + 1)"
+        fields = split(line, ','; keepempty=true)
+        length(fields) == 2 || error("$context: expected two fields")
+        id, decision = fields
+        id in planned_ids || error("$context: simulation ID $id is outside the planned moderate-effect evaluation")
+        haskey(decisions, id) && error("$context: duplicate simulation ID $id")
+        decision in ("", "true", "false") || error("$context: invalid geographic prediction result")
+        decisions[id] = isempty(decision) ? missing : decision == "true"
+    end
+    return decisions
+end
+
+# geographic_pass comes from interpret_climate_comparison on the matched native
+# weeks. It is true for ties or an unconstrained lead in both countries, false
+# for a monotonic lead with complete comparison, and missing otherwise.
+function geographic_detection_summary(io, calibration, evaluation, geography)
+    geography_decisions = [get(geography, c.simulation_id, missing) for c in evaluation]
+    println(io, "quantity,evaluation_total,geography_unavailable,calibration_status,",
+            "positive,negative,frequency,lower_95,upper_95,possible_frequency_lower,possible_frequency_upper")
+    retained = loss = unavailable_frequency()
+    if !ismissing(calibration.cutoff)
+        detection = [nonmonotonic_detection(c, calibration.cutoff) for c in evaluation]
+        retained = decision_frequency(detection .& geography_decisions)
+        loss = decision_frequency(detection .& .!geography_decisions)
+    end
+    for (quantity, result) in (("retained_detection", retained), ("detection_loss", loss))
+        row = (quantity, length(evaluation), count(ismissing, geography_decisions), calibration.status, result...)
+        println(io, join((coalesce(value, "") for value in row), ','))
+    end
+end
+
 function run_detection_summary(calibration_path, evaluation_path, alpha, output;
-                               local_responses=false, planned_study=false)
+                               local_responses=false, planned_study=false, geographic_path=nothing)
+    if !isnothing(geographic_path) && (!planned_study || local_responses)
+        error("Geographic prediction requires the planned unconstrained-versus-monotonic study")
+    end
     started = now(UTC)
     calibration_csv, evaluation_csv = read(calibration_path, String), read(evaluation_path, String)
     calibration, calibration_ids = read_comparisons(calibration_csv, calibration_path;
@@ -170,6 +219,12 @@ function run_detection_summary(calibration_path, evaluation_path, alpha, output;
         evaluation = complete_comparisons(evaluation, planned_evaluation, evaluation_path)
     end
     cutoff = calibrate_gain(calibration, alpha)
+    geography = if !isnothing(geographic_path)
+        moderate = filter(c -> c.scenario == "moderate_nonmonotonic", evaluation)
+        csv = read(geographic_path, String)
+        comparisons = read_geographic_comparisons(csv, geographic_path, Set(c.simulation_id for c in moderate))
+        (; moderate, comparisons, sha256=bytes2hex(sha256(csv)))
+    end
 
     repo = dirname(@__DIR__)
     record = Dict(
@@ -190,12 +245,20 @@ function run_detection_summary(calibration_path, evaluation_path, alpha, output;
         record["calibration_omitted"] = length(calibration) - length(calibration_ids)
         record["evaluation_omitted"] = length(evaluation) - length(evaluation_ids)
     end
+    if !isnothing(geography)
+        record["geographic_sha256"] = geography.sha256
+    end
     output = abspath(output)
     ispath(output) && error("Output already exists at $output")
     mkpath(dirname(output))
     mktempdir(dirname(output)) do directory
         open(joinpath(directory, "detection_summary.csv"), "w") do io
             detection_summary(io, cutoff, evaluation; local_responses)
+        end
+        if !isnothing(geography)
+            open(joinpath(directory, "geographic_detection_summary.csv"), "w") do io
+                geographic_detection_summary(io, cutoff, geography.moderate, geography.comparisons)
+            end
         end
         record["end_utc"] = string(now(UTC))
         open(joinpath(directory, "run.toml"), "w") do io
@@ -206,13 +269,19 @@ function run_detection_summary(calibration_path, evaluation_path, alpha, output;
 end
 
 function detection_summary_cli(args)
-    usage = "usage: simulation_detection_summary.jl [--planned-study] [--local-responses] CALIBRATION.csv EVALUATION.csv ALPHA OUTPUT_DIR"
+    usage = "usage: simulation_detection_summary.jl [--planned-study] [--local-responses] [--geographic=FILE] CALIBRATION.csv EVALUATION.csv ALPHA OUTPUT_DIR"
     length(args) >= 4 || error(usage)
     flags = args[1:end-4]
-    allunique(flags) && all(flag -> flag in ("--planned-study", "--local-responses"), flags) || error(usage)
+    geographic_flags = filter(startswith("--geographic="), flags)
+    length(geographic_flags) <= 1 && allunique(flags) &&
+        all(flag -> flag in ("--planned-study", "--local-responses") || flag in geographic_flags, flags) ||
+        error(usage)
+    geographic_path = isempty(geographic_flags) ? nothing : split(only(geographic_flags), '='; limit=2)[2]
+    geographic_path == "" && error(usage)
     calibration, evaluation, alpha, output = args[end-3:end]
     run_detection_summary(calibration, evaluation, parse(Float64, alpha), output;
-                          planned_study="--planned-study" in flags, local_responses="--local-responses" in flags)
+                          planned_study="--planned-study" in flags, local_responses="--local-responses" in flags,
+                          geographic_path)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
