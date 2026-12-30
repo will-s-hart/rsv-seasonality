@@ -52,6 +52,37 @@ repetition, since location-years repeat the same weather, demography and
 expected surveillance. The exercise measures observation noise at these settings
 before any model fitting. The seeds and input digests are in `run.toml`.
 
+## Weather support for humidity contrasts
+
+Use the full [M9 analysis bundle](../data/m9/README.md) to find where the same
+location had weather near two adjacent specific humidity levels at a fixed
+temperature in 2013–2017. The command reads weather and HHS state populations,
+along with the tables that identify locations and state membership.
+
+```sh
+julia --startup-file=no --project=. scripts/m12_humidity_contrast_support.jl \
+  "$M9_BUNDLE" "$OUTPUT"
+```
+
+Choose a fresh output directory. The command records its settings and inputs in
+`run.toml` and writes three tables. `location_year.csv` gives the equivalent days
+near each endpoint and whether both meet the seven-day threshold in that year.
+`location_support.csv` marks an increment as supported in a location if at
+least three years meet the threshold at both endpoints. `country_support.csv`
+gives the number of supported locations and the total in each country for every
+increment. Each prefecture contributes one equivalent day when its weather lies
+inside the bin. An HHS region contributes the sum of the daily population shares
+of the states whose weather lies inside it. Different states can contribute
+to the two endpoints within the same region.
+
+The fixed temperatures are 5, 15 and 25 °C with 1 °C half-widths. Humidity bins
+are 1 g/kg wide, centred at integers from 1 to 25 g/kg, and include the lower
+edge. For the shared response, show each supported increment with the Japanese
+and US coverage counts. For the location-specific response, use the increments
+supported in that location. Each mark represents the difference in log climate
+effect between the bin centres at the exact fixed temperature. Display
+increments separately to preserve gaps and changes in the contributing locations.
+
 ## Simulation study detection frequencies
 
 Summarise how often the fitted climate effect has a supported interior minimum and the unconstrained model fits better than the monotonic model.

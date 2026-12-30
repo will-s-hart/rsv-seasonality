@@ -256,3 +256,4 @@ include("outbreak_uncertainty.jl")
 include("climate_comparison.jl")
 
 include("m12_simulation_panel.jl")
+include("m12_humidity_contrast_support.jl")
