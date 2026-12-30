@@ -3,6 +3,7 @@ module M9FittingInputs
 using Dates
 using RSVSeasonality: Demography, JapanObservation, SentinelSites, ReportingUnknown,
     USObservation, ReportedTests, PCR, GeographicTarget, GeographicWeek
+import RSVSeasonality: _geographic_reporting_offset
 using TOML
 
 include("m9_bundle_format.jl")
@@ -240,7 +241,11 @@ end
 # The geographic comparison has one outer evaluation window. The preliminary
 # train/tune split is available to choose settings within retained locations.
 _geographic_week(week) =
-    Date(2013, 1, 1) <= week.start_date <= week.end_date <= Date(2017, 12, 31)
+    Date(2013, 1, 1) <= week.start_date <= week.end_date <= LAST_DAY
+
+_geographic_reporting_offset(location::FittingLocation) =
+    _geographic_reporting_offset(location.country_code, first(location.population),
+                                 Iterators.filter(_geographic_week, location.weeks))
 
 """
     geographic_fold_inputs(bundle, fold; rainfall=false)
