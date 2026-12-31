@@ -11,6 +11,7 @@ using RSVSeasonality: climate_rises, outbreak_years, seasonal_outbreaks,
 const FIGURE_SCENARIO = :moderate_nonmonotonic
 const FIGURE_SEED = 202612311900
 const FIGURE_DRAW = "figures-two-three"
+const FIGURE_FIXED_IMMUNITY_DAYS = 300
 const FIGURE_SCRIPT = "scripts/m13_figure_example.jl"
 
 function figure_simulation(bundle_dir, output)
@@ -40,30 +41,82 @@ function figure_simulation(bundle_dir, output)
     return joinpath(output, FIGURE_DRAW)
 end
 
-function figure_problem(bundle)
+function figure_problem(bundle; immunity_days=nothing)
     bundle.data_kind == "synthetic" || error("the figure example requires simulated surveillance")
-    return m10_problem(m10_inputs(bundle.locations).panel, ClimateNetwork())
+    return m10_problem(m10_inputs(bundle.locations).panel, ClimateNetwork(); immunity_days)
+end
+
+# The generic start pushed local baselines towards their bounds. For this
+# worked example start those local parameters at the known generating values
+# and use the ordinary seeded start for the network and shared parameters.
+function figure_start(problem, simulation_record; climate_start=nothing)
+    start = only(m10_starts(problem; starts=1))
+    if !isnothing(climate_start)
+        start[1:problem.nweights] .= climate_start
+    end
+    lower = training_local_lower_bounds(0.5)
+    for (i, row) in enumerate(problem.panel)
+        country = simulation_record["country_parameters"][row.country_code]
+        location = simulation_record["location_parameters"][row.id]
+        nuisance = [country["log_baseline"], country["susceptible_fraction"],
+                    log(country["prehistory_fraction"]), log(location["reporting_scale"])]
+        start[problem.nweights + 4i - 3:problem.nweights + 4i] .= encode_local(nuisance, lower)
+    end
+    return start
+end
+
+function fit_figure_draw(output, started; immunity_days=nothing, earlier_fit=nothing)
+    simulation = joinpath(output, "simulation")
+    simulation_record_path = joinpath(simulation, "run.toml")
+    simulation_sha256 = digest(simulation_record_path)
+    problem = figure_problem(read_m9_bundle(joinpath(simulation, FIGURE_DRAW)); immunity_days)
+    climate_start = nothing
+    if !isnothing(earlier_fit)
+        earlier = TOML.parsefile(earlier_fit)
+        earlier["simulation_run_sha256"] == simulation_sha256 ||
+            error("the simulation does not match the earlier fit")
+        climate_start = earlier["models"]["free"]["coordinates"][1:problem.nweights]
+    end
+    starts, iterations = 1, 600
+    @info "Fitting simulated surveillance" locations=length(problem.panel) weeks=sum(r -> length(r.weeks), problem.panel)
+    elapsed = @elapsed begin
+        initial = figure_start(problem, TOML.parsefile(simulation_record_path); climate_start)
+        initial_objective = problem(initial)
+        result = m10_fit(problem; starts, iterations, initial=[initial])
+    end
+    record = m10_record(problem.panel, started, starts, iterations)
+    record["synthetic"] = true
+    record["elapsed_seconds"] = elapsed
+    record["finished_at_utc"] = now(UTC)
+    record["simulation_run_sha256"] = simulation_sha256
+    record["initial_local_parameters"] = "generating values"
+    if !isnothing(earlier_fit)
+        record["initial_climate_fit_sha256"] = digest(earlier_fit)
+    end
+    record["initial_coordinates"] = initial
+    record["initial_objective"] = initial_objective
+    record["models"]["free"] = merge(result.diagnostics, Dict("coordinates" => result.fit.z,
+        "log_likelihood" => result.loglikelihood))
+    M12SimulationPanel.write_toml(joinpath(output, "run.toml"), record)
+    @info "Finished example fit" elapsed gradient=result.fit.gradient_maximum convergence=result.diagnostics["converged"]
+    return nothing
 end
 
 function fit_figure_example(bundle, output)
     ispath(output) && error("choose a fresh fit output directory")
     mkdir(output)
     started = now(UTC)
-    draw = figure_simulation(abspath(bundle), joinpath(output, "simulation"))
-    problem = figure_problem(read_m9_bundle(draw))
-    starts, iterations = 1, 600
-    @info "Fitting simulated surveillance" locations=length(problem.panel) weeks=sum(r -> length(r.weeks), problem.panel)
-    elapsed = @elapsed result = m10_fit(problem; starts, iterations)
-    record = m10_record(problem.panel, started, starts, iterations)
-    record["synthetic"] = true
-    record["elapsed_seconds"] = elapsed
-    record["finished_at_utc"] = now(UTC)
-    record["simulation_run_sha256"] = digest(joinpath(dirname(draw), "run.toml"))
-    record["models"]["free"] = merge(result.diagnostics, Dict("coordinates" => result.fit.z,
-        "log_likelihood" => result.loglikelihood))
-    M12SimulationPanel.write_toml(joinpath(output, "run.toml"), record)
-    @info "Finished example fit" elapsed gradient=result.fit.gradient_maximum convergence=result.diagnostics["converged"]
-    return nothing
+    figure_simulation(abspath(bundle), joinpath(output, "simulation"))
+    return fit_figure_draw(output, started)
+end
+
+function refit_figure_example(fitdir, output)
+    ispath(output) && error("choose a fresh fit output directory")
+    mkdir(output)
+    started = now(UTC)
+    cp(joinpath(fitdir, "simulation"), joinpath(output, "simulation"))
+    return fit_figure_draw(output, started; immunity_days=FIGURE_FIXED_IMMUNITY_DAYS,
+                           earlier_fit=joinpath(fitdir, "run.toml"))
 end
 
 # Use the population-weighted member-days in each observed weather cell.
@@ -226,8 +279,10 @@ function export_figure_example(fitdir, output)
     sim_record = TOML.parsefile(sim_record_path)
     draw = joinpath(simulation, FIGURE_DRAW)
     bundle = read_m9_bundle(draw)
-    problem = figure_problem(bundle)
-    fit = problem.decode(fit_record["models"]["free"]["coordinates"])
+    endpoint = fit_record["models"]["free"]
+    immunity_days = endpoint["immunity_estimated"] ? nothing : endpoint["immunity_days"]
+    problem = figure_problem(bundle; immunity_days)
+    fit = problem.decode(endpoint["coordinates"])
     waning = fitted_waning(fit, problem.settings.waning)
     features = first(problem.panel).features
     response = training_response(fit.weights, features)
@@ -282,13 +337,16 @@ function export_figure_example(fitdir, output)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
-    length(ARGS) == 3 || error("usage: $FIGURE_SCRIPT fit M9_BUNDLE NEW_FIT_DIR | export FIT_DIR NEW_SUMMARY_DIR")
+    length(ARGS) == 3 || error(
+        "usage: $FIGURE_SCRIPT fit M9_BUNDLE NEW_FIT_DIR | refit FIT_DIR NEW_FIT_DIR | export FIT_DIR NEW_SUMMARY_DIR")
     BLAS.set_num_threads(1)
     if first(ARGS) == "fit"
         fit_figure_example(ARGS[2:3]...)
+    elseif first(ARGS) == "refit"
+        refit_figure_example(ARGS[2:3]...)
     elseif first(ARGS) == "export"
         export_figure_example(ARGS[2:3]...)
     else
-        error("choose fit or export")
+        error("choose fit, refit or export")
     end
 end
