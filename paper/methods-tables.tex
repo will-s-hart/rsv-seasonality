@@ -21,9 +21,10 @@ criteria for interpreting the climate comparisons.}
 \hline
 \raggedright Surveillance &
 Fit complete native weeks with observations and positive exposure
-in 2013--2017. Model Japanese sentinel counts by a negative binomial with
-quadratic overdispersion and US PCR positives given tests by a
-beta-binomial. Estimate country dispersion and local reporting scales. \\
+in 2013--2017. Use a negative binomial with quadratic overdispersion for
+Japanese counts, with mean proportional to the number of reporting
+sentinel sites. Use a beta-binomial for US PCR positives given tests.
+Estimate country dispersion and local reporting scales. \\
 
 \raggedright Renewal and reporting delays &
 Discretise Erlang generation and recovery times (shapes 8 and 4, means 7
@@ -174,18 +175,17 @@ Report paired coverage and gaps by country. An unpaired eligible week
 or an undefined comparison leaves the evidence incomplete. \\
 
 \raggedright Simulation checks &
-Use 100 independent monotonic datasets for calibration and separate
-evaluation datasets (100 monotonic, 100 moderate and 20 per other
-scenario), plus twofold seasonal and between-location reporting variants
-of the monotonic datasets. Assess detection from shape and calibrated
-gain, and show the effect of also requiring geographic prediction.
-Report 95\% intervals or frequency bounds for unresolved draws. Narrow
-claims if false detection exceeds 5\% or moderate-effect detection
-falls below 80\%. Compare the network and formulas on centred log-effect
-errors and expected counts. Check that the two networks fit about
-equally well under monotonic transmission. The proposed moderate response
-raises both extremes by 20\% versus the middle. Check this size against
-outbreak counts under study weather before estimating detection rates. \\
+Calibrate on 100 independent monotonic datasets. Evaluate on separate
+datasets (100 monotonic, 100 moderate and 20 per other scenario). Use a
+twofold seasonal reporting variant of the monotonic evaluation datasets
+to test for false detection of non-monotonicity. Assess detection from
+shape and calibrated gain, with and without geographic prediction.
+Report 95\% intervals or bounds for unresolved draws. Narrow claims if
+false detection exceeds 5\% or moderate-effect detection is below 80\%.
+Compare network and formula errors in centred log effects and expected
+counts. Check for similar fits under monotonic transmission. Before
+estimating detection, check whether transmission 20\% higher at both
+extremes than in the middle produces two outbreaks under study weather. \\
 
 \raggedright Local responses &
 For the local versus shared comparison, require a ratio of at least
@@ -195,7 +195,8 @@ for the same weather change, and a positive gain above a separate
 reference points as for the shared response. Require weather within
 0.25 SD at both endpoints on at least seven population-weighted days
 in at least three years per location.
-Test spurious detection with between-location reporting differences. \\
+Check for false detection of local effects in the monotonic evaluation
+datasets with and without twofold differences in reporting between locations. \\
 
 \raggedright Supported &
 With a completed simulation study, require criteria 1--4 for the
