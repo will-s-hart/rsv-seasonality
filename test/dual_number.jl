@@ -36,6 +36,7 @@ Base.expm1(a::Dual) = Dual(expm1(a.value), exp(a.value) * a.deriv)
 Base.tanh(a::Dual) = (t = tanh(a.value); Dual(t, (1 - t^2) * a.deriv))
 Base.log(a::Dual) = Dual(log(a.value), a.deriv / a.value)
 Base.log1p(a::Dual) = Dual(log1p(a.value), a.deriv / (1 + a.value))
+Base.sqrt(a::Dual) = Dual(sqrt(a.value), a.deriv / (2sqrt(a.value)))
 Base.abs(a::Dual) = a.value < 0 ? -a : a
 
 Base.:(==)(a::Dual, b::Dual) = a.value == b.value

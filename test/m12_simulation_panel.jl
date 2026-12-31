@@ -1,6 +1,7 @@
 using Dates, Random, RSVSeasonality, Statistics, TOML, Test
 using RSVSeasonality: TRANSMISSION_SCENARIOS
 
+include("dual_number.jl")
 include("../scripts/m12_simulation_panel.jl")
 const SimulationPanel = M12SimulationPanel
 const SimulationInputs = SimulationPanel.M9FittingInputs
@@ -39,6 +40,10 @@ end
     correlation = exp(-1 / 28)
     @test effect[1] ≈ 0.1 * innovations[1]
     @test effect[2] ≈ correlation * effect[1] + 0.1 * sqrt(1 - correlation^2) * innovations[2]
+    draw(time) = RSVSeasonality.local_log_transmission(Xoshiro(42), 2; sd=0.1, correlation_days=time)
+    mixed = draw(Dual(28.0, 1.0))
+    @test value.(mixed) ≈ effect
+    @test derivative(mixed[2]) ≈ only(central_difference_gradient(x -> draw(only(x))[2], [28.0]))
     @test_throws ArgumentError RSVSeasonality.local_log_transmission(rng, 2; sd=0.1, correlation_days=0)
 end
 

@@ -165,7 +165,9 @@ function local_log_transmission(rng, days::Integer; sd::Real, correlation_days::
     persistence = exp(-inv(correlation_days))
     innovation_sd = sd * sqrt(-expm1(-2 / correlation_days))
     initial = sd * randn(rng)
-    effect = fill(initial, days)
+    T = promote_type(typeof(initial), typeof(persistence), typeof(innovation_sd))
+    effect = Vector{T}(undef, days)
+    effect[1] = initial
     for day in 2:days
         effect[day] = persistence * effect[day - 1] + innovation_sd * randn(rng)
     end
