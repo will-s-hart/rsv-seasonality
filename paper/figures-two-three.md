@@ -27,7 +27,7 @@ julia --startup-file=no --project=environments/pilot-profile --threads=8 \
 julia --startup-file=no --project=environments/pilot-profile \
   scripts/m13_figure_example.jl export "$FIT_DIR" "$RUN_DIR/summary"
 Rscript paper/plot-figures-two-three.R "$RUN_DIR/summary" "$RUN_DIR" \
-  JP-40 hhs4 JP-40 2014 "Simulated surveillance"
+  JP-40 hhs4 JP-08 2014 "Simulated surveillance | Fit did not converge"
 ```
 
 Choose the two locations for Figure 2 and the location and year for Figure 3
@@ -43,9 +43,14 @@ susceptible depletion. One corresponds to the geometric mean over the training
 weather for the corresponding curve. Cells span 2 °C by 1 g/kg. Each mapped
 cell averages the log effects of all member-days in that cell, weighting each
 location equally and weighting states within HHS regions by daily population.
-Blank cells contain no training weather. Panel C compares the corresponding
-multipliers by humidity in three temperature bands. The lines break when no
-days occurred in a cell. Panels D and E show simulated weekly reports, their
+Blank cells contain no training weather. The maps share a colour scale which
+saturates outside 0.74 to 1.35. Panel C gives the percentage change in
+reproduction potential per 1 g/kg increase in specific humidity at exactly
+5, 15 and 25 °C. Each point is placed halfway between its two humidity
+endpoints. An increment is shown when both endpoints have at least seven
+equivalent days in each of at least three shared calendar years in a
+location. The support tables identify those locations and give the numbers
+of prefectures and HHS regions contributing weather to each increment. Panels D and E show simulated weekly reports, their
 generating mean and the fitted expectation. The two series use cases per
 sentinel site and PCR test positivity, respectively. Week positions are the
 midpoints of the native reporting weeks.
@@ -59,17 +64,22 @@ The dotted horizontal line marks an effective reproduction number of one.
 Points in C give the simulated reports. The scenario without climate sets the
 climate multiplier to one. The cap applies at or above the supported joint
 training mean in both inputs and caps state log multipliers before population
-weighting. The fixed-susceptibility scenario averages the fitted proportions over
-complete report-defined seasonal years and balances closing incidence to the
-opening prehistory. Panel D gives the number of qualifying outbreaks and marks
+weighting. The fixed-susceptibility scenario averages the fitted proportions
+over four annual cycles from the fitted opening. It balances incidence at
+the same seasonal phase against the opening prehistory. Panel D gives the number of qualifying outbreaks and marks
 peak-week midpoints. All scenarios use the years defined by the simulated
 reports and apply the same [outbreak rule](../notes/decisions.md#counting-outbreaks-30-december-2026).
 
-This example has one fitted climate surface. The monotonic fit, the fit that
-allows climate effects to vary by location, larger networks, fits of similar
-likelihood and resampling intervals require further fits. When the fitted
-model misses an outbreak, changes across its scenarios need to be read in that
-context.
+The fit misses several of the largest simulated peaks in HHS Region 4. It
+estimates an abrupt drop in transmission at the coldest, driest weather,
+where the generating effect rises. In Ibaraki, capping the hot, humid rise
+changes the fitted count from two to one in the season beginning in 2014.
+The fitted winter peak occurs five weeks after the peak in the simulated
+reports. The fit failed the convergence check, so this example illustrates
+how to read the figures.
+
+The monotonic fit, location-specific effects, larger networks, fits of
+similar likelihood and resampling intervals require further fits.
 
 ## Supply summaries from the main analysis
 
@@ -81,7 +91,9 @@ report-defined seasons within each location.
 | File | Required columns and interpretation |
 | --- | --- |
 | `locations.csv` | `location_id,location_name`. Location names are used in the panel titles. |
-| `climate.csv` | `series,temperature_c,humidity_g_kg,multiplier,lower,upper`. Cell coordinates are the lower edges. Supply one row per occupied cell and series. The first comparison after `Shared network` appears in panel B. The humidity panel overlays the supplied series and optional lower and upper bounds. |
+| `climate.csv` | `series,temperature_c,humidity_g_kg,multiplier,lower,upper`. Cell coordinates are the lower edges. Supply one row per occupied cell and series. The first comparison after `Shared network` appears in panel B. |
+| `humidity-contrasts.csv` | `series,temperature_c,lower_humidity_g_kg,upper_humidity_g_kg,change_percent,lower,upper,prefectures,hhs_regions`. Include only supported one-unit increments at 5, 15 and 25 °C. The change is the percentage change from the lower to the higher endpoint. Bounds are in the same units. |
+| `humidity-location-support.csv` | `location_id,country_code,temperature_c,lower_humidity_g_kg,upper_humidity_g_kg,paired_years,supported`. The companion table records recurring weather coverage by location. |
 | `weekly.csv` | `location_id,country_code,scenario,date,activity,lower,upper`. Use native week midpoints, cases per sentinel site or positivity as a proportion. Use `reported` for observations and `generating` for the known simulated mean. |
 | `daily.csv` | `location_id,scenario,date,effective_r,susceptible,r_lower,r_upper,s_lower,s_upper`. Susceptibility is a proportion. The scenario names are `fitted`, `no_climate`, `monotonic`, `capped` and `fixed_susceptibility`. |
 | `annual.csv` | `location_id,country_code,scenario,year,start_date,end_date,count,lower,upper`. The season end date is inclusive. A count of zero means a complete season had no qualifying peak. |

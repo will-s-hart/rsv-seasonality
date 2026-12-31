@@ -16,6 +16,7 @@ read_summary <- function(name) {
   read.csv(file.path(summary_dir, paste0(name, ".csv")), na.strings = c("", "NA"))
 }
 climate <- read_summary("climate")
+humidity <- read_summary("humidity-contrasts")
 weekly <- read_summary("weekly")
 has_generating_mean <- "generating" %in% weekly$scenario
 report_label <- if (has_generating_mean) "Simulated reports" else "Reported surveillance"
@@ -92,11 +93,11 @@ comparison <- setdiff(climate_series, "Shared network")
 # The synthetic example has a generating surface. A supplied monotonic surface
 # can take its place. Other series enter the humidity comparison.
 surface_names <- c("Shared network", head(comparison, 1))
-values <- log(climate$multiplier)
-colour_limit <- max(abs(values), log(1.05))
+colour_limit <- log(1.35)
 climate_colours <- colorRampPalette(c("#356793", "#f4f2ec", "#a45324"))(101)
 colour_index <- function(x) {
-  as.integer(1 + round(100 * (x + colour_limit) / (2 * colour_limit)))
+  clipped <- pmax(-colour_limit, pmin(x, colour_limit))
+  as.integer(1 + round(100 * (clipped + colour_limit) / (2 * colour_limit)))
 }
 climate_map <- function(series, letter, legend = FALSE) {
   d <- climate[climate$series == series, ]
@@ -114,36 +115,47 @@ climate_map <- function(series, letter, legend = FALSE) {
     ypos <- ylim[2] - c(0.9, 0.26) * diff(ylim) / 10
     rect(head(xpos, -1), ypos[1], tail(xpos, -1), ypos[2],
          border = NA, col = climate_colours)
-    text(xpos[c(1, 51, 102)], ypos[1] - 0.04 * diff(ylim),
-         format(round(ticks, 2), nsmall = 2), cex = 0.72)
+    captions <- format(round(ticks, 2), nsmall = 2)
+    captions[c(1, 3)] <- paste0(c("<", ">"), captions[c(1, 3)])
+    text(xpos[c(1, 51, 102)], ypos[1] - 0.04 * diff(ylim), captions, cex = 0.72)
   }
 }
-humidity_slices <- function() {
-  temperatures <- sort(unique(climate$temperature_c))
-  # Spread three temperature bands over the central observed range.
-  selected <- unique(temperatures[round(c(0.45, 0.63, 0.80) *
-                                          (length(temperatures) - 1)) + 1L])
-  d <- climate[climate$temperature_c %in% selected, ]
-  colours <- c("#39769c", "#474747", "#a45d36")[seq_along(selected)]
-  line_types <- rep(c(1, 2, 4, 3, 5, 6), length.out = length(climate_series))
-  plot(NA, xlim = range(d$humidity_g_kg + 0.5),
-       ylim = range(c(1, d$multiplier, d$lower, d$upper), finite = TRUE),
-       xlab = "Specific humidity (g/kg)", ylab = "Climate multiplier")
-  abline(h = 1, col = "grey78", lty = 3)
-  for (i in seq_along(selected)) {
-    for (j in seq_along(climate_series)) {
-      z <- d[d$temperature_c == selected[i] & d$series == climate_series[j], ]
+humidity_contrasts <- function() {
+  d <- humidity
+  temperatures <- sort(unique(d$temperature_c))
+  series <- unique(d$series)
+  colours <- c("#39769c", "#474747", "#a45d36")[match(temperatures, c(5, 15, 25))]
+  symbols <- c(16, 15, 17)[match(temperatures, c(5, 15, 25))]
+  if (!nrow(d)) {
+    plot.new()
+    text(0.5, 0.5, "No humidity increment meets the recurring weather rule")
+    panel_letter("C", adj = -0.055)
+    return(invisible())
+  }
+  line_types <- rep(c(1, 2, 4, 3, 5, 6), length.out = length(series))
+  x <- (d$lower_humidity_g_kg + d$upper_humidity_g_kg) / 2
+  plot(NA, xlim = range(x) + c(-0.5, 0.5),
+       ylim = range(c(0, d$change_percent, d$lower, d$upper), finite = TRUE),
+       xlab = "Specific humidity at increment midpoint (g/kg)",
+       ylab = "Change per 1 g/kg (%)")
+  abline(h = 0, col = "grey78", lty = 3)
+  for (i in seq_along(temperatures)) {
+    for (j in seq_along(series)) {
+      keep <- d$temperature_c == temperatures[i] & d$series == series[j]
+      z <- d[keep, ]
       if (!nrow(z)) next
-      draw_series(z$humidity_g_kg + 0.5, z$multiplier, z$lower, z$upper,
+      draw_series(x[keep], z$change_percent, z$lower, z$upper,
                   colours[i], line_types[j], 1)
-      points(z$humidity_g_kg + 0.5, z$multiplier,
-             pch = c(16, 1, 5, 2, 3, 4)[(j - 1) %% 6 + 1], cex = 0.43, col = colours[i])
+      symbol <- if (series[j] == "Generating effect") c(1, 0, 2)[match(temperatures[i], c(5, 15, 25))] else symbols[i]
+      points(x[keep], z$change_percent, pch = symbol, cex = 0.67, col = colours[i])
     }
   }
   panel_letter("C", adj = -0.055)
-  legend("bottomleft", cex = 0.76, bty = "n", col = colours, pch = 16,
-         legend = paste0(selected, " to ", selected + 2, " \u00b0C"))
-  legend("topright", cex = 0.76, bty = "n", lty = line_types, legend = climate_series)
+  legend("topleft", inset = c(0, -0.12), xpd = NA, horiz = TRUE, cex = 0.76,
+         bty = "n", col = colours, pch = symbols, legend = paste0(temperatures, " \u00b0C"))
+  legend("topright", inset = c(0, -0.12), xpd = NA, cex = 0.76,
+         bty = "n", lty = line_types, pch = ifelse(series == "Generating effect", 1, 16),
+         legend = series)
 }
 surveillance_panel <- function(location, letter, expected_country) {
   d <- weekly[weekly$location_id == location & weekly$scenario %in% c("reported", "fitted", "generating"), ]
@@ -172,7 +184,7 @@ layout(matrix(c(1, 2, 3, 3, 4, 5), byrow = TRUE, ncol = 2), heights = c(1.05, 0.
 par(mar = c(3.4, 4.7, 2, 1.0))
 climate_map(surface_names[1], "A", legend = TRUE)
 if (length(surface_names) == 2L) climate_map(surface_names[2], "B", legend = TRUE) else plot.new()
-humidity_slices()
+humidity_contrasts()
 surveillance_panel(figure_two_locations[1], "D", "JP")
 surveillance_panel(figure_two_locations[2], "E", "US")
 mtext(source_label, side = 3, outer = TRUE, line = 0.42, font = 2)
@@ -219,10 +231,13 @@ mechanism_panel <- function(data, value, bounds, letter, label, threshold = NULL
   panel_letter(letter)
 }
 timing_panel <- function() {
-  summary <- season[match(options$scenario, season$scenario), ]
-  y <- rev(seq_len(nrow(options)))
-  p <- p[p$scenario %in% options$scenario, ]
-  y_peak <- y[match(p$scenario, options$scenario)]
+  modes <- c("reported", options$scenario)
+  labels <- c(report_label, options$label)
+  colours <- c("#878787", options$colour)
+  summary <- season[match(modes, season$scenario), ]
+  y <- rev(seq_along(modes))
+  p <- p[p$scenario %in% modes, ]
+  y_peak <- y[match(p$scenario, modes)]
   title <- ifelse(is.na(summary$count), "unavailable", summary$count)
   bounds <- !is.na(summary$lower) & !is.na(summary$upper)
   title[bounds] <- paste0(summary$count[bounds], " [", summary$lower[bounds], ", ", summary$upper[bounds], "]")
@@ -230,11 +245,11 @@ timing_panel <- function() {
        xlab = "Week of the seasonal year", ylab = "", xaxt = "n", yaxt = "n")
   abline(v = ticks, col = "grey91")
   axis.Date(1, at = ticks, format = "%b %y")
-  axis(2, at = y, labels = options$label, tick = FALSE, cex.axis = 0.93, las = 1,
+  axis(2, at = y, labels = labels, tick = FALSE, cex.axis = 0.93, las = 1,
        mgp = c(2, 0.25, 0))
   axis(4, at = y, labels = title, tick = FALSE, cex.axis = 0.83, las = 1)
   side <- is.finite(as.numeric(p$lower_date)) & is.finite(as.numeric(p$upper_date))
-  col <- options$colour[match(p$scenario, options$scenario)]
+  col <- colours[match(p$scenario, modes)]
   segments(p$lower_date[side], y_peak[side], p$upper_date[side], y_peak[side], col = col[side], lwd = 2)
   points(p$date, y_peak, pch = 16, col = col)
   mtext("Outbreaks", side = 4, line = 1.8, cex = 0.81, las = 0)

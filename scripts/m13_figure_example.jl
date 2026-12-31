@@ -2,6 +2,7 @@
 include("m10_synthetic.jl")
 include("m12_simulation_panel.jl")
 include("m12_simulation_outbreaks.jl")
+include("m12_humidity_contrast_support.jl")
 
 using RSVSeasonality: climate_rises, outbreak_years, seasonal_outbreaks,
     _outbreak_observed_activity, remove_hot_humid_rise, second_outbreak_scenarios,
@@ -96,13 +97,50 @@ function write_figure_climate(io, panel, surface, generating_record)
     end
 end
 
+# Compare the response at the exact endpoint weather, using the same support
+# for the fit and the generating effect. The multiplier ratio cancels centring.
+function write_figure_humidity(output, draw, scale, surface, generating_record)
+    h = M12HumidityContrastSupport
+    csv_row = M12SimulationPanel.csv_row
+    dates = h.DATES
+    year_indices = [findall(date -> year(date) == y, dates) for y in unique(year.(dates))]
+    coverage = [row for loc in h.location_weather(draw)
+                for row in h.location_humidity_contrasts(loc, year_indices)]
+    support = Dict{Tuple{Int,Int},Vector{String}}()
+    open(joinpath(output, "humidity-location-support.csv"), "w") do io
+        csv_row(io, "location_id", "country_code", "temperature_c", "lower_humidity_g_kg",
+                "upper_humidity_g_kg", "paired_years", "supported")
+        for row in coverage
+            t, q = row.temperature_c, row.lower_humidity_g_kg
+            csv_row(io, row.location, row.country, t, q, q + 1, row.paired_years, row.supported)
+            row.supported && push!(get!(() -> String[], support, (t, q)), row.country)
+        end
+    end
+    multiplier = generating_record["climate_multipliers"]["moderate_multiplier"]
+    standardised(t, q) = map((x, s) -> (x - s.centre) / s.sd, (t, q), scale)
+    open(joinpath(output, "humidity-contrasts.csv"), "w") do io
+        csv_row(io, "series", "temperature_c", "lower_humidity_g_kg", "upper_humidity_g_kg",
+                "change_percent", "lower", "upper", "prefectures", "hhs_regions")
+        for ((t, q), countries) in sort!(collect(support); by=first)
+            lower, upper = standardised(t, q), standardised(t, q + 1)
+            fitted = surface(upper) - surface(lower)
+            truth = simulation_climate_effect(FIGURE_SCENARIO, [lower[1] upper[1]; lower[2] upper[2]];
+                                              moderate_multiplier=multiplier)
+            japan, us = count(==("JP"), countries), count(==("US"), countries)
+            csv_row(io, "Shared network", t, q, q + 1, 100expm1(fitted), missing, missing, japan, us)
+            csv_row(io, "Generating effect", t, q, q + 1, 100expm1(truth[2] - truth[1]),
+                    missing, missing, japan, us)
+        end
+    end
+end
+
 function figure_weeks(location, row)
     weeks = filter(w -> Date(2013, 1, 1) <= w.start_date <= w.end_date <= last(row.days), location.weeks)
     observations = [weekly_observation(location, w) for w in weeks]
     return weeks, observations
 end
 
-function figure_scenarios(row, nuisance, waning, surface, reference, season_days)
+function figure_scenarios(row, nuisance, waning, surface, reference)
     population = first(row.demo.population)
     initial = InitialState(opening_susceptible_fraction(nuisance) * population,
                            fill(exp(nuisance[3]) * population, HISTORY_DAYS))
@@ -113,11 +151,12 @@ function figure_scenarios(row, nuisance, waning, surface, reference, season_days
                               reference)
     effects = vec(sum(members .* climate.shares; dims=1))
     delay = training_is_japan(row) ? DELAYS.japan : DELAYS.us
+    # From the fitted opening to the end of four annual cycles. Match the
+    # closing incidence to the fitted prehistory at the same seasonal phase.
+    calibration_days = Dates.value(first(row.days) + Year(4) - first(row.days))
     return second_outbreak_scenarios(MODEL, row.demo, initial, delay;
         log_baseline=nuisance[1], climate=effects, monotonic_climate=missing, capped_climate,
-        calibration_start=isempty(season_days) ? 1 : first(first(season_days)),
-        calibration_days=isempty(season_days) ? missing : last(last(season_days)),
-        waning, importation=IMPORTATION_FRACTION * population, ascertainment=exp(nuisance[4]))
+        calibration_days, waning, importation=IMPORTATION_FRACTION * population, ascertainment=exp(nuisance[4]))
 end
 
 function write_figure_location(files, location, row, fit, offset, nuisance, response, waning,
@@ -129,8 +168,7 @@ function write_figure_location(files, location, row, fit, offset, nuisance, resp
                     if i == 1 || location.weeks[i - 1].source_week_year != w.source_week_year]
     reported = [ismissing(o) ? missing : _outbreak_observed_activity(o) for o in observations]
     years = outbreak_years(starts, reported, native_years)
-    seasons = [days for (_, days) in years if !ismissing(days) && first(days) >= 1 && last(days) <= length(row.days)]
-    runs = figure_scenarios(row, nuisance, waning, surface, reference, seasons)
+    runs = figure_scenarios(row, nuisance, waning, surface, reference)
     generating = [ismissing(o) ? missing :
         expected[(row.id, w.start_date)] / w.denominator for (w, o) in zip(weeks, observations)]
     id, country = row.id, row.country_code
@@ -186,7 +224,8 @@ function export_figure_example(fitdir, output)
     sim_digest = digest(sim_record_path)
     sim_digest == fit_record["simulation_run_sha256"] || error("the simulation does not match the saved fit")
     sim_record = TOML.parsefile(sim_record_path)
-    bundle = read_m9_bundle(joinpath(simulation, FIGURE_DRAW))
+    draw = joinpath(simulation, FIGURE_DRAW)
+    bundle = read_m9_bundle(draw)
     problem = figure_problem(bundle)
     fit = problem.decode(fit_record["models"]["free"]["coordinates"])
     waning = fitted_waning(fit, problem.settings.waning)
@@ -210,6 +249,7 @@ function export_figure_example(fitdir, output)
     open(joinpath(output, "climate.csv"), "w") do io
         write_figure_climate(io, problem.panel, surface, sim_record)
     end
+    write_figure_humidity(output, draw, features.panel.scale, surface, sim_record)
     headers = (;
         daily="location_id,scenario,date,effective_r,susceptible,r_lower,r_upper,s_lower,s_upper",
         weekly="location_id,country_code,scenario,date,activity,lower,upper",
@@ -232,7 +272,8 @@ function export_figure_example(fitdir, output)
     record = Dict("data_kind" => "synthetic", "fit_sha256" => digest(joinpath(fitdir, "run.toml")),
         "simulation_sha256" => sim_digest,
         "code_revision" => readchomp(`git -C $ROOT rev-parse HEAD`), "exported_at_utc" => now(UTC),
-        "weather_cell_width" => [2, 1], "cap_reference_supported" => !ismissing(reference),
+        "weather_cell_width" => [2, 1], "fixed_susceptibility_calibration_years" => 4,
+        "cap_reference_supported" => !ismissing(reference),
         "cap_reference_temperature_c" => first(features.panel.scale).centre,
         "cap_reference_humidity_g_kg" => last(features.panel.scale).centre,
         "csv_sha256" => Dict(name => digest(joinpath(output, name)) for name in readdir(output)))
