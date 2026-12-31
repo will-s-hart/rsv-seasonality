@@ -88,8 +88,10 @@ with pooled scores.
 
 The full-period fits include the selected strength and strengths 10 and 100.
 The script records the tuning scores and optimisation diagnostics and
-saves the matched weekly series. Figure S3 shows the selected fit and
-the sensitivity fit at the strongest other penalty. Use
+saves the matched weekly series. Figure S3 uses strength 100 for the
+preliminary illustration. The dashed line shows the fit without smoothing,
+which gave the best pooled 2017 log predictive score and estimated
+biologically implausible weekly changes in the climate multiplier. Use
 `--figure "$FIT_DIR"` in place of `"$M9_BUNDLE" "$FIT_DIR"` in the
 command above to redraw the comparison from the saved series.
 

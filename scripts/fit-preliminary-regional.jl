@@ -102,36 +102,44 @@ function preliminary_comparison(output)
     record = TOML.parsefile(joinpath(output, "run.toml"))
     selected = record["smoothing"]
     alternative = maximum(filter(!=(selected), PRELIMINARY_SENSITIVITIES))
-    primary = plain_csv(read(joinpath(output, "weekly.csv"), String))
-    sensitivity = plain_csv(read(joinpath(output, "smoothing-$alternative", "weekly.csv"), String))
+    comparison_strength, illustration_strength = minmax(selected, alternative)
+    selected_score = only(trial["tuning_log_score"] for trial in record["smoothing_trials"]
+                          if trial["smoothing"] == selected)
+    function read_series(strength)
+        directory = strength == selected ? output : joinpath(output, "smoothing-$strength")
+        return plain_csv(read(joinpath(directory, "weekly.csv"), String))
+    end
+    illustrated = read_series(illustration_strength)
+    comparison = read_series(comparison_strength)
     key(row) = (row["location"], row["week_start"], row["observed_count"], row["exposure"])
-    key.(primary) == key.(sensitivity) || error("surveillance differs between fits")
+    key.(illustrated) == key.(comparison) || error("surveillance differs between fits")
     names = ("Hokkaido", "Okinawa", "HHS Region 1", "HHS Region 5")
     series = map(IDS, names) do id, name
-        indices = findall(row -> row["location"] == id, primary)
+        indices = findall(row -> row["location"] == id, illustrated)
         isempty(indices) && error("missing observations for $id")
         values(rows, field) = [parse(Float64, rows[i][field]) for i in indices]
-        dates = [Date(primary[i]["week_start"]) + Day(3) for i in indices]
+        dates = [Date(illustrated[i]["week_start"]) + Day(3) for i in indices]
         return (; name, japan=Geo.is_japan(id), dates,
-                observed=values(primary, "observed_rate"),
-                low_tests=id == "hhs1" ? values(primary, "exposure") .<= 2 : falses(length(dates)),
-                fitted=values(primary, "fitted_rate"), smoother_fitted=values(sensitivity, "fitted_rate"),
-                climate=values(primary, "climate_multiplier"),
-                smoother_climate=values(sensitivity, "climate_multiplier"))
+                observed=values(illustrated, "observed_rate"),
+                low_tests=id == "hhs1" ? values(illustrated, "exposure") .<= 2 : falses(length(dates)),
+                fitted=values(illustrated, "fitted_rate"),
+                comparison_fitted=values(comparison, "fitted_rate"),
+                climate=values(illustrated, "climate_multiplier"),
+                comparison_climate=values(comparison, "climate_multiplier"))
     end
     open(joinpath(output, "comparison.svg"), "w") do io
-        comparison_svg(io, series, selected, alternative)
+        comparison_svg(io, series, illustration_strength, comparison_strength, selected, selected_score)
     end
 end
 
-function comparison_svg(io, series, selected, alternative)
+function comparison_svg(io, series, illustration_strength, comparison_strength, selected, selected_score)
     ink, blue, orange, grey = "#183448", "#006c80", "#a7471f", "#525a5e"
     println(io, """<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="766" viewBox="0 0 1120 766">
     <title>RSV surveillance and climate effects under two smoothing strengths, 2013–2017</title>
     <rect width="1120" height="766" fill="white"/>
     <g font-family="DejaVu Sans, sans-serif" font-size="19" fill="$ink">""")
-    label(x, y, value; anchor="start", weight=400) =
-        println(io, """<text x="$x" y="$y" text-anchor="$anchor" font-weight="$weight">$value</text>""")
+    label(x, y, value; anchor="start", weight=400, size=19) =
+        println(io, """<text x="$x" y="$y" text-anchor="$anchor" font-weight="$weight" font-size="$size">$value</text>""")
     line(x, y, x2, y2, colour; width=1, dash="none") =
         println(io, """<path d="M$x $y L$x2 $y2" stroke="$colour" stroke-width="$width" stroke-dasharray="$dash"/>""")
     dot(x, y, low=false) = low ?
@@ -141,16 +149,18 @@ function comparison_svg(io, series, selected, alternative)
     label(88, 35, "Reported")
     dot(204, 29, true)
     label(217, 35, "Region 1, ≤2 PCR tests")
-    line(605, 29, 647, 29, ink; width=2.2)
-    label(659, 35, "Selected ($selected)")
-    line(802, 29, 844, 29, grey; width=2, dash="7 4")
-    legend = alternative > selected ? "Stronger smoothing" : "Comparison"
-    label(856, 35, "$legend ($alternative)")
-    label(620, 67, "Climate multiplier (log scale)"; weight=700)
+    score = replace(string(round(selected_score; digits=2)), "-" => "−")
+    label(72, 61, "Best pooled 2017 log score $score (strength $selected)"; size=17)
+    line(620, 29, 662, 29, ink; width=2.5)
+    label(674, 35, "Preliminary illustration (strength $illustration_strength)"; weight=700)
+    line(620, 55, 662, 55, grey; width=2, dash="7 4")
+    comparison_label = comparison_strength == selected ? "Best 2017 prediction" : "Weaker smoothing"
+    label(674, 61, "$comparison_label (strength $comparison_strength)")
+    label(620, 91, "Climate multiplier (log scale)"; weight=700)
     upper = Dict(j => maximum(maximum(v) for s in series if s.japan == j
-                            for v in (s.observed, s.fitted, s.smoother_fitted)) for j in (true, false))
-    climate_min = minimum(min(minimum(s.climate), minimum(s.smoother_climate)) for s in series)
-    climate_max = maximum(max(maximum(s.climate), maximum(s.smoother_climate)) for s in series)
+                            for v in (s.observed, s.fitted, s.comparison_fitted)) for j in (true, false))
+    climate_min = minimum(min(minimum(s.climate), minimum(s.comparison_climate)) for s in series)
+    climate_max = maximum(max(maximum(s.climate), maximum(s.comparison_climate)) for s in series)
     low_exponent = min(-1, floor(Int, log2(climate_min)))
     high_exponent = max(1, ceil(Int, log2(climate_max)))
     climate_ticks = [2.0^i for i in low_exponent:high_exponent]
@@ -184,8 +194,8 @@ function comparison_svg(io, series, selected, alternative)
                 end
             end
             for (values, colour, stroke_width, dash) in (
-                (climate ? s.climate : s.fitted, climate ? orange : blue, 2.2, "none"),
-                (climate ? s.smoother_climate : s.smoother_fitted, grey, 1.9, "7 4"),
+                (climate ? s.comparison_climate : s.comparison_fitted, grey, 1.9, "7 4"),
+                (climate ? s.climate : s.fitted, climate ? orange : blue, 2.5, "none"),
             )
                 path = weekly_path(s.dates, values, x, y)
                 println(io, """<path d="$path" fill="none" stroke="$colour" stroke-width="$stroke_width" stroke-linejoin="round" stroke-dasharray="$dash"/>""")
