@@ -13,23 +13,39 @@ const FIGURE_SEED = 202612311900
 const FIGURE_DRAW = "figures-two-three"
 const FIGURE_FIXED_IMMUNITY_DAYS = 300
 const FIGURE_SCRIPT = "scripts/m13_figure_example.jl"
+const FIGURE_PROJECTION_STRIDE = 28
+const FIGURE_START_PERTURBATION = 0.03
 
-function figure_simulation(bundle_dir, output)
+function figure_simulation(bundle_dir, output; entry_point="fit", model_consistent=false)
     s = M12SimulationPanel
     bundle = s.read_m9_bundle(bundle_dir)
     length(bundle.locations) == 57 || error("expected the full study panel")
     draw = (; simulation_id=FIGURE_DRAW, seed=FIGURE_SEED, reporting=:constant)
     pins = Dict(name => joinpath(ROOT, s.PILOT_PINS, name) for name in ("parameters.toml", "run.toml"))
     settings = TOML.parsefile(pins["run.toml"])
+    if model_consistent
+        settings["generation_mass"] = MODEL.generation.mass
+        settings["recovery_mass"] = MODEL.recovery.mass
+        settings["japan_delay_mass"] = DELAYS.japan.mass
+        settings["us_delay_mass"] = DELAYS.us.mass
+        settings["daily_waning"] = -expm1(-inv(FIGURE_FIXED_IMMUNITY_DAYS))
+        settings["prehistory_days"] = HISTORY_DAYS
+        settings["daily_importation_fraction"] = IMPORTATION_FRACTION
+    end
+    process_seed = model_consistent ? nothing : s.transmission_seed(draw.seed)
     panel = s.generating_inputs(bundle, FIGURE_SCENARIO, TOML.parsefile(pins["parameters.toml"]), settings;
-        process_seed=s.transmission_seed(draw.seed))
+        process_seed)
+    network_record = Dict{String,Any}()
+    if model_consistent
+        panel, network_record = figure_network_generator(bundle, panel)
+    end
     manifest_path = joinpath(bundle_dir, "manifest.toml")
     manifest = TOML.parsefile(manifest_path)
     input_digests = merge(Dict("m9/$name" => hash for (name, hash) in manifest["files"]),
         Dict("m9/manifest.toml" => digest(manifest_path)),
         Dict("$(s.PILOT_PINS)/$name" => digest(path) for (name, path) in pins))
     revision = readchomp(`git -C $ROOT rev-parse HEAD`)
-    command = "julia --project=environments/pilot-profile $FIGURE_SCRIPT fit \"\$M9_BUNDLE\" \"\$FIT_DIR\""
+    command = "julia --project=environments/pilot-profile $FIGURE_SCRIPT $entry_point \"\$M9_BUNDLE\" \"\$RUN_DIR\""
     started = now(UTC)
     mkdir(output)
     draws = [draw]
@@ -37,6 +53,7 @@ function figure_simulation(bundle_dir, output)
     s.write_manifests(output, bundle_dir, manifest, draws, revision, command)
     record = s.run_record(output, panel, draws, FIGURE_SCENARIO, :figure_example, 1, started,
                           revision, command, input_digests, settings)
+    merge!(record, network_record)
     s.write_toml(joinpath(output, "run.toml"), record)
     return joinpath(output, FIGURE_DRAW)
 end
@@ -49,7 +66,7 @@ end
 # The generic start pushed local baselines towards their bounds. For this
 # worked example start those local parameters at the known generating values
 # and use the ordinary seeded start for the network and shared parameters.
-function figure_start(problem, simulation_record; climate_start=nothing)
+function figure_start(problem, simulation_record; climate_start=nothing, exact_opening=false)
     start = only(m10_starts(problem; starts=1))
     if !isnothing(climate_start)
         start[1:problem.nweights] .= climate_start
@@ -58,14 +75,100 @@ function figure_start(problem, simulation_record; climate_start=nothing)
     for (i, row) in enumerate(problem.panel)
         country = simulation_record["country_parameters"][row.country_code]
         location = simulation_record["location_parameters"][row.id]
-        nuisance = [country["log_baseline"], country["susceptible_fraction"],
-                    log(country["prehistory_fraction"]), log(location["reporting_scale"])]
+        history = country["prehistory_fraction"]
+        opening = country["susceptible_fraction"]
+        # The fitter's second local coordinate is the susceptible share of
+        # the opening population remaining after accounting for infections.
+        exact_opening && (opening /= 1 - history * mean_delay(MODEL.recovery))
+        nuisance = [country["log_baseline"], opening, log(history), log(location["reporting_scale"])]
         start[problem.nweights + 4i - 3:problem.nweights + 4i] .= encode_local(nuisance, lower)
     end
     return start
 end
 
-function fit_figure_draw(output, started; immunity_days=nothing, earlier_fit=nothing)
+# Approximate the generating surface over a regular sample of study days.
+# Start with two opposing units per input to represent its rise on both sides
+# of intermediate weather. A free intercept absorbs the arbitrary log centre.
+function figure_projection_problem(network, panel, multiplier)
+    samples = map(panel.rows) do climate
+        days = climate.reference_days[1:FIGURE_PROJECTION_STRIDE:end]
+        [(climate.weather[member, day], climate.shares[member, day] / length(days))
+         for day in days for member in axes(climate.weather, 1)]
+    end
+    sampled = reduce(vcat, samples)
+    weather, shares = first.(sampled), last.(sampled)
+    truth = simulation_climate_effect(FIGURE_SCENARIO, stack(weather); moderate_multiplier=multiplier)
+    function loss(z)
+        weights = view(z, 1:climate_parameters(network))
+        return sum(eachindex(truth)) do i
+            shares[i] * abs2(network(weights, weather[i]) + last(z) - truth[i])
+        end / length(panel.rows)
+    end
+    initial = [1.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, -1.0,
+               -0.75, -0.75, -0.75, -0.75, 0.12, 0.12, 0.12, 0.12, 0.2]
+    return loss, initial
+end
+
+function figure_climate_projection(network, panel, multiplier)
+    loss, initial = figure_projection_problem(network, panel, multiplier)
+    gradient! = optimizer_gradient(loss, initial)
+    projection = Optim.optimize(loss, gradient!, initial, Optim.BFGS(),
+        Optim.Options(; iterations=250, g_abstol=1e-7))
+    return Optim.minimizer(projection)[1:climate_parameters(network)], Optim.minimum(projection)
+end
+
+function figure_network_generator(bundle, panel)
+    s = M12SimulationPanel
+    network = ClimateNetwork()
+    weather = prepare_climate_panel((_, date) -> date >= s.REFERENCE_START, bundle.locations)
+    weights, projection_loss = figure_climate_projection(network, weather,
+        s.CLIMATE_MULTIPLIERS.moderate_multiplier)
+    response = regional_climate_effects((_, x) -> network(weights, x), weather)
+    inputs = map(panel.inputs) do input
+        effect = response.effects[input.loc.id]
+        transmission = (; input.transmission..., climate_effect=effect,
+            log_reproduction=input.transmission.baseline .+ effect)
+        dispersion = input.loc.country_code == "JP" ? s.WEEKLY_REPORT_DISPERSION.japan :
+                     s.WEEKLY_REPORT_DISPERSION.us
+        return (; input..., transmission, dispersion)
+    end
+    record = Dict("noise_profile" => "weekly_sampling_only",
+        "generating_network_weights" => weights, "generating_network_projection_rmse" => sqrt(projection_loss),
+        "generating_network_projection_stride_days" => FIGURE_PROJECTION_STRIDE)
+    return (; panel..., inputs, centre=response.reference.centre), record
+end
+
+function figure_generating_effect(record, weather)
+    if haskey(record, "generating_network_weights")
+        weights = record["generating_network_weights"]
+        network = ClimateNetwork()
+        return [network(weights, x) for x in eachcol(weather)]
+    end
+    return simulation_climate_effect(FIGURE_SCENARIO, weather;
+        moderate_multiplier=record["climate_multipliers"]["moderate_multiplier"])
+end
+
+function figure_recovery_start(problem, simulation_record)
+    network_generator = haskey(simulation_record, "generating_network_weights")
+    features = first(problem.panel).features
+    weights, projection_loss = network_generator ?
+        (simulation_record["generating_network_weights"], nothing) :
+        figure_climate_projection(features.surface, features.panel,
+            simulation_record["climate_multipliers"]["moderate_multiplier"])
+    start = figure_start(problem, simulation_record; climate_start=weights, exact_opening=true)
+    records = simulation_record["location_parameters"]
+    japan = first(row for row in problem.panel if training_is_japan(row))
+    us = first(row for row in problem.panel if !training_is_japan(row))
+    start[end - 1] = unbound(log(records[japan.id]["dispersion"]), log.(JAPAN_SHAPE_BOUNDS)...)
+    start[end] = unbound(log(records[us.id]["dispersion"]), log.(KAPPA_BOUNDS)...)
+    if network_generator
+        start .+= FIGURE_START_PERTURBATION .* sin.(eachindex(start))
+    end
+    return start, isnothing(projection_loss) ? nothing : sqrt(projection_loss)
+end
+
+function fit_figure_draw(output, started; immunity_days=nothing, earlier_fit=nothing,
+                         recovery_start=false)
     simulation = joinpath(output, "simulation")
     simulation_record_path = joinpath(simulation, "run.toml")
     simulation_sha256 = digest(simulation_record_path)
@@ -78,10 +181,13 @@ function fit_figure_draw(output, started; immunity_days=nothing, earlier_fit=not
         climate_start = earlier["models"]["free"]["coordinates"][1:problem.nweights]
     end
     starts, iterations = 1, 600
+    generating = TOML.parsefile(simulation_record_path)
     @info "Fitting simulated surveillance" locations=length(problem.panel) weeks=sum(r -> length(r.weeks), problem.panel)
     elapsed = @elapsed begin
-        initial = figure_start(problem, TOML.parsefile(simulation_record_path); climate_start)
+        initial, projection_rmse = recovery_start ? figure_recovery_start(problem, generating) :
+            (figure_start(problem, generating; climate_start), nothing)
         initial_objective = problem(initial)
+        @info "Starting surveillance optimisation" initial_objective projection_rmse
         result = m10_fit(problem; starts, iterations, initial=[initial])
     end
     record = m10_record(problem.panel, started, starts, iterations)
@@ -93,20 +199,37 @@ function fit_figure_draw(output, started; immunity_days=nothing, earlier_fit=not
     if !isnothing(earlier_fit)
         record["initial_climate_fit_sha256"] = digest(earlier_fit)
     end
+    if recovery_start && haskey(generating, "generating_network_weights")
+        record["initial_local_parameters"] = "generating values plus sinusoidal perturbation in optimiser coordinates"
+        record["initial_climate_parameters"] = record["initial_local_parameters"]
+        record["initial_observation_dispersions"] = record["initial_local_parameters"]
+        record["initial_coordinate_perturbation_amplitude"] = FIGURE_START_PERTURBATION
+    elseif recovery_start
+        record["initial_climate_parameters"] = "projection of the generating effect"
+        record["initial_climate_projection_stride_days"] = FIGURE_PROJECTION_STRIDE
+        record["initial_climate_projection_rmse"] = projection_rmse
+        record["initial_observation_dispersions"] = "generating values"
+        record["initial_opening_susceptibility"] = "matched after accounting for opening infections"
+    end
     record["initial_coordinates"] = initial
     record["initial_objective"] = initial_objective
     record["models"]["free"] = merge(result.diagnostics, Dict("coordinates" => result.fit.z,
-        "log_likelihood" => result.loglikelihood))
+        "log_likelihood" => result.loglikelihood, "maximum_absolute_climate_weight" =>
+            maximum(abs, result.fit.weights)))
     M12SimulationPanel.write_toml(joinpath(output, "run.toml"), record)
     @info "Finished example fit" elapsed gradient=result.fit.gradient_maximum convergence=result.diagnostics["converged"]
     return nothing
 end
 
-function fit_figure_example(bundle, output)
-    ispath(output) && error("choose a fresh fit output directory")
+function simulate_figure_example(bundle, output; entry_point="simulate", model_consistent=false)
+    ispath(output) && error("choose a fresh output directory")
     mkdir(output)
+    return figure_simulation(abspath(bundle), joinpath(output, "simulation"); entry_point, model_consistent)
+end
+
+function fit_figure_example(bundle, output)
     started = now(UTC)
-    figure_simulation(abspath(bundle), joinpath(output, "simulation"))
+    simulate_figure_example(bundle, output; entry_point="fit")
     return fit_figure_draw(output, started)
 end
 
@@ -119,6 +242,15 @@ function refit_figure_example(fitdir, output)
                            earlier_fit=joinpath(fitdir, "run.toml"))
 end
 
+function recover_figure_example(fitdir, output)
+    ispath(output) && error("choose a fresh fit output directory")
+    mkdir(output)
+    started = now(UTC)
+    cp(joinpath(fitdir, "simulation"), joinpath(output, "simulation"))
+    return fit_figure_draw(output, started; immunity_days=FIGURE_FIXED_IMMUNITY_DAYS,
+                           recovery_start=true)
+end
+
 # Use the population-weighted member-days in each observed weather cell.
 # The inputs are already standardised with the same training weather as each fit.
 function write_figure_climate(io, panel, surface, generating_record)
@@ -126,15 +258,13 @@ function write_figure_climate(io, panel, surface, generating_record)
     csv_row(io, "series", "temperature_c", "humidity_g_kg", "multiplier", "lower", "upper")
     cells = Dict{Tuple{Int,Int},Tuple{Float64,Float64,Float64}}()
     centre = generating_record["log_climate_centre"]
-    multiplier = generating_record["climate_multipliers"]["moderate_multiplier"]
     for row in panel
         scale = row.scale
         climate = row.features.panel.rows[row.features.index]
         for member in axes(climate.weather, 1)
             weather = view(climate.weather, member, climate.reference_days)
             coordinates = reduce(hcat, collect.(weather))
-            truth = simulation_climate_effect(FIGURE_SCENARIO, coordinates;
-                moderate_multiplier=multiplier)
+            truth = figure_generating_effect(generating_record, coordinates)
             for (day, effect, x) in zip(climate.reference_days, truth, weather)
                 t, q = map((v, s) -> v * s.sd + s.centre, x, scale)
                 key = (2floor(Int, t / 2), floor(Int, q))
@@ -169,7 +299,6 @@ function write_figure_humidity(output, draw, scale, surface, generating_record)
             row.supported && push!(get!(() -> String[], support, (t, q)), row.country)
         end
     end
-    multiplier = generating_record["climate_multipliers"]["moderate_multiplier"]
     standardised(t, q) = map((x, s) -> (x - s.centre) / s.sd, (t, q), scale)
     open(joinpath(output, "humidity-contrasts.csv"), "w") do io
         csv_row(io, "series", "temperature_c", "lower_humidity_g_kg", "upper_humidity_g_kg",
@@ -177,8 +306,7 @@ function write_figure_humidity(output, draw, scale, surface, generating_record)
         for ((t, q), countries) in sort!(collect(support); by=first)
             lower, upper = standardised(t, q), standardised(t, q + 1)
             fitted = surface(upper) - surface(lower)
-            truth = simulation_climate_effect(FIGURE_SCENARIO, [lower[1] upper[1]; lower[2] upper[2]];
-                                              moderate_multiplier=multiplier)
+            truth = figure_generating_effect(generating_record, [lower[1] upper[1]; lower[2] upper[2]])
             japan, us = count(==("JP"), countries), count(==("US"), countries)
             csv_row(io, "Shared network", t, q, q + 1, 100expm1(fitted), missing, missing, japan, us)
             csv_row(io, "Generating effect", t, q, q + 1, 100expm1(truth[2] - truth[1]),
@@ -337,16 +465,23 @@ function export_figure_example(fitdir, output)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
-    length(ARGS) == 3 || error(
-        "usage: $FIGURE_SCRIPT fit M9_BUNDLE NEW_FIT_DIR | refit FIT_DIR NEW_FIT_DIR | export FIT_DIR NEW_SUMMARY_DIR")
+    length(ARGS) == 3 || error("usage: $FIGURE_SCRIPT {simulate|simulate-network} M9_BUNDLE NEW_SIMULATION_DIR | " *
+        "fit M9_BUNDLE NEW_FIT_DIR | refit FIT_DIR NEW_FIT_DIR | " *
+        "recover SOURCE_DIR NEW_FIT_DIR | export FIT_DIR NEW_SUMMARY_DIR")
     BLAS.set_num_threads(1)
-    if first(ARGS) == "fit"
+    if first(ARGS) == "simulate"
+        simulate_figure_example(ARGS[2:3]...)
+    elseif first(ARGS) == "simulate-network"
+        simulate_figure_example(ARGS[2:3]...; entry_point="simulate-network", model_consistent=true)
+    elseif first(ARGS) == "fit"
         fit_figure_example(ARGS[2:3]...)
     elseif first(ARGS) == "refit"
         refit_figure_example(ARGS[2:3]...)
+    elseif first(ARGS) == "recover"
+        recover_figure_example(ARGS[2:3]...)
     elseif first(ARGS) == "export"
         export_figure_example(ARGS[2:3]...)
     else
-        error("choose fit, refit or export")
+        error("choose simulate, simulate-network, fit, refit, recover or export")
     end
 end

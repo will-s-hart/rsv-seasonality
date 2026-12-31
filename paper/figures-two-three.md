@@ -1,56 +1,57 @@
 # Figures 2 and 3. Climate effects and outbreak timing
 
-The commands below fit a shared four-unit neural network to simulated surveillance
-on the study weather, demography and reporting calendars for all 47 prefectures
-and 10 HHS regions. It uses the proposed moderate effect with transmission
-higher in both cold, dry and hot, humid conditions than at intermediate
-conditions. It includes week-to-week reporting variation and local transmission
-variation as in the study generator. The fitted model attributes changes in
-reproduction potential to its shared weather response. The draw uses its own
-seed outside the simulation study. All attempts use a slope penalty of one.
-The figures illustrate the output from an unconverged fit. The worked example
-still needs a converged fit with plausible surveillance and climate effects.
+The worked example fits a shared four-unit neural network to simulated
+surveillance on the study weather, demography and reporting calendars for
+all 47 prefectures and 10 HHS regions. A four-unit network generates the
+climate effect. Its weights approximate the moderate rise in transmission
+in both cold, dry and hot, humid conditions over every 28th study day,
+with equal weight per location and population weights within US regions.
+The simulation uses constant reporting rates and samples the weekly
+surveillance from the fitted model's observation distributions. The study
+generator also adds local transmission variation, as in the diagnostics
+below. Both examples use the same seed outside the simulation study.
 
-The final diagnostic fixes immunity at its generating duration of 300 days. The estimated-immunity attempt used the generating baseline
-reproduction number, opening susceptible proportion, prehistory infection
-rate and reporting scale as its starting values. It used the generic seeded
-start for network weights, observation dispersions and immunity duration.
-The fixed-immunity fit starts from that attempt's fitted network weights, the
-generating local parameters and the generic observation dispersions. The
-optimiser estimates the network, local parameters and observation dispersions
-jointly. The generating values provide starting points for these diagnostics.
-The run records give the starting coordinates and objective, the fitted
-unpenalised likelihood, gradient and bound diagnostics. The reported times
-include start preparation, compilation and diagnostics.
+The worked fit fixes immunity at its generating mean of 300 days. Its
+starting values perturb the generating network, local parameters and
+observation dispersions in the optimiser's coordinates. The optimiser
+estimates these parameters jointly from the simulated reports, with a slope
+penalty of one. The run record gives the starting objective, the fitted
+likelihood and the gradient and bound diagnostics. This fit illustrates the
+figures when the fitted model can represent the generating process. Recovery
+from ordinary starts and detection performance require the simulation study.
 
 ## Reproduce
 
 Use the 2013–2017 full bundle from [#690](https://github.com/will-s-hart/rsv-seasonality/pull/690)
-as `M9_BUNDLE` and choose a fresh scratch directory for `RUN_DIR`.
-The first command generates the simulated reports and fits the model with
-estimated immunity duration. The second command refits the same reports with
-immunity fixed. To regenerate the figures from the saved fit, start at the
-export command with `FIT_DIR` pointing to that fit. The simulation and fit
-directories contain `run.toml` records with the seed, settings, input digests
-and fit coordinates.
+as `M9_BUNDLE` and choose a scratch directory for `RUN_DIR`. The simulation
+and fit directories contain `run.toml` records with the seed, settings,
+input digests and fit coordinates. To reuse the simulated reports, set
+`SIMULATION_DIR` to the saved directory that contains `simulation/`.
+To regenerate the figures from a saved fit, start at the export command.
 
 ```sh
-DIAGNOSTIC_DIR="$RUN_DIR/fit-estimated-immunity"
-FIT_DIR="$RUN_DIR/fit-fixed-immunity"
+SIMULATION_DIR="$RUN_DIR/draw"
+FIT_DIR="$RUN_DIR/fit"
+julia --startup-file=no --project=environments/pilot-profile \
+  scripts/m13_figure_example.jl simulate-network "$M9_BUNDLE" "$SIMULATION_DIR"
 julia --startup-file=no --project=environments/pilot-profile --threads=8 \
-  scripts/m13_figure_example.jl fit "$M9_BUNDLE" "$DIAGNOSTIC_DIR"
-julia --startup-file=no --project=environments/pilot-profile --threads=8 \
-  scripts/m13_figure_example.jl refit "$DIAGNOSTIC_DIR" "$FIT_DIR"
+  scripts/m13_figure_example.jl recover "$SIMULATION_DIR" "$FIT_DIR"
 julia --startup-file=no --project=environments/pilot-profile \
   scripts/m13_figure_example.jl export "$FIT_DIR" "$RUN_DIR/summary"
 Rscript paper/plot-figures-two-three.R "$RUN_DIR/summary" "$RUN_DIR" \
-  JP-40 hhs4 JP-08 2014 "Simulated surveillance | Fixed immunity, fit did not converge"
+  JP-40 hhs4 JP-04 2013 "Model-consistent simulation | Fixed immunity"
 ```
 
 Choose the two locations for Figure 2 and the location and year for Figure 3
 using the final four arguments before the label. The season year is the year
 in which the season begins. See `annual.csv` for the counts and for the dates
 that delimit each location's seasons.
+
+The model-consistent simulation has one outbreak in the generating weekly
+mean of each complete Ibaraki season. Figure 3 therefore uses the first
+prefecture by location code with a complete season containing at least
+two generating outbreaks, and the first such season there. This gives
+Miyagi in the season beginning in 2013.
 
 ## Figure 2. Estimated climate effect and fitted surveillance
 
@@ -72,19 +73,14 @@ generating mean and the fitted expectation. The two series use cases per
 sentinel site and PCR test positivity, respectively. Week positions are the
 midpoints of the native reporting weeks.
 
-In the fixed-immunity fit, estimated positivity in HHS Region 4 was 7.4%
-during the week of the largest generating peak of 2014, when the generating
-mean was 26.9%. At 5 °C, the fitted effect of increasing specific humidity
-from 3 to 4 g/kg was a 14.6% decrease in reproduction potential. The generating
-effect was a 1.6% decrease.
-
 ## Figure 3. Susceptibility, transmission and outbreak timing
 
 Panels A to C show the effective reproduction number, susceptible proportion
 and weekly fitted surveillance in the same season. The effective reproduction
 number multiplies the reproduction potential by the susceptible proportion.
 The dotted horizontal line marks an effective reproduction number of one.
-Points in C give the simulated reports. The scenario without climate sets the
+Points in C give the simulated reports. The grey dashed line shows their
+generating mean. The scenario without climate sets the
 climate multiplier to one. The cap applies at or above the supported joint
 training mean in both inputs and caps state log multipliers before population
 weighting. The fixed-susceptibility scenario averages the fitted proportions
@@ -92,11 +88,6 @@ over four annual cycles from the fitted opening. It balances incidence at
 the same seasonal phase against the opening prehistory. Panel D gives the number of qualifying outbreaks and marks
 peak-week midpoints. All scenarios use the years defined by the simulated
 reports and apply the same [outbreak rule](../notes/decisions.md#counting-outbreaks-30-december-2026).
-
-In the fixed-immunity fit, Ibaraki had two fitted outbreaks in the season
-beginning in 2014. The fitted winter peak was four weeks later than the peak
-in the simulated reports. Removing climate yielded zero qualifying outbreaks.
-Removing the hot, humid rise and fixing susceptibility each retained two.
 
 The monotonic fit, location-specific effects, larger networks, fits of
 similar likelihood and resampling intervals require further fits.
@@ -116,8 +107,8 @@ private artifact index retains the endpoint, figures and run record for the
 fitting-budget discussion. To rerun the original start, use the fit command
 as it was at [the original review commit](https://github.com/will-s-hart/rsv-seasonality/commit/1a60d7690a63e8f6cdb5e49edab3e35a3479c2f0).
 
-The next attempt on the same reports used the generating local parameters
-as its start. Its running time was 19 min 54 s. It improved the likelihood
+The next attempt on the same reports took its local starting values from
+the generator. Its running time was 19 min 54 s. It improved the likelihood
 and captured more peaks in HHS Region 4, but still underestimated several
 of them. Its maximum absolute objective derivative was 0.00864. Two
 transformed parameters reached upper bounds despite likelihood derivatives
@@ -130,6 +121,29 @@ maximum absolute objective derivative reached 28.08. One network bias
 reached the fitter's numerical limit of 10 in absolute value. The
 likelihood increased towards the upper bound on the initial susceptible
 proportion in HHS Region 10.
+
+A fourth fit to these reports fixed immunity and started the network at
+its approximation to the generating effect. It started the local
+parameters and weekly observation dispersions at their generating
+values and accounted for opening infections when setting the opening
+susceptible proportion. To reproduce this diagnostic, use `simulate` in
+place of `simulate-network` in the commands above.
+
+The fourth fit passed the numerical check in 17 min 41 s, with a maximum
+absolute objective derivative of 0.000033 against a tolerance of 0.0001.
+The opening susceptible proportion in HHS Region 10 reached its upper
+bound. The penalised objective fell from 182,888.53 to 61,856.85, compared
+with 61,741.27 for the earlier fixed-immunity attempt, which reached the
+network's numerical limit.
+
+The fourth fit still missed large outbreaks. In HHS Region 4, fitted PCR
+positivity was 7.0% in the week of the largest generating peak in 2014,
+when the generating mean was 26.9%. The fitted winter peak in Ibaraki
+arrived five weeks after the generating peak. The fitted rises towards
+cold, dry and hot, humid conditions were 1.0% and 0.6%, compared with a
+generating rise of 20% in each direction. The retained Figure 2 uses the
+same surveillance locations as the worked example, and Figure 3 shows
+the selected Ibaraki season.
 
 ## Supply summaries from the main analysis
 

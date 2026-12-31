@@ -42,7 +42,7 @@ scenarios <- data.frame(
   label = c("Shared network", "No climate effect", "Monotonic effect",
             "Hot, humid rise removed", "Fixed susceptibility", "Generating mean"),
   colour = c("#172e43", "#8a5223", "#397575", "#893a57", "#5a6c32", "#858585"),
-  line = c(1, 2, 5, 4, 3, 2),
+  line = c(1, 2, 5, 4, 3, 6),
   stringsAsFactors = FALSE
 )
 panel_letter <- function(letter, adj = -0.14) {
@@ -207,7 +207,8 @@ between <- function(date) date >= dates[1] & date <= dates[2]
 d <- daily[daily$location_id == figure_three_location & between(daily$date), ]
 w <- weekly[weekly$location_id == figure_three_location & between(weekly$date), ]
 p <- peaks[peaks$location_id == figure_three_location & peaks$year == figure_three_year, ]
-options <- scenarios[scenarios$scenario %in% d$scenario, ]
+available_scenarios <- c(d$scenario, intersect("generating", w$scenario))
+options <- scenarios[scenarios$scenario %in% available_scenarios, ]
 stopifnot("fitted" %in% options$scenario)
 ticks <- seq(as.Date(format(dates[1], "%Y-%m-01")), dates[2], by = "2 months")
 ticks <- ticks[between(ticks)]
@@ -231,9 +232,10 @@ mechanism_panel <- function(data, value, bounds, letter, label, threshold = NULL
   panel_letter(letter)
 }
 timing_panel <- function() {
-  modes <- c("reported", options$scenario)
-  labels <- c(report_label, options$label)
-  colours <- c("#878787", options$colour)
+  timing_options <- options[order(options$scenario != "generating"), ]
+  modes <- c("reported", timing_options$scenario)
+  labels <- c(report_label, timing_options$label)
+  colours <- c("#878787", timing_options$colour)
   summary <- season[match(modes, season$scenario), ]
   y <- rev(seq_along(modes))
   p <- p[p$scenario %in% modes, ]
