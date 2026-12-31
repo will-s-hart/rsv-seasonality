@@ -132,10 +132,48 @@ training_location_shape(shape, id) = shape
 training_location_shape(shapes::NamedTuple, id) =
     Geo.is_japan(id) ? getproperty(shapes, Symbol(id)) : nothing
 
+"""
+    training_week_block_refits(refit, rng, panel, groups; block_weeks, draws)
+
+Pass the fitting panel to `refit` once per draw, with a `week_weights` vector
+added to each row for use by the training likelihood. Supply only weeks
+eligible for fitting, on each location's original daily calendar. The groups
+are vectors of neighbouring row indices using a common native week calendar.
+
+The callback can call `unrestricted_training_fit` on the weighted panel and
+return `missing` for a failed refit. A draw with no positively weighted weeks
+in any one location returns `missing` without calling `refit`, because that
+location has no surveillance information for its local parameters.
+"""
+function training_week_block_refits(refit, rng, panel, groups; block_weeks, draws)
+    all(row -> length(row.weeks) == length(row.observations) == length(row.constants), panel) ||
+        throw(DimensionMismatch("need an observation and log-mass constant for each fitting week"))
+    week_starts = [[Dates.value(row.days[first(week)]) for week in row.weeks] for row in panel]
+    return week_block_refits(rng, week_starts, groups; block_weeks, draws) do weights
+        any(w -> all(iszero, w), weights) && return missing
+        refit([(; row..., week_weights=w) for (row, w) in zip(panel, weights)])
+    end
+end
+
+function training_week_loglikelihood(row, means, shape, concentration)
+    if !hasproperty(row, :week_weights)
+        return sum(training_logmass(obs, mean, constant, shape, concentration)
+                   for (obs, mean, constant) in zip(row.observations, means, row.constants))
+    end
+    week_weights = row.week_weights
+    score = zero(eltype(means))
+    for i in eachindex(week_weights, row.observations, means, row.constants)
+        weight = week_weights[i]
+        iszero(weight) && continue
+        score += weight * training_logmass(row.observations[i], means[i], row.constants[i],
+                                          shape, concentration)
+    end
+    return score
+end
+
 function training_location_loglikelihood(row, weights, nuisance, japan_offset, shape, concentration; waning)
     means, _ = fit_expected_reports(row, weights, nuisance, japan_offset; waning)
-    return sum(training_logmass(obs, mean, constant, shape, concentration)
-               for (obs, mean, constant) in zip(row.observations, means, row.constants))
+    return training_week_loglikelihood(row, means, shape, concentration)
 end
 
 function training_objective(panel, fit, japan_offset; l2_penalty=0, deviation_l2_penalty=0, waning=WANING)

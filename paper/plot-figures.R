@@ -1,11 +1,12 @@
 # Draw the surveillance panels and, optionally, the saved pilot response.
 args <- commandArgs(trailingOnly = TRUE)
-if (!length(args) %in% c(2L, 3L)) {
-    stop("Usage: Rscript paper/plot-figures.R OUTPUT_DIR M9_BUNDLE [RESPONSE_CSV]")
+if (!length(args) %in% c(3L, 4L)) {
+    stop("Usage: Rscript paper/plot-figures.R OUTPUT_DIR M9_BUNDLE OUTBREAK_EXPORT_DIR [RESPONSE_CSV]")
 }
 
 output <- args[[1L]]
 bundle <- args[[2L]]
+outbreak_export <- args[[3L]]
 dir.create(output, recursive = TRUE, showWarnings = FALSE)
 period <- as.Date(c("2013-01-01", "2017-12-31"))
 years <- seq(period[1], period[2], by = "year")
@@ -53,10 +54,11 @@ start_surveillance_pdf <- function(path, nrows, columns, row_height = 1.52) {
         cex = 1, col.axis = "#26343D", col.main = "#26343D")
 }
 
-draw_surveillance <- function(series, title, ticks) {
+draw_surveillance <- function(series, title, ticks, boundaries = NULL) {
     plot(series$midpoint, series$value, xlim = period, ylim = range(ticks),
          type = "n", axes = FALSE, ann = FALSE)
     abline(h = ticks, v = years, col = "#E3E8EC", lwd = 0.7)
+    if (!is.null(boundaries)) abline(v = boundaries, col = "#6D7880", lty = 2, lwd = 0.7)
     axis.Date(1, at = years, format = "%Y", cex.axis = 0.70, col = "#8B969C")
     axis(2, at = ticks, las = 1, cex.axis = 0.79, col = "#8B969C")
     points(series$midpoint, series$value, col = "#165969", pch = 15, cex = 0.3)
@@ -86,16 +88,23 @@ plot_surveillance <- function(path, surveillance, locations, columns, panels_per
     }
 }
 
-plot_examples <- function(path, surveillance, japan_examples, us_examples) {
+plot_examples <- function(path, surveillance, annual, peaks, japan_examples, us_examples) {
     start_surveillance_pdf(path, 2, 2, row_height = 1.22)
     on.exit(dev.off())
     # Fill each country column before moving to the next one.
     par(mfcol = c(2, 2), mar = c(1.8, 4.05, 1.62, 0.55), cex = 1)
     for (country in list(japan_examples, us_examples)) {
+        is_us <- names(country)[1L] %in% names(us)
+        label <- if (is_us) "PCR positivity (%)" else "Cases per sentinel site"
         ticks <- surveillance_ticks(surveillance[names(country)])
-        label <- if (names(country)[1L] %in% names(japan)) "Cases per sentinel site" else "PCR positivity (%)"
         for (id in names(country)) {
-            draw_surveillance(surveillance[[id]], country[[id]], ticks)
+            seasons <- annual[annual$location_id == id, ]
+            retained <- peaks[peaks$location_id == id, ]
+            boundaries <- c(as.Date(seasons$season_start_date), max(as.Date(seasons$season_end_date)) + 1L)
+            draw_surveillance(surveillance[[id]], country[[id]], ticks, boundaries)
+            heights <- retained$smoothed_height * if (is_us) 100 else 1
+            points(as.Date(retained$peak_date), heights, pch = 24, cex = 0.72,
+                   bg = "white", col = "#171717", lwd = 0.8)
             mtext(label, side = 2, line = 2.18, cex = 0.78)
         }
     }
@@ -151,13 +160,20 @@ plot_response <- function(path, source) {
 }
 
 surveillance <- read_surveillance(file.path(bundle, "weekly.csv"))
-plot_examples(file.path(output, "outbreak-surveillance.pdf"), surveillance,
-              japan[c("JP-24", "JP-47")], us[c("hhs2", "hhs8")])
+annual <- read.csv(file.path(outbreak_export, "annual-outbreaks.csv"))
+peaks <- read.csv(file.path(outbreak_export, "peaks.csv"))
+fukuoka <- annual[annual$location_id == "JP-40", ]
+if (!setequal(fukuoka$year, 2013:2016) || nrow(fukuoka) != 4L ||
+    anyNA(fukuoka$outbreak_count) || any(fukuoka$outbreak_count != 2L)) {
+    stop("Expected exactly two qualifying outbreaks per seasonal year in Fukuoka")
+}
+plot_examples(file.path(output, "outbreak-surveillance.pdf"), surveillance, annual, peaks,
+              japan[c("JP-40", "JP-47")], us[c("hhs8", "hhs9")])
 plot_surveillance(file.path(output, "japan-surveillance.pdf"), surveillance, japan,
                   columns = 3, panels_per_page = 12, label = "Cases per sentinel site")
 plot_surveillance(file.path(output, "us-surveillance.pdf"), surveillance, us,
                   columns = 2, panels_per_page = 10, label = "PCR positivity (%)",
                   common_ticks = surveillance_ticks(surveillance[names(us)]))
-if (length(args) == 3L) {
-    plot_response(file.path(output, "preliminary-climate-response.pdf"), args[[3L]])
+if (length(args) == 4L) {
+    plot_response(file.path(output, "preliminary-climate-response.pdf"), args[[4L]])
 }

@@ -1,6 +1,7 @@
 using Dates, Random, RSVSeasonality, Statistics, TOML, Test
 using RSVSeasonality: TRANSMISSION_SCENARIOS
 
+include("dual_number.jl")
 include("../scripts/m12_simulation_panel.jl")
 const SimulationPanel = M12SimulationPanel
 const SimulationInputs = SimulationPanel.M9FittingInputs
@@ -19,6 +20,9 @@ const SimulationFormat = SimulationInputs.M9BundleFormat
     @test allunique([SimulationPanel.REPORTING_OFFSET_SEED; getproperty.(draws, :seed)])
     @test all(draw -> draw.reporting == :constant, smoothing)
     @test all(draw -> draw.reporting == :constant, calibration)
+    process_seeds = [SimulationPanel.transmission_seed(draw.seed) for draw in draws]
+    @test allunique(process_seeds)
+    @test isempty(intersect(process_seeds, getproperty.(draws, :seed)))
 
     max_block = typemax(Int) ÷ 16
     last_variants = SimulationPanel.observation_draws(:monotonic, :evaluation, max_block)
@@ -27,6 +31,20 @@ const SimulationFormat = SimulationInputs.M9BundleFormat
            "evaluation-monotonic-seasonal-reporting-$max_block",
            "evaluation-monotonic-between-location-reporting-$max_block"]
     @test getproperty.(last_variants, :seed) == 16 * max_block .+ [2, 9, 10]
+end
+
+@testset "Stationary daily local transmission residual" begin
+    rng = Xoshiro(42)
+    innovations = randn(rng, 2)
+    effect = RSVSeasonality.local_log_transmission(Xoshiro(42), 2; sd=0.1, correlation_days=28)
+    correlation = exp(-1 / 28)
+    @test effect[1] ≈ 0.1 * innovations[1]
+    @test effect[2] ≈ correlation * effect[1] + 0.1 * sqrt(1 - correlation^2) * innovations[2]
+    draw(time) = RSVSeasonality.local_log_transmission(Xoshiro(42), 2; sd=0.1, correlation_days=time)
+    mixed = draw(Dual(28.0, 1.0))
+    @test value.(mixed) ≈ effect
+    @test derivative(mixed[2]) ≈ only(central_difference_gradient(x -> draw(only(x))[2], [28.0]))
+    @test_throws ArgumentError RSVSeasonality.local_log_transmission(rng, 2; sd=0.1, correlation_days=0)
 end
 
 function simulation_panel_week(start, i, denominator, count; split=:train)
@@ -83,6 +101,9 @@ end
     for input in panel.inputs
         @test length(input.initial.prehistory) == 40
         @test input.importation ≈ 2e-6 * first(input.demography.population)
+        @test input.dispersion == parameters[input.loc.country_code == "JP" ?
+                                             "japan_nb2_shape" : "pcr_concentration"]
+        @test !hasproperty(input.transmission, :local_log_residual)
     end
     @test SimulationPanel.calendar_phase(Date(2013, 1, 1)) == 0
     # Scaling and centring use the same common dates and daily state shares.
@@ -140,6 +161,25 @@ end
     @test allunique([draw.simulation_id for draw in [draws; calibration]])
     @test_throws ArgumentError SimulationPanel.observation_draws(:flat, :calibration, 1)
 
+    noisy_panel(draw) = SimulationPanel.generating_inputs(input_bundle, :monotonic, parameters, settings;
+        process_seed=SimulationPanel.transmission_seed(draw.seed))
+    study_panel = noisy_panel(first(draws))
+    calibration_panel = noisy_panel(calibration)
+    repeated_panel = noisy_panel(first(draws))
+    for (legacy, noisy, fresh, repeated) in zip(panel.inputs, study_panel.inputs, calibration_panel.inputs,
+                                                repeated_panel.inputs)
+        @test noisy.dispersion == fresh.dispersion ==
+            (noisy.loc.country_code == "JP" ? SimulationPanel.WEEKLY_REPORT_DISPERSION.japan :
+             SimulationPanel.WEEKLY_REPORT_DISPERSION.us)
+        @test noisy.transmission.local_log_residual != fresh.transmission.local_log_residual
+        @test noisy.transmission.local_log_residual == repeated.transmission.local_log_residual
+        @test noisy.transmission.climate_effect == legacy.transmission.climate_effect
+        @test noisy.transmission.log_reproduction ≈
+            legacy.transmission.log_reproduction .+ noisy.transmission.local_log_residual
+    end
+    @test study_panel.inputs[1].transmission.local_log_residual != study_panel.inputs[2].transmission.local_log_residual
+
+    panel = study_panel
     loc = panel.inputs[4]
     simulate() = SimulationPanel.simulate_location(panel, loc, draws, [Xoshiro(draw.seed) for draw in draws])
     result = simulate()

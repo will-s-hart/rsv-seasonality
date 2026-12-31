@@ -36,37 +36,50 @@ Each simulation ID has its own version 1 M9 bundle. Pass `"$OUTPUT/<simulation-i
 
 The parent directory holds `daily_truth.csv` with infections, susceptible counts at the start of each day, and the contributions to log reproduction potential. `weekly_truth.csv` gives generating expectations for each reporting draw wherever exposure is known, including weeks withheld by the source eligibility mask. `run.toml` records the generating settings, weather scales, reporting offsets, replicate seeds and input digests. Temperature, humidity and raw rainfall in millimetres are scaled on 2013–2017 weather, weighting locations and their dates equally, with daily state population shares within HHS regions. The generator also uses the December 2012 weather to advance the opening days of each native calendar.
 
-## Check how surveillance sampling changes annual outbreak counts
+## Count outbreaks in simulated surveillance
 
-Use the full 2013–2017 M9 bundle and a fresh output directory.
+Use an output directory from `m12_simulation_panel.jl` and choose one of its simulation IDs.
 
 ```sh
-julia --startup-file=no --project=. scripts/m12_outbreak_observation.jl \
-  "$M9_BUNDLE" "$OUTPUT" 16
+julia --startup-file=no --project=. scripts/m12_simulation_outbreaks.jl \
+  "$PANEL_OUTPUT" evaluation-monotonic-1 "$COUNTS_OUTPUT"
 ```
 
-The command reuses the decreasing and moderate non-monotonic climate scenarios
-with constant reporting. The daily infections, weekly expected surveillance
-and observation parameters are fixed within each scenario. The 16 seeded
-draws per scenario repeat only the sampling of reports. Use one draw per
-scenario to time the command. The simulation uses study weather, demography,
-weekly sentinel sites or PCR tests, and the dates and availability of
-surveillance. It skips parsing source case counts and outlier flags.
+The command uses the [adopted outbreak rule](../notes/decisions.md#counting-outbreaks-30-december-2026). It finds each location's quietest recurring native week from that draw's sampled reports, then counts outbreaks in the reports and generating expectations on those same four seasonal years. It divides the matching expected counts by sentinel sites in Japan or by PCR tests in the US. A suppressed report with known positive exposure can still contribute to the expected series. A week without expected counts or positive exposure makes that seasonal year's expected count unavailable.
 
-The comparison uses the [provisional outbreak rule](../src/outbreaks.jl) on
-simulated and expected cases per sentinel site or PCR positivity. Both series
-use the same native weeks with available surveillance and positive exposure.
-The annual table includes every planned location-year in 2013–2017. A blank
-count means the year lacks a required week. A zero means coverage was complete
-and no peaks qualified. The smaller-to-larger height ratio is reported when
-there are exactly two qualifying peaks and the ratio is defined. A small peak
-is below one-tenth the height of its paired peak.
+Choose a fresh output directory. `annual-outbreaks.csv` gives the seasonal dates and both counts for each location and year. A blank count means unavailable. `peaks.csv` lists every qualifying peak for each available count, with its native week midpoint and three-week mean. `run.toml` records the inputs, simulation seed and count settings. The command uses the saved simulation outputs without regenerating them or fitting a model.
 
-`summary.csv` gives agreement, directional changes between one and two peaks,
-and small peaks by surveillance system and draw. Use the draw as the unit of
-repetition, since location-years repeat the same weather, demography and
-expected surveillance. The exercise measures observation noise at these settings
-before any model fitting. The seeds and input digests are in `run.toml`.
+## Profile opening susceptibility and reporting on simulated surveillance
+
+```sh
+julia --startup-file=no --threads=4 --project=environments/pilot-profile \
+  scripts/m12_nuisance_profiles.jl "results/m12_nuisance_profiles/$RUN_ID"
+```
+
+The command generates two years of surveillance in two synthetic locations and
+fits one shared neural climate response. Choose a fresh output directory. At
+each preset grid point, it holds either the opening susceptible fraction or
+the reporting coefficient fixed in the simulated Japanese location and refits
+all other free parameters jointly. The reporting coefficient multiplies
+delayed infections before applying the sentinel-site offset. The opening
+fraction is a share of all residents at the start of the first week. All fits
+use the same observations and no climate penalty. Mean immunity duration is
+fixed at 300 days.
+
+`profile.csv` reports unpenalised weekly surveillance log likelihoods and
+changes in the centred daily log climate effect relative to the unrestricted
+fit. Each point selects the highest likelihood fit that passes the free gradient
+and bound checks, or the highest likelihood fit overall if every candidate
+fails. The table flags the highest likelihood candidate and qualification
+separately, and records the start for each candidate. Each fixed point starts
+from the same seeds and the first unrestricted fit. A second pass uses the
+best interior endpoint at each point and the closest qualifying neighbour
+from the first pass, where available. The unrestricted fit uses the highest
+qualifying fixed fit in place of a neighbour. `weekly.csv` and `daily.csv` save all
+candidate curves, including unsuccessful fits. `run.toml` records the generating
+settings, fitted parameters and convergence diagnostics. This demonstration
+uses the dense training fitter. The study profiles still need the regional
+fitter.
 
 ## Weather support for humidity contrasts
 
@@ -105,10 +118,10 @@ Summarise how often the fitted climate effect has a supported interior minimum a
 
 ```sh
 julia --startup-file=no --project=environments/pilot-profile scripts/simulation_detection_summary.jl \
-  "$CALIBRATION_CSV" "$EVALUATION_CSV" "$ALPHA" results/simulation_detection_summary/"$RUN_ID"
+  --planned-study "$CALIBRATION_CSV" "$EVALUATION_CSV" "$ALPHA" results/simulation_detection_summary/"$RUN_ID"
 ```
 
-Both files use this header and include one row per planned simulated dataset, including failed and unfinished fits.
+Both files use this header. Include each fit's status when available.
 
 ```csv
 scenario,simulation_id,fit_status,unconstrained_loglik,monotonic_loglik,supported_interior_minimum
@@ -118,9 +131,35 @@ scenario,simulation_id,fit_status,unconstrained_loglik,monotonic_loglik,supporte
 - Use `ok` for a usable pair, or `unconstrained_unusable`, `monotonic_unusable`, or `both_unusable`. For a usable pair, give the unpenalised log likelihood of each selected fit on the same observations. Choose smoothing and the monotonic direction in the same way as in the analysis. Leave the scores blank for unusable fits.
 - The fitting workflow provides `true` or `false` for a supported interior minimum in each unconstrained evaluation fit, or leaves the field blank if support is unresolved. Calibration uses the log-likelihood gains of all usable pairs and can leave the minimum field blank.
 
+`--planned-study` uses the [proposed replicate counts](../notes/decisions.md#proposed)
+and the dataset IDs written by `m12_simulation_panel.jl`. It expects 100 monotonic
+calibration datasets and evaluates 100 datasets each for `monotonic`,
+`moderate_nonmonotonic` and `seasonal_reporting`, plus 20 for each of the other
+six transmission scenarios. Use the simulator's scenario name for constant
+reporting and `seasonal_reporting` for that reporting variant. A file can contain
+just the header. An absent row contributes an unusable comparison with unknown
+shape. An absent calibration row makes the cutoff unavailable. The run record
+gives the number of omitted rows in each file. For other simulation sets, omit
+the flag and provide one row for every dataset, including unfinished fits.
+
+To measure how much geographic prediction reduces detection of the moderate
+non-monotonic effect, add `--geographic="$GEOGRAPHIC_CSV"` before the positional
+arguments. Use `--planned-study` for the unconstrained versus monotonic
+comparison. Give `simulation_id,geographic_pass` for the same moderate-effect
+evaluation datasets, using `geographic_pass` from `interpret_climate_comparison`.
+It is true when the unconstrained model predicts at least as well in both
+countries, false when a complete comparison favours the monotonic model in
+either country, and blank when geographic prediction is unresolved.
+
+`geographic_detection_summary.csv` reports detection with geographic prediction
+required and the share of simulations detected before this requirement but
+excluded by it. Both use all planned moderate-effect datasets. A missing row
+leaves geography unknown. When any decisions are unresolved, the frequency
+bounds show what is possible if the missing evidence goes either way.
+
 The proposed calibration uses the upper-tail rank among the independent monotonic simulations. With *n* calibration gains, the rank probability for a new gain is (1 + the number of calibration gains at least as large) / (*n* + 1). The command computes the equivalent cutoff for the supplied `ALPHA` and requires the new gain to strictly exceed it. Ties at the cutoff fail to clear it. The rank statement applies to an exchangeable draw from the same generating scenario and fitting procedure. If any calibration pair is unusable or `ALPHA` is below 1/(*n* + 1), the cutoff and detection frequencies are blank.
 
-The output directory contains `detection_summary.csv` and `run.toml`. For each evaluation scenario, the summary gives the detected and undetected counts, the number of unusable comparisons, and the number of usable comparisons whose minimum is unresolved. When the cutoff is available, a known absence of a supported interior minimum counts as a non-detection even if the monotonic fit is unusable. That comparison still counts as unusable. A gain at or below the cutoff also counts as a non-detection even if the minimum is unresolved. When all simulations can be classified, the denominator is the number of evaluation simulations and the 95% Clopper–Pearson interval assumes independent evaluation draws within the scenario, conditional on the chosen cutoff. If the cutoff is available and any detection outcome is unresolved, the frequency and interval are blank. The possible frequency runs from counting every unresolved simulation as undetected to counting them all as detected. These bounds use all supplied evaluation rows. The simulation workflow must include every planned row and retain the fitting run records.
+The output directory contains `detection_summary.csv` and `run.toml`. For each evaluation scenario, the summary gives the detected and undetected counts, the number of unusable comparisons, and the number of usable comparisons whose minimum is unresolved. When the cutoff is available, a known absence of a supported interior minimum counts as a non-detection even if the monotonic fit is unusable. That comparison still counts as unusable. A gain at or below the cutoff also counts as a non-detection even if the minimum is unresolved. When all simulations can be classified, the denominator is the number of evaluation simulations and the 95% Clopper–Pearson interval assumes independent evaluation draws within the scenario, conditional on the chosen cutoff. If the cutoff is available and any detection outcome is unresolved, the frequency and interval are blank. The possible frequency runs from counting every unresolved simulation as undetected to counting them all as detected. These bounds use all planned datasets in study mode and all supplied evaluation rows otherwise. Retain the fitting run records.
 
 To summarise spurious differences between locations, run the same command with
 `--local-responses` before the calibration path. Use a separate pair of files
@@ -144,71 +183,36 @@ likelihoods blank when the paired likelihoods are unavailable.
 
 Calibrate on the independent shared monotonic datasets and summarise the
 constant-reporting and between-location reporting evaluation scenarios
-separately. Each evaluation row requires usable paired likelihoods and a
+separately. With `--planned-study --local-responses`, use the same 100 calibration
+IDs, and use `monotonic` for the 100 constant-reporting evaluation datasets and
+`between_location_reporting` for the 100 alternative draws. Each evaluation row requires usable paired likelihoods and a
 known shape flag. This gives one panel-wide decision per dataset. A
 missing fit or shape stays unresolved even when the other criterion
 fails. The same interval and possible-frequency calculations apply.
 
-## Compare predictive annual outbreak counts
+## Export reported outbreaks by seasonal year
 
-Run a synthetic example with one season containing one peak and the same season
-with an additional summer peak. Each country has a constructed native calendar
-and exposures that vary by week. The script uses 512 independent draws for each
-predictive distribution and another 512 for each set of evaluation reports.
+Set `M9_BUNDLE` to the staged 2013–2017 study bundle and choose a new output
+directory. The command reads the weekly surveillance and location tables.
 
 ```sh
-julia --startup-file=no --project=. scripts/m12_predictive_outbreak_counts.jl
+julia --startup-file=no --project=. scripts/observed_outbreaks.jl "$M9_BUNDLE" "$OUTPUT"
 ```
 
-For each surveillance system, the output gives the evaluation count histogram
-and fraction that matches the count in the generating expected series, then the
-mean ranked probability score for each candidate on those same reports. It also
-gives the candidate predictive count histograms. Lower scores indicate better
-predictions of the sampled annual counts.
+`annual-outbreaks.csv` gives four rows per location, labelled by the year the
+season starts (2013–2016). The two seasonal-year date columns give the inclusive
+bounds. A blank count marks an unavailable year, and zero marks a complete year
+with no qualifying peak. The table includes the first two peak dates and their
+height ratio. `peaks.csv` includes every qualifying peak in a countable year,
+with its native week midpoint and smoothed height. US heights are fractions.
+`run.toml` records the inputs and settings.
 
-For one location, call `predictive_outbreak_counts` with the original calendar
-and observations, weekly observation distributions and requested year bounds.
-Pass the settings for `annual_outbreaks` and the number of draws. Compare the
-models on the same location-years and report which years lack coverage. The
-proposed use is descriptive pending calibration against counts in expected
-outbreaks. [Proposal](../notes/decisions.md#other-proposals)
-
-## Distinguish one from two expected outbreaks in the study calendars
-
-Use the full 2013–2017 M9 bundle and a fresh output directory.
-
-```sh
-julia --startup-file=no --project=. scripts/m12_outbreak_count_evidence.jl \
-  "$M9_BUNDLE" "$OUTPUT"
-```
-
-The command uses the same two synthetic expected surveillance series and
-constant reporting parameters as the [sampling check](#check-how-surveillance-sampling-changes-annual-outbreak-counts).
-Within each location-year, the series have the same native weeks, coverage,
-sentinel sites or PCR tests, and dispersion. It skips parsing source case
-counts and outlier flags. It selects years where the outbreak rule finds one
-peak in one expectation and two in the other, in either scenario order.
-
-Each selected pair uses 512 draws per expectation for the forecast histograms
-and 512 independent draws per expectation for evaluation. For each evaluation
-count, choose the expectation whose forecast gives that count greater frequency.
-Give half credit for ties, including counts absent from both forecasts. Average
-the two class-specific correct classification fractions with equal weights. A
-count that gives no information about the expectation has an expected accuracy
-of 50% with these weights. The score gain is the fair ranked probability score of the
-alternative forecast minus that of the generating forecast on the same
-independent draws. Positive values favour the generating expectation.
-
-`annual-pairs.csv` lists all planned location-years. An unavailable expected
-count is blank, and zero means a covered year without a qualifying peak.
-Classification and score columns are blank outside the selected pairs. The
-peak ratio divides the smaller by the larger expected peak height in the
-two-peak series. `sampled-counts.csv` gives the nonzero histogram frequencies,
-including any draws with zero outbreaks. The command prints country means
-with each selected location-year weighted equally and records seeds and input
-identifiers in `run.toml`. The means apply to these selected differences in
-expected surveillance at fixed parameters. The trajectories can also differ
-in overall activity, peak sizes and timing.
+Use [`outbreak_years` and `seasonal_outbreaks`](../src/seasonal_outbreaks.jl)
+to apply the same rule to expected cases per sentinel site or PCR positivity.
+Derive the year ranges once from the matched reports and pass them to the
+counter for every expected series. Each simulated dataset gets its own ranges
+from its sampled reports. The counter accepts changes to the two peak thresholds
+for the sensitivity comparisons in the [adopted rule](../notes/decisions.md#counting-outbreaks-30-december-2026).
 
 ## Pilot pipeline (M1–M5)
 

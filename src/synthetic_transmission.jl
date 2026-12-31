@@ -153,6 +153,28 @@ function simulation_transmission(scenario::Symbol, daily_climate::AbstractVector
 end
 
 """
+    local_log_transmission(rng, days; sd, correlation_days)
+
+Draw a stationary daily Gaussian process for an additive term in log
+reproduction potential. `sd` is the marginal standard deviation and
+`correlation_days` is the lag at which the autocorrelation is `exp(-1)`.
+"""
+function local_log_transmission(rng, days::Integer; sd::Real, correlation_days::Real)
+    days > 0 && isfinite(sd) && sd >= 0 && isfinite(correlation_days) && correlation_days > 0 ||
+        throw(ArgumentError("require positive days and correlation time, and nonnegative finite SD"))
+    persistence = exp(-inv(correlation_days))
+    innovation_sd = sd * sqrt(-expm1(-2 / correlation_days))
+    initial = sd * randn(rng)
+    T = promote_type(typeof(initial), typeof(persistence), typeof(innovation_sd))
+    effect = Vector{T}(undef, days)
+    effect[1] = initial
+    for day in 2:days
+        effect[day] = persistence * effect[day - 1] + innovation_sd * randn(rng)
+    end
+    return effect
+end
+
+"""
     simulation_replicate(scenario, role, index)
 
 A stable identifier and RNG seed for a simulation replicate. Use distinct RNG
@@ -187,4 +209,24 @@ function simulation_replicate(scenario::Symbol, role::Symbol, index::Integer)
         16 * Int(index) + stream
     end
     return (; simulation_id="$role-$scenario-$index", seed)
+end
+
+"""
+    observation_draws(scenario, role, index)
+
+Identifiers and independent seeds for the surveillance draws of one transmission
+replicate. Monotonic evaluation also draws both alternative reporting variants
+from the same underlying infection history.
+"""
+function observation_draws(scenario, role, index)
+    replicate = simulation_replicate(scenario, role, index)
+    draws = [(; replicate..., reporting=:constant)]
+    if scenario == :monotonic && role == :evaluation
+        for (variant, stream) in ((:seasonal_reporting, 9), (:between_location_reporting, 10))
+            label = replace(string(variant), '_' => '-')
+            push!(draws, (; simulation_id="$role-$scenario-$label-$index",
+                           seed=16 * Int(index) + stream, reporting=variant))
+        end
+    end
+    return draws
 end

@@ -2,7 +2,6 @@ module PilotResponsePartitionTests
 using Test, RSVSeasonality
 include("../scripts/pilot_response_partition.jl")
 include("dual_number.jl")
-Base.sqrt(x::Dual) = Dual(sqrt(x.value), x.deriv / (2sqrt(x.value)))
 
 @testset "M6 weather groups and response disagreement" begin
     mask = Bool[true, false, true, false, true]

@@ -10,7 +10,7 @@ PROFILE_REFITS = test-profile-pilot_recovery_null_refit test-profile-pilot_recov
 PROFILE_FIT_AND_PREDICT = test-profile-pilot_training_profile test-profile-pilot_tuning_score \
 	test-profile-pilot_temporal_predictions test-profile-pilot_same_country_predictions \
 	test-profile-pilot_temporal_shared_neural test-profile-pilot_hokkaido_joint_contrast
-PROFILE_FIT_AND_PREDICT += test-profile-m12_climate_fit_agreement
+PROFILE_FIT_AND_PREDICT += test-profile-m12_climate_fit_agreement test-profile-m12_geographic_climate_sensitivity
 PROFILE_TARGETS = test-profile-pilot_recovery_scenarios $(PROFILE_REFITS) $(PROFILE_FIT_AND_PREDICT)
 PROFILE_FIT_AND_PREDICT += test-profile-pilot_nested_temperature_map
 PROFILE_TARGETS += test-profile-pilot_temporal_seasonal_profile
@@ -23,6 +23,7 @@ PROFILE_FIT_AND_PREDICT += test-profile-pilot_climate_slope_profile
 PROFILE_FIT_AND_PREDICT += test-profile-pilot_calendar_regression
 PROFILE_FIT_AND_PREDICT += test-profile-pilot_c6_borrowed_slopes
 PROFILE_FIT_AND_PREDICT += test-profile-m12_simple_comparator_cv
+PROFILE_FIT_AND_PREDICT += test-profile-m12_nuisance_profiles
 
 .PHONY: help check test-profile test-profile-setup test-profile-refits test-profile-fit-and-predict \
 	$(PROFILE_TARGETS) test-python docs all

@@ -1,15 +1,15 @@
 # Run from the repository root. Requires R with jsonlite and GDAL with SQLite support.
 source("paper/plot-weather-map.R", local = TRUE)
-page_height <- 3.65
+page_height <- 3.38
 page_width <- 7.1
 
 read_counts <- function(file, ids) {
   annual <- read.csv(file, colClasses = c(location_id = "character", year = "integer",
                                          outbreak_count = "integer"))
-  if (!setequal(annual$location_id, ids) || !setequal(annual$year, 2013:2017) ||
-      nrow(annual) != length(ids) * 5L || anyDuplicated(annual[c("location_id", "year")]) ||
-      any(annual$outbreak_count < 0L, na.rm = TRUE)) {
-    stop("Expected one nonnegative or missing count per location and study year")
+  if (!setequal(annual$location_id, ids) || !setequal(annual$year, 2013:2016) ||
+      nrow(annual) != length(ids) * 4L || anyDuplicated(annual[c("location_id", "year")]) ||
+      anyNA(annual$outbreak_count) || any(annual$outbreak_count < 0L)) {
+    stop("Expected four complete seasonal years starting in 2013–2016 per location")
   }
   annual
 }
@@ -48,14 +48,9 @@ plot_outbreak_map <- function(count_file, japan_file, us_file, membership_file, 
   if (!setequal(members$location_id, hhs_ids)) stop("Expected membership for the ten HHS regions")
   annual <- read_counts(count_file, c(japan_ids, hhs_ids))
 
-  known <- annual[!is.na(annual$outbreak_count), ]
-  if (!setequal(known$year, 2014:2016) ||
-      nrow(known) != length(c(japan_ids, hhs_ids)) * 3L) {
-    stop("The map legend requires 2014 to 2016 to be countable in every location")
-  }
-  exactly_two <- tapply(known$outbreak_count == 2L, known$location_id, sum)
-  palette <- c("#F1EFE4", "#AFBDC9", "#5E859F", "#183D59")
-  fills <- setNames(palette[exactly_two + 1L], names(exactly_two))
+  multiple <- tapply(annual$outbreak_count >= 2L, annual$location_id, sum)
+  palette <- c("#F1EFE4", "#C2CCD3", "#87A3B7", "#4C7694", "#183D59")
+  fills <- setNames(palette[multiple + 1L], names(multiple))
 
   mainland_japan <- setdiff(japan_ids, "JP-47")
   mainland_us <- !members$state_name %in% c("Alaska", "Hawaii")
@@ -71,7 +66,7 @@ plot_outbreak_map <- function(count_file, japan_file, us_file, membership_file, 
   )
 
   grDevices::pdf(output, width = page_width, height = page_height, useDingbats = FALSE,
-                 title = "Two qualifying RSV peaks in weekly surveillance")
+                 title = "Seasonal years with two or more RSV outbreaks")
   on.exit(grDevices::dev.off())
   grid.newpage()
   label("Japan · 47 prefectures", 0.18, 0.18, 11, bold = TRUE)
@@ -87,13 +82,10 @@ plot_outbreak_map <- function(count_file, japan_file, us_file, membership_file, 
   draw_map(maps$hawaii, fills, 3.58, 2.21, 0.79, 0.34)
   label("Hawaii", 3.98, 2.63, 8, just = "centre")
 
-  label("Years with exactly two qualifying RSV peaks", 0.18, 2.79, 10, bold = TRUE)
-  draw_swatches(palette, paste(0:3, "of 3"), c(0.30, 1.25, 2.20, 3.15), 2.98)
-  label("All locations contribute 2014 to 2016. The surrounding weeks needed to count 2013 and 2017 are missing.",
-        0.18, 3.17, 8.5)
-  label("Small peaks can qualify under the provisional rule.", 0.18, 3.32, 8.5)
-  label("Boundaries from geoBoundaries gbOpen v6.0.0. Japan © OpenStreetMap contributors (ODbL).", 0.18, 3.46, 7)
-  label("US boundaries from the Census Bureau (public domain). Map scales vary.", 0.18, 3.58, 7)
+  label("Seasonal years with two or more outbreaks", 0.18, 2.79, 10, bold = TRUE)
+  draw_swatches(palette, paste(0:4, "of 4"), seq(0.30, 4.10, by = 0.95), 3.00)
+  label("Boundaries from geoBoundaries gbOpen v6.0.0. Japan © OpenStreetMap contributors (ODbL).", 0.18, 3.19, 7)
+  label("US boundaries from the Census Bureau (public domain). Map scales vary.", 0.18, 3.31, 7)
 }
 
 args <- commandArgs(trailingOnly = TRUE)
