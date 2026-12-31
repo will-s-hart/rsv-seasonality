@@ -200,19 +200,19 @@ and missing dates.
 
 \subsection{Outbreak counts and simulations of the second outbreak}
 
-We count outbreaks in cases per sentinel or PCR positivity. The centred
-three-week mean must fall by at least 25\% within eight weeks on each side
-of a peak. Peaks must be at least eight weeks apart across all years, with
-priority to higher peaks and earlier ties. Week midpoints date peaks and
-assign years. Counts in 2014--2016 require a complete year and 16 weeks on
-each side. The height ratio requires two peaks and a positive first height.
+For cases per sentinel site or PCR test positivity, the centred three-week mean
+must fall at least 25\% on each side of a peak before exceeding its height,
+within 26 weeks. Each peak must be at least 25\% of the highest mean
+within 26 weeks either way. We keep the higher of peaks less than eight weeks apart,
+breaking ties by date. Each seasonal year starts in the location's quietest
+recurring reporting week in 2013--2017. We selected the rule after seeing the
+reports and before the main fits. We date peaks at week midpoints and require
+each counted year to have complete weekly coverage.
 
-We sample weekly reports at fixed fitted parameters and known site or test
-totals. We apply the same outbreak rule and coverage to draws and observations.
-We describe counts, dates and heights, recording zero for covered years without a peak.
-Ranked probability scores compare predicted cumulative probabilities for counts
-in sampled reports with observed counts. These scores are descriptive pending
-calibration. Agreement on outbreak numbers in expected surveillance remains unresolved.
+We count peaks on the same report-defined years in fitted, counterfactual and
+sampled surveillance. Each simulated dataset defines its years from its reports.
+Agreement uses expected counts, with criteria in the supplement. Ranked
+probability scores for counts in sampled reports are descriptive pending calibration.
 
 We rerun the model without climate, with a monotonic effect centred on the
 same training weather, and with the hot, humid rise capped at the intermediate
@@ -271,7 +271,7 @@ After Methods approval and independent review and merge of final fits, we
 compare 2018--2019 predictions once in the 53 new locations as a secondary
 check and use reported results for the four pilot locations.
 
-\noindent\textit{Pending are count agreement, network width and penalties,
+\noindent\textit{Pending are network width and penalties,
 smoothing candidates, larger-network checks, weather coverage and local
 response criteria, optimisation, and block length. Fitting times determine
 the final numbers of starts, refits and simulation replicates.}
@@ -281,24 +281,23 @@ the final numbers of starts, refits and simulation replicates.}
 
 \section{Preliminary results}
 
-From 2014 to 2016, exactly two peaks met the provisional outbreak
-rule in 64 of 141 Japanese prefecture-years and 17 of 30 US
-region-years (Fig.~\ref{fig:observed}A). Four prefectures and two US
-regions had exactly two qualifying peaks in all three years.
-Annual counts were unavailable in 2013 and 2017 because the series
-lacked the 16 weeks of surrounding surveillance needed on one side.
+Multiple outbreaks recurred in six Kyushu prefectures (Fukuoka, Saga,
+Nagasaki, Oita, Miyazaki and Kagoshima) and in neighbouring Yamaguchi
+(Fig.~\ref{fig:observed}A). Each had at least two qualifying outbreaks
+in at least three of its four seasonal years. Fukuoka had two in all four
+years (Fig.~\ref{fig:observed}B). We interpret the seven neighbouring
+prefectures as one regional cluster.
 
-The smaller smoothed peak was less than one-tenth the height of the
-larger one in 45 of the 64 prefecture-years and 15 of the 17 region-years
-with exactly two qualifying peaks. Mie and US HHS Region~8 had one
-dominant peak in each countable year, with a second peak under 5\% of
-its height. During those years, the highest weekly rates occurred in
-October or December in Mie and February or March in Region~8.
-Okinawa showed two larger peaks and a third small peak in 2014
-(Fig.~\ref{fig:observed}B). These differences in peak height
-limit what the counts alone tell us about the recurrence of distinct
-outbreaks. Weekly series for all locations are in Figs.~\ref{fig:japan}
-and~\ref{fig:us}.
+Thirty-six prefectures, including Okinawa, and all ten US regions had
+one outbreak in at least three years. The mixed prefectures were
+Toyama, Fukui, Gifu and Kochi. Across the 188 Japanese prefecture-years,
+we counted one outbreak in 139, two in 45 and three in four. US HHS
+Region~9 accounted for the only US region-year with two outbreaks.
+Each of the other 39 US region-years had one. Thus the US comparison
+tests whether a model reproduces single outbreaks. The supplement
+reports peak timing and how the classification depends on the drop
+required between peaks. Weekly series for all locations are in
+Figs.~\ref{fig:japan} and~\ref{fig:us}.
 
 \begin{figure}[p]
   \centering
@@ -307,13 +306,16 @@ and~\ref{fig:us}.
   \makebox[\linewidth][l]{\textbf{B}}\par
   \includegraphics[width=\linewidth]{outbreak-surveillance}
   \caption{Where and when RSV outbreaks occur in Japan and the United States.
-    (A) The number of years with exactly two qualifying peaks in the
-    smoothed weekly series for each prefecture and US Department of
-    Health and Human Services (HHS) region, 2014--2016.
-    (B) Weekly reported RSV cases per paediatric sentinel site and the
-    percentage of reported RSV PCR tests that were positive at selected
-    locations, 2013--2017. Each point is plotted at the midpoint of its
-    surveillance week.}
+    (A) Number of seasonal years with at least two qualifying outbreaks in
+    each prefecture and US Department of Health and Human Services (HHS)
+    region. Each of the four years starts in the location's quietest
+    recurring reporting week and is labelled by the starting year
+    (2013--2016). (B) Weekly reported RSV cases per paediatric sentinel site
+    in Fukuoka and Okinawa and PCR test positivity in HHS Regions~8 and~9.
+    Squares show weekly observations from 2013--2017 at week midpoints.
+    Open triangles mark the dates and smoothed heights of qualifying peaks
+    in complete seasonal years. Dashed lines mark the boundaries of those
+    years.}
   \label{fig:observed}
 \end{figure}
 
@@ -366,6 +368,76 @@ with one constrained to vary monotonically.
   Points mark native week midpoints. The regions are as reported by CDC
   and include US territories where applicable. Data are from the National
   Respiratory and Enteric Virus Surveillance System \citep{cdc}.}{fig:us}
+
+\clearpage
+\endgroup
+
+\begingroup
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\theHtable}{outbreaks.\arabic{table}}
+\setcounter{table}{0}
+\section*{Timing and sensitivity of reported outbreaks}
+
+We find the quietest recurring week by averaging the available centred
+three-week means for each native week number from 1 to 52. Week~53
+contributes to smoothing. We use the earliest week in a tie. We label
+the four seasonal years by their starting years, 2013--2016. Peak
+comparisons can cross seasonal boundaries and stop at the end of the
+data or a missing mean. We use the earliest qualifying week of a flat
+peak. For sampled surveillance, we hold fitted parameters and site or
+test totals fixed.
+
+A model reproduces the observed pattern if at least five of the seven
+prefectures with recurrent multiple outbreaks have two or more expected
+outbreaks in at least two seasonal years. In each country, at least
+80\% of locations classified as having one outbreak must have exactly one
+expected outbreak in at least three years. We display mixed locations and
+score the locations with recurrent single or multiple outbreaks. Agreement
+requires counts for every scored location. In simulation, agreement on
+recurrent multiple outbreaks is unavailable if no location meets that
+classification in the simulated reports.
+
+Among the seven prefectures with recurrent multiple outbreaks, adjacent
+qualifying peaks within a seasonal year were 8--30 weeks apart (median
+16 weeks). The first was most often in September (17 of 28 seasonal
+years), and the second usually fell from December through February
+(21 of 25 years with a second peak).
+
+We varied one threshold at a time, holding the other at 25\% and reusing
+the same four seasonal years in each location (Table~\ref{tab:outbreak-thresholds}).
+Changing the minimum relative peak height to 20\% or 33\% left the same
+seven prefectures with recurrent multiple outbreaks. Requiring a 33\%
+drop on both sides retained Fukuoka, Saga, Miyazaki and Kagoshima.
+At 50\%, Miyazaki and Kagoshima still qualified. Whether the remaining
+prefectures count as having recurrent multiple outbreaks depends on how
+far activity must fall between peaks.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \setlength{\tabcolsep}{5pt}
+  \begin{tabular}{rr|rrr|rr|c}
+    \hline
+    \multicolumn{2}{c|}{Threshold (\%)} &
+    \multicolumn{3}{c|}{Japan, prefecture-years} &
+    \multicolumn{2}{c|}{US, region-years} & \shortstack{Japanese\\prefectures with} \\
+    Height & Drop & 1 & 2 & 3 & 1 & 2 & \shortstack{recurrent multiple\\outbreaks} \\
+    \hline
+    20 & 25 & 136 & 46 & 6 & 39 & 1 & 7 \\
+    25 & 25 & 139 & 45 & 4 & 39 & 1 & 7 \\
+    33 & 25 & 146 & 39 & 3 & 40 & 0 & 7 \\
+    25 & 33 & 153 & 33 & 2 & 39 & 1 & 4 \\
+    25 & 50 & 171 & 17 & 0 & 39 & 1 & 2 \\
+    \hline
+  \end{tabular}
+  \caption{Sensitivity of reported outbreak counts to the minimum peak
+    height relative to the highest nearby mean and the minimum drop on both
+    sides of the peak. Column headings 1, 2 and 3 give outbreaks per
+    seasonal year. No year had zero or more than three. Recurrent multiple
+    outbreaks means two or more in at least three of the four seasonal
+    years. No US region met that criterion at any threshold.}
+  \label{tab:outbreak-thresholds}
+\end{table}
 
 \clearpage
 \endgroup
