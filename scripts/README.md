@@ -5,6 +5,82 @@ Julia entry points. Run them from the repository root. The model, fitting, scori
 - Package scripts use `julia --startup-file=no --project=. scripts/<name>.jl`.
 - Fitting scripts use the pinned environment: `julia --startup-file=no --project=environments/pilot-profile scripts/<name>.jl`. Its [README](../environments/pilot-profile/README.md) gives the arguments.
 
+## Fitting the climate response
+
+Use [m10_fit.jl](m10_fit.jl) with the [fitting bundle](../data/m9/README.md#reading-the-bundle-for-fitting). Supply only retained locations. Before model approval, use synthetic data outside the four pilot locations. The examples below generate all their weather, demography and surveillance in Julia. From a checkout, run
+
+```sh
+out=$(mktemp -d)
+julia --startup-file=no --project=environments/pilot-profile --threads=2 scripts/m10_synthetic.jl compare "$out/compare"
+julia --startup-file=no --project=environments/pilot-profile --threads=4 scripts/m10_synthetic.jl scale "$out/scale"
+```
+
+`compare` fits free, increasing and decreasing responses to the same decreasing climate effect. `scale` times one shared fit to 47 synthetic prefectures and ten synthetic regions, each region with two members. Each command writes a run record. The generator fixes immunity duration at 300 days and the fitted model uses the same value. These are numerical examples, outside the detection study.
+
+Both commands write weekly fitted counts and daily log climate effects alongside their generating values. The [saved four-location comparison](../data/pilots/m10-monotonic/README.md) describes the CSV columns. Each fitted column uses the selected fit for that model in `run.toml`, which also gives convergence diagnostics and file digests.
+
+The squared weights can produce extreme daily effects within the raw coefficient bounds. Before running the renewal model, the optimiser checks the daily log reproduction number including the local baseline and any change. It reserves half the floating-point exponent range for subsequent products and derivatives. If any location exceeds this limit, the whole trial takes the existing coefficient penalty of \(10^{12}+\sum_j w_j^2\), with gradient \(2w\) on the raw coefficients and zero elsewhere. The optimiser can then shorten its step. This check leaves the daily effects of accepted trials unchanged.
+
+If a large fit (more than four locations) still exceeds the gradient tolerance and a Newton step fails, [the optimiser](m10_polish.jl) restarts BFGS at the current solution. It uses the absolute eigenvalues of the estimated Hessian, floored at 0.001, to scale the search. Only a lower penalised objective can replace the previous solution on a restart. The limit is five restarts of up to 500 iterations each. The final gradient and parameter-bound checks are unchanged. The timing includes these steps, compilation of the fit and diagnostics, and excludes the construction of the synthetic panel.
+
+To fit a retained set of locations from a synthetic bundle in the fitting environment, use
+
+```julia
+include("scripts/m10_fit.jl")
+bundle = read_m9_bundle(ENV["M9_BUNDLE"])
+@assert bundle.data_kind == "synthetic"
+locations = available_locations(bundle)
+inputs = m10_inputs(locations)
+shared = ClimateNetwork(4)
+problem = m10_problem(inputs.panel, shared)
+result = m10_fit(problem)
+println(result.diagnostics)
+```
+
+Supply `LocationNetwork(shared)` for a penalised location input. Give `m10_problem` the keyword `change=true` for a separate baseline step in each eligible prefecture. Use `compare_networks(inputs.panel)` to fit both monotonic directions and the free network. For rainfall, use `rainfall=true` in location selection, input preparation and network construction or comparison. Set `through` to the last training date when preparing inputs, or `japan_through` for a shorter Japanese history. The fit stores the training scale and log-effect centre together. For an outcome-free geographic target from `geographic_fold_inputs`, use `target_climate_effect(m10_surface(problem, result), target, result.reference)`. This sets any local input to zero. For temporal prediction at retained site `i`, `m10_surface(problem, result; index=i)` uses its fitted input. The climate effect excludes any baseline change.
+
+`ClimateFormula(:linear)` and `ClimateFormula(:quadratic)` each accept `interaction=true`. `ClimateFormula(:minimum)` has its minimum at mean training weather. Use `training_fit_panel(inputs.panel, variant)` and `unrestricted_training_fit` for the existing constant and harmonic models. For the [proposed smoothing comparison](../notes/decisions.md#proposed), call `tune_network(locations, model)` on the retained set for each of `:free`, `:monotonic` and `:varying`. It fits through 2016, scores complete 2017 weeks and refits through 2017. It returns the candidates and flags an unavailable choice if a required fit fails. In the tuning year a baseline change absent from the training window has zero increment.
+
+## Preliminary four-location figure
+
+Run [the preliminary fit](m10_preliminary.jl) on the [prepared bundle](../data/m9/README.md#reading-the-bundle-for-fitting). It selects only the four IDs in the [pilot demography manifest](../data/analysis-inputs.toml), even when other locations are available. Replace the bundle path with `--synthetic` to generate a separate four-location example with a known decreasing climate effect.
+
+```sh
+out=$(mktemp -d)
+julia --startup-file=no --project=environments/pilot-profile --threads=4 \
+  scripts/m10_preliminary.jl "$M9_BUNDLE" "$out/fit"
+```
+
+The shared four-unit network uses eight seeded starts, smoothing 1, coefficient penalty 0.1 and mean immunity fixed at 300 days for this preliminary illustration. All usable weeks wholly within 2013–2017 contribute, including weeks across the former training boundary. The command writes the run record, parameters and location likelihoods. On convergence, `preliminary.svg` shows weekly cases per sentinel or PCR positivity beside the geometric mean of the seven daily climate multipliers. Only weeks with a count and positive exposure are drawn. A multiplier of one corresponds to the fitted geometric mean across training days with equal weight per location. The figure shows one fit without uncertainty intervals.
+
+## Comparing known and estimated climate effects
+
+Run a single constructed example with a decreasing climate effect and five fits on the same draw.
+
+```sh
+out=$(mktemp -d)
+julia --startup-file=no --project=environments/pilot-profile --threads=2 scripts/m12_example_recovery.jl "$out/example"
+```
+
+To compare the five models on a draw from [the panel simulator](#generate-one-simulation-replicate-on-the-study-panel), give the directory of that draw, a fresh output directory, the network smoothing strength, the number of starts and the model. This example constructs four synthetic locations, with a localised peak in warm, humid weather, varying exposures and one suppressed report. It uses separate seeds from the planned study and fixes smoothing at 1.
+
+```sh
+out=$(mktemp -d)
+julia --startup-file=no --project=environments/pilot-profile \
+  test/m12_panel_recovery.jl "$out/draws"
+julia --startup-file=no --project=environments/pilot-profile --threads=4 \
+  scripts/m12_example_recovery.jl --panel "$out/draws/example-constant" "$out/fit" 1 2 all
+```
+
+For separate fits replace `all` with `network`, `linear`, `linear_product`, `quadratic` or `quadratic_product`. The product is temperature times specific humidity. Only the network uses the supplied smoothing strength. For the study, use the value selected on the independent smoothing datasets. The command uses the current fixed-immunity fitter. It requires a synthetic bundle and the [matching simulation record and truth tables](m12_recovery_inputs.jl) in the parent directory.
+
+The [recovery calculation](../src/climate_recovery.jl) centres the generating and fitted daily log effects separately, giving each location equal weight. It excludes the opening days before 2013. It compares outbreaks in expected cases per sentinel or PCR positivity, dividing both weekly means by the same exposure. Only weeks entering the fit are eligible, even if the simulator gives a mean for a suppressed report.
+
+- `recovery.csv` gives root mean squared log effect error and absolute outbreak count error by location and year. For converged fits a blank count means insufficient weekly coverage, including the 16 weeks either side. A zero means complete coverage and no qualifying outbreak. Unconverged fits retain all location-years with blank errors.
+- `weekly.csv` gives sampled counts and generating and fitted mean counts. `daily.csv` gives log climate effects, including opening days. Both retain unqualified fits for inspection. Check convergence in `run.toml` before using either series. The record includes start diagnostics, settings and file digests.
+
+For a shared fit, call `climate_rises(x -> net(result.fit.weights[1:climate_parameters(net)], x), [row.climate for row in inputs.panel])`. Check convergence first. The [support rule](../src/climate_contrasts.jl) tests the paired means and one standard deviation above and below, with log rainfall at its mean if included. Use the returned `supported_interior_minimum` for the detection summary. A missing value leaves the field blank.
+
 ## Refit the constant-transmission comparator
 
 Use the baseline-screened four-location observation exports from 2013–2016 and 2017, the matching demography and weather, and `run.toml` from the [original simple-model comparison](https://github.com/will-s-hart/rsv-seasonality/pull/678). Choose a fresh output directory.
