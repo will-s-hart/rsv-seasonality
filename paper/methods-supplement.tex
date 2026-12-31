@@ -137,20 +137,23 @@ main smoothed estimate. The target is about 100 starts for each main
 model. Profile immunity by refitting the other parameters over fixed
 durations, including 200, 300 and 400 days. Profile opening susceptibility
 and reporting by fixing those parameters in turn and refitting the
-remaining parameters. Compare curves on common weather after excluding
-each Japanese island group, each HHS region, and Kyushu and Okinawa
-together. For fixed-temperature contrasts, use 5, 15 and 25\,\textdegree C
+remaining parameters. Compare curves on common weather after omitting
+Hokkaido, Honshu, Shikoku, Kyushu, Okinawa, each HHS region, and
+Kyushu and Okinawa together, in turn. For fixed-temperature contrasts, use 5, 15 and 25\,\textdegree C
 and adjacent integer humidity values from 1 to 25 g/kg. Each endpoint must
 occur within 1\,\textdegree C and 0.5 g/kg on at least seven equivalent
 days in at least three of the same years in a location. US states contribute
 their daily population shares. Show the coverage alongside the contrasts.
 
 Refit each model to 100 draws of nonoverlapping 13-week blocks sampled
-with replacement within groups of neighbours. Keep weeks on their original
+with replacement within the same groups of neighbours used for geographic prediction.
+Keep weeks on their original
 calendar with their original exposures and assign each a weight equal
 to its block's multiplicity. Retain shorter final blocks and apply a common
 set of weights within each group. Keep the prior and penalties.
-Report annual count frequencies and 95\% intervals for dated peaks and
+Report climate-effect intervals separately from the comparison of fits
+with similar likelihood. Report annual count frequencies and 95\% intervals
+for dated peaks and
 the second chronological peak's height relative to the first. Report
 failed fits, unavailable counts, absent peaks and missing dates separately.
 Intervals for peak dates and ratios use the draws where the respective

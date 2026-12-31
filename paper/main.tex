@@ -135,7 +135,7 @@ constant prehistory incidence and a shared mean immunity duration \(D\), with
 
 Let \(A_{r,w}=\sum_{t\in w}\sum_{\ell}\!d_{r,\ell}I_{r,t-\ell}\) be
 the delayed infection total in week \(w\), and let \(\rho_r\) be a local
-reporting coefficient. With \(m_{r,w}\) sentinel sites and \(n_{r,w}\)
+reporting coefficient. The delay probabilities are \(d_{r,\ell}\). With \(m_{r,w}\) sentinel sites and \(n_{r,w}\)
 PCR tests, respectively, the Japanese case count and US positive test count
 follow
 \[
@@ -162,7 +162,7 @@ we average state and DC log effects by daily population.
 The networks use four hidden units with two increasing activation
 functions. We check eight units as a sensitivity. For the monotonic comparison we fit
 nondecreasing and nonincreasing effects in both weather inputs and choose
-the direction with higher penalised likelihood among qualifying fits.
+the direction with higher penalised likelihood if both fits qualify.
 We penalise squared network coefficients and local inputs, and large
 gradients of the climate effect on observed weather. We choose smoothing
 by predicting 2017 after fitting 2013--2016, pooling scores on independent
