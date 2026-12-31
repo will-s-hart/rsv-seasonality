@@ -78,30 +78,14 @@ directory. The map requires R with `jsonlite` and GDAL's `ogr2ogr` with
 SQLite spatial functions.
 
 ```sh
-julia --startup-file=no --project=. scripts/observed_outbreaks.jl "$M9_BUNDLE" "$RUN_DIR"
+julia --startup-file=no --project=. scripts/observed_outbreaks.jl "$M9_BUNDLE" "$RUN_DIR" --provisional
 Rscript paper/plot-observed-outbreak-map.R "$RUN_DIR/annual-outbreaks.csv" \
   "$BOUNDARIES/jpn-adm1.geojson" "$BOUNDARIES/usa-adm1.geojson" \
   "$M9_BUNDLE/hhs_members.csv" "$RUN_DIR/observed-outbreak-map.pdf"
 ```
 
-Figure 1A shades each prefecture and HHS region by how often
-it had exactly two qualifying peaks in 2014–2016. The map groups states by
-US Department of Health and Human Services (HHS) region using the staged
-membership. Each location contributes all three years. The
-[provisional rule](../notes/modelling-methodology.md#weekly-outbreak-counts)
-uses a centred three-week mean. A peak requires a drop of at least 25%
-within eight weeks on each side, and retained peaks are at least eight
-weeks apart. The native reporting week midpoint sets the date and year.
-An annual count requires 16 weeks of context on each side. The staged
-series lack that context for 2013 and 2017. Small fluctuations can qualify
-under this rule when activity is low.
-
-`annual-outbreaks.csv` has one row per location and year from 2013
-through 2017. A blank count indicates unavailable coverage. A count of
-zero indicates a complete year with no qualifying peaks. Within a year
-with a known count, blank dates indicate absent peaks. The height ratio
-uses the first two peaks in date order and is blank where it cannot be
-calculated. `peaks.csv` lists every qualifying peak from countable years,
-so years with three or more peaks retain all dates and smoothed heights.
-US heights are fractions. `run.toml` records the staged input digests and
-the settings.
+Use `--provisional` when reproducing the committed Figure 1A. Its map
+shades each prefecture and HHS region by how often it had exactly two
+qualifying peaks in 2014–2016 under the earlier rule. Follow the
+[seasonal-year export command](../scripts/README.md#export-reported-outbreaks-by-seasonal-year)
+to prepare counts under the adopted rule for the updated figure.
