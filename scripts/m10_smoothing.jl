@@ -1,0 +1,88 @@
+# Include after m10_fit.jl. Fit only on retained locations. Never give an
+# omitted location to either the inner comparison or its final refit.
+# A geographic target has no fitted location input. Its default is zero.
+function m10_surface(f, result; index=nothing)
+    (; surface, shared) = first(f.panel).features
+    common = view(result.fit.weights, 1:shared)
+    if surface isa LocationNetwork
+        input = isnothing(index) ? zero(eltype(common)) : result.fit.weights[shared+index]
+        curve = location_surface(surface, common, input)
+        return (_, x) -> curve(x)
+    end
+    return (_, x) -> surface(common, x)
+end
+
+function tuning_logscore(f, result, locations)
+    length(locations) == length(f.panel) || throw(ArgumentError("retained set changed"))
+    total = zero(result.loglikelihood)
+    for (i, site) in enumerate(locations)
+        row = f.panel[i]
+        row.id == site.id || throw(ArgumentError("retained locations changed order"))
+        last(row.days) == Date(2016, 12, 31) || throw(ArgumentError("expected training through 2016"))
+        full = m10_row(site, Date(2017, 12, 31))
+        held = findall(w -> full.days[first(w)] >= Date(2017, 1, 1), full.weeks)
+        isempty(held) && return missing
+        fit = result.fit
+        change = row.features.change
+        curve = m10_surface(f, result; index=i)
+        # Continue through every day, including the unscored week across New
+        # Year. A change not present before the cut has no fitted increment.
+        window = m10_weather_window(site, full.days)
+        effect = RSVSeasonality._apply_climate_reference(curve, window, result.reference)
+        isnothing(change) || (effect[change:end] .+= fit.weights[last(row.weights)])
+        means, _ = local_predictions(full, [1], fit.locals[i], reshape(effect, 1, :);
+                                     waning=f.settings.waning)
+        for t in held
+            obs = full.observations[t]
+            mu = training_is_japan(row) ? means[t] * obs.sites.network_sites : means[t]
+            total += exact_training_mass(obs, mu, fit)
+        end
+    end
+    return total
+end
+
+function smoothing_choice(trials)
+    isempty(trials) && throw(ArgumentError("empty smoothing grid"))
+    all(t -> !ismissing(t.score) && isfinite(t.score), trials) || return missing
+    return argmax(t -> (t.score, -t.smoothing), trials).smoothing
+end
+
+"""
+    tune_network(locations, model; grid=(0, 1, 10, 100), ...)
+
+Select smoothing on complete 2017 weeks within a geographic training set.
+Use :free, :monotonic or :varying. At each strength choose the monotonic
+direction by penalised training likelihood before predicting. Reconsider
+direction in the full refit. Return all diagnostics and withhold selection
+if any required fit or score is unavailable.
+"""
+function tune_network(locations, model; grid=(0, 1, 10, 100), units=4, rainfall=false,
+                      change=false, starts=8, seed=SEED, iterations=500)
+    model in (:free, :monotonic, :varying) || throw(ArgumentError("unknown network comparison"))
+    !isempty(grid) && allunique(grid) && all(x -> isfinite(x) && x >= 0, grid) ||
+        throw(ArgumentError("invalid smoothing grid"))
+    function estimate(inputs, smoothing)
+        directions = model === :monotonic ? (:increasing, :decreasing) : (:free,)
+        candidates = map(directions) do direction
+            base = ClimateNetwork(units; direction, rainfall)
+            net = model === :varying ? LocationNetwork(base) : base
+            problem = m10_problem(inputs.panel, net; smoothing, change)
+            result = m10_fit(problem; starts, seed, iterations)
+            (; direction, problem, result)
+        end
+        qualified = all(c -> c.result.diagnostics["converged"], candidates)
+        selected = qualified ? argmax(c -> c.result.fit.score, candidates) : missing
+        return (; candidates, selected)
+    end
+    training = m10_inputs(locations; through=Date(2016, 12, 31), rainfall)
+    trials = map(grid) do smoothing
+        (; candidates, selected) = estimate(training, smoothing)
+        score = ismissing(selected) ? missing :
+            tuning_logscore(selected.problem, selected.result, locations)
+        (; smoothing, score, candidates, selected)
+    end
+    smoothing = smoothing_choice(trials)
+    ismissing(smoothing) && return (; trials, smoothing, refit=missing, reference=missing)
+    retained = m10_inputs(locations; rainfall)
+    return (; trials, smoothing, refit=estimate(retained, smoothing), retained.reference)
+end
