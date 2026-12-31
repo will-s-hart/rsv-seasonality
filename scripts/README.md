@@ -36,6 +36,19 @@ Each simulation ID has its own version 1 M9 bundle. Pass `"$OUTPUT/<simulation-i
 
 The parent directory holds `daily_truth.csv` with infections, susceptible counts at the start of each day, and the contributions to log reproduction potential. `weekly_truth.csv` gives generating expectations for each reporting draw wherever exposure is known, including weeks withheld by the source eligibility mask. `run.toml` records the generating settings, weather scales, reporting offsets, replicate seeds and input digests. Temperature, humidity and raw rainfall in millimetres are scaled on 2013–2017 weather, weighting locations and their dates equally, with daily state population shares within HHS regions. The generator also uses the December 2012 weather to advance the opening days of each native calendar.
 
+## Count outbreaks in simulated surveillance
+
+Use an output directory from `m12_simulation_panel.jl` and choose one of its simulation IDs.
+
+```sh
+julia --startup-file=no --project=. scripts/m12_simulation_outbreaks.jl \
+  "$PANEL_OUTPUT" evaluation-monotonic-1 "$COUNTS_OUTPUT"
+```
+
+The command uses the [adopted outbreak rule](../notes/decisions.md#counting-outbreaks-30-december-2026). It finds each location's quietest recurring native week from that draw's sampled reports, then counts outbreaks in the reports and generating expectations on those same four seasonal years. It divides the matching expected counts by sentinel sites in Japan or by PCR tests in the US. A suppressed report with known positive exposure can still contribute to the expected series. A week without expected counts or positive exposure makes that seasonal year's expected count unavailable.
+
+Choose a fresh output directory. `annual-outbreaks.csv` gives the seasonal dates and both counts for each location and year. A blank count means unavailable. `peaks.csv` lists every qualifying peak for each available count, with its native week midpoint and three-week mean. `run.toml` records the inputs, simulation seed and count settings. The command uses the saved simulation outputs without regenerating them or fitting a model.
+
 ## Profile opening susceptibility and reporting on simulated surveillance
 
 ```sh
