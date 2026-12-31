@@ -214,6 +214,11 @@ end
     weekly_per_sentinel = weekly_totals(runs.fitted.daily_reports, indices)
     @test summary.fitted == only(annual_outbreaks(first.(indices), weekly_per_sentinel, years;
                                                  PROVISIONAL_OUTBREAK_RULE...))
+    seasonal_start = day(Date(2014, 1, 6))
+    seasonal_years = [2014 => (seasonal_start:(seasonal_start + 363))]
+    adopted = only(second_outbreak_surveillance(runs, weeks, seasonal_years;
+                                                  country_code="JP", counter=seasonal_outbreaks))
+    @test adopted.fitted == only(seasonal_outbreaks(first.(indices), weekly_per_sentinel, seasonal_years))
     @test runs.capped.log_reproduction ≈ log(1.7) .+ capped
     @test runs.fixed_susceptibility.log_baseline_adjustment ≈ 0.01350448 atol=1e-7
 

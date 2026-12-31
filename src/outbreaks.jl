@@ -113,6 +113,17 @@ function _year_outbreaks(year, days, week_starts, activity;
     return (; year, count=length(peaks), peaks)
 end
 
+function _validate_outbreak_activity(week_starts, activity)
+    Base.require_one_based_indexing(week_starts, activity)
+    length(week_starts) == length(activity) ||
+        throw(ArgumentError("need one activity value per week start"))
+    all(gap -> gap > 0 && gap % 7 == 0, diff(week_starts)) ||
+        throw(ArgumentError("week starts must increase on a single seven-day calendar"))
+    all(value -> !(value isa Bool) && isfinite(value) && value >= 0, skipmissing(activity)) ||
+        throw(ArgumentError("weekly activity must be finite and nonnegative or missing"))
+    return nothing
+end
+
 """
     annual_outbreaks(week_starts, activity, years;
                      smooth_weeks, trough_weeks, min_separation_weeks, min_trough_drop)
@@ -151,13 +162,7 @@ function annual_outbreaks(week_starts::AbstractVector{<:Integer},
                           years::AbstractVector{<:Pair};
                           smooth_weeks::Integer, trough_weeks::Integer,
                           min_separation_weeks::Integer, min_trough_drop::Real)
-    Base.require_one_based_indexing(week_starts, activity)
-    length(week_starts) == length(activity) ||
-        throw(ArgumentError("need one activity value per week start"))
-    all(gap -> gap > 0 && gap % 7 == 0, diff(week_starts)) ||
-        throw(ArgumentError("week starts must increase on a single seven-day calendar"))
-    all(value -> !(value isa Bool) && isfinite(value) && value >= 0, skipmissing(activity)) ||
-        throw(ArgumentError("weekly activity must be finite and nonnegative or missing"))
+    _validate_outbreak_activity(week_starts, activity)
     smooth_weeks > 0 && isodd(smooth_weeks) && !(smooth_weeks isa Bool) ||
         throw(ArgumentError("smooth_weeks must be a positive odd integer"))
     trough_weeks > 0 && !(trough_weeks isa Bool) ||
@@ -218,8 +223,7 @@ function _outbreak_timing_summary(row)
     return (; row.count, first_peak, second_peak, second_to_first)
 end
 
-function _annual_surveillance_outbreaks(observed_starts, observations,
-                                        expected_starts, models, years; rule...)
+function _outbreak_surveillance_activity(observed_starts, observations, expected_starts, models)
     Base.require_one_based_indexing(observed_starts, observations, expected_starts, models)
     length(observed_starts) == length(observations) ||
         throw(ArgumentError("need one observation per observed week start"))
@@ -230,13 +234,22 @@ function _annual_surveillance_outbreaks(observed_starts, observations,
             throw(ArgumentError("observed and expected starts must use the same native week calendar"))
     end
 
-    observed_activity = map(_outbreak_observed_activity, observations)
-    observed = annual_outbreaks(observed_starts, observed_activity, years; rule...)
+    observed_activity = map(obs -> ismissing(obs) ? missing : _outbreak_observed_activity(obs),
+                            observations)
     observation_by_start = Dict(zip(observed_starts, observations))
     expected_activity = map(expected_starts, models) do start, model
         obs = get(observation_by_start, start, nothing)
-        return isnothing(obs) || ismissing(model) ? missing : _outbreak_expected_activity(obs, model)
+        return isnothing(obs) || ismissing(obs) || ismissing(model) ? missing :
+               _outbreak_expected_activity(obs, model)
     end
+    return observed_activity, expected_activity
+end
+
+function _annual_surveillance_outbreaks(observed_starts, observations,
+                                        expected_starts, models, years; rule...)
+    observed_activity, expected_activity =
+        _outbreak_surveillance_activity(observed_starts, observations, expected_starts, models)
+    observed = annual_outbreaks(observed_starts, observed_activity, years; rule...)
     expected = annual_outbreaks(expected_starts, expected_activity, years; rule...)
     return map(observed, expected) do observed_row, expected_row
         comparable = !ismissing(observed_row.count) && !ismissing(expected_row.count)

@@ -206,14 +206,17 @@ function second_outbreak_scenarios(model::RenewalModel, demography::Demography,
 end
 
 """
-    RSVSeasonality.second_outbreak_surveillance(scenarios, weeks, years; country_code, rule...)
+    RSVSeasonality.second_outbreak_surveillance(scenarios, weeks, years;
+                                                country_code, counter=annual_outbreaks, rule...)
 
 Count and date outbreaks in the expected surveillance from
-[`second_outbreak_scenarios`](@ref) using [`annual_outbreaks`](@ref) with the
-provisional outbreak rule by default. Supply one calendar of `GeographicWeek`
-values for all scenarios, with model-day indices on the same axis as the daily
-reports and January–December bounds in `years`. Include the native weeks before
-and after each year required by the outbreak rule.
+[`second_outbreak_scenarios`](@ref). For the adopted rule, pass
+`counter=seasonal_outbreaks` and `years` derived from the matching reported
+series with [`outbreak_years`](@ref).
+Supply one calendar of `GeographicWeek` values for all scenarios, with
+model-day indices on the same axis as the daily reports and seasonal-year bounds.
+The default `counter=annual_outbreaks` reproduces historical comparisons
+with the provisional rule and January–December bounds.
 
 For `country_code="JP"`, sum the daily reports on each native Monday–Sunday
 week. The fitted reporting scale already gives cases per sentinel, so positive
@@ -223,7 +226,7 @@ week's PCR test count as the background in `conditional_test_positivity`.
 Missing or zero exposure makes the week unavailable in every scenario.
 
 Return one row per requested year, with `year` and the five scenario fields.
-An available scenario contains a raw `annual_outbreaks` row, including a
+An available scenario contains an outbreak-count row, including a
 missing count when the annual series has gaps or zero for a fully covered year
 with no peaks. An unavailable scenario remains `missing`. The full row can be
 used as a value for `summarize_paired_outbreak_refits`. For
@@ -231,11 +234,12 @@ used as a value for `summarize_paired_outbreak_refits`. For
 """
 function second_outbreak_surveillance(scenarios::NamedTuple, weeks::AbstractVector{<:GeographicWeek},
                                        years::AbstractVector{<:Pair};
-                                       country_code::AbstractString, rule...)
+                                       country_code::AbstractString, counter=annual_outbreaks, rule...)
     country_code in ("JP", "US") || throw(ArgumentError("unknown observation stream"))
     Base.require_one_based_indexing(weeks, years)
     days = [week.days for week in weeks]
     starts = first.(days)
+    settings = counter === annual_outbreaks ? merge(PROVISIONAL_OUTBREAK_RULE, (; rule...)) : rule
     annual = map(scenarios) do scenario
         ismissing(scenario) && return missing
         totals = weekly_totals(scenario.daily_reports, days)
@@ -243,7 +247,7 @@ function second_outbreak_surveillance(scenarios::NamedTuple, weeks::AbstractVect
             _geographic_exposed(week) || return missing
             return country_code == "JP" ? total : conditional_test_positivity(total, week.denominator)
         end
-        return annual_outbreaks(starts, activity, years; PROVISIONAL_OUTBREAK_RULE..., rule...)
+        return counter(starts, activity, years; settings...)
     end
     return map(eachindex(years)) do i
         rows = map(series -> ismissing(series) ? missing : series[i], annual)
