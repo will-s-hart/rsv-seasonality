@@ -1,0 +1,18 @@
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{methods-diagram}
+  \caption{From daily weather to weekly respiratory syncytial virus surveillance
+    in Japan and the United States. A neural network estimates a climate
+    multiplier whose geometric mean over the fitting weather is one. The
+    multiplier times the local baseline gives the reproduction number in a
+    fully susceptible population, \(R_t\). The renewal equation combines \(R_t\), the
+    susceptible population \(S_t\), and infectious pressure from past and
+    imported infections to give new infections \(I_t\) on day \(t\).
+    These deplete the susceptible population, which is replenished by births
+    and waning immunity. After a reporting delay, infections are summed over
+    each surveillance week. Japanese sentinel case counts follow a negative
+    binomial distribution with a mean proportional to the number of sites.
+    US PCR positives follow a beta-binomial distribution conditional on
+    the number of tests.}
+  \label{fig:methods-diagram}
+\end{figure}
