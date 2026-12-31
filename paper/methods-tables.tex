@@ -1,8 +1,8 @@
-% Standalone Methods fragments for review. Placement is decided with the Methods.
+% Supplementary tables for the model description.
 % Other working defaults and interpretation: ../notes/decisions.md#proposed
 % Settled outbreak rule: ../notes/decisions.md#counting-outbreaks-30-december-2026
 % Network settings and weather coverage (proposed):
-% https://github.com/will-s-hart/rsv-seasonality/pull/722
+% https://github.com/will-s-hart/rsv-seasonality/pull/740
 % Reporting transfer (proposed): https://github.com/will-s-hart/rsv-seasonality/pull/718
 % Simulation noise (proposed): https://github.com/will-s-hart/rsv-seasonality/pull/734
 
@@ -13,9 +13,9 @@ outbreaks in Japan and the United States. These settings are for review
 before the main fits. Table~\ref{tab:climate-interpretation} gives the
 criteria for interpreting the climate comparisons.}
 \label{tab:model-settings}
-\fontsize{10}{11.5}\selectfont
-\renewcommand{\arraystretch}{1.04}
-\begin{tabular}{@{}p{.19\linewidth}p{.785\linewidth}@{}}
+\fontsize{10}{11}\selectfont
+\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{@{}p{.19\linewidth}p{.78\linewidth}@{}}
 \hline
 \textbf{Setting} & \textbf{Working default} \\
 \hline
@@ -24,14 +24,14 @@ Fit complete native weeks with observations and positive exposure
 in 2013--2017. Use a negative binomial with quadratic overdispersion for
 Japanese counts, with mean proportional to the number of reporting
 sentinel sites. Use a beta-binomial for US PCR positives given tests.
-Estimate country dispersion and local reporting scales. \\
+Estimate one dispersion per country and a reporting coefficient per location. \\
 
 \raggedright Renewal and reporting delays &
 Discretise Erlang generation and recovery times (shapes 8 and 4, means 7
 and 10 days) and reporting delays (shape 4, means 5.5 days in Japan and
 6.5 in the US). Fix daily importation pressure at two per million opening
 residents. Fit opening susceptibility and constant prehistory incidence
-(proposed cap 0.02 per resident per day). Use a lognormal prior on mean
+(capped at 0.02 per resident per day). Use a lognormal prior on mean
 immunity duration (median 300 days, log-scale SD 0.20). \\
 
 \raggedright Weather and network &
@@ -40,7 +40,7 @@ centre log effects over training days with equal location weights. Average
 state and DC log effects with daily population weights within US regions.
 Use four hidden units (two \(\tanh x\), two \(x/\sqrt{1+x^2}\)) and check
 eight. Fit both monotonic directions and keep the larger penalised
-likelihood if both converge. Allow flat effects. \\
+likelihood if both pass the fit checks. Allow flat effects. \\
 
 \raggedright Penalties &
 Subtract 0.1 times the sum of squared network coefficients, including
@@ -60,8 +60,8 @@ selected value for fits to observed and simulated surveillance. \\
 Leave out a group of neighbouring prefectures or HHS region pair (1--2, 3--4, 5--7,
 6--8 or 9--10). Use retained locations to scale weather, centre effects,
 select direction and score 2017 for smoothing. Refit through 2017.
-Average log baselines, standardised log reporting scales and opening
-states equally within country. Standardise reporting scales using
+Average log baselines, adjusted log reporting coefficients and opening
+state fractions equally within country. Adjust reporting coefficients using
 opening population and, in the US, median positive weekly test totals.
 Predict with local weather, demography, exposure and zero extra input. \\
 
@@ -119,9 +119,9 @@ resampling refits and simulation replicates.}
 effects in the RSV renewal model. We report the neural estimate and its
 uncertainty under each conclusion.}
 \label{tab:climate-interpretation}
-\fontsize{10}{11.2}\selectfont
-\renewcommand{\arraystretch}{1.04}
-\begin{tabular}{@{}p{.19\linewidth}p{.785\linewidth}@{}}
+\fontsize{10}{11}\selectfont
+\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{@{}p{.19\linewidth}p{.78\linewidth}@{}}
 \hline
 \textbf{Evidence} & \textbf{Criterion} \\
 \hline
@@ -142,7 +142,7 @@ for each simulated dataset. \\
 Classify locations by the reported pattern in at least three of four
 years (one outbreak or two or more). In expected surveillance, require
 two or more peaks in at least two years in at least two-thirds of the
-two-outbreak locations (five of seven), and one peak in at least three
+two-outbreak locations (five of seven in the reports), and one peak in at least three
 years in at least 80\% of the one-outbreak locations in each country. Show mixed
 locations separately. Agreement is unavailable if a scored location
 has a missing fitted count or if simulated reports have no two-outbreak
@@ -183,9 +183,9 @@ shape and calibrated gain, with and without geographic prediction.
 Report 95\% intervals or bounds for unresolved draws. Narrow claims if
 false detection exceeds 5\% or moderate-effect detection is below 80\%.
 Compare network and formula errors in centred log effects and expected
-counts. Check for similar fits under monotonic transmission. Before
-estimating detection, check whether transmission 20\% higher at both
-extremes than in the middle produces two outbreaks under study weather. \\
+counts. Check for similar fits under monotonic transmission. Use a moderate response that raises transmission by 20\% at both
+reference extremes relative to the middle. This response produced two
+expected outbreaks in some locations in the preliminary simulation. \\
 
 \raggedright Local responses &
 For the local versus shared comparison, require a ratio of at least

@@ -1,0 +1,263 @@
+\section*{Detailed model and analysis specification}
+\label{sec:methods-specification}
+
+\subsection*{Daily dynamics and weekly likelihoods}
+
+We set the generation and recovery distributions by discretising Erlang
+distributions with shapes 8 and 4 and means 7 and 10 days, respectively,
+before discretisation. The lags are 1--21 and 1--35 days. The Japan and
+US reporting delays have Erlang shape 4, means 5.5 and 6.5 days before
+discretisation, and lags 0--25 and 0--28 days, respectively. For a lag
+range starting at zero or one, we allocate the first day of continuous
+mass to the first lag, and so on. We renormalise after truncation.
+
+Opening prehistory is constant over the preceding 40 days. Infections
+recover with the recovery delay, from which we calculate how many
+remain infected on the opening day. The susceptible fraction among
+residents outside this infected pool is fitted. The rest are recovered.
+With \(H_t=\sum_a h_a I_{t-a}\) recoveries on day \(t\), let
+\(U_t\) denote recovered residents and \(\omega=1-\exp(-1/D)\)
+the daily probability of waning. Within a location, the susceptible and
+recovered pools after infection, recovery and waning are
+\[
+S_t^*=S_t-I_t+\omega U_t,\qquad U_t^*=U_t+H_t-\omega U_t.
+\]
+Daily births \(B_t\) enter the susceptible pool. We allocate net exits
+\(N_t+B_t-N_{t+1}\) proportionally between \(S_t^*\) and \(U_t^*\).
+When both pools are empty, net arrivals enter the susceptible pool.
+The infected pool changes by \(I_t-H_t\).
+
+We use Monday--Sunday diagnosis weeks in Japan and Sunday--Saturday
+reporting weeks in the US. A week contributes a likelihood only if
+its full date range is in the relevant period, the reported count is
+available and the number of sentinel sites or PCR tests is positive.
+A reported zero is a valid count. The daily renewal trajectory continues
+through skipped weeks. The NB2 variance is \(\mu+\mu^2/\phi\) at mean
+\(\mu\). The beta-binomial mixes the test-positive probability over a
+beta distribution with shapes \(\kappa p\) and \(\kappa(1-p)\).
+The weekly denominators describe surveillance exposure. The estimated
+reporting coefficients depend on each surveillance system.
+
+\subsection*{Climate models and fitting}
+
+In standardised weather coordinates \(x\), the uncentred response is
+\(F(x,u)=\sum_j a_j\sigma_j(b_j+w_j^\top x+c_j u)\).
+The shared response uses \(u=0\). For a local input \(u_r\), the response
+before centring is \(F(x,u_r)-F(0,u_r)+F(0,0)\).
+We subtract the mean of \(F(x,0)\) over retained training weather.
+Weather means, variances and the centring mean give locations equal
+weight, then days equal weight within location. Contributions from US
+states and DC are proportional to daily population shares. Region 2
+uses New York and New Jersey. The US surveillance denominators refer
+to the regions as reported and may include territories outside the
+modelled area.
+
+Half the hidden units use \(\tanh\) and half use \(z/\sqrt{1+z^2}\).
+For the monotonic networks, square the readout weights and square the
+temperature and humidity weights with a common sign on the latter.
+Both increasing and decreasing versions must pass the fit checks for a
+direction comparison. Zero weights allow a flat effect. When used,
+log rainfall is \(\log(1+\text{daily mm})\) before standardisation and
+its weights can take either sign. Subtract 0.1 times the sum of
+squared network coefficients after the monotonic transformation,
+including biases and any weights on local inputs. Subtract
+\(0.5\sum_r u_r^2\) when fitting local inputs, and multiply the
+weighted mean squared weather gradient of the log effect by the
+selected smoothing strength. Include the immunity penalty once in the
+joint objective, on the log-duration scale.
+
+The linear formula includes separate temperature and humidity terms.
+The quadratic formula adds both squared terms. We fit each with and
+without the product of the two inputs. These four formulas have no
+weather penalties. The intermediate-minimum model uses two squares
+with nonnegative coefficients. We fit local annual cycles and shared
+or local annual and six-monthly cycles using sine and cosine terms on
+a 365.25-day scale from 1 January 2013. The calendar regression fits
+local cycles to weekly surveillance with the same observation laws.
+The baseline-shift sensitivity adds a log reproduction-number step
+per Japanese prefecture on the first day after surveillance week 26
+of 2016, or 2017 in Shikoku. We repeat it for both main networks and
+the monotonic network. The shorter Japanese series uses 2013--2015
+and the full US series. We base the conclusion on the full-series comparison.
+
+We constrain baseline reproduction numbers to \(0.5\)--6, opening
+susceptibility among residents outside the infected pool to
+\(0.05\)--\(0.95\), prehistory infections per resident per day to
+\(10^{-8}\)--\(0.02\), and log reporting coefficients to
+\(-20\)--0. Dispersion and concentration range from 0.05 to \(10^6\).
+We reject trials with raw climate coefficients outside \([-10,10]\)
+or numerically invalid daily reproduction or waning.
+We start each fit from eight seeded initialisations. For the local versus shared comparison,
+one local-model start uses the shared parameters and zero local inputs. Fits require a maximum
+absolute objective derivative of \(10^{-4}\) or less. For each bounded
+coordinate we examine the likelihood derivative on the fitted
+scale within 0.1\% of either end. We report active bounds and check
+whether apparently small optimiser derivatives arise from a saturated
+parameter transformation. We check each cross-validation training
+likelihood at solutions from other splits, and report unresolved
+fits. The pre-approval four-location checks included calendar regression
+and constant transmission and refitted the identified discrepant
+constant-transmission solutions.
+
+\subsection*{Prediction, profiles and resampling}
+
+The Japanese prediction groups are Hokkaido, Tohoku, Kanto, Chubu, Kinki,
+Chugoku, Shikoku, Kyushu and Okinawa. US groups pair HHS Regions 1--2,
+3--4, 5--7, 6--8 and 9--10. Fit and choose directions or smoothing on
+retained locations. The smoothing grid is \(0,1,10,100\), with ties
+going to the smaller value. After refitting through 2017, assign
+each omitted location the mean log baseline and any mean log baseline
+shift within its country. Average the opening susceptible and
+prehistory incidence fractions on their original scales. For reporting,
+multiply the donor coefficient by opening population and, in the US,
+divide by the median positive PCR test total over complete 2013--2017
+weeks. Take the geometric mean with equal donor weights and invert
+the adjustment at the new location. Use actual weekly exposures for
+the target, shared parameters from the retained fit, and zero as the
+additional local network input. A missing donor or target input makes
+the relevant prediction unavailable. Target outcomes only enter scoring.
+
+Compare predictions with log probability masses on the same complete
+native weeks. An observed outcome assigned zero mass has log score
+\(-\infty\). Comparisons are incomplete if a scheduled location lacks
+paired data, an eligible observed week is unpaired or the difference
+is undefined. Report expected, available and paired weeks by location.
+Calibration and tests of a practical fit tie require finite scores.
+Report 2018--2019 results for the four pilot locations separately.
+For the 53 new locations, open 2018--2019 outcomes only after Methods
+approval and independent review and merge of the final fitted models.
+
+We compare effects from multiple starts with zero or very weak smoothing
+and weight regularisation. Candidate estimates are retained if the fit
+checks pass and their unpenalised log likelihood falls within 1.92 of the
+best qualifying weakly penalised or unpenalised fit on the same reports.
+If an unqualified solution has a higher likelihood, report the comparison
+as incomplete. Show aligned effects over weather that occurred and the
+main smoothed estimate. The target is about 100 starts for each main
+model. Profile immunity by refitting the other parameters over fixed
+durations, including 200, 300 and 400 days. Profile opening susceptibility
+and reporting by fixing those parameters in turn and refitting the
+remaining parameters. Compare curves on common weather after excluding
+each Japanese island group, each HHS region, and Kyushu and Okinawa
+together. For fixed-temperature contrasts, use 5, 15 and 25\,\textdegree C
+and adjacent integer humidity values from 1 to 25 g/kg. Each endpoint must
+occur within 1\,\textdegree C and 0.5 g/kg on at least seven equivalent
+days in at least three of the same years in a location. US states contribute
+their daily population shares. Show the coverage alongside the contrasts.
+
+Refit each model to 100 draws of nonoverlapping 13-week blocks sampled
+with replacement within groups of neighbours. Keep weeks on their original
+calendar with their original exposures and assign each a weight equal
+to its block's multiplicity. Retain shorter final blocks and apply a common
+set of weights within each group. Keep the prior and penalties.
+Report annual count frequencies and 95\% intervals for dated peaks and
+the second chronological peak's height relative to the first. Report
+failed fits, unavailable counts, absent peaks and missing dates separately.
+Intervals for peak dates and ratios use the draws where the respective
+quantity is defined.
+
+Simulate the fitted trajectory replacing the log climate effect by zero
+or by the monotonic estimate centred on the same training weather.
+In a separate simulation, cap the effect at its intermediate reference
+value when both temperature and humidity equal or exceed the reference.
+Apply the cap to state effects before US regional averaging, keeping the
+original centre. This comparison is unavailable without weather coverage
+at the reference point. To assess depletion fix the susceptible proportion
+at its fitted mean over whole seasonal years. Adjust the baseline by a
+single factor to equate closing and prehistory mean daily incidence over
+the longest generation lag. Use a log-factor range of \([-10,10]\).
+If opening incidence is zero or no factor balances incidence, report the
+comparison as unavailable. Count peaks within each trajectory before
+summarising changes across the paired refits.
+
+\subsection*{Simulation study}
+
+Generate daily infections using the 2013--2017 weather and demography and
+a 300-day mean duration of immunity. Open on the first native week
+whose midpoint is in 2013. The country-specific geometric means
+of baseline reproduction and reporting coefficients and arithmetic means
+of the opening-state fractions from the two pilot linear fits supply
+the generating scales. Transfer reporting scales with the same population
+and US median-test adjustments as in geographic prediction.
+Use the original surveillance weeks, exposure and availability.
+Add independent stationary Gaussian variation to log reproduction in
+each location, with SD 0.12 and correlation \(\exp(-|a|/28)\) at lag
+\(a\) days. Draw weekly observations from the main likelihoods with
+negative-binomial size 54 and beta-binomial concentration 1,800. These
+settings apply to smoothing, calibration and evaluation.
+
+The eight generating scenarios are:
+\begin{enumerate}
+\item Constant reproduction potential before adding daily variation.
+\item A sum of equal negative slopes in standardised temperature and
+humidity, giving a 20\% increase at \((-1,-1)\) relative to \((0,0)\).
+\item The same decreasing effect with a 10\% increase per SD of daily
+rainfall in mm.
+\item The same decreasing effect with an 18\% upward baseline change
+on the prescribed dates in Japan.
+\item A moderate two-sided effect \(2\log(1.20)d/(1+d)\) on the log
+scale, where \(d=(x_1^2+x_2^2)/2\).
+\item A temperature--humidity interaction with a multiplier of 1.05
+per unit increase in the product of the standardised inputs.
+\item A Gaussian peak centred at \((1,1)\), with unit widths and a
+20\% rise relative to \((0,0)\).
+\item Annual and semiannual cosines in log reproduction with amplitudes
+\(\log(1.10)\) and \(\log(1.15)\), starting at phase zero on
+1 January 2013, with zero climate effect.
+\end{enumerate}
+The two additional reporting variants reuse the infections from the
+decreasing evaluation draws. The seasonal variant adds a semiannual
+cosine to log reporting with a twofold peak-to-trough ratio.
+The between-location variant assigns evenly spaced log offsets spanning
+a twofold range within each country, randomly assigned once and reused
+across draws. Each simulated report series determines its own seasonal
+years. Compare fitted and generating log effects centred separately with
+equal location weights, and fitted and generating expected outbreak
+counts on the same assessable years. Report unusable fits and missing
+years with the error summaries.
+
+For each fitting configuration use 80 independent constant-reporting
+draws to choose smoothing, ten per scenario, by the total paired
+2017 log predictive score. Reuse the choices for the corresponding
+full-panel observed and simulated fits. Use separate random streams for
+smoothing, calibration and evaluation. From 100 calibration gains
+under the decreasing response, use the fifth-largest as the 5\%
+cutoff. Recalibrate for each configuration tested, including rainfall
+and the Japanese baseline shift. The gain must be positive and
+strictly above the cutoff. For evaluation use 100 decreasing draws,
+100 moderate two-sided draws and 20 per other scenario, plus the
+reporting variants. Use the joint weather and calibrated gain criteria
+in Table~\ref{tab:climate-interpretation}, then repeat with the
+geographic prediction criterion. For local responses, compare changes
+between the three reference pairs wherever both endpoints occur, test
+the 1.10 multiplier-ratio threshold, and calibrate a separate local
+versus shared fit gain. Estimate false detection with and without
+between-location reporting changes on the same infection draws.
+
+Report planned denominators, exact 95\% binomial intervals when all
+replicates can be classified and the range of frequencies implied by
+unresolved replicates when calibration is usable. Leave frequencies
+unavailable if calibration is incomplete or too small to estimate the
+tail. Treat scenarios with 20 replicates as descriptive. Narrow the
+interpretation when false detection is above 5\% or moderate-effect
+detection below 80\%. Before approval, fit times and available compute
+determine whether to reduce the numbers of simulation replicates,
+resampling refits or starts for the identifiability check. The approved
+numbers are fixed before the main fits or detection and recovery analyses.
+
+\subsection*{Choices informed by preliminary analyses}
+
+Earlier studies and the preliminary four-location analysis informed the
+hypothesis. We chose the same-day weather specification after comparing
+lags in the pilot. The pilot motivated the delay distributions,
+importation pressure and opening-state limits, and provides the
+simulation's baseline and reporting scales. Implausibly large predictions
+when omitting the first year prompted opening-state checks and separate
+reporting for that year. The preliminary regional fit assessed the
+smoothing grid, while the main full-panel strengths use separate
+simulations. Weekly noise estimation used the 2013--2017 reports, and
+persistent variation was set by residual comparisons in the four pilot
+locations. We chose outbreak thresholds after examining 2013--2017
+surveillance. A preliminary simulation with the 20\% response produced
+two expected outbreaks in some locations, so we retain that size for the
+detection study.
