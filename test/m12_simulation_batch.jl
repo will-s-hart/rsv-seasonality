@@ -4,7 +4,7 @@ include("../scripts/m12_simulation_batch.jl")
 using .M12SimulationBatch: observation_draws
 
 module BatchFixture
-include("m12_panel_recovery.jl")
+include("m12_panel_fixture.jl")
 end
 
 const Batch = M12SimulationBatch
@@ -50,14 +50,14 @@ const Batch = M12SimulationBatch
             job.direction === :increasing && error("forced fit failure")
             if job.direction === :decreasing && count(==((:monotonic, :decreasing)), calls) == 1
                 write(joinpath(destination, "partial.csv"), "incomplete")
-                throw(InterruptException())
+                fetch(Threads.@spawn throw(InterruptException()))
             end
             return Dict{String,Any}("status" => "ok", "objective" => 4.0, "log_likelihood" => -6.0,
                                     "supported_interior_minimum" => true)
         end
 
         @test_logs (:error, "Simulation fit failed") begin
-            @test_throws InterruptException Batch.run_batch(plan_path, output; fit)
+            @test_throws TaskFailedException Batch.run_batch(plan_path, output; fit)
         end
         planned = Batch.read_batch_plan(plan_path)
         first_dataset = first(planned.datasets)
@@ -102,6 +102,38 @@ const Batch = M12SimulationBatch
         @test length(calls) == 5
         write(plan_path, replace(plan, "starts = 1" => "starts = 2"))
         @test_throws "execution settings changed" Batch.run_batch(plan_path, output; fit)
+    end
+end
+
+@testset "Publish tuning scores only for a complete retained set" begin
+    mktempdir() do scratch
+        draws = observation_draws(:monotonic, :smoothing, 1)
+        BatchFixture.recovery_fixture(scratch; scenario=:monotonic, role=:smoothing, draws)
+        bundle = Batch.read_m9_bundle(joinpath(scratch, only(draws).simulation_id))
+        locations = bundle.locations[[1, 3]]
+        output = mkdir(joinpath(scratch, "scores"))
+        scores = joinpath(output, "tuning.csv")
+        cutoff = Batch.Date(2016, 12, 31)
+
+        function score_retained(sites)
+            training = Batch.m10_inputs(sites; through=cutoff)
+            problem = Batch.m10_problem(training.panel, Batch.ClimateNetwork(); immunity_days=300)
+            start = only(Batch.m10_starts(problem; starts=1))
+            fit = problem.decode(start)
+            response = Batch.training_response(fit.weights, first(problem.panel).features)
+            result = (; fit, reference=(; scale=training.reference, response.centre),
+                      loglikelihood=-problem(start))
+            return Batch.write_tuning_scores(output, problem, result, sites)
+        end
+
+        @test isfinite(score_retained(locations))
+        @test length(readlines(scores)) == 105
+        rm(scores)
+        filter!(week -> week.end_date <= cutoff, last(locations).weeks)
+        for sites in (locations, reverse(locations))
+            @test ismissing(score_retained(sites))
+            @test !ispath(scores)
+        end
     end
 end
 

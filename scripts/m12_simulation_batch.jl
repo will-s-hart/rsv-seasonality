@@ -245,6 +245,17 @@ function local_warm_start(problem, shared_coordinates)
     return coordinates
 end
 
+function write_tuning_scores(output, problem, result, locations)
+    io = IOBuffer()
+    csv(io, "location_id", "week_start", "log_score")
+    total = tuning_logscore(problem, result, locations;
+                            record_week=(id, week, score) -> csv(io, id, week, score))
+    if !ismissing(total) && isfinite(total)
+        write(joinpath(output, "tuning.csv"), take!(io))
+    end
+    return total
+end
+
 function fit_simulation_job(output, panel, locations, config, job, role, started, shared_fit)
     starts = config.starts
     surface = if haskey(FORMULAS, job.model)
@@ -284,11 +295,7 @@ function fit_simulation_job(output, panel, locations, config, job, role, started
                        result.waning, reproduction_number_floor=0.5)
     write_fitted_series(output, panel, result)
     if qualified && role === :smoothing
-        open(joinpath(output, "tuning.csv"), "w") do io
-            csv(io, "location_id", "week_start", "log_score")
-            tuning_logscore(problem, result, locations;
-                            record_week=(id, week, score) -> csv(io, id, week, score))
-        end
+        write_tuning_scores(output, problem, result, locations)
     elseif qualified && job.model === :free && role === :evaluation
         curve = m10_surface(problem, result)
         rises = climate_rises(x -> curve(nothing, x), [row.climate for row in panel])
@@ -299,6 +306,10 @@ function fit_simulation_job(output, panel, locations, config, job, role, started
                                   for name in readdir(output) if name != "run.toml")
     return record
 end
+
+fit_interrupted(failure) = failure isa InterruptException
+fit_interrupted(failure::TaskFailedException) =
+    any(entry -> fit_interrupted(entry.exception), Base.current_exceptions(failure.task))
 
 function checkpoint_fit(fit, output, path, panel, locations, config, job, dataset, role, shared_fit)
     started = now(UTC)
@@ -311,7 +322,7 @@ function checkpoint_fit(fit, output, path, panel, locations, config, job, datase
                 fit(staging, panel, locations, config, job, role, started, shared_fit)
             end
         catch failure
-            failure isa Union{InterruptException,SystemError,Base.IOError} && rethrow()
+            (fit_interrupted(failure) || failure isa Union{SystemError,Base.IOError}) && rethrow()
             @error "Simulation fit failed" dataset.simulation_id config.name job exception=(failure, catch_backtrace())
             # Discard any partially written fit series. Keep the failure record.
             staging = mkdir(joinpath(temporary, "failure"))

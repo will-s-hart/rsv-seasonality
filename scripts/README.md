@@ -166,8 +166,9 @@ is supplied. Use a separate configuration for each fixed duration.
 
 For the `smoothing` role, list only network models and supply a grid such as
 `free = [0, 1, 10, 100]` for each listed model. Training ends in 2016 and
-qualified fits save their native 2017 weekly scores in `tuning.csv`. These
-scores and the direction-specific training diagnostics supply the
+qualified fits with a finite score across all retained locations save their
+native 2017 weekly scores in `tuning.csv`. The scores and the
+direction-specific training diagnostics supply the
 [pooled selection](m12_pooled_smoothing.jl). The `calibration` and
 `evaluation` roles fit through 2017 with the scalar strengths selected for
 each configuration. The values in the example are illustrative.
@@ -176,9 +177,10 @@ Run the same command after an interruption. Each fit is saved to
 `fits/<configuration>/<simulation-id>/<model>/<direction>/<smoothing>/` with
 a run record, fitted parameters and native weekly fitted counts and daily
 climate effects. Unqualified fits retain their diagnostics and series when
-the fitter returns them. A fit that throws records its error. The command
-skips saved attempts and restarts the fit that was interrupted. It also
-checks for newly available planned datasets. Use a fresh output directory
+the fitter returns them. Ordinary optimiser failures record their errors. The
+command skips saved attempts and restarts the fit that was interrupted, including
+an interruption inside an optimiser task. It also checks for newly
+available planned datasets. Use a fresh output directory
 for a changed plan or fitting environment. The output directory uses a Unix
 file lock so that one process can write to it at a time.
 
