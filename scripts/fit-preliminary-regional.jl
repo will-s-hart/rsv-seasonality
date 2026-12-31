@@ -1,8 +1,8 @@
 # Run with the regional fitter's pinned pilot-profile environment.
-length(ARGS) == 3 || error("usage: fit-preliminary-regional.jl FITTER_CHECKOUT M9_BUNDLE NEW_OUTPUT\n" *
-                          "   or: fit-preliminary-regional.jl FITTER_CHECKOUT --figure FIT_OUTPUT")
-fitter, source, output = abspath(ARGS[1]), ARGS[2], abspath(ARGS[3])
-include(joinpath(fitter, "scripts", "m10_preliminary.jl"))
+length(ARGS) == 2 || error("usage: fit-preliminary-regional.jl M9_BUNDLE NEW_OUTPUT\n" *
+                          "   or: fit-preliminary-regional.jl --figure FIT_OUTPUT")
+source, output = ARGS[1], abspath(ARGS[2])
+include("m10_preliminary.jl")
 const PRELIMINARY_SENSITIVITIES = (10, 100)
 
 function fit_preliminary_regional(source, output)
@@ -13,7 +13,8 @@ function fit_preliminary_regional(source, output)
     bundle.data_kind == "empirical" || error("expected the 2013–2017 empirical bundle")
     sites = preliminary_locations(bundle)
     grid, starts, iterations = (0, 1, 10, 100), 8, 500
-    comparison = tune_network(sites, :free; grid, starts, iterations)
+    immunity_days = 300
+    comparison = tune_network(sites, :free; grid, starts, iterations, immunity_days)
     rows = m10_inputs(sites).panel
     record = m10_record(rows, started, starts, iterations)
     record["variant"] = "preliminary_shared_free"
@@ -26,6 +27,7 @@ function fit_preliminary_regional(source, output)
     record["smoothing_grid"] = collect(grid)
     record["smoothing_tie_rule"] = "choose the smaller multiplier"
     record["sensitivity_grid"] = collect(PRELIMINARY_SENSITIVITIES)
+    record["immunity_days"] = immunity_days
     record["smoothing_trials"] = map(collect(comparison.trials)) do trial
         (; problem, result) = only(trial.candidates)
         summarize(fit) = Dict("penalised_log_likelihood" => fit.score,
@@ -59,20 +61,26 @@ function fit_preliminary_regional(source, output)
 end
 
 function fit_preliminary_sensitivity(output, rows, sites, record, smoothing; starts, iterations)
-    problem = m10_problem(rows, ClimateNetwork(record["units"]); smoothing, ridge=record["ridge"])
+    started = now(UTC)
+    problem = m10_problem(rows, ClimateNetwork(record["units"]); smoothing, ridge=record["ridge"],
+                          immunity_days=record["immunity_days"])
     result = m10_fit(problem; starts, iterations)
     directory = mkdir(joinpath(output, "smoothing-$smoothing"))
-    save_preliminary_fit(directory, rows, sites, problem, result, copy(record), smoothing)
+    save_preliminary_fit(directory, rows, sites, problem, result,
+                         merge(record, Dict("started_at_utc" => started)), smoothing)
 end
 
 function save_preliminary_fit(output, rows, sites, problem, result, record, smoothing)
     record["smoothing"] = smoothing
     record["finished_at_utc"] = now(UTC)
+    record["daily_waning"] = result.waning
     record["log_climate_centre"] = result.reference.centre
     record["weather_scale"] = [Dict("mean" => v.centre, "sd" => v.sd) for v in result.reference.scale]
-    write_training_fit(output, problem.panel, result.fit, result.runs, record;
-                       waning=problem.settings.waning, reproduction_number_floor=0.5)
+    total = write_training_fit(output, problem.panel, result.fit, result.runs, record;
+                               waning=result.waning, reproduction_number_floor=0.5)
     result.diagnostics["converged"] || error("unresolved full refit at smoothing $smoothing, see run.toml")
+    println("Smoothing ", smoothing, " log likelihood ", total,
+            " maximum absolute gradient ", result.fit.gradient_maximum)
 
     series = map(preliminary_series, rows, result.predictions, [site.name for site in sites])
     open(joinpath(output, "weekly.csv"), "w") do io
