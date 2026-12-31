@@ -14,32 +14,76 @@ function _climate_coverage(coverage)
     return plan
 end
 
-function _agreement_for_count(rows, observed_count, model)
-    relevant = filter(row -> row.observed === observed_count, rows)
-    matched = filter(row -> getproperty(row, model) === observed_count, relevant)
-    return (; observed_years=length(relevant), matched_years=length(matched),
-            unavailable_years=count(row -> ismissing(getproperty(row, model)), relevant),
-            observed_locations=length(unique(row.id for row in relevant)),
-            matched_locations=length(unique(row.id for row in matched)))
+function _outbreak_years(counts)
+    return (; one_years=count(==(1), skipmissing(counts)),
+            two_years=count(>=(2), skipmissing(counts)),
+            unavailable_years=count(ismissing, counts))
 end
 
-_outbreak_agreement(rows, model) =
-    (; one=_agreement_for_count(rows, 1, model), two=_agreement_for_count(rows, 2, model))
+function _modeled_outbreak_counts(rows, model, reported_class)
+    years = _outbreak_years(getproperty(row, model) for row in rows)
+    agrees = missing
+    if years.unavailable_years == 0
+        if reported_class === :one
+            agrees = years.one_years >= 3
+        elseif reported_class === :two
+            agrees = years.two_years >= 2
+        end
+    end
+    return (; years..., agrees)
+end
 
-function _count_agreement(counts, model, threshold)
-    ismissing(threshold) && return missing
+function _location_outbreak_counts(rows, location)
+    planned_years = length(location.years)
+    omitted_years = planned_years - length(rows)
+    observed = _outbreak_years(row.observed for row in rows)
+    reported_class = if omitted_years > 0
+        missing
+    elseif observed.two_years >= 3
+        :two
+    elseif observed.one_years >= 3
+        :one
+    else
+        :mixed
+    end
+    return (; location.country_code, planned_years, omitted_years, reported_class, rows, observed,
+            unconstrained=_modeled_outbreak_counts(rows, :unconstrained, reported_class),
+            monotonic=_modeled_outbreak_counts(rows, :monotonic, reported_class))
+end
+
+function _outbreak_location_totals(locations, reported_class, model)
+    relevant = filter(location -> location.reported_class === reported_class, locations)
+    agreements = [getproperty(location, model).agrees for location in relevant]
+    return (; observed_locations=length(relevant),
+            matched_locations=count(agreement -> agreement === true, agreements),
+            unavailable_locations=count(ismissing, agreements))
+end
+
+_country_model_outbreak_counts(locations, model) = (;
+    one=_outbreak_location_totals(locations, :one, model),
+    two=_outbreak_location_totals(locations, :two, model))
+
+function _country_outbreak_counts(locations)
+    return (; planned_years=sum(location -> location.planned_years, locations; init=0),
+            omitted_years=sum(location -> location.omitted_years, locations; init=0),
+            unavailable_observed_years=sum(location -> location.observed.unavailable_years, locations; init=0),
+            mixed_locations=count(location -> location.reported_class === :mixed, locations),
+            unconstrained=_country_model_outbreak_counts(locations, :unconstrained),
+            monotonic=_country_model_outbreak_counts(locations, :monotonic))
+end
+
+function _count_agreement(counts, model)
     any(country -> country.omitted_years > 0, counts) && return missing
     countries = map(country -> getproperty(country, model), counts)
-    classes = (countries.JP.one, countries.JP.two, countries.US.one, countries.US.two)
-    sum(country.two.observed_locations for country in countries) >= 2 || return missing
-    sum(country.one.observed_years for country in countries) > 0 || return missing
-    all(country -> country.one.observed_years + country.two.observed_years > 0, countries) ||
-        return missing
-    any(class -> class.unavailable_years > 0, classes) && return missing
-    return all(classes) do class
-        return class.matched_years >= threshold * class.observed_years &&
-               class.matched_locations >= threshold * class.observed_locations
-    end
+    any(country -> country.one.unavailable_locations > 0 || country.two.unavailable_locations > 0,
+        countries) && return missing
+    observed_twos = sum(country.two.observed_locations for country in countries)
+    observed_twos > 0 || return missing
+    matched_twos = sum(country.two.matched_locations for country in countries)
+    two_agreement = 3 * matched_twos >= 2 * observed_twos
+    one_agreement = all(country -> 5 * country.one.matched_locations >= 4 * country.one.observed_locations,
+                        countries)
+    return two_agreement && one_agreement
 end
 
 function _score_coverage(weeks, score)
@@ -110,7 +154,7 @@ end
 """
     interpret_climate_comparison(annual_counts; coverage, training=missing, rainfall=missing,
                                  japan_baseline=missing, geographic=missing,
-                                 simulation_complete=false, count_agreement=missing,
+                                 simulation_complete=false,
                                  fit_margin=log1p(0.05))
 
 Apply the proposed interpretation to the two shared climate responses.
@@ -121,15 +165,23 @@ planned `years` and a `weeks` dictionary keyed by
 wholly within 2013–2017. Values are true where the surveillance observation
 is eligible for scoring and false where it is known to be unavailable.
 
-Supply one row per planned location-year with fields `id`, `country_code`,
-`year`, `observed`, `unconstrained` and `monotonic`. Use a missing observed
-count for a year that the outbreak-counting rule cannot assess. The default
-reports annual count summaries and leaves agreement unresolved for both
-models. An explicit `count_agreement` threshold in `(0, 1]` exercises the
-provisional exact-match rule. That rule uses the observed one- and two-outbreak
-years and requires both classes overall, a second outbreak in at least two
-locations, and an observed one- or two-outbreak year in each country. An
-omitted planned location-year leaves agreement unresolved even with a threshold.
+Supply four planned seasonal years per location. Each annual count row has
+fields `id`, `country_code`, `year`, `observed`, `unconstrained` and
+`monotonic`. Count both models on the seasonal years determined from the
+reports. Use `missing` for a count the outbreak rule cannot assess. A
+location is classified from the reports as recurrent one-outbreak (exactly
+one in at least three years), recurrent two-outbreak (two or more in at
+least three years), or mixed.
+
+A model agrees when it gives two or more outbreaks in at least two years
+in at least two-thirds of the recurrent two-outbreak locations, and one
+outbreak in at least three years in at least 80% of the recurrent
+one-outbreak locations in each country. A country without recurrent
+one-outbreak locations contributes no requirement for that class.
+Agreement is unavailable if there are no recurrent two-outbreak locations,
+if a planned row is omitted, or if the model has a missing count in any
+year at a scored location. Mixed locations are shown and excluded from
+the agreement calculation.
 
 For each training comparison, supply `cold_dry` and `hot_humid` as
 true, false or missing for rises from a common interior minimum within
@@ -150,20 +202,22 @@ support criteria pass. Unnecessary requires a known failed support
 criterion, monotonic count agreement and practical training equivalence
 within each country. An unavailable support criterion leaves the conclusion
 unresolved when all the other support criteria could hold.
-With the default count criterion, the conclusion is unresolved.
+The location summaries include the annual rows, the class determined from
+reports and the agreement of each model. The country summaries give planned
+and omitted years, missing reported counts, mixed locations and each model's
+denominators, matches and unavailable comparisons for both scored classes.
 """
 function interpret_climate_comparison(annual_counts; coverage, training=missing, rainfall=missing,
                                       japan_baseline=missing, geographic=missing,
-                                      simulation_complete::Bool=false, count_agreement=missing,
+                                      simulation_complete::Bool=false,
                                       fit_margin=log1p(0.05))
-    (ismissing(count_agreement) || 0 < count_agreement <= 1) ||
-        throw(ArgumentError("count agreement must be missing or lie in (0, 1]"))
     isfinite(fit_margin) && fit_margin >= 0 ||
         throw(ArgumentError("the practical fit margin must be finite and nonnegative"))
     plan = _climate_coverage(coverage)
     for location in values(plan)
-        allunique(location.years) && all(year -> year isa Integer && !(year isa Bool), location.years) ||
-            throw(ArgumentError("each location needs distinct integer count years"))
+        length(location.years) == 4 && allunique(location.years) &&
+            all(year -> year isa Integer && !(year isa Bool), location.years) ||
+            throw(ArgumentError("each location needs four distinct integer count years"))
     end
     seen = Set()
     rows = map(collect(annual_counts)) do row
@@ -173,24 +227,17 @@ function interpret_climate_comparison(annual_counts; coverage, training=missing,
         key = (row.id, row.year)
         key in seen && throw(ArgumentError("duplicate annual count for location and year"))
         push!(seen, key)
-        return (; row.id, row.country_code, observed=_count(row.observed),
+        return (; row.id, row.country_code, row.year, observed=_count(row.observed),
                 unconstrained=_count(row.unconstrained), monotonic=_count(row.monotonic))
     end
-    counts(group, planned_years) = (;
-        planned_years, omitted_years=planned_years - length(group),
-        unconstrained=_outbreak_agreement(group, :unconstrained),
-        monotonic=_outbreak_agreement(group, :monotonic),
-        unavailable_observed_years=count(row -> ismissing(row.observed), group),
-        other_observed_years=count(row -> row.observed !== missing && row.observed ∉ (1, 2), group))
-    country_counts = _by_country() do country
-        planned_years = sum(length(location.years) for location in values(plan)
-                            if location.country_code == country; init=0)
-        counts(filter(row -> row.country_code == country, rows), planned_years)
-    end
-    location_counts = Dict(id => counts(filter(row -> row.id == id, rows), length(location.years))
+    location_counts = Dict(id => _location_outbreak_counts(filter(row -> row.id == id, rows), location)
                            for (id, location) in plan)
-    free_agrees = _count_agreement(country_counts, :unconstrained, count_agreement)
-    mono_agrees = _count_agreement(country_counts, :monotonic, count_agreement)
+    country_counts = _by_country() do country
+        locations = [location for location in values(location_counts) if location.country_code == country]
+        _country_outbreak_counts(locations)
+    end
+    free_agrees = _count_agreement(country_counts, :unconstrained)
+    mono_agrees = _count_agreement(country_counts, :monotonic)
 
     primary = _training_comparison(training, plan)
     with_rainfall = _training_comparison(rainfall, plan)
@@ -216,5 +263,5 @@ function interpret_climate_comparison(annual_counts; coverage, training=missing,
     return (; conclusion, country_counts, location_counts, free_agrees, mono_agrees,
             primary, with_rainfall, with_baseline_change, held_out, geographic_pass,
             fits_equivalent, support, rainfall_removes_hot_humid_rise, simulation_complete,
-            count_agreement, fit_margin)
+            fit_margin)
 end
