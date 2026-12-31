@@ -54,15 +54,20 @@ Use source-specific observation delays and compare timing and held-out scores on
 
 ### Weekly outbreak counts
 
-Apply `annual_outbreaks` to one series at a time. Use the same weekly activity scale and coverage for paired comparisons, such as reports per sentinel site in Japan or PCR positivity in the US. Count peaks separately in each simulated or predicted series before summarising uncertainty in their number and timing.
+Count outbreaks in weekly reported or expected cases per sentinel site in Japan and PCR test positivity in the US. Apply the same rule to the centred three-week mean of each series.
 
-The caller supplies the smoothing window, the required drop in activity on each side of a peak, the number of weeks within which that drop must occur, and the minimum separation between peaks. The function checks for distinct peaks across New Year, then assigns each peak by the midpoint of its native reporting week. It returns a count and the midpoint and smoothed height of every peak.
+1. The mean must fall by at least 25% of a peak's height on each side before rising above that height. Look up to 26 weeks in each direction, stopping at the data boundary or a missing mean.
+2. The peak must reach 25% of the highest available mean within 26 weeks on either side.
+3. Keep peaks at least eight weeks apart, giving priority to greater heights and earlier weeks in a tie. Use the earliest qualifying week on a flat maximum.
+4. Count peaks by their week midpoint in four location-specific seasonal years. A year with a missing native week has an unavailable count. A complete year can have zero peaks.
 
-A count needs each native week with a midpoint in the year, plus the context needed for smoothing, checking the drop from a peak and comparing nearby peaks. The required number of context weeks on each side is `smooth_weeks ÷ 2 + trough_weeks + min_separation_weeks - 1`. Missing or omitted weeks anywhere in that span make the count unavailable. A year with complete coverage can have zero qualifying peaks. Use outcomes authorised for the analysis, including the context weeks. Approval of the model description fixes the settings for formal comparisons.
+Use `outbreak_years` on the 2013–2017 reports to find the number of the native reporting week with the lowest average centred mean across the five years. Use weeks 1–52 as candidate starts, with week 53 contributing to smoothing only. Use the earliest week in a tie. The seasonal years begin on that reporting week in 2013–2016 and end the day before the next seasonal year starts. Label each by its starting year. Reuse the exact ranges for sensitivity checks and for reported, fitted and counterfactual series compared at a location. For each simulated dataset, determine the ranges from its simulated reports.
 
-The package takes dates as integer days from a common origin. Pass `week_starts` as the native start dates converted with `Dates.value(start - origin)` and pass each calendar year as a pair of its label and the day-index range from January 1 through December 31. Convert a peak midpoint back with `origin + Day(peak.midpoint)`.
+Classify a reported location as having recurrent multiple outbreaks if it has two or more peaks in at least three seasonal years. Classify it as having one outbreak if it has exactly one in at least three. The remaining locations are mixed. The manuscript's map shows the number of seasonal years with two or more outbreaks. Its comparison plots show the weekly observations alongside the detected peaks on the smoothed series.
 
-Run the synthetic examples with `julia --startup-file=no --project=. test/outbreaks.jl`. They include one and two outbreaks, peak comparisons across New Year, and years with unavailable counts.
+Use `seasonal_outbreaks` to obtain counts and peak dates and heights. Pass native week starts and year boundaries as integer days from a common origin. Convert a peak midpoint with `origin + Day(peak.midpoint)`. For uncertainty in counts, timing or height, count peaks separately in each simulated or predicted series before aggregating draws. The height ratio requires two peaks and a positive first height. See the [export command](../scripts/README.md#export-reported-outbreaks-by-seasonal-year) and the [Figure 1 threshold comparisons](../paper/README.md#observed-outbreaks).
+
+Run the synthetic examples with `julia --startup-file=no --project=. test/seasonal_outbreaks.jl`.
 
 ## Daily renewal backbone; weekly observation
 

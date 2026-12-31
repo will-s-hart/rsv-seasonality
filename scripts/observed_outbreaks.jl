@@ -3,8 +3,8 @@
 using Dates
 using SHA: sha256
 using TOML
-using RSVSeasonality: outbreak_years, seasonal_outbreaks, annual_outbreaks,
-    _outbreak_observed_activity, _outbreak_timing_summary, PROVISIONAL_OUTBREAK_RULE,
+using RSVSeasonality: outbreak_years, seasonal_outbreaks,
+    _outbreak_observed_activity, _outbreak_timing_summary,
     SEASONAL_OUTBREAK_WINDOW, SEASONAL_OUTBREAK_SEPARATION
 
 include("read_m9_bundle.jl")
@@ -20,9 +20,7 @@ peak_date(::Union{Missing,Nothing}) = missing
 
 write_csv_row(io, fields...) = println(io, join(map(value -> ismissing(value) ? "" : string(value), fields), ','))
 
-function write_counts(annual, peaks, locations, weeks; provisional)
-    calendar_years = [year => (day_index(Date(year, 1, 1)):day_index(Date(year, 12, 31)))
-                      for year in STUDY_YEARS]
+function write_counts(annual, peaks, locations, weeks; min_trough_drop, min_relative_height)
     write_csv_row(annual, "location_id", "country_code", "year", "outbreak_count",
                   "first_peak_date", "second_peak_date", "second_to_first_height_ratio",
                   "season_start_date", "season_end_date")
@@ -39,9 +37,8 @@ function write_counts(annual, peaks, locations, weeks; provisional)
         native_years = [year => day_index(native_weeks[i].start_date)
                         for (i, year) in enumerate(getproperty.(native_weeks, :source_week_year))
                         if i == 1 || native_weeks[i - 1].source_week_year != year]
-        years = provisional ? calendar_years : outbreak_years(starts, activity, native_years)
-        rows = provisional ? annual_outbreaks(starts, activity, years; PROVISIONAL_OUTBREAK_RULE...) :
-               seasonal_outbreaks(starts, activity, years)
+        years = outbreak_years(starts, activity, native_years)
+        rows = seasonal_outbreaks(starts, activity, years; min_trough_drop, min_relative_height)
         for (row, (_, days)) in zip(rows, years)
             summary = _outbreak_timing_summary(row)
             start_date, end_date = ismissing(days) ? (missing, missing) :
@@ -57,7 +54,7 @@ function write_counts(annual, peaks, locations, weeks; provisional)
     end
 end
 
-function observed_outbreaks(bundle, output; provisional=false)
+function observed_outbreaks(bundle, output; min_trough_drop=1//4, min_relative_height=1//4)
     ispath(output) && error("Choose a new output directory")
     started_at = now(UTC)
     path(name) = joinpath(bundle, name)
@@ -76,24 +73,18 @@ function observed_outbreaks(bundle, output; provisional=false)
         "input_sha256" => Dict(name => bytes2hex(open(sha256, path(name))) for name in inputs),
         "locations" => g.ids,
         "reported_years" => collect(STUDY_YEARS),
-        "count_years" => collect(provisional ? STUDY_YEARS : first(STUDY_YEARS):(last(STUDY_YEARS) - 1)),
+        "count_years" => collect(first(STUDY_YEARS):(last(STUDY_YEARS) - 1)),
         "japan_activity" => "reported cases per sentinel site",
         "us_activity" => "PCR positives per reported test",
-        "year_assignment" => provisional ? "calendar year" : "quietest recurring native week",
+        "year_assignment" => "quietest recurring native week",
         "peak_date" => "native week midpoint",
-        "provisional_rule" => provisional,
         "smooth_weeks" => 3,
-        "trough_weeks" => provisional ? PROVISIONAL_OUTBREAK_RULE.trough_weeks : SEASONAL_OUTBREAK_WINDOW,
+        "trough_weeks" => SEASONAL_OUTBREAK_WINDOW,
         "min_separation_weeks" => SEASONAL_OUTBREAK_SEPARATION,
-        "min_trough_drop" => 0.25,
+        "min_trough_drop" => Float64(min_trough_drop),
+        "min_relative_height" => Float64(min_relative_height),
         "started_at_utc" => started_at,
     )
-    if provisional
-        record["required_context_weeks_each_side"] = PROVISIONAL_OUTBREAK_RULE.smooth_weeks ÷ 2 +
-            PROVISIONAL_OUTBREAK_RULE.trough_weeks + PROVISIONAL_OUTBREAK_RULE.min_separation_weeks - 1
-    else
-        record["min_relative_height"] = 0.25
-    end
     environment_manifest = joinpath(dirname(Base.active_project()), "Manifest.toml")
     record["environment_manifest_sha256"] = isfile(environment_manifest) ?
         bytes2hex(open(sha256, environment_manifest)) : "no Manifest.toml"
@@ -102,7 +93,7 @@ function observed_outbreaks(bundle, output; provisional=false)
         result = mkdir(joinpath(scratch, "outbreaks"))
         open(joinpath(result, "annual-outbreaks.csv"), "w") do annual
             open(joinpath(result, "peaks.csv"), "w") do peaks
-                write_counts(annual, peaks, g.locations, weeks; provisional)
+                write_counts(annual, peaks, g.locations, weeks; min_trough_drop, min_relative_height)
             end
         end
         record["finished_at_utc"] = now(UTC)
@@ -112,8 +103,8 @@ function observed_outbreaks(bundle, output; provisional=false)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
-    provisional = length(ARGS) == 3 && ARGS[3] == "--provisional"
-    (length(ARGS) == 2 || provisional) ||
-        error("Usage: observed_outbreaks.jl M9_BUNDLE NEW_OUTPUT_DIR [--provisional]")
-    observed_outbreaks(ARGS[1], ARGS[2]; provisional)
+    usage = "Usage: observed_outbreaks.jl M9_BUNDLE NEW_OUTPUT_DIR [HEIGHT_PERCENT TROUGH_DROP_PERCENT]"
+    length(ARGS) in (2, 4) || error(usage)
+    height, drop = length(ARGS) == 4 ? parse.(Int, ARGS[3:4]) : (25, 25)
+    observed_outbreaks(ARGS[1], ARGS[2]; min_relative_height=height//100, min_trough_drop=drop//100)
 end
