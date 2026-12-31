@@ -114,6 +114,85 @@ Each simulation ID has its own version 1 M9 bundle. Pass `"$OUTPUT/<simulation-i
 
 The parent directory holds `daily_truth.csv` with infections, susceptible counts at the start of each day, and the contributions to log reproduction potential. `weekly_truth.csv` gives generating expectations for each reporting draw wherever exposure is known, including weeks withheld by the source eligibility mask. `run.toml` records the generating settings, weather scales, reporting offsets, replicate seeds and input digests. Temperature, humidity and raw rainfall in millimetres are scaled on 2013–2017 weather, weighting locations and their dates equally, with daily state population shares within HHS regions. The generator also uses the December 2012 weather to advance the opening days of each native calendar.
 
+## Save and resume simulation fits
+
+Run [the batch fitter](m12_simulation_batch.jl) on saved outputs from the
+[panel simulator](#generate-one-simulation-replicate-on-the-study-panel).
+Use one plan and output directory per role. For example, after Methods
+approval, a calibration plan could start as follows.
+
+```toml
+role = "calibration"
+
+[[dataset]]
+scenario = "monotonic"
+index = 1
+panel = "simulated/panel-1"
+
+[[configuration]]
+name = "shared"
+models = ["free", "monotonic"]
+starts = 8
+
+[configuration.smoothing]
+free = 1
+monotonic = 10
+```
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile --threads=4 \
+  scripts/m12_simulation_batch.jl "$PLAN" "results/m12_simulation_batch/$RUN_ID"
+```
+
+List every planned dataset in its own `[[dataset]]` table, including datasets
+that are still to be generated. Point `panel` at the directory containing that
+replicate's simulator `run.toml`. Relative paths are resolved from the plan.
+Use `reporting = "seasonal_reporting"` or `"between_location_reporting"` to
+select the corresponding monotonic evaluation draw. The default is
+`"constant"`. The fitter uses the simulator's dataset IDs and verifies the
+saved input hashes before fitting.
+
+Add a configuration for each set of fitting assumptions. Use `rainfall = true`
+or `japan_baseline_change = true` for those sensitivities and `units = 8` for a
+larger network. List `varying` to fit a location input and `linear`,
+`linear_product`, `quadratic`, `quadratic_product` or `minimum` for the
+two-weather-variable formulas. A monotonic entry always fits both directions.
+The regional fitter defaults to four units, eight starts, seed 20261209 and
+500 iterations. Pair `varying` with `free` in the same configuration and use
+the same candidate grid during smoothing. The local fit adds a start from the
+saved free fit with zero location inputs, alongside the configured starts.
+An unusable free fit leaves the paired local fit blocked. The fitter estimates shared immunity duration unless `immunity_days`
+is supplied. Use a separate configuration for each fixed duration.
+
+For the `smoothing` role, list only network models and supply a grid such as
+`free = [0, 1, 10, 100]` for each listed model. Training ends in 2016 and
+qualified fits save their native 2017 weekly scores in `tuning.csv`. These
+scores and the direction-specific training diagnostics supply the
+[pooled selection](m12_pooled_smoothing.jl). The `calibration` and
+`evaluation` roles fit through 2017 with the scalar strengths selected for
+each configuration. The values in the example are illustrative.
+
+Run the same command after an interruption. Each fit is saved to
+`fits/<configuration>/<simulation-id>/<model>/<direction>/<smoothing>/` with
+a run record, fitted parameters and native weekly fitted counts and daily
+climate effects. Unqualified fits retain their diagnostics and series when
+the fitter returns them. A fit that throws records its error. The command
+skips saved attempts and restarts the fit that was interrupted. It also
+checks for newly available planned datasets. Use a fresh output directory
+for a changed plan or fitting environment. The output directory uses a Unix
+file lock so that one process can write to it at a time.
+
+`fits.csv` shows each planned fit and its status. Configurations with both
+shared networks also write a comparison CSV for the
+[detection summary](#simulation-study-detection-frequencies). A monotonic
+direction is usable when both searches qualify. The larger penalised
+likelihood wins, with ties going to the increasing fit. The comparison gives
+unpenalised likelihoods and the shared fit's supported shape flag for
+evaluation. Pending and unusable fits have blank scores. The separate
+local-response comparison can use the saved `varying` and `free` fits.
+The batch command runs the fits. Pooled smoothing selection, recovery
+errors and detection frequencies use their saved outputs in separate steps.
+
 ## Count outbreaks in simulated surveillance
 
 Use an output directory from `m12_simulation_panel.jl` and choose one of its simulation IDs.

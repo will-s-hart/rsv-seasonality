@@ -12,7 +12,7 @@ function m10_surface(f, result; index=nothing)
     return (_, x) -> surface(common, x)
 end
 
-function tuning_logscore(f, result, locations)
+function tuning_logscore(f, result, locations; record_week=(id, week, score) -> nothing)
     length(locations) == length(f.panel) || throw(ArgumentError("retained set changed"))
     fit = result.fit
     waning = fitted_waning(fit, f.settings.waning)
@@ -37,7 +37,9 @@ function tuning_logscore(f, result, locations)
         for t in held
             obs = full.observations[t]
             mu = training_is_japan(row) ? means[t] * obs.sites.network_sites : means[t]
-            total += exact_training_mass(obs, mu, dispersion)
+            score = exact_training_mass(obs, mu, dispersion)
+            record_week(row.id, full.days[first(full.weeks[t])], score)
+            total += score
         end
     end
     return total

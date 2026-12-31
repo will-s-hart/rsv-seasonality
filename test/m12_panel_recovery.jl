@@ -6,7 +6,9 @@ const Format = M9FittingInputs.M9BundleFormat
 
 # Generate a small example in the simulator's format, outside all study
 # streams. Placeholder counts specify eligibility only and are never fitted.
-function recovery_fixture(root)
+function recovery_fixture(root; scenario=:warm_humid_peak, role=:example, index=1,
+                          draws=[(; simulation_id="example-seasonal", reporting=:seasonal_reporting, seed=20261231),
+                                 (; simulation_id="example-constant", reporting=:constant, seed=20261232)])
     source = mkdir(joinpath(root, "source"))
     ids = ("JP-01", "JP-47", "hhs1", "hhs5")
     write(joinpath(source, "locations.csv"), """
@@ -66,14 +68,12 @@ function recovery_fixture(root)
     Sim.write_toml(joinpath(source, "manifest.toml"), manifest)
     pins = joinpath(ROOT, Sim.PILOT_PINS)
     parameters, settings = [TOML.parsefile(joinpath(pins, name)) for name in ("parameters.toml", "run.toml")]
-    panel = Sim.generating_inputs(Sim.read_m9_bundle(source), :warm_humid_peak, parameters, settings)
-    draws = [(; simulation_id="example-seasonal", reporting=:seasonal_reporting, seed=20261231),
-             (; simulation_id="example-constant", reporting=:constant, seed=20261232)]
+    panel = Sim.generating_inputs(Sim.read_m9_bundle(source), scenario, parameters, settings)
     Sim.write_simulation(root, panel, draws)
     Sim.write_manifests(root, source, manifest, draws, "fixture", "test/m12_panel_recovery.jl")
     Sim.write_toml(joinpath(root, "run.toml"), Dict(
-        "data_kind" => "synthetic", "scenario" => "warm_humid_peak", "role" => "example",
-        "replicate_index" => 1, "locations" => collect(ids), "daily_waning" => panel.waning,
+        "data_kind" => "synthetic", "scenario" => string(scenario), "role" => string(role),
+        "replicate_index" => index, "locations" => collect(ids), "daily_waning" => panel.waning,
         "input_sha256" => Dict("m9/$name" => hash for (name, hash) in hashes),
         "truth_sha256" => Dict(name => digest(joinpath(root, name))
                               for name in ("daily_truth.csv", "weekly_truth.csv")),
@@ -130,10 +130,12 @@ function check_recovery_inputs(root)
     end
 end
 
-@testset "Pair each draw with its own generating climate and surveillance" begin
-    if abspath(PROGRAM_FILE) == (@__FILE__) && !isempty(ARGS)
-        check_recovery_inputs(mkdir(only(ARGS)))
-    else
-        mktempdir(check_recovery_inputs)
+if abspath(PROGRAM_FILE) == @__FILE__
+    @testset "Pair each draw with its own generating climate and surveillance" begin
+        if isempty(ARGS)
+            mktempdir(check_recovery_inputs)
+        else
+            check_recovery_inputs(mkdir(only(ARGS)))
+        end
     end
 end
