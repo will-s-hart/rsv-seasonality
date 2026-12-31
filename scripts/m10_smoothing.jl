@@ -14,6 +14,8 @@ end
 
 function tuning_logscore(f, result, locations)
     length(locations) == length(f.panel) || throw(ArgumentError("retained set changed"))
+    fit = result.fit
+    waning = fitted_waning(fit, f.settings.waning)
     total = zero(result.loglikelihood)
     for (i, site) in enumerate(locations)
         row = f.panel[i]
@@ -22,7 +24,6 @@ function tuning_logscore(f, result, locations)
         full = m10_row(site, Date(2017, 12, 31))
         held = findall(w -> full.days[first(w)] >= Date(2017, 1, 1), full.weeks)
         isempty(held) && return missing
-        fit = result.fit
         change = row.features.change
         curve = m10_surface(f, result; index=i)
         # Continue through every day, including the unscored week across New
@@ -31,11 +32,12 @@ function tuning_logscore(f, result, locations)
         effect = RSVSeasonality._apply_climate_reference(curve, window, result.reference)
         isnothing(change) || (effect[change:end] .+= fit.weights[last(row.weights)])
         means, _ = local_predictions(full, [1], fit.locals[i], reshape(effect, 1, :);
-                                     waning=f.settings.waning)
+                                     waning)
+        dispersion = (; shape=training_location_shape(fit.shape, row), fit.concentration)
         for t in held
             obs = full.observations[t]
             mu = training_is_japan(row) ? means[t] * obs.sites.network_sites : means[t]
-            total += exact_training_mass(obs, mu, fit)
+            total += exact_training_mass(obs, mu, dispersion)
         end
     end
     return total
@@ -57,7 +59,7 @@ direction in the full refit. Return all diagnostics and withhold selection
 if any required fit or score is unavailable.
 """
 function tune_network(locations, model; grid=(0, 1, 10, 100), units=4, rainfall=false,
-                      change=false, starts=8, seed=SEED, iterations=500)
+                      change=false, starts=8, seed=SEED, iterations=500, immunity_days=nothing)
     model in (:free, :monotonic, :varying) || throw(ArgumentError("unknown network comparison"))
     !isempty(grid) && allunique(grid) && all(x -> isfinite(x) && x >= 0, grid) ||
         throw(ArgumentError("invalid smoothing grid"))
@@ -66,7 +68,7 @@ function tune_network(locations, model; grid=(0, 1, 10, 100), units=4, rainfall=
         candidates = map(directions) do direction
             base = ClimateNetwork(units; direction, rainfall)
             net = model === :varying ? LocationNetwork(base) : base
-            problem = m10_problem(inputs.panel, net; smoothing, change)
+            problem = m10_problem(inputs.panel, net; smoothing, change, immunity_days)
             result = m10_fit(problem; starts, seed, iterations)
             (; direction, problem, result)
         end

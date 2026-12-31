@@ -32,9 +32,10 @@ end
 
 @testset "Overflowing regional trials are rejected before renewal" begin
     rows = monotonic_example(; through=Date(2013, 4, 30))
-    for (model, raw) in ((ClimateFormula(:minimum), 9.0),
-                         (ClimateNetwork(8; direction=:decreasing), 9.99))
-        f = m10_problem(rows, model)
+    trials = ((ClimateFormula(:minimum), 9.0),
+              (ClimateNetwork(8; direction=:decreasing), 9.99))
+    for (model, raw) in trials, immunity_days in (nothing, 300)
+        f = m10_problem(rows, model; immunity_days)
         start = only(m10_starts(f; starts=1))
         z = copy(start)
         w = view(z, 1:f.nweights)
@@ -67,8 +68,8 @@ end
     # The usual decoder uses Float64 bounds. Supply a Float32 decoder to
     # exercise the observation likelihood with Float32 reproduction numbers.
     decode(z) = (; weights=z[1:1], locals=[z[2:5]], shape=exp(z[6]), concentration=nothing)
-    f = LocationObjective(panel, decode, true, template.settings, template.nweights,
-                          template.slots, template.active)
+    f = LocationObjective(panel, decode, true, template.settings, template.estimate_immunity,
+                          template.nweights, template.slots, template.active)
     z = Float32[1, log(1.8), 0.55, log(0.0003), log(0.002), log(40)]
     fit = decode(z)
     regional = only(panel)
@@ -173,7 +174,9 @@ end
         base = ClimateNetwork(2; rainfall)
         for net in (base, LocationNetwork(base))
             f = m10_problem(inputs.panel, net)
-            fit = f.decode(0.35 .* sin.(eachindex(f.slots)))
+            z = 0.35 .* sin.(eachindex(f.slots))
+            z[end] = log(300.0)
+            fit = f.decode(z)
             row = f.panel[2]
             response = training_response(fit.weights, row.features)
             result = (; fit, reference=(; scale=inputs.reference, response.centre))
@@ -207,6 +210,7 @@ end
         end
         f = m10_problem(rows, net; smoothing=2.0, ridge=0.0)
         z = 0.2 .* cos.(eachindex(f.slots))
+        z[end] = log(280.0)
         check_m10_gradient(f, z)
         @test f(z) > m10_problem(rows, net; smoothing=0, ridge=0)(z)
         # Flat temperature/humidity is allowed. The sign of rainfall is free.
@@ -227,13 +231,14 @@ end
     net = LocationNetwork(base)
     n = climate_parameters(net)
     f = m10_problem(rows, net; shrinkage=1.5)
-    @test maximum(f.slots) == n + 1 + 4 + 2
+    @test maximum(f.slots) == n + 1 + 4 + 2 + 1
     z = 0.3 .* sin.(eachindex(f.slots))
+    z[end] = log(270.0)
     check_m10_gradient(f, z)
     shared = z[1:n]
     @test location_surface(net, shared, 0)([1, 2]) ≈ base(shared[1:8], [1, 2])
     @test location_surface(net, shared, 1)(zeros(2)) ≈ location_surface(net, shared, -1)(zeros(2))
-    scores(x) = training_scores(f.panel, f.decode(x), true, 1/300)
+    scores(x) = training_scores(f.panel, f.decode(x), true, f.settings.waning)
     other = copy(z)
     other[n+2] += 1
     @test scores(other)[[1, 3]] == scores(z)[[1, 3]]
@@ -266,6 +271,7 @@ end
                   ClimateNetwork(2; direction=:decreasing), LocationNetwork(ClimateNetwork(2)))
         f = m10_problem([jp, rows[2], late], model; change=true)
         z = 0.1 .* sin.(eachindex(f.slots))
+        z[end] = log(320.0)
         check_m10_gradient(f, z)
         weights = f.decode(z).weights
         response = training_response(weights, first(f.panel).features)
@@ -280,21 +286,99 @@ end
     end
 end
 
+@testset "One shared duration of immunity" begin
+    rows = m10_inputs(constructed_location.(1:3); through=Date(2013, 2, 25)).panel
+    net = ClimateNetwork(2)
+    f = m10_problem(rows, net)
+    z = only(m10_starts(f; starts=1))
+    @test f.decode(z).log_immunity_days == log(300)
+    @test all(indices -> last(indices) == length(z), f.active)
+    @test count(==(last(f.slots)), f.slots) == 1
+    fixed_coordinates = z[1:end-1]
+    previous_scores = nothing
+    for days in (200, 300, 400)
+        fixed = m10_problem(rows, net; immunity_days=days)
+        waning = -expm1(-1 / days)
+        @test fixed.settings.waning ≈ waning
+        z[end] = log(days)
+        fit = f.decode(z)
+        fixed_fit = fixed.decode(fixed_coordinates)
+        @test fit.locals == fixed_fit.locals
+        @test fit.concentration == fixed_fit.concentration
+        @test fit.shape == fixed_fit.shape
+        scores = training_scores(f.panel, fit, f.offset, f.settings.waning)
+        @test scores ≈ training_scores(fixed.panel, fixed_fit, fixed.offset, waning)
+        @test f(z) - fixed(fixed_coordinates) ≈ (log(days / 300) / 0.20)^2 / 2 atol=1e-10
+        if !isnothing(previous_scores)
+            @test all(scores .!= previous_scores)
+        end
+        previous_scores = scores
+    end
+    check_m10_gradient(f, z)
+    gradient! = optimizer_gradient(f, z)
+    weights = view(z, 1:f.nweights)
+    for log_days in (-1000.0, 1000.0, Inf, NaN)
+        z[end] = log_days
+        @test f(z) == rejected_trial(weights)
+        g = gradient!(similar(z), z)
+        @test g == vcat(2 .* weights, zeros(length(z) - length(weights)))
+        @test g == ForwardDiff.gradient(f, z)
+    end
+    z[end] = log(310.0)
+    @test gradient!(similar(z), z) ≈ ForwardDiff.gradient(f, z)
+    for invalid in (0, -1, Inf, NaN, true, 0.001)
+        @test_throws ArgumentError m10_problem(rows, net; immunity_days=invalid)
+    end
+end
+
 @testset "Inner smoothing comparison retains the training reference" begin
     @test smoothing_choice([(smoothing=10, score=-1), (smoothing=1, score=-1)]) == 1
     @test ismissing(smoothing_choice([(smoothing=0, score=missing), (smoothing=1, score=-1)]))
-    sites = [constructed_location(i; n=1830) for i in 1:2]
-    training = m10_inputs(sites; through=Date(2016, 12, 31))
-    f = m10_problem(training.panel, ClimateNetwork(2))
+    sites = [constructed_location(i; n=1830) for i in 1:3]
+    training = m10_inputs(sites; through=Date(2016, 12, 31), rainfall=true)
+    net = LocationNetwork(ClimateNetwork(2; rainfall=true))
+    f = m10_problem(training.panel, net)
     z = 0.1 .* cos.(eachindex(f.slots))
+    z[end] = log(200.0)
     fit = f.decode(z)
     response = training_response(fit.weights, first(f.panel).features)
     result = (; fit, reference=(; scale=training.reference, response.centre), loglikelihood=-f(z))
     score = tuning_logscore(f, result, sites)
     @test isfinite(score)
+    for days in (200, 400)
+        fixed = m10_problem(training.panel, net; immunity_days=days)
+        fixed_result = (; result..., fit=fixed.decode(z[1:end-1]))
+        fixed_score = tuning_logscore(fixed, fixed_result, sites)
+        if days == 200
+            @test score ≈ fixed_score
+        else
+            @test score != fixed_score
+        end
+    end
+    # At the same waning, replacing two Japanese shapes changes only their NB2
+    # contributions. The US region retains its state weights and PCR concentration.
+    shapes = (; Symbol(sites[1].id) => 12.0, Symbol(sites[3].id) => 30.0)
+    local_dispersion = (; result..., fit=(; fit..., shape=shapes))
+    shape_difference = sum((1, 3)) do i
+        full = m10_inputs(sites; rainfall=true)
+        row = full.panel[i]
+        curve = m10_surface(f, result; index=i)
+        window = m10_weather_window(sites[i], row.days)
+        effect = RSVSeasonality._apply_climate_reference(curve, window, result.reference)
+        means, _ = local_predictions(row, [1], fit.locals[i], reshape(effect, 1, :);
+                                     waning=-expm1(-1 / 200))
+        sum(eachindex(row.weeks)) do j
+            row.days[first(row.weeks[j])] < Date(2017, 1, 1) && return 0.0
+            obs = row.observations[j]
+            mean_cases = means[j] * obs.sites.network_sites
+            observation_loglikelihood(obs, NB2(mean_cases, shapes[Symbol(row.id)])) -
+                observation_loglikelihood(obs, NB2(mean_cases, fit.shape))
+        end
+    end
+    @test tuning_logscore(f, local_dispersion, sites) - score ≈ shape_difference atol=1e-8
     @test_throws ArgumentError tuning_logscore(f, result, reverse(sites))
-    sites[1].members[1].temperature_c[1500:1700] .+= 5
-    @test m10_inputs(sites; through=Date(2016, 12, 31)).reference == training.reference
+    sites[2].members[1].temperature_c[1500:1700] .+= 5
+    @test m10_inputs(sites; through=Date(2016, 12, 31), rainfall=true).reference == training.reference
     @test tuning_logscore(f, result, sites) != score
     @test_throws ArgumentError tune_network(sites, :free; grid=(1, 1))
 end
@@ -303,6 +387,7 @@ end
     rows = m10_inputs(constructed_location.(1:16); through=Date(2013, 2, 25)).panel
     f = m10_problem(rows, ClimateFormula(:linear))
     z = 0.05 .* cos.(eachindex(f.slots))
+    z[end] = log(310.0)
     g! = optimizer_gradient(f, z)
     H = location_curvature(f, z, g!)
     direction = normalize(sin.(eachindex(z)))

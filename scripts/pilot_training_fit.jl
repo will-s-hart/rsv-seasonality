@@ -208,12 +208,19 @@ end
 
 function training_scores(panel, fit, japan_offset, waning)
     length(panel) == length(fit.locals) || throw(DimensionMismatch("expected one local vector per row"))
+    daily_waning = fitted_waning(fit, waning)
+    # This shared parameter can invalidate every location before any renewal
+    # simulation. Use the same rejection for scalar and differentiated scores.
+    if hasproperty(fit, :log_immunity_days) &&
+       !(0 < daily_waning < 1 && isfinite(exp(fit.log_immunity_days)))
+        return fill(oftype(daily_waning, -Inf), length(panel))
+    end
     response = training_response(fit.weights, first(panel).features)
     function score(i)
         row = panel[i]
         shape = training_location_shape(fit.shape, row)
         training_location_loglikelihood(row, fit.weights, fit.locals[i], japan_offset,
-                                        shape, fit.concentration; waning, response)
+                                        shape, fit.concentration; waning=daily_waning, response)
     end
     return map_location_scores(score, panel, first(panel).features)
 end
@@ -226,7 +233,11 @@ function training_objective(panel, fit, japan_offset; l2_penalty=0, deviation_l2
     maximum(abs, fit.weights; init=0) > CLIMATE_GUARD && return rejected_trial(fit.weights)
     scores = training_scores(panel, fit, japan_offset, waning)
     all(isfinite, scores) || return rejected_trial(fit.weights)
-    return -foldl(+, scores) + fit_penalty(fit.weights, first(panel).features, l2_penalty, deviation_l2_penalty)
+    penalty = fit_penalty(fit.weights, first(panel).features, l2_penalty, deviation_l2_penalty)
+    if hasproperty(fit, :log_immunity_days)
+        penalty += immunity_penalty(fit.log_immunity_days)
+    end
+    return -foldl(+, scores) + penalty
 end
 
 function training_decoder(nweights, nlocations, offset, beta;
@@ -246,7 +257,7 @@ end
 
 function training_starts(panel, nweights, offset, beta; starts, seed,
                          reproduction_number_floor=DEFAULT_REPRODUCTION_NUMBER_FLOOR,
-                         initial_reproduction_number=1.8)
+                         initial_reproduction_number=1.8, waning=WANING)
     lower = training_local_lower_bounds(reproduction_number_floor)
     initial_log_r = log(initial_reproduction_number)
     if initial_log_r <= first(lower)
@@ -269,7 +280,7 @@ function training_starts(panel, nweights, offset, beta; starts, seed,
         response = training_response(weights, first(panel).features)
         for row in panel
             nuisance = [initial_log_r, susceptible, log(history), -5.0]
-            means, _ = fit_expected_reports(row, weights, nuisance, offset; response)
+            means, _ = fit_expected_reports(row, weights, nuisance, offset; response, waning)
             observed = sum(training_is_japan(row) ? obs.cases : obs.positives for obs in row.observations)
             nuisance[4] = clamp(nuisance[4] + log(observed / sum(means)), -18, -0.1)
             append!(z, encode_local(nuisance, lower))

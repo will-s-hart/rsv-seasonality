@@ -131,14 +131,16 @@ function run_preliminary(source, output)
     record["variant"] = "preliminary_shared_free"
     record["script_sha256"] = digest(@__FILE__)
     problem = m10_problem(rows, ClimateNetwork(record["units"]); smoothing=record["smoothing"],
-                          ridge=record["ridge"])
+                          ridge=record["ridge"], immunity_days=300)
     result = m10_fit(problem; starts, iterations)
+    record["immunity_days"] = result.immunity_days
+    record["daily_waning"] = result.waning
     record["log_climate_centre"] = result.reference.centre
     record["weather_scale"] = [Dict("mean" => v.centre, "sd" => v.sd) for v in result.reference.scale]
     record["finished_at_utc"] = now(UTC)
     mkdir(output)
     total = write_training_fit(output, problem.panel, result.fit, result.runs, record;
-                               waning=problem.settings.waning, reproduction_number_floor=0.5)
+                               waning=result.waning, reproduction_number_floor=0.5)
     println(record["synthetic"] ? "Synthetic" : "Empirical", " weeks=", record["weeks"],
             " LL=", total, " gradient=", result.fit.gradient_maximum)
     result.diagnostics["converged"] || error("unresolved fit, see run.toml")

@@ -72,7 +72,8 @@ function fit_recovery(output, panel, rows, record, models, smoothing)
         for (name, model) in pairs(models)
             label = string(name)
             strength = model isa ClimateNetwork ? smoothing : 0.0
-            result = m10_fit(m10_problem(panel, model; smoothing=strength);
+            problem = m10_problem(panel, model; smoothing=strength, immunity_days=WANING_DAYS)
+            result = m10_fit(problem;
                              starts=record["starts"], iterations=record["maximum_iterations"])
             describe_fit(label, result, rows; details=false)
             d = result.diagnostics
