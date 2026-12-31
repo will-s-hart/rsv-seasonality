@@ -7,7 +7,7 @@ We set the generation and recovery distributions by discretising Erlang
 distributions with shapes 8 and 4 and means 7 and 10 days, respectively,
 before discretisation. The lags are 1--21 and 1--35 days. The Japan and
 US reporting delays have Erlang shape 4, means 5.5 and 6.5 days before
-discretisation, and lags 0--25 and 0--28 days, respectively. For a lag
+discretisation, and lags 0--25 and 0--30 days, respectively. For a lag
 range starting at zero or one, we allocate the first day of continuous
 mass to the first lag, and so on. We renormalise after truncation.
 
@@ -87,15 +87,25 @@ susceptibility among residents outside the infected pool to
 \(-20\)--0. Dispersion and concentration range from 0.05 to \(10^6\).
 We reject trials with raw climate coefficients outside \([-10,10]\)
 or numerically invalid daily reproduction or waning.
-We start each fit from eight seeded initialisations. For the local versus shared comparison,
-add one local-model start using the shared parameters and zero local inputs. Fits require a maximum
-absolute objective derivative of \(10^{-4}\) or less. For each bounded
-coordinate we examine the likelihood derivative on the fitted
-scale within 0.1\% of either end. We report active bounds and check
-whether apparently small optimiser derivatives arise from a saturated
-parameter transformation. We check each cross-validation training
-likelihood at solutions from other splits, and report unresolved
-fits. The pre-approval four-location checks included calendar regression
+We use eight seeded starts per routine fit, including simulation
+and resampling fits. For the local versus shared comparison, add a ninth
+start for the local model at the shared parameters and zero local inputs.
+Each start uses up to 500 L-BFGS iterations and, if the optimiser has
+yet to converge, up to 1,000 BFGS iterations. The best penalised
+objective can receive another 1,000 BFGS iterations, up to 100 dense
+Newton trust-region iterations for panels of at most four locations,
+and up to four accepted location-wise Newton steps. For larger panels
+the last step may include at most five curvature-based BFGS restarts
+of up to 500 iterations each. Apply the same limits per start in the
+search for effects with similar likelihoods.
+
+The selected fit requires a maximum absolute objective derivative of
+\(10^{-4}\) or less. For each bounded coordinate we examine the
+likelihood derivative on the fitted scale within 0.1\% of either end.
+We report active bounds. An inward derivative greater than \(10^{-4}\)
+in magnitude there, or a non-finite derivative, disqualifies the fit.
+We compare each cross-validation training likelihood with those at
+solutions from the other splits and record unresolved fits. The pre-approval four-location checks included calendar regression
 and constant transmission and refitted the identified discrepant
 constant-transmission solutions.
 
@@ -123,18 +133,54 @@ native weeks. An observed outcome assigned zero mass has log score
 paired data, an eligible observed week is unpaired or the difference
 is undefined. Report expected, available and paired weeks by location.
 Calibration and tests of a practical fit tie require finite scores.
-Report 2018--2019 results for the four pilot locations separately.
-For the 53 new locations, open 2018--2019 outcomes only after Methods
-approval and independent review and merge of the final fitted models.
 
-We compare effects from multiple starts with zero or very weak smoothing
-and weight regularisation. Candidate estimates are retained if the fit
-checks pass and their unpenalised log likelihood falls within 1.92 of the
-best qualifying weakly penalised or unpenalised fit on the same reports.
-If an unqualified solution has a higher likelihood, report the comparison
-as incomplete. Show aligned effects over weather that occurred and the
-main smoothed estimate. The target is about 100 starts for each main
-model. Profile immunity by refitting the other parameters over fixed
+\paragraph{Temporal prediction.}
+In the 53 locations outside the pilot, compare the shared unconstrained
+network, the network with location-specific effects and the selected
+monotonic network once on 2018--2019 surveillance. Use the final
+temperature and humidity fits through 2017. Advance each location's
+infection history and susceptible and recovered pools day by day from
+the end of 2017 using observed weather, population and births, including
+days in unscored weeks. Keep the training weather scale, log-effect centre,
+all fitted parameters and the reporting delay fixed. Predict Japanese
+counts at the observed sentinel-site totals and US positives conditional
+on the reported PCR tests, without updating latent states from reports.
+Pair all three models on eligible native weeks wholly within
+1 January 2018 to 31 December 2019. Report available and paired weeks,
+each model's summed log predictive mass and its paired difference from
+the monotonic model separately for each country. Report missing inputs,
+unpaired weeks and undefined comparisons as above. Open outcomes only
+after Methods approval and independent review and merge of the final
+fits. Use this comparison as a secondary check on prediction.
+
+The separate four-location pilot table uses the reported, registered
+comparison of linear weather with annual and six-monthly seasonality.
+Previously authorised supplementary pilot results, if cited, carry
+a post hoc label. We use the published scores for these summaries.
+
+\paragraph{Fits with similar likelihoods.}
+Use 100 starts per main network with the weather-derivative penalty
+and the squared network-coefficient penalty both set to zero. Retain
+the immunity prior, the fitted parameter bounds and the penalty
+\(0.5\sum_r u_r^2\) for the location-input model. Compare the unpenalised
+weekly surveillance likelihoods over the identical set of eligible
+2013--2017 weeks. Keep every qualifying solution within 1.92 log units
+of the best qualifying solution from the same search.
+Report the attempted, qualifying and retained starts. Flag an unresolved
+comparison if any qualifying fit lacks a finite score on the full panel,
+an unqualified full-panel solution scores above the best qualifying one,
+or fewer than two fits are retained. Flag weather days with an unavailable
+retained effect. If the fit search is unresolved, use the same 100 starts
+once with a squared network-coefficient penalty of 0.001 and zero
+derivative penalty. Report the original result and this sensitivity
+separately. Leave unresolved results marked as such.
+Plot centred effects over observed weather with the main smoothed estimate
+overlaid, showing gaps for unavailable effects and withholding spreads
+where the comparison is unresolved. Different effects indicate weak
+determination by the data in that part of the weather range. Agreement
+among the fits found cannot establish identifiability.
+
+Profile immunity by refitting the other parameters over fixed
 durations, including 200, 300 and 400 days. Profile opening susceptibility
 and reporting by fixing those parameters in turn and refitting the
 remaining parameters. Compare curves on common weather after omitting
@@ -145,8 +191,9 @@ occur within 1\,\textdegree C and 0.5 g/kg on at least seven equivalent
 days in at least three of the same years in a location. US states contribute
 their daily population shares. Show the coverage alongside the contrasts.
 
-Refit each model to 100 draws of nonoverlapping 13-week blocks sampled
-with replacement within the same groups of neighbours used for geographic prediction.
+Refit both main models and both monotonic directions on 100 paired
+draws of nonoverlapping 13-week blocks resampled within the prediction
+groups.
 Keep weeks on their original
 calendar with their original exposures and assign each a weight equal
 to its block's multiplicity. Retain shorter final blocks and apply a common
@@ -166,13 +213,21 @@ value when both temperature and humidity equal or exceed the reference.
 Apply the cap to state effects before US regional averaging, keeping the
 original centre. This comparison is unavailable without weather coverage
 at the reference point. To assess depletion, fix the susceptible proportion
-at its fitted mean from the opening day through a whole number of annual
-cycles. Adjust the baseline by a single factor to equate mean daily
-incidence in the opening prehistory window and the closing window.
-Each spans the longest generation lag and falls at the same time of year. Use a log-factor range of \([-10,10]\).
-If opening incidence is zero or no factor balances incidence, report the
-comparison as unavailable. Count peaks within each trajectory before
-summarising changes across the paired refits.
+at its fitted daily mean from the fitted opening day up to but excluding
+its fourth calendar anniversary. This gives four opening-aligned annual
+cycles, including any leap days. Multiply the fitted baseline by a single
+factor to balance mean incidence in the 21 prehistory days before opening
+and the 21 days immediately before that anniversary. Use the original
+baseline if it gives exact balance, otherwise check the endpoints of
+the log-factor interval \([-10,10]\) in order and bisect if bracketed.
+Stop when relative imbalance is at most \(10^{-8}\) or the bracket has
+no intervening representable value, using the closer endpoint in the latter case.
+Report the comparison as unavailable if the opening mean is zero, the
+calibration window is unavailable or no balance can be found.
+Continue the trajectory with that factor and fixed susceptible fraction
+through the end of the fitted window. Count peaks on the same
+report-defined seasonal years as in the other trajectories before
+summarising changes across paired refits.
 
 \subsection*{Simulation study}
 
@@ -220,23 +275,46 @@ equal location weights, and fitted and generating expected outbreak
 counts on the same assessable years. Report unusable fits and missing
 years with the error summaries.
 
-For each fitting configuration use 80 independent constant-reporting
-draws to choose smoothing, ten per scenario, by the total paired
-2017 log predictive score. Reuse the choices for the corresponding
-full-panel observed and simulated fits. Use separate random streams for
-smoothing, calibration and evaluation. From 100 calibration gains
-under the decreasing response, use the fifth-largest as the 5\%
-cutoff. Recalibrate for each configuration tested, including rainfall
-and the Japanese baseline shift. The gain must be positive and
-strictly above the cutoff. For evaluation use 100 decreasing draws,
-100 moderate two-sided draws and 20 per other scenario, plus the
+For each full-panel model and configuration, choose smoothing on 80
+independent constant-reporting draws, ten per scenario, using the total
+log predictive score on the same eligible 2017 weeks. Fit each candidate
+strength to 2013--2016, choosing the monotonic direction by penalised
+training likelihood, with increasing selected on an exact direction tie.
+If either direction, any other required trial or any eligible weekly
+score is missing or unusable, report the affected selection as unavailable
+for that model and configuration. Keep the full planned grid and dataset
+list. Use the selected strengths in the corresponding full-panel observed
+and simulated fits. Use separate random streams for smoothing, calibration
+and evaluation.
+
+Let \(n=100\) be the planned number of independent calibration draws from
+the decreasing scenario. For a new gain \(g\), the upper-tail rank
+probability is \((1+\#\{g_i\geq g\})/(n+1)\), where \(g_i\) are calibration
+gains. With complete calibration, \(g\) must be positive and strictly
+above the \(\lfloor0.05(n+1)\rfloor\)-th largest gain, the fifth-largest
+here. A tie fails the criterion. If a required gain is unavailable or the
+rank is below one, the cutoff is unavailable. This rule uses the same
+analysis for calibration and evaluation under the reference generating
+scenario. Reuse the 100 calibration datasets to estimate separate
+cutoffs for the rainfall and Japan baseline-shift comparisons and for
+the corresponding comparisons with eight network units when used.
+
+Evaluate the shared climate comparison on 100 decreasing draws,
+100 moderate two-sided draws, 20 per other scenario and 100 seasonal
 reporting variants. Use the joint weather and calibrated gain criteria
-in Table~\ref{tab:climate-interpretation}, then repeat with the
-geographic prediction criterion. For local responses, compare changes
-between the three reference pairs wherever both endpoints occur, test
-the 1.10 multiplier-ratio threshold, and calibrate a separate local
-versus shared fit gain. Estimate false detection with and without
-between-location reporting changes on the same infection draws.
+in Table~\ref{tab:climate-interpretation}. Among the 100 moderate draws,
+check geographic prediction where shape and gain both pass. Report how
+often detections remain or are lost over all 100 draws, with bounds
+when a required comparison is missing.
+Use the 320 constant-reporting evaluation draws to compare the shared
+network with the four climate formulas. For local responses, compare
+changes between the three reference pairs wherever both endpoints occur
+and test the 1.10 multiplier-ratio threshold. Calibrate a separate local
+versus shared fit gain on the same 100 calibration datasets. Estimate
+false detection on the 100 decreasing evaluation draws and the 100
+between-location reporting variants from those infection histories.
+Recalibrate before making a calibrated local-response claim in the
+Japan baseline-shift sensitivity.
 
 Report planned denominators, exact 95\% binomial intervals when all
 replicates can be classified and the range of frequencies implied by
@@ -244,10 +322,9 @@ unresolved replicates when calibration is usable. Leave frequencies
 unavailable if calibration is incomplete or too small to estimate the
 tail. Treat scenarios with 20 replicates as descriptive. Narrow the
 interpretation when false detection is above 5\% or moderate-effect
-detection below 80\%. Before approval, fit times and available compute
-determine whether to reduce the numbers of simulation replicates,
-resampling refits or starts for the identifiability check. The approved
-numbers are fixed before the main fits or detection and recovery analyses.
+detection below 80\%. The proposed counts and fitting limits in this
+description apply from approval. Report exhausted fits and retain the
+planned denominators.
 
 \subsection*{Choices informed by preliminary analyses}
 
