@@ -3,6 +3,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{graphicx}
+\usepackage{pdflscape}
 \usepackage[pass]{geometry}
 \usepackage[hidelinks]{hyperref}
 
@@ -340,6 +341,16 @@ The shape of the climate effect remains uncertain. The main analysis will
 quantify this uncertainty and compare the freely estimated climate effect
 with one constrained to vary monotonically.
 
+Smoothing strength 1 gave the best pooled 2017 log predictive score for
+fits to 2013--2016. In the 2013--2017 refits, it gave biologically
+implausible weekly changes in the climate multiplier in Hokkaido and HHS
+Region~1 (Fig.~\ref{fig:regional-preliminary}). There, the multiplier more
+than tripled as specific humidity rose, then more than halved as all six states
+warmed and humidity fell slightly. Fitted positivity barely changed. Stronger
+smoothing removed the swing and shifted Hokkaido's largest fitted peak four
+weeks later. Both fits followed the broad seasons and underestimated the
+late-2017 rise in Region~1 positivity.
+
 \begin{figure}[p]
   \centering
   \includegraphics[width=\linewidth]{preliminary-climate-response}
@@ -372,6 +383,27 @@ with one constrained to vary monotonically.
   Points mark native week midpoints. The regions are as reported by CDC
   and include US territories where applicable. Data are from the National
   Respiratory and Enteric Virus Surveillance System \citep{cdc}.}{fig:us}
+
+\clearpage
+\begin{landscape}
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\linewidth,height=0.74\textheight,keepaspectratio]{preliminary-regional-fit}
+  \caption{Preliminary renewal model fits to 2013--2017. Points show cases per
+    sentinel site in Hokkaido and Okinawa and PCR positivity in HHS Regions
+    1 and 5. Open circles mark weeks with at most two tests in Region~1.
+    Gaps mark missing surveillance. Lines show point estimates for surveillance
+    (left) and climate multipliers (right) at smoothing strengths 1 (solid)
+    and 100 (dashed). Strength 1 gave the best pooled 2017 log predictive
+    score for fits to 2013--2016 and produced biologically implausible
+    weekly changes in the climate multiplier in Hokkaido and HHS Region~1.
+    The weekly multiplier is the geometric mean of daily climate effects before
+    susceptible depletion. One denotes the geometric mean across fitting days,
+    weighting locations equally. US fits average state log multipliers by daily
+    population. Mean immunity duration was fixed at 300 days.}
+  \label{fig:regional-preliminary}
+\end{figure}
+\end{landscape}
 
 \clearpage
 \endgroup

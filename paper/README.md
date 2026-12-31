@@ -60,7 +60,44 @@ julia --startup-file=no --project=environments/pilot-profile \
 ```
 
 Supply `RESPONSE_CSV` as the fourth argument to `plot-figures.R` to also
-draw the preliminary climate panel.
+draw the preliminary climate panel using the outbreak export below.
+
+```sh
+Rscript paper/plot-figures.R paper/figures "$M9_BUNDLE" "$RUN_DIR/25-25" "$RESPONSE_CSV"
+```
+
+### Preliminary regional fit
+
+To recreate the fits, use the same 2013–2017 empirical bundle as the
+surveillance panels. Set `FITTER_DIR` to a checkout of the
+[regional fitting revision](https://github.com/will-s-hart/rsv-seasonality/tree/86164a59469d295ef8e08659c766e54ac32477d7)
+with its `environments/pilot-profile` environment instantiated. Run the
+command from the paper checkout with a new `FIT_DIR`.
+
+```sh
+julia --startup-file=no --project="$FITTER_DIR/environments/pilot-profile" --threads=4 \
+  scripts/fit-preliminary-regional.jl "$FITTER_DIR" "$M9_BUNDLE" "$FIT_DIR"
+```
+
+The script selects Hokkaido, Okinawa and HHS Regions 1 and 5. For this
+four-location temporal tuning check, it fits the network on 2013–2016
+at each of four smoothing strengths (0, 1, 10 and 100), chooses the
+strength with the highest total log predictive probability on complete
+2017 weeks, and refits on 2013–2017. A tie favours the smaller strength.
+Smoothing for the main study is planned on separate simulated datasets
+with pooled scores.
+
+The script also refits at strengths 10 and 100, the two stronger
+penalties in the original grid. It records the tuning scores and
+optimisation diagnostics and saves the matched weekly series. Figure S3
+shows the selected fit and the strongest sensitivity fit. Use
+`--figure "$FIT_DIR"` in place of `"$M9_BUNDLE" "$FIT_DIR"` in the
+command above to redraw the comparison from the saved series.
+
+```sh
+rsvg-convert --format pdf --output paper/figures/preliminary-regional-fit.pdf \
+  "$FIT_DIR/comparison.svg"
+```
 
 ### Observed outbreaks
 
