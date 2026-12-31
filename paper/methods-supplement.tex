@@ -88,7 +88,7 @@ susceptibility among residents outside the infected pool to
 We reject trials with raw climate coefficients outside \([-10,10]\)
 or numerically invalid daily reproduction or waning.
 We start each fit from eight seeded initialisations. For the local versus shared comparison,
-one local-model start uses the shared parameters and zero local inputs. Fits require a maximum
+add one local-model start using the shared parameters and zero local inputs. Fits require a maximum
 absolute objective derivative of \(10^{-4}\) or less. For each bounded
 coordinate we examine the likelihood derivative on the fitted
 scale within 0.1\% of either end. We report active bounds and check
@@ -256,9 +256,10 @@ lags in the pilot. The pilot motivated the delay distributions,
 importation pressure and opening-state limits, and provides the
 simulation's baseline and reporting scales. Implausibly large predictions
 when omitting the first year prompted opening-state checks and separate
-reporting for that year. The preliminary regional fit assessed the
-smoothing grid, while the main full-panel strengths use separate
-simulations. Weekly noise estimation used the 2013--2017 reports, and
+reporting for that year. The preliminary regional fit selected zero smoothing on the 2017
+predictive score. That estimate gave abrupt weekly changes in the
+climate multiplier, especially in Hokkaido and HHS Region~1. We use
+separate simulations to choose smoothing for the main full-panel fits. Weekly noise estimation used the 2013--2017 reports, and
 persistent variation was set by residual comparisons in the four pilot
 locations. We chose outbreak thresholds after examining 2013--2017
 surveillance. A preliminary simulation with the 20\% response produced
