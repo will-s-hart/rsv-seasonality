@@ -94,7 +94,7 @@ comparison <- setdiff(climate_series, "Shared network")
 # can take its place. Other series enter the humidity comparison.
 surface_names <- c("Shared network", head(comparison, 1))
 colour_limit <- log(1.35)
-climate_colours <- colorRampPalette(c("#356793", "#f4f2ec", "#a45324"))(101)
+climate_colours <- colorRampPalette(c("#e1f0fa", "#a1a6a7", "#91441d"))(101)
 colour_index <- function(x) {
   clipped <- pmax(-colour_limit, pmin(x, colour_limit))
   as.integer(1 + round(100 * (clipped + colour_limit) / (2 * colour_limit)))
@@ -275,5 +275,5 @@ par(fig = c(0, 1, 0, 0.095), new = TRUE, mar = rep(0, 4), oma = rep(0, 4))
 plot.new()
 legend("center", legend = c(report_label, options$label),
        col = c("#878787", options$colour), lty = c(NA, options$line),
-       pch = c(16, rep(NA, nrow(options))), bty = "n", ncol = 3, cex = 0.84)
+       pch = c(16, rep(NA, nrow(options))), bty = "n", ncol = 2, cex = 0.84)
 invisible(dev.off())

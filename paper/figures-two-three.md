@@ -73,6 +73,17 @@ generating mean and the fitted expectation. The two series use cases per
 sentinel site and PCR test positivity, respectively. Week positions are the
 midpoints of the native reporting weeks.
 
+Fitted weekly activity closely followed the generating means in Fukuoka
+and HHS Region 4. Across locations, the median root mean squared error
+was 0.022 cases per sentinel site in Japan and 0.18 percentage points of
+PCR positivity in the US.
+
+The fitted rises towards cold, dry and hot, humid conditions were 20.5%
+and 20.3%, compared with generating rises of 20.2% and 20.0%. These
+comparisons move both inputs one standard deviation from their means.
+At 5 °C, the fitted decline as specific humidity rose from 3 to 4 g/kg
+was 1.33%. The generating decline was 1.50%.
+
 ## Figure 3. Susceptibility, transmission and outbreak timing
 
 Panels A to C show the effective reproduction number, susceptible proportion
@@ -89,12 +100,25 @@ the same seasonal phase against the opening prehistory. Panel D gives the number
 peak-week midpoints. All scenarios use the years defined by the simulated
 reports and apply the same [outbreak rule](../notes/decisions.md#counting-outbreaks-30-december-2026).
 
+The fit recovered both generating peak weeks in Miyagi, centred on
+26 September and 20 February. Removing climate left a single, shallow
+August peak. Removing the hot, humid rise also left one outbreak, with a
+much higher January peak after more people remained susceptible through
+autumn. Fixing susceptibility retained two qualifying outbreaks and
+moved the later peak to late March.
+
 The monotonic fit, location-specific effects, larger networks, fits of
 similar likelihood and resampling intervals require further fits.
 
 ## Timing and convergence diagnostics
 
-The first attempt on the same simulated reports took 18 min 21 s on eight
+The worked example took 19 min on eight Julia threads and one BLAS thread.
+The penalised objective fell from 99,135.93 to 48,129.01. The maximum
+absolute objective derivative was 0.0000064 against a tolerance of 0.0001.
+All fitted parameters stayed inside their bounds. The timing includes
+start construction, optimisation and fit diagnostics.
+
+The first attempt with extra local transmission variation took 18 min 21 s on eight
 Julia threads. Its maximum absolute objective derivative was 0.00187 against
 a tolerance of 0.0001. Twelve baseline reproduction numbers had active
 upper bounds. In HHS Region 9 the baseline reproduction number also reached
