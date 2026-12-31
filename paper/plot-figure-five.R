@@ -14,10 +14,10 @@ detection_labels <- c(
 mock_inputs <- function() {
     fit <- data.frame(
         setting = c("Temperature and humidity", "With rainfall", "Japan baseline change"),
-        gain = c(45, 37, 30), cutoff = c(31, 29, 32)
+        gain = c(45, 37, 39), cutoff = c(31, 29, 32)
     )
     japan <- c(5, -8, 12, 3, 10, -2, 4, 15, 7)
-    us <- c(3, -4, 1, -2, 1)
+    us <- c(3, -4, 1, -2, 3)
     geography <- data.frame(
         country = rep(c("JP", "US"), c(10, 6)),
         group = c("Japan", "Hokkaido", "Tohoku", "Kanto", "Chubu", "Kinki",
@@ -32,7 +32,8 @@ mock_inputs <- function() {
         temperature_c = 17 + 12 * weather,
         specific_humidity_g_kg = 10 + 6 * weather,
         without_rain = 0.91 + 0.30 * weather^2 + 0.03 * weather,
-        with_rain = 0.93 + 0.23 * weather^2 - 0.02 * weather
+        with_rain = 0.93 + 0.23 * weather^2 - 0.02 * weather,
+        japan_baseline_change = 1 - 0.19 * weather
     )
     climate[29:31, c("without_rain", "with_rain")] <- NA_real_
     alternatives <- data.frame(
@@ -59,20 +60,23 @@ mock_inputs <- function() {
          alternatives = alternatives, detection = detection)
 }
 
-read_summary <- function(directory, file, columns, numbers) {
+read_summary <- function(directory, file, columns, numbers, optional_numbers = character()) {
     path <- file.path(directory, file)
     rows <- read.csv(path, na.strings = c("", "NA"))
     if (!all(columns %in% names(rows)) || !nrow(rows)) {
         stop(path, " requires at least one row and the columns ", paste(columns, collapse = ", "))
     }
-    for (column in numbers) {
+    for (column in setdiff(optional_numbers, names(rows))) {
+        rows[[column]] <- NA_real_
+    }
+    for (column in c(numbers, optional_numbers)) {
         values <- suppressWarnings(as.numeric(rows[[column]]))
         if (any(is.na(values) & !is.na(rows[[column]]))) {
             stop(path, " has a non-numeric value in ", column)
         }
         rows[[column]] <- values
     }
-    rows[columns]
+    rows[c(columns, optional_numbers)]
 }
 
 read_inputs <- function(directory) {
@@ -85,7 +89,8 @@ read_inputs <- function(directory) {
                            c("gain", "cutoff")),
         geography = read_summary(directory, "geographic-gains.csv",
                                  c("country", "group", "total", "gain"), "gain"),
-        climate = read_summary(directory, "climate-effects.csv", weather, weather),
+        climate = read_summary(directory, "climate-effects.csv", weather, weather,
+                               optional_numbers = "japan_baseline_change"),
         alternatives = read_summary(directory, "alternative-scores.csv", c("model", "gain"), "gain"),
         detection = read_summary(directory, "detection_summary.csv",
                                  c("scenario", frequency), frequency)
@@ -175,7 +180,12 @@ draw_geography <- function(rows) {
 
 draw_climate <- function(rows) {
     coordinates <- rows[c("weather_index", "temperature_c", "specific_humidity_g_kg")]
-    values <- c(rows$without_rain, rows$with_rain)
+    effects <- c(without_rain = "Without rain", with_rain = "With rain",
+                 japan_baseline_change = "Japan baseline change")
+    colours <- c(estimate, ink, "#8D5034")
+    line_types <- c(1, 2, 4)
+    shown <- c(TRUE, TRUE, any(!is.na(rows$japan_baseline_change)))
+    values <- unlist(rows[names(effects)[shown]], use.names = FALSE)
     if (nrow(rows) < 3 || any(!is.finite(as.matrix(coordinates))) ||
         anyDuplicated(rows$weather_index) || any(!is.finite(values[!is.na(values)])) ||
         any(values <= 0, na.rm = TRUE)) {
@@ -188,17 +198,19 @@ draw_climate <- function(rows) {
                       round(rows$specific_humidity_g_kg[ticks], 1))
     y_ticks <- pretty(c(0.99, 1.01, values), n = 4)
     par(mar = c(4.2, 4.7, 2.35, 0.95))
-    y_limits <- range(y_ticks) + c(0, 0.05 * diff(range(y_ticks)))
-    panel("C   Rainfall sensitivity", range(x), y_limits,
+    legend_space <- if (shown[3]) 0.25 else 0.12
+    y_limits <- range(y_ticks) + c(0, legend_space * diff(range(y_ticks)))
+    panel("C   Estimated climate response", range(x), y_limits,
           "Observed weather (°C / g/kg)", "Transmission multiplier")
     abline(h = y_ticks, col = grid)
     abline(h = 1, col = reference, lty = 3)
     axis(1, at = x[ticks], labels = labels)
     axis(2, at = y_ticks, las = 1)
-    lines(x, rows$without_rain, col = estimate, lwd = 1.8)
-    lines(x, rows$with_rain, col = ink, lwd = 1.8, lty = 2)
-    legend("top", c("Without rainfall", "With rainfall"), horiz = TRUE,
-           col = c(estimate, ink), lty = c(1, 2), lwd = 1.8, bty = "n", cex = 0.86)
+    for (i in which(shown)) {
+        lines(x, rows[[names(effects)[i]]], col = colours[i], lwd = 1.8, lty = line_types[i])
+    }
+    legend("top", effects[shown], ncol = 2, col = colours[shown], lty = line_types[shown],
+           lwd = 1.8, bty = "n", cex = 0.78)
 }
 
 draw_detection <- function(rows) {
