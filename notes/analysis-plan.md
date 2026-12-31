@@ -106,37 +106,36 @@ One side leads each milestone and sees it through. The other side helps by PR. N
 
 ### Queue
 
-**Before approval 2,** fit models to real case data from the four pilot locations only. Use simulated data for the others.
+[Approval 1 given](https://github.com/will-s-hart/rsv-seasonality/pull/670#pullrequestreview-6543093646). **Until approval 2**, fit real cases only in the four pilot locations. Code and simulated examples can start. The simulation study and main fits wait.
 
-For M12, propose methods and implement them on simulated data, using example fits, peaks or summaries as needed. The simulation study and M13 wait for approvals 1 and 2.
+**Stop at merge.** No more checks or examples.
 
 **Will's side**
 
-1. M9 (A–E). Finish the reader and stage missing population, births and final Japanese case and sentinel counts as available.
-2. M11 (A–E). Finish the style guide and figure plan for approval 1.
-3. M12 (D, E). Finish the [simple-model comparison](decisions.md#checks-before-any-future-freeze-27-december-2026), draft Methods, abstract endings, outbreak counter, surveillance simulator and detection summary.
-4. M12 (E). Define neighbouring groups to leave out, predict local parameters from retained locations alone and compare paired weekly scores.
-5. M12 (A, C). Use the outbreak counter on reported and expected cases per sentinel or PCR positivity for the map and timing results. Distinguish missing years and undefined second-to-first peak ratios from zero.
-6. M12 (D, E). Generate daily transmission for each [simulation scenario](decisions.md#simulation-study). Propose a moderate non-monotonic climate effect. Separate calibration from evaluation.
-7. M12 (C). Simulate the four [changes to climate or susceptibility](decisions.md#the-paper-28-december-2026) for the second-outbreak figure. Specify how to remove the hot, humid rise and adjust the baseline with susceptibility fixed.
-8. M12 (B, C). Resample consecutive weeks jointly across neighbours, retaining time order in the renewal model. Estimate uncertainty in counts and dates from refits. Distinguish absent peaks from missing dates.
-9. M12 (B, E). Propose how many outbreak counts must agree and how close fits must be. Test when a non-monotonic effect is supported, unnecessary or unresolved, including rainfall, Japan's baseline change, better monotonic predictions and missing evidence.
-10. M12 (D, E). Combine Methods for approval 2. With M9 and M10, estimate true and false detection rates alongside M13.
-11. M13 (C, E). Simulate and predict outbreak counts and dates with and without the climate effect.
+1. M10 (B). If no revision of #722 is pushed by 13:00 London on 31 Dec, open a draft with #722 in its title. Merge `main`, keep weekly weights and address both reviews. Until then, start at 2. Once the fitter merges, update #697, #701 and #716.
+2. M12 (A, C). Code the [outbreak rule](decisions.md#counting-outbreaks-30-december-2026) with year starts from reports. Export counts and dates. Delete scripts used only for the old rule.
+3. M12 (C, E). Replace the unresolved default with the same decision's agreement rule. Test both models on four years of mock counts.
+4. M12 (A). After 2, redraw Figure 1 including a place with two outbreaks each year. Update Results, Methods and methodology. Supplement with timing and the specified threshold comparisons.
+5. M12 (C, E). After 2, count outbreaks in the existing simulations' expected series. Where do decreasing and moderate non-monotonic effects give two? If 20% gives none, propose one other size before estimating detection rates.
+6. M12 (E). Match [simulated reporting noise](decisions.md#proposed) to both countries with one setting.
+7. M12 (B–E). Draft both Methods tables in a separate file. Give criteria for the three conclusions and a default per setting.
+8. M12 (A–C). Draw and caption the Methods diagram linking weather, neural response, susceptibility, daily infections and weekly surveillance.
+9. M12 (D, E). After 1–5 and 7, finish the two-page Methods with equations, updated tables and a detailed supplement. If 6 is pending, use its default. Request approval 2 via `owner-decision`.
+10. M12 (A, B). Supplement panel comparing seasonal temperature and humidity in the seven two-outbreak prefectures and Okinawa, HHS Regions 4 and 6, Osaka and Tokyo.
+11. M13 (B, E). Code Figure 5 with mock data. Show fit gains against cutoffs, prediction gains by country, effects with and without rain, alternatives and detection intervals.
+12. M13 (B, C). After the fitter merges, code Figures 2–3 on one simulated 57-location fit.
+13. M12 (D, E). Once the fitter merges, batch, save and resume simulation fits in one command.
+14. M12 (D, E). After approval 2, run the study alongside M13. Report detection rates and recovery errors with Torkel.
+15. M13 (C, E). After approval 2, simulate and predict outbreak counts and dates with and without climate.
 
-**Torkel's side**
+**Torkel's side** (Will's side runs commands 3–4 if Torkel lacks inputs)
 
-1. M10 (B). Compute gradients by location, remove fixed names and match previous gradients and fits.
-2. M10 (B). Average state log climate effects by daily population under the [working default](decisions.md#proposed). Compute the training mean once per evaluation. Test gradients with unequal populations.
-3. M10 (B). Propose network size. Compare free and monotonic networks on simulated monotonic data. Use mixed activations, both monotonic directions, the same smoothing rule and optional unrestricted rainfall effects.
-4. M10 (B). Add one penalised input per location to compare shared and local climate effects.
-5. M10 (D, E). Implement the agreed formulas, the response lowest at intermediate conditions and Japan's one-off baseline change.
-6. M10 (B). Preliminary four-location fit and figure.
-7. M10 (B). Time the fit to simulated data from 57 locations and report convergence.
-8. M12 (B, E). Measure rises in transmission from an intermediate minimum towards cold, dry and hot, humid conditions. Leave detection unresolved without enough observations of these conditions.
-9. M12 (B). Write the network section including size and penalties.
-10. M12 (D). Compare estimated and known centred climate effects and annual outbreak counts for matching simulated locations and years. Report errors with the study.
-11. M13 (B, D, E). Fit the main models and alternatives to estimate climate effects and their uncertainty.
+1. M10, M12 (B, D). Revise #722 in response to both reviews. Check for a replacement PR before starting and pushing.
+2. M12 (D). Code Figure 4 with mock data. Show true and fitted effects, paired network and formula errors in effects and counts by shape, intervals and failures.
+3. M10 (B). After the fitter merges, time one 57-location simulated fit with study weather and proposed settings. Show cases, fit and climate effect.
+4. M13 (B, E). After 3 and Will's 5, omit Kyushu and Yamaguchi from one monotonic and one non-monotonic simulated fit. Count predicted outbreaks there for Figure 5.
+5. M12 (D). After the fitter and Will's 2 merge, use simulated reports' year starts for recovery errors.
+6. M13 (B, D, E). After approval 2, fit the main models and alternatives.
 
 ## Papers for the style guide
 
@@ -155,5 +154,6 @@ Don't work on these topics without a steering decision or a request from Will or
 - School and childcare calendars, enrolment and attendance. The paper discusses them as a limitation.
 - RSV-NET hospitalisation timing references.
 - Searching for the original records of archived runs. Rerun instead.
+- **Until approval 2, or the next steering meeting:** more simulations of how reporting noise changes outbreak counts; new examples of profiles, refits or summaries on one or two simulated locations; more tuning of the preliminary four-location fit. PRs already open can still be revised, reviewed and merged.
 
 Open decisions are the "Proposed" entries in [decisions](decisions.md#proposed). Steering decides them or escalates them ([pipeline](../WORKFLOWS.md#decisions)).

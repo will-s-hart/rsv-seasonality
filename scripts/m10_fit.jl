@@ -135,7 +135,8 @@ model_features(weights, features::RegionalWeather) =
 # exponent range for products with infection pressure and their derivatives.
 # Extreme negative trials can also give zero weekly means and invalid scores.
 function valid_training_trial(::RegionalWeather, features, nuisance)
-    limit = log(floatmax()) / 2
+    log_reproduction = first(nuisance) + first(features)
+    limit = log(floatmax(typeof(float(log_reproduction)))) / 2
     return all(effect -> abs(first(nuisance) + effect) < limit, features)
 end
 

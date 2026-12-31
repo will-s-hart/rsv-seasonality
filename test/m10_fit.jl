@@ -59,6 +59,32 @@ end
     end
 end
 
+@testset "Regional trial guard uses the type of log reproduction" begin
+    row = only(monotonic_example(; locations=1, prefectures=1, through=Date(2013, 1, 31)))
+    climate = (; row.climate..., shares=Float32.(row.climate.shares))
+    surface(w, x) = 100f0 * only(w) * Float32(x[1])
+    panel = m10_panel([(; row..., climate)], surface, 1)
+    template = location_objective(panel, true, false)
+    # The usual decoder uses Float64 bounds. Supply a Float32 decoder to
+    # exercise the observation likelihood with Float32 reproduction numbers.
+    decode(z) = (; weights=z[1:1], locals=[z[2:5]], shape=exp(z[6]), concentration=nothing)
+    f = LocationObjective(panel, decode, true, template.settings, template.estimate_immunity,
+                          template.nweights, template.slots, template.active)
+    z = Float32[1, log(1.8), 0.55, log(0.0003), log(0.002), log(40)]
+    fit = decode(z)
+    regional = only(panel)
+    response = training_response(fit.weights, regional.features)
+    _, features = prepared_features(fit.weights, regional.features, response)
+    nuisance = only(fit.locals)
+    log_reproduction = first(nuisance) .+ features
+    @test eltype(log_reproduction) === Float32
+    @test isinf(exp(maximum(log_reproduction)))
+    @test maximum(abs, log_reproduction) < log(floatmax(Float64)) / 2
+    @test f(z) == rejected_trial(fit.weights)
+    compressed = optimizer_gradient(f, z)(similar(z), z)
+    @test compressed == ForwardDiff.gradient(f, z) == Float32[2, 0, 0, 0, 0, 0]
+end
+
 @testset "Synthetic comparison series retain dates, counts and direction" begin
     rows = monotonic_example(; through=Date(2013, 1, 31))
     predicted(k) = (; predictions=[(; row.id, expected=row.true_expected .+ k,
@@ -116,6 +142,20 @@ end
     @test calls[] == expected
     err = check_m10_gradient(f, z)
     println("Synthetic member-days = ", expected, ", largest absolute gradient difference = ", err)
+
+    weighted = [(; row..., week_weights=[mod(j + i, 3) for j in eachindex(row.weeks)])
+                for (i, row) in enumerate(panel)]
+    weighted_objective = location_objective(weighted, true, true)
+    fit = weighted_objective.decode(z)
+    expected_score = sum(zip(weighted, fit.locals)) do (row, nuisance)
+        means, _ = fit_expected_reports(row, fit.weights, nuisance, true)
+        sum(row.week_weights[j] * training_logmass(row.observations[j], means[j],
+                    row.constants[j], fit.shape, fit.concentration)
+            for j in eachindex(row.weeks) if !iszero(row.week_weights[j]))
+    end
+    @test weighted_objective(z) ≈ -expected_score
+    @test weighted_objective(z) != f(z)
+    check_m10_gradient(weighted_objective, z)
 end
 
 @testset "Fitting and prediction use one regional reference" begin

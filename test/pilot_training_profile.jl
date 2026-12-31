@@ -612,6 +612,103 @@ end
     end
 end
 
+struct TrainingBlockChoices
+    choices::Vector{Int}
+end
+
+Base.rand(rng::TrainingBlockChoices, ::UnitRange{Int}) = popfirst!(rng.choices)
+
+@testset "Week-block renewal likelihood" begin
+    panel = map([("JP-01", Date(2013, 1, 7), 5), ("JP-47", Date(2013, 1, 14), 2),
+                 ("hhs5", Date(2013, 1, 6), 5)]) do (id, start, nweeks)
+        days = start:Day(1):start+Day(34)
+        weeks = [i:i+6 for i in 1:7:7nweeks]
+        demo = constant_demography(100_000.0, length(days); births_per_day=5)
+        features = reshape(sin.(eachindex(days) ./ 8), 1, :)
+        if Geo.is_japan(id)
+            observations = [JapanObservation(3i, SentinelSites(18 + 4i, ReportingUnknown))
+                            for i in eachindex(weeks)]
+            constants = zeros(nweeks)
+        else
+            observations = [USObservation(PCR, 2i, ReportedTests(PCR, 100 + 6i)) for i in eachindex(weeks)]
+            constants = [observation_loglikelihood(obs, BinomialPositivity(0.5)) +
+                         obs.denominator.tests * log(2) for obs in observations]
+        end
+        return (; id, days, weeks, demo, features, weights=1:1, observations, constants)
+    end
+
+    # Japan's second location opens one week later and lacks the final block.
+    # The US runs on its own calendar and uses an independent block draw.
+    groups = [[1, 2], [3]]
+    choices = TrainingBlockChoices([1, 1, 3, 2, 2, 3, 3, 3, 3, 1, 2, 3])
+    draws = training_week_block_refits(identity, choices, panel, groups; block_weeks=2, draws=2)
+    resampled = first(draws)
+    @test getproperty.(resampled, :week_weights) == [[2, 2, 0, 0, 1], [2, 0], [0, 0, 2, 2, 1]]
+    @test ismissing(last(draws))
+
+    # Hold the fitted parameters fixed when comparing trajectories and means.
+    # The duplicated terms below use the independent package observation laws.
+    nuisance = [log(1.8), 0.55, log(1e-4), -6.0]
+    parameters(z) = (; weights=z[1:1], locals=[[nuisance[1:3]; z[i]] for i in 2:4],
+                    shape=exp(z[5]), concentration=exp(z[6]))
+    z = [0.17, -6.0, -5.2, -2.0, log(12.0), log(200.0)]
+    fit = parameters(z)
+    for (row, weighted, local_parameters) in zip(panel, resampled, fit.locals)
+        @test weighted.days === row.days && weighted.weeks === row.weeks
+        @test weighted.observations === row.observations
+        means, trajectory = fit_expected_reports(row, fit.weights, local_parameters, true)
+        weighted_means, weighted_trajectory = fit_expected_reports(weighted, fit.weights, local_parameters, true)
+        @test weighted_means == means
+        @test daily_infections(weighted_trajectory) == daily_infections(trajectory)
+        @test length(daily_infections(weighted_trajectory)) == length(row.days)
+    end
+
+    function duplicated_loglikelihood(z)
+        fit = parameters(z)
+        return sum(zip(resampled, fit.locals)) do (row, local_parameters)
+            means, _ = fit_expected_reports(row, fit.weights, local_parameters, true)
+            weights = row.week_weights
+            indices = [i for i in eachindex(weights) for _ in 1:weights[i]]
+            sum(exact_training_mass(row.observations[i], means[i], fit) for i in indices)
+        end
+    end
+
+    l2 = 1.5
+    weighted_loss(z) = training_objective(resampled, parameters(z), true; l2_penalty=l2)
+    reference_loss(z) = -duplicated_loglikelihood(z) + l2 * abs2(z[1])
+    @test weighted_loss(z) ≈ reference_loss(z) atol=1e-8 rtol=0
+    finite = map(eachindex(z)) do i
+        step = zeros(length(z))
+        step[i] = 1e-5
+        (reference_loss(z + step) - reference_loss(z - step)) / 2e-5
+    end
+    @test ForwardDiff.gradient(weighted_loss, z) ≈ finite atol=1e-6 rtol=1e-5
+
+    # The fast PCR log mass would throw here if evaluated with zero exposure.
+    us = last(resampled)
+    observations = copy(us.observations)
+    observations[1] = USObservation(PCR, 0, ReportedTests(PCR, 0))
+    bad = (; us..., observations)
+    score(row) = training_location_loglikelihood(row, fit.weights, last(fit.locals),
+                                                  true, fit.shape, fit.concentration; waning=WANING)
+    @test score(bad) == score(us)
+    @test_throws ArgumentError score((; bad..., week_weights=ones(Int, length(us.weeks))))
+
+    all_once = only(training_week_block_refits(identity, TrainingBlockChoices([1, 2, 3, 1, 2, 3]),
+                                              panel, groups; block_weeks=2, draws=1))
+    @test training_objective(all_once, fit, true; l2_penalty=l2) ==
+          training_objective(panel, fit, true; l2_penalty=l2)
+
+    # Exercise the production optimiser and score the selected endpoint on the draw.
+    refitted = only(training_week_block_refits(TrainingBlockChoices([1, 1, 3, 2, 2, 3]),
+                                               panel, groups; block_weeks=2, draws=1) do weighted
+        first(unrestricted_training_fit(weighted, "nb2_offset", "beta_binomial";
+                                        starts=1, iterations=3, l2_penalty=l2))
+    end)
+    @test isfinite(refitted.score)
+    @test -refitted.score ≈ training_objective(resampled, refitted, true; l2_penalty=l2) atol=1e-6
+end
+
 @testset "Seeded likelihood recovery with nuisance refits" begin
     # Short synthetic panel; known feature and nuisance values generate integer
     # expectations close enough to test optimizer and constrained refits together.

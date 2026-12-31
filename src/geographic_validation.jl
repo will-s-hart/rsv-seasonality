@@ -56,8 +56,9 @@ end
     GeographicTarget(id, country_code, dates, members, demography, weather_available, weeks)
 
 Prediction data with dates, weather and member populations, renewal demography,
-and a vector of `GeographicWeek` values. The model never receives target counts,
-surveillance coverage status, or source outlier flags.
+and a vector of `GeographicWeek` values for complete native weeks in the
+comparison period. The model never receives target counts, surveillance
+coverage status, or source outlier flags.
 """
 struct GeographicTarget{D, M, G<:Union{Missing, Demography}, W<:GeographicWeek}
     id::String
@@ -88,9 +89,10 @@ end
                               prehistory_daily_fraction, log_reporting_scale;
                               log_baseline_change=0)
 
-Local parameters in the scale used for averaging across retained locations.
-The prehistory is a constant rate per resident per day. A baseline change is
-a log multiplier from the prescribed change date onward.
+Local parameters in the predictor's units. The reporting scale multiplies
+absolute delayed infections. The prehistory is a constant rate per resident
+per day. A baseline change is a log multiplier from the prescribed change
+date onward.
 """
 struct GeographicLocalParameters{T<:Real}
     log_baseline::T
@@ -114,6 +116,31 @@ struct GeographicLocalParameters{T<:Real}
     end
 end
 
+_geographic_week_key(target, week) = (target.id, week.start_date, week.end_date)
+_geographic_exposed(week) = !ismissing(week.denominator) && week.denominator > 0
+
+# A fitting-input adapter can extend this method for its retained locations.
+# The offset converts a raw log reporting scale to comparable country units.
+_geographic_reporting_offset(location) = missing
+
+_geographic_reporting_offset(target::GeographicTarget) =
+    ismissing(target.demography) ? missing :
+    _geographic_reporting_offset(target.country_code, first(target.demography.population), target.weeks)
+
+function _geographic_reporting_offset(country, opening_population, weeks)
+    (ismissing(opening_population) || !isfinite(opening_population) || opening_population <= 0) &&
+        return missing
+    log_population = log(opening_population)
+    country == "JP" && return log_population
+
+    tests = sort!(Int[week.denominator for week in weeks if _geographic_exposed(week)])
+    isempty(tests) && return missing
+    lower = (length(tests) + 1) ÷ 2
+    upper = length(tests) ÷ 2 + 1
+    median_tests = tests[lower] / 2 + tests[upper] / 2
+    return log_population - log(median_tests)
+end
+
 """
     predict_geographic_fold(fit, predict, fold, retained, targets)
 
@@ -123,10 +150,15 @@ It returns `(shared=..., locals=...)` with one `GeographicLocalParameters`
 entry keyed by each retained location ID, or `missing` if the fit is unusable.
 `predict(shared, target, parameters,
 local_context)` receives a `GeographicTarget` (see the M9 adapter), the
-same-country average of retained local parameters, and a zero context for the
-new location. It returns weekly distributions or `missing` when unavailable.
-Keep the returned fit and donor IDs with the predictions. With no same-country
-donors, both the estimated parameters and the predictions are unavailable.
+same-country average of retained local parameters with a reporting scale
+converted to the target's units, and a zero context for the new location.
+Reporting sensitivity is averaged on the log scale after multiplying the
+raw scale by native opening population in both countries and dividing by
+median positive weekly PCR exposure in the US. The inverse conversion uses
+the target's own exposure metadata. A missing required scale for a donor
+leaves the fold unavailable. A missing target scale affects only that target.
+The returned parameters and weekly predictions are each keyed by target ID,
+with `missing` for unavailable entries. Keep the fit and donor IDs with them.
 """
 function predict_geographic_fold(fit, predict, fold, retained, targets)
     all(target -> target isa GeographicTarget, targets) ||
@@ -140,10 +172,11 @@ function predict_geographic_fold(fit, predict, fold, retained, targets)
     length(unique(retained_ids)) == length(retained) &&
         all(id -> id ∉ held, retained_ids) ||
         throw(ArgumentError("retained locations must be unique and outside the fold"))
-    donor_ids = [location.id for location in retained if location.country_code == fold.country_code]
+    donor_locations = [location for location in retained if location.country_code == fold.country_code]
+    donor_ids = [location.id for location in donor_locations]
     fitted = isempty(donor_ids) ? missing : fit(retained)
     if ismissing(fitted)
-        return (; fit=missing, donor_ids, parameters=missing,
+        return (; fit=missing, donor_ids, parameters=Dict(id => missing for id in target_ids),
                 predictions=Dict(id => missing for id in target_ids))
     end
 
@@ -151,21 +184,31 @@ function predict_geographic_fold(fit, predict, fold, retained, targets)
         all(parameter -> parameter isa GeographicLocalParameters, values(fitted.locals)) ||
         throw(ArgumentError("local parameters must come from the retained locations"))
     donors = [fitted.locals[id] for id in donor_ids]
+    offsets = _geographic_reporting_offset.(donor_locations)
+    log_sensitivity = sum(donor.log_reporting_scale + offset for (donor, offset) in zip(donors, offsets)) /
+                      length(donors)
     average(field) = sum(getproperty(donor, field) for donor in donors) / length(donors)
     # For a common recovery delay, the opening population constraint is
     # linear in these fractions, so averaging feasible opening states preserves it.
-    parameters = GeographicLocalParameters(
-        average(:log_baseline), average(:susceptible_fraction),
-        average(:prehistory_daily_fraction), average(:log_reporting_scale);
-        log_baseline_change=average(:log_baseline_change))
-    predictions = Dict(target.id => (target.weather_available && !ismissing(target.demography) ?
-        predict(fitted.shared, target, parameters, zero(parameters.log_baseline)) : missing)
-        for target in targets)
+    baseline = average(:log_baseline)
+    susceptible = average(:susceptible_fraction)
+    prehistory = average(:prehistory_daily_fraction)
+    baseline_change = average(:log_baseline_change)
+    parameters = Dict(map(targets) do target
+        log_reporting = log_sensitivity - _geographic_reporting_offset(target)
+        local_parameters = ismissing(log_reporting) ? missing :
+            GeographicLocalParameters(baseline, susceptible, prehistory, log_reporting;
+                                      log_baseline_change=baseline_change)
+        return target.id => local_parameters
+    end)
+    predictions = Dict(map(targets) do target
+        local_parameters = parameters[target.id]
+        prediction = target.weather_available && !ismissing(local_parameters) ?
+            predict(fitted.shared, target, local_parameters, zero(local_parameters.log_baseline)) : missing
+        return target.id => prediction
+    end)
     return (; fit=fitted, donor_ids, parameters, predictions)
 end
-
-_geographic_week_key(target, week) = (target.id, week.start_date, week.end_date)
-_geographic_exposed(week) = !ismissing(week.denominator) && week.denominator > 0
 
 """
     geographic_renewal_predictions(target, parameters, climate_effect, model,
@@ -176,8 +219,9 @@ Predict weekly distributions conditional on a retained fit. `climate_effect`
 contains the daily centred log effects evaluated with its retained reference
 and smoothing setting. Add the transferred log baseline, and optionally the
 baseline change starting on model day `change_day`. Convert opening fractions
-and importation per resident to counts using target population. Predict Japan
-reports with a sentinel-site offset and NB2 shape, and US PCR positivity with
+and daily importation per resident to counts using the target's opening
+population, as in the fitted renewal model. Predict Japan reports with a
+sentinel-site offset and NB2 shape, and US PCR positivity with
 the observed test denominator and beta-binomial concentration. Keys are
 `(location_id, start_date, end_date)` and each value carries the denominator
 used. A target without required daily inputs can return `missing`.
@@ -201,7 +245,7 @@ function geographic_renewal_predictions(target::GeographicTarget, parameters::Ge
         throw(ArgumentError("a baseline change needs a prescribed model day"))
     end
     trajectory = simulate_renewal(model, log_reproduction, demography, initial; waning,
-                                  importation=importation_fraction .* demography.population[1:end-1])
+                                  importation=importation_fraction * n)
     scale = exp(parameters.log_reporting_scale)
     _check_observation_scale(scale)
     weeks = filter(_geographic_exposed, target.weeks)

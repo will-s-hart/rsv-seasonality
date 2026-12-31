@@ -184,11 +184,9 @@ function run_example(mode, output)
     end
     record["finished_at_utc"] = now(UTC)
     mkdir(output)
-    if !scale
-        write_comparison(output, rows, fits)
-        record["series_sha256"] = Dict(file => digest(joinpath(output, file))
-                                        for file in ("weekly.csv", "daily.csv"))
-    end
+    write_comparison(output, rows, fits)
+    record["series_sha256"] = Dict(file => digest(joinpath(output, file))
+                                    for file in ("weekly.csv", "daily.csv"))
     open(io -> TOML.print(io, record; sorted=true), joinpath(output, "run.toml"), "w")
 end
 

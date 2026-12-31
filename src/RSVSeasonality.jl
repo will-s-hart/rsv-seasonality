@@ -34,7 +34,7 @@ export JapanObservation, SentinelSites, SentinelReporting,
        GeographicWeek, GeographicTarget, GeographicLocalParameters,
        predict_geographic_fold, geographic_renewal_predictions, score_geographic_predictions,
        week_block_refits, summarize_outbreak_refits, summarize_paired_outbreak_refits,
-       annual_outbreaks,
+       annual_outbreaks, outbreak_years, seasonal_outbreaks, seasonal_surveillance_outbreaks,
        predictive_outbreak_counts,
        interpret_climate_comparison, clears_calibrated_fit_gain,
        compare_local_climate_responses, detects_local_climate_difference
@@ -54,6 +54,7 @@ include("climate_formula.jl")
 include("climate_contrasts.jl")
 include("outbreak_uncertainty.jl")
 include("outbreaks.jl")
+include("seasonal_outbreaks.jl")
 include("predictive_outbreak_counts.jl")
 include("climate_comparison.jl")
 include("climate_recovery.jl")

@@ -2,15 +2,20 @@ using Dates
 using RSVSeasonality
 using Test
 
+function mock_outbreak_counts(id, country_code, observed, unconstrained, monotonic)
+    return [(; id, country_code, year, observed, unconstrained, monotonic)
+            for (year, observed, unconstrained, monotonic) in
+            zip(2013:2016, observed, unconstrained, monotonic)]
+end
+
 @testset "Synthetic criteria for interpreting the climate comparison" begin
-    counts = [
-        (id="JP-01", country_code="JP", year=2014, observed=2, unconstrained=2, monotonic=2),
-        (id="JP-02", country_code="JP", year=2015, observed=2, unconstrained=2, monotonic=2),
-        (id="JP-01", country_code="JP", year=2015, observed=1, unconstrained=1, monotonic=1),
-        (id="JP-02", country_code="JP", year=2014, observed=missing, unconstrained=1, monotonic=1),
-        (id="hhs1", country_code="US", year=2014, observed=1, unconstrained=1, monotonic=1),
-    ]
-    locations = [("JP-01", "JP", 2014:2015), ("JP-02", "JP", 2014:2015), ("hhs1", "US", 2014:2014)]
+    counts = vcat(
+        mock_outbreak_counts("JP-01", "JP", (2, 2, 3, 1), (2, 1, 1, 3), (1, 1, 2, 2)),
+        mock_outbreak_counts("JP-02", "JP", (1, 1, 1, missing), (1, 1, 2, 1), (1, 1, 1, 0)),
+        mock_outbreak_counts("hhs1", "US", (1, 1, 2, 1), (1, 1, 1, 0), (1, 0, 1, 1)),
+    )
+    locations = [(id, country, 2013:2016) for (id, country) in
+                 (("JP-01", "JP"), ("JP-02", "JP"), ("hhs1", "US"))]
     start_date(country) = country == "JP" ? Date(2013, 1, 7) : Date(2013, 1, 6)
     native_key(id, start, index) = (id, start + Day(7 * (index - 1)), start + Day(7 * index - 1))
     coverage = map(locations) do (id, country_code, years)
@@ -71,9 +76,12 @@ using Test
     @test supported.fits_equivalent
     @test supported.primary.gain ≈ 0.18
     @test supported.held_out.US.gain == 0
-    @test supported.country_counts.US.unconstrained.two.observed_years == 0
-    @test supported.location_counts["JP-02"].unavailable_observed_years == 1
+    @test supported.free_agrees === true
+    @test supported.mono_agrees === true
+    @test supported.country_counts.US.unconstrained.two.observed_locations == 0
+    @test supported.location_counts["JP-02"].observed.unavailable_years == 1
 
+    no_hot_humid_rise = merge(training, (; hot_humid=false))
     tied_cutoff = merge(training, (; cutoff=supported.primary.gain))
     tied = compare(; primary=tied_cutoff)
     @test tied.primary.clears_cutoff === false
@@ -81,7 +89,7 @@ using Test
     negative_gain = merge(training, (; cutoff=-0.5, scores=scores(-0.01, -0.01)))
     @test compare(; primary=negative_gain).conclusion === :unnecessary
     @test compare(; primary=merge(training, (; cold_dry=false))).conclusion === :unnecessary
-    @test compare(; primary=merge(training, (; hot_humid=false))).conclusion === :unnecessary
+    @test compare(; primary=no_hot_humid_rise).conclusion === :unnecessary
     rainy = compare(; rainfall=merge(training, (; hot_humid=false)))
     @test rainy.rainfall_removes_hot_humid_rise === true
     @test rainy.conclusion === :unnecessary
@@ -133,13 +141,15 @@ using Test
         conclusion === :unresolved
 
     # The annual plan still expects both locations and all their count years.
-    omitted_count = compare(counts[[1, 2, 4, 5]])
+    omitted_count = compare(counts[2:end])
     @test omitted_count.conclusion === :unresolved
     @test ismissing(omitted_count.free_agrees) && ismissing(omitted_count.mono_agrees)
     @test omitted_count.location_counts["JP-01"].omitted_years == 1
-    @test compare(counts[[1, 2, 4, 5]]; primary=tied_cutoff).conclusion === :unresolved
-    @test compare(counts[1:4]).location_counts["hhs1"].omitted_years == 1
-    @test_throws ArgumentError compare(vcat(counts, [merge(counts[1], (; year=2016))]))
+    @test compare(counts[2:end]; primary=tied_cutoff).conclusion === :unresolved
+    @test compare(counts[1:8]).location_counts["hhs1"].omitted_years == 4
+    @test_throws ArgumentError compare(; plan=[merge(coverage[1], (; years=2013:2015)); coverage[2:end]])
+    @test_throws ArgumentError compare(vcat(counts, [counts[1]]))
+    @test_throws ArgumentError compare(vcat(counts, [merge(counts[1], (; year=2017))]))
     @test compare(; simulation_complete=false).conclusion === :unresolved
     @test compare(; baseline=missing).conclusion === :unresolved
     @test compare(; primary=tied_cutoff, baseline=missing).conclusion === :unnecessary
@@ -147,27 +157,14 @@ using Test
     @test compare(; primary=merge(training, (; cold_dry=missing))).conclusion === :unresolved
     @test compare(; primary=merge(training, (; scores=missing))).conclusion === :unresolved
 
-    missing_fitted_count = [row.id == "JP-02" ? merge(row, (; unconstrained=missing)) : row
+    missing_fitted_count = [row.id == "JP-02" && row.year == 2016 ? merge(row, (; unconstrained=missing)) : row
                             for row in counts]
-    missed_second = [row.observed === 2 ? merge(row, (; monotonic=1)) : row for row in counts]
-    no_observed_second = [row.observed === 2 ? merge(row, (; observed=missing)) : row for row in counts]
+    missed_second = [row.id == "JP-01" ? merge(row, (; monotonic=1)) : row for row in counts]
+    no_observed_second = [row.id == "JP-01" ? merge(row, (; observed=1)) : row for row in counts]
     @test compare(missing_fitted_count).conclusion === :unresolved
     @test compare(missed_second; primary=tied_cutoff).conclusion === :unresolved
     @test compare(no_observed_second).conclusion === :unresolved
     @test compare(no_observed_second; primary=tied_cutoff).conclusion === :unresolved
-
-    # Five eligible years include one mismatch across two locations. Losing
-    # every match at either location fails the separate location requirement.
-    at_boundary = vcat(counts, [merge(counts[1], (; year, unconstrained=year == 2017 ? 1 : 2))
-                                for year in (2013, 2016, 2017)])
-    boundary_plan = copy(coverage)
-    boundary_plan[1] = merge(coverage[1], (; years=2013:2017))
-    @test compare(at_boundary; plan=boundary_plan).free_agrees === true
-    location_missed = [row.id == "JP-02" && row.observed === 2 ?
-                       merge(row, (; unconstrained=1)) :
-                       row.id == "JP-01" && row.year == 2017 ?
-                       merge(row, (; unconstrained=2)) : row for row in at_boundary]
-    @test compare(location_missed; plan=boundary_plan).free_agrees === false
 
     generic = merge(training, (; cutoff=big"0.05", scores=scores(big"0.03", big"0.03")))
     @test compare(; primary=generic).primary.gain isa BigFloat
@@ -239,10 +236,125 @@ using Test
                 " log units clear the shape and fit thresholds. With a level shift the shape difference is zero.")
     end
 
-    println("Across 6 paired weeks, the synthetic training gain is ",
-            round(supported.primary.gain; digits=3), ", cutoff ", training.cutoff,
-            ", and exact match for every observed one- or two-outbreak year. ",
-            "The rule returns ", supported.conclusion, ", ", tied.conclusion,
-            " at the cutoff, and ", compare(; held_out=scores(0.02, -0.01)).conclusion,
+    println("Across six paired weeks, the synthetic training gain is ",
+            round(supported.primary.gain; digits=3), " log units. Both models reproduce the recurring ",
+            "outbreak pattern. The comparison is ", supported.conclusion, " above the cutoff, ",
+            tied.conclusion, " at the cutoff, and ",
+            compare(; held_out=scores(0.02, -0.01)).conclusion,
             " when the monotonic model predicts the US locations better.")
+end
+
+@testset "Four-season outbreak agreement by reported group and country" begin
+    second_outbreaks = (3, 2, 2, 1)
+    first_outbreaks = (1, 2, 1, 1)
+    no_second = (1, 1, 2, 1)
+    free_second = (1, 1, 2, 3)
+    mono_second = (1, 3, 1, 2)
+    free_first = (1, 1, 1, 0)
+    mono_first = (0, 1, 1, 1)
+    extra_outbreaks = (0, 1, 1, 3)
+
+    counts = vcat(
+        mock_outbreak_counts("JP-two-1", "JP", second_outbreaks, free_second, mono_second),
+        mock_outbreak_counts("JP-two-2", "JP", second_outbreaks, free_second, no_second),
+        mock_outbreak_counts("US-two-1", "US", (0, 3, 2, 3), no_second, mono_second),
+        [mock_outbreak_counts("$country-one-$i", country, first_outbreaks,
+                              i == 5 ? extra_outbreaks : free_first, i == 4 ? extra_outbreaks : mono_first)
+         for country in ("JP", "US") for i in 1:5]...,
+        mock_outbreak_counts("JP-mixed", "JP", (2, 3, 1, 1), (missing, 1, 1, 1), (1, missing, 2, 2)),
+        mock_outbreak_counts("US-mixed", "US", (0, 1, 0, missing), (1, 1, 1, 1), (3, 3, 3, 3)),
+    )
+    coverage = [(; id, country_code, years=2013:2016, weeks=Dict())
+                for (id, country_code) in unique((row.id, row.country_code) for row in counts)]
+    agreement(rows=counts; plan=coverage) = interpret_climate_comparison(rows; coverage=plan)
+    boundary = agreement()
+    for model in (:unconstrained, :monotonic)
+        jp = getproperty(boundary.country_counts.JP, model)
+        us = getproperty(boundary.country_counts.US, model)
+        @test jp.one.observed_locations == us.one.observed_locations == 5
+        @test jp.one.matched_locations == us.one.matched_locations == 4
+        @test jp.two.observed_locations == 2
+        @test us.two.observed_locations == 1
+        @test jp.two.matched_locations + us.two.matched_locations == 2
+        @test jp.two.unavailable_locations == us.two.unavailable_locations == 0
+    end
+    @test boundary.free_agrees === true
+    @test boundary.mono_agrees === true
+    @test boundary.country_counts.JP.mixed_locations == boundary.country_counts.US.mixed_locations == 1
+    @test boundary.country_counts.JP.planned_years == 32
+    @test boundary.country_counts.US.unavailable_observed_years == 1
+    @test boundary.location_counts["JP-mixed"].reported_class === :mixed
+    @test boundary.location_counts["US-mixed"].reported_class === :mixed
+    @test ismissing(boundary.location_counts["JP-mixed"].unconstrained.agrees)
+    @test ismissing(boundary.location_counts["JP-mixed"].monotonic.agrees)
+    @test boundary.location_counts["JP-mixed"].unconstrained.unavailable_years == 1
+    @test boundary.location_counts["JP-two-1"].reported_class === :two
+    @test boundary.location_counts["JP-two-1"].observed.two_years == 3
+    @test boundary.location_counts["JP-two-1"].unconstrained.two_years == 2
+    @test boundary.location_counts["JP-two-1"].rows == counts[1:4]
+    @test boundary.location_counts["US-one-5"].reported_class === :one
+    @test boundary.location_counts["US-one-5"].unconstrained.agrees === false
+
+    fewer_twos = [row.id == "JP-two-1" && row.year == 2016 ? merge(row, (; unconstrained=0)) : row
+                  for row in counts]
+    fewer_twos_result = agreement(fewer_twos)
+    @test fewer_twos_result.free_agrees === false
+    @test fewer_twos_result.mono_agrees === true
+
+    # Pooled one-outbreak agreement still reaches 80%, but Japan fails its own threshold.
+    fewer_jp_ones = [row.id == "JP-one-1" && row.year == 2013 ? merge(row, (; unconstrained=2)) :
+                     row.id == "US-one-5" && row.year == 2016 ? merge(row, (; unconstrained=1)) : row
+                     for row in counts]
+    fewer_jp_ones_result = agreement(fewer_jp_ones)
+    @test fewer_jp_ones_result.country_counts.JP.unconstrained.one.matched_locations == 3
+    @test fewer_jp_ones_result.country_counts.US.unconstrained.one.matched_locations == 5
+    @test fewer_jp_ones_result.free_agrees === false
+    @test fewer_jp_ones_result.mono_agrees === true
+
+    fewer_us_ones = [row.id == "US-one-1" && row.year == 2014 ? merge(row, (; monotonic=3)) :
+                     row.id == "JP-one-4" && row.year == 2016 ? merge(row, (; monotonic=1)) : row
+                     for row in counts]
+    fewer_us_ones_result = agreement(fewer_us_ones)
+    @test fewer_us_ones_result.country_counts.JP.monotonic.one.matched_locations == 5
+    @test fewer_us_ones_result.country_counts.US.monotonic.one.matched_locations == 3
+    @test fewer_us_ones_result.free_agrees === true
+    @test fewer_us_ones_result.mono_agrees === false
+
+    missing_fits = [row.id == "JP-one-1" && row.year == 2016 ? merge(row, (; unconstrained=missing)) :
+                    row.id == "US-two-1" && row.year == 2013 ? merge(row, (; monotonic=missing)) : row
+                    for row in counts]
+    missing_results = agreement(missing_fits)
+    @test ismissing(missing_results.free_agrees)
+    @test ismissing(missing_results.mono_agrees)
+    @test missing_results.country_counts.JP.unconstrained.one.unavailable_locations == 1
+    @test missing_results.country_counts.US.monotonic.two.unavailable_locations == 1
+
+    nowhere_recurrent_two = [occursin("-two-", row.id) && row.year in (2014, 2015) ?
+                            merge(row, (; observed=0)) : row for row in counts]
+    @test ismissing(agreement(nowhere_recurrent_two).free_agrees)
+    @test ismissing(agreement(nowhere_recurrent_two).mono_agrees)
+    us_twos_only = [row.country_code == "JP" && occursin("-two-", row.id) && row.year in (2014, 2015) ?
+                   merge(row, (; observed=0)) : row for row in counts]
+    @test agreement(us_twos_only).free_agrees === false
+    @test agreement(us_twos_only).mono_agrees === true
+
+    no_us_ones = [row.country_code == "US" && occursin("-one-", row.id) && row.year in (2014, 2015) ?
+                  merge(row, (; observed=0)) : row for row in counts]
+    no_us_one_result = agreement(no_us_ones)
+    @test no_us_one_result.country_counts.US.unconstrained.one.observed_locations == 0
+    @test no_us_one_result.free_agrees === true
+    @test no_us_one_result.mono_agrees === true
+
+    omitted = agreement(filter(row -> row.id != "JP-two-2", counts))
+    @test omitted.country_counts.JP.omitted_years == 4
+    @test ismissing(omitted.location_counts["JP-two-2"].reported_class)
+    @test ismissing(omitted.free_agrees) && ismissing(omitted.mono_agrees)
+    mixed_row_omitted = agreement(filter(row -> (row.id, row.year) != ("JP-mixed", 2013), counts))
+    @test mixed_row_omitted.country_counts.JP.omitted_years == 1
+    @test ismissing(mixed_row_omitted.free_agrees) && ismissing(mixed_row_omitted.mono_agrees)
+
+    println("In the synthetic boundary example, both models reproduce two of three recurring ",
+            "multiple-outbreak locations and four of five recurring single-outbreak locations ",
+            "in each country. Agreement is unavailable when fitted counts are missing at scored ",
+            "locations or no location has recurring multiple outbreaks.")
 end

@@ -1,0 +1,52 @@
+\documentclass[tikz,border=1mm]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[
+  x=1mm, y=1mm,
+  font=\small,
+  stage/.style={
+    draw, line width=.55pt, rounded corners=1mm,
+    minimum width=43mm, minimum height=12mm,
+    inner xsep=2mm, inner ysep=1.3mm, align=center
+  },
+  flow/.style={-{Stealth[length=2mm,width=1.5mm]}, line width=.65pt}
+]
+  \node[stage] (weather) at (-52,0)
+    {\textbf{Daily weather}\\Temperature and specific humidity};
+  \node[stage] (neural) at (0,0)
+    {\textbf{Neural network}\\Joint climate effect};
+  \node[stage] (reproduction) at (52,0)
+    {\textbf{Reproduction potential} \(R_t\)\\Local baseline \(\times\) climate multiplier};
+
+  \node[stage] (history) at (-52,-24)
+    {\textbf{Past infections}\\Weighted by generation interval};
+  \node[stage,fill=black!9] (infections) at (0,-24)
+    {\textbf{New infections} \(I_t\)\\Daily renewal equation};
+  \node[stage] (susceptible) at (52,-24)
+    {\textbf{Susceptible population} \(S_t\)};
+
+  \node[stage] (weekly) at (0,-49)
+    {\textbf{Weekly surveillance}\\Reporting delay, then weekly sum};
+  \node[stage] (japan) at (-38,-69)
+    {\textbf{Japan}\\Cases from paediatric sentinel sites};
+  \node[stage] (us) at (38,-69)
+    {\textbf{United States}\\PCR positives given total tests};
+
+  \draw[flow] (weather) -- (neural);
+  \draw[flow] (neural) -- (reproduction);
+  \draw[flow] (reproduction.south) -- (52,-12) -| (infections.north);
+  \draw[flow] (history) -- (infections);
+  \draw[flow] (susceptible) -- (infections);
+
+  % These infections deplete the pool used on the following day.
+  \draw[flow] ([xshift=13mm]infections.south) -- (13,-37)
+    -- node[midway,above] {Depletion by next day} (52,-37) -- (susceptible.south);
+
+  \draw[flow] (infections) -- (weekly);
+  \draw[flow] (weekly.south) -- (0,-59) -| (japan.north);
+  \draw[flow] (0,-59) -| (us.north);
+\end{tikzpicture}
+\end{document}

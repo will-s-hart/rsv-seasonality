@@ -3,8 +3,9 @@
 using Dates
 using SHA: sha256
 using TOML
-using RSVSeasonality: annual_outbreaks, _outbreak_observed_activity, _outbreak_timing_summary,
-                      PROVISIONAL_OUTBREAK_RULE
+using RSVSeasonality: outbreak_years, seasonal_outbreaks,
+    _outbreak_observed_activity, _outbreak_timing_summary,
+    SEASONAL_OUTBREAK_WINDOW, SEASONAL_OUTBREAK_SEPARATION
 
 include("read_m9_bundle.jl")
 using .M9FittingInputs: read_weeks, weekly_observation
@@ -12,7 +13,6 @@ using .M9FittingInputs.M9BundleFormat: geography
 
 const STUDY_YEARS = 2013:2017
 const ORIGIN = Date(first(STUDY_YEARS), 1, 1)
-const OUTBREAK_RULE = PROVISIONAL_OUTBREAK_RULE
 
 day_index(date) = Dates.value(date - ORIGIN)
 peak_date(peak) = ORIGIN + Day(peak.midpoint)
@@ -20,13 +20,12 @@ peak_date(::Union{Missing,Nothing}) = missing
 
 write_csv_row(io, fields...) = println(io, join(map(value -> ismissing(value) ? "" : string(value), fields), ','))
 
-function write_counts(annual, peaks, locations, weeks)
+function write_counts(annual, peaks, locations, weeks; min_trough_drop, min_relative_height)
     write_csv_row(annual, "location_id", "country_code", "year", "outbreak_count",
-                  "first_peak_date", "second_peak_date", "second_to_first_height_ratio")
+                  "first_peak_date", "second_peak_date", "second_to_first_height_ratio",
+                  "season_start_date", "season_end_date")
     write_csv_row(peaks, "location_id", "country_code", "year", "peak_number",
                   "peak_date", "smoothed_height")
-    years = [year => (day_index(Date(year, 1, 1)):day_index(Date(year, 12, 31)))
-             for year in STUDY_YEARS]
     for location in locations
         id, country_code = location["location_id"], location["country_code"]
         native_weeks = weeks[id]
@@ -35,11 +34,18 @@ function write_counts(annual, peaks, locations, weeks)
             observation = weekly_observation(country_code, week)
             return ismissing(observation) ? missing : _outbreak_observed_activity(observation)
         end
-        for row in annual_outbreaks(starts, activity, years; OUTBREAK_RULE...)
+        native_years = [year => day_index(native_weeks[i].start_date)
+                        for (i, year) in enumerate(getproperty.(native_weeks, :source_week_year))
+                        if i == 1 || native_weeks[i - 1].source_week_year != year]
+        years = outbreak_years(starts, activity, native_years)
+        rows = seasonal_outbreaks(starts, activity, years; min_trough_drop, min_relative_height)
+        for (row, (_, days)) in zip(rows, years)
             summary = _outbreak_timing_summary(row)
+            start_date, end_date = ismissing(days) ? (missing, missing) :
+                                  (ORIGIN + Day(first(days)), ORIGIN + Day(last(days)))
             write_csv_row(annual, id, country_code, row.year, summary.count,
                           peak_date(summary.first_peak), peak_date(summary.second_peak),
-                          summary.second_to_first)
+                          summary.second_to_first, start_date, end_date)
             ismissing(row.peaks) && continue
             for (number, peak) in enumerate(row.peaks)
                 write_csv_row(peaks, id, country_code, row.year, number, peak_date(peak), peak.height)
@@ -48,7 +54,7 @@ function write_counts(annual, peaks, locations, weeks)
     end
 end
 
-function observed_outbreaks(bundle, output)
+function observed_outbreaks(bundle, output; min_trough_drop=1//4, min_relative_height=1//4)
     ispath(output) && error("Choose a new output directory")
     started_at = now(UTC)
     path(name) = joinpath(bundle, name)
@@ -66,18 +72,17 @@ function observed_outbreaks(bundle, output)
         "data_kind" => manifest["data_kind"],
         "input_sha256" => Dict(name => bytes2hex(open(sha256, path(name))) for name in inputs),
         "locations" => g.ids,
-        "years" => collect(STUDY_YEARS),
+        "reported_years" => collect(STUDY_YEARS),
+        "count_years" => collect(first(STUDY_YEARS):(last(STUDY_YEARS) - 1)),
         "japan_activity" => "reported cases per sentinel site",
         "us_activity" => "PCR positives per reported test",
-        "year_assignment" => "native week midpoint",
-        "provisional_rule" => true,
-        "smooth_weeks" => OUTBREAK_RULE.smooth_weeks,
-        "trough_weeks" => OUTBREAK_RULE.trough_weeks,
-        "min_separation_weeks" => OUTBREAK_RULE.min_separation_weeks,
-        "min_trough_drop" => Float64(OUTBREAK_RULE.min_trough_drop),
-        "required_context_weeks_each_side" =>
-            OUTBREAK_RULE.smooth_weeks ÷ 2 + OUTBREAK_RULE.trough_weeks +
-            OUTBREAK_RULE.min_separation_weeks - 1,
+        "year_assignment" => "quietest recurring native week",
+        "peak_date" => "native week midpoint",
+        "smooth_weeks" => 3,
+        "trough_weeks" => SEASONAL_OUTBREAK_WINDOW,
+        "min_separation_weeks" => SEASONAL_OUTBREAK_SEPARATION,
+        "min_trough_drop" => Float64(min_trough_drop),
+        "min_relative_height" => Float64(min_relative_height),
         "started_at_utc" => started_at,
     )
     environment_manifest = joinpath(dirname(Base.active_project()), "Manifest.toml")
@@ -88,7 +93,7 @@ function observed_outbreaks(bundle, output)
         result = mkdir(joinpath(scratch, "outbreaks"))
         open(joinpath(result, "annual-outbreaks.csv"), "w") do annual
             open(joinpath(result, "peaks.csv"), "w") do peaks
-                write_counts(annual, peaks, g.locations, weeks)
+                write_counts(annual, peaks, g.locations, weeks; min_trough_drop, min_relative_height)
             end
         end
         record["finished_at_utc"] = now(UTC)
@@ -98,6 +103,8 @@ function observed_outbreaks(bundle, output)
 end
 
 if abspath(PROGRAM_FILE) == @__FILE__
-    length(ARGS) == 2 || error("Usage: observed_outbreaks.jl M9_BUNDLE NEW_OUTPUT_DIR")
-    observed_outbreaks(ARGS...)
+    usage = "Usage: observed_outbreaks.jl M9_BUNDLE NEW_OUTPUT_DIR [HEIGHT_PERCENT TROUGH_DROP_PERCENT]"
+    length(ARGS) in (2, 4) || error(usage)
+    height, drop = length(ARGS) == 4 ? parse.(Int, ARGS[3:4]) : (25, 25)
+    observed_outbreaks(ARGS[1], ARGS[2]; min_relative_height=height//100, min_trough_drop=drop//100)
 end
