@@ -87,6 +87,9 @@ const Batch = M12SimulationBatch
         @test result["status"] in ("ok", "unusable")
         @test isfinite(result["log_likelihood"])
         @test length(result["start_diagnostics"]) == 1
+        status = TOML.parsefile(joinpath(formula, "status.toml"))
+        @test status["status"] == result["status"]
+        @test !haskey(status, "start_diagnostics")
         @test length(readlines(joinpath(formula, "weekly.csv"))) == 1040
         @test length(readlines(joinpath(formula, "daily.csv"))) > 4 * 1826
 

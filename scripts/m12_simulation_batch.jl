@@ -322,10 +322,16 @@ function checkpoint_fit(fit, output, path, panel, locations, config, job, datase
             "configuration" => config.name, "model" => string(job.model),
             "direction" => string(job.direction), "smoothing" => job.strength,
             "started_at_utc" => started, "finished_at_utc" => now(UTC)))
+        # Resume reads the small decision record instead of every fit's start
+        # and parameter-bound diagnostics across the full simulation panel.
+        summary = Dict(key => record[key] for key in
+                       ("status", "objective", "log_likelihood", "supported_interior_minimum",
+                        "coordinates", "smoothing") if haskey(record, key))
         open(io -> write_toml(io, record), joinpath(staging, "run.toml"), "w")
+        open(io -> write_toml(io, summary), joinpath(staging, "status.toml"), "w")
         mkpath(dirname(path))
         Base.Filesystem.rename(staging, path)
-        return record
+        return summary
     end
 end
 
@@ -366,7 +372,7 @@ function run_batch(path, output; fit=fit_simulation_job)
         for dataset in plan.datasets, config in plan.configurations, job in config.jobs
             destination = job_path(output, config, dataset, job)
             if isdir(destination)
-                records[destination] = TOML.parsefile(joinpath(destination, "run.toml"))
+                records[destination] = TOML.parsefile(joinpath(destination, "status.toml"))
             end
         end
         write_progress(output, plan, records)
