@@ -43,6 +43,13 @@ function _member_average(f, row, day)
     return sum(m -> row.shares[m, day] * f(row.weather[m, day]), axes(row.weather, 1))
 end
 
+# Use the training distribution for the zero-input reference and slope penalty too.
+function _climate_average(f, rows)
+    return _reference_average(rows) do row, day
+        _member_average(f, row, day)
+    end
+end
+
 function _weather_moments(rows, k)
     # Taking differences first also detects a constant coordinate exactly.
     first_row = first(rows)
@@ -147,6 +154,11 @@ function target_climate_effect(surface, target::GeographicTarget, reference)
     rainfall = length(reference.scale) == 3
     # A target prepared for a two-input fit may also be passed to a rainfall fit.
     rainfall && any(m -> any(ismissing, m.precipitation_mm), target.members) && return missing
-    row = _member_inputs(target, rainfall)
+    return _apply_climate_reference(surface, target, reference)
+end
+
+# Temporal prediction uses a retained location with a longer calendar.
+function _apply_climate_reference(surface, location, reference)
+    row = _member_inputs(location, length(reference.scale) == 3)
     return _daily_log_effect(surface, _standardise_members(row, reference.scale)) .- reference.centre
 end

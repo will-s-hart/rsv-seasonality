@@ -11,12 +11,22 @@ value. Add a location intercept in the renewal model.
 """
 function climate_response(parameters::AbstractMatrix{<:Real}, weather::AbstractMatrix{<:Real},
                           reference::AbstractMatrix{<:Real})
+    return centred_climate_response(parameters, reference)(weather)
+end
+
+"""
+    centred_climate_response(parameters, reference)
+
+Prepare the neural response once for a panel. The returned function evaluates
+any location's weather against this training mean. Build it inside the
+differentiated objective so the mean retains its dependence on the weights.
+"""
+function centred_climate_response(parameters::AbstractMatrix{<:Real}, reference::AbstractMatrix{<:Real})
     size(parameters, 2) == 4 && size(parameters, 1) > 0 ||
         throw(ArgumentError("each hidden unit needs four parameters"))
-    size(weather, 1) == size(reference, 1) == 2 ||
-        throw(ArgumentError("weather and reference need temperature and humidity rows"))
-    size(reference, 2) > 0 || throw(ArgumentError("the training reference needs at least one day"))
-    all(isfinite, parameters) && all(isfinite, weather) && all(isfinite, reference) ||
+    size(reference, 1) == 2 && size(reference, 2) > 0 ||
+        throw(ArgumentError("the training reference needs temperature and humidity for at least one day"))
+    all(isfinite, parameters) && all(isfinite, reference) ||
         throw(ArgumentError("parameters and standardised weather must be finite"))
 
     function surface(day)
@@ -24,7 +34,12 @@ function climate_response(parameters::AbstractMatrix{<:Real}, weather::AbstractM
                    for row in eachrow(parameters))
     end
     centre = sum(surface, eachcol(reference)) / size(reference, 2)
-    return [surface(day) - centre for day in eachcol(weather)]
+    function response(weather::AbstractMatrix{<:Real})
+        size(weather, 1) == 2 && all(isfinite, weather) ||
+            throw(ArgumentError("weather needs finite temperature and humidity rows"))
+        return [surface(day) - centre for day in eachcol(weather)]
+    end
+    return response
 end
 
 """

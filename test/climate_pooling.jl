@@ -2,7 +2,7 @@ module ClimatePoolingTests
 using Test
 include("../scripts/synthetic_us_readout_profile.jl")
 include("dual_number.jl")
-using RSVSeasonality: paired_climate_contrast
+using RSVSeasonality: paired_climate_contrast, centred_climate_response
 
 @testset "Pair curves at the same weather before comparing countries" begin
     # The Japanese curve is higher at every point but sees cooler days.
@@ -32,6 +32,8 @@ end
     reference = weather[:, 1:14]
     weights = [0.4 -0.2 0.1 0.3; -0.7 0.8 0.4 -0.25]
     response = climate_response(weights, weather, reference)
+    prepared = centred_climate_response(weights, reference)
+    @test vcat(prepared(weather[:, 1:11]), prepared(weather[:, 12:end])) == response
     @test abs(sum(response[1:14])) < 1e-12
     @test response[15:end] ≈ climate_response(weights, weather[:, 15:end], reference)
     @test_throws ArgumentError climate_response(weights, weather, zeros(2, 0))
