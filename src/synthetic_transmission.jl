@@ -153,6 +153,26 @@ function simulation_transmission(scenario::Symbol, daily_climate::AbstractVector
 end
 
 """
+    local_log_transmission(rng, days; sd, correlation_days)
+
+Draw a stationary daily Gaussian process for an additive term in log
+reproduction potential. `sd` is the marginal standard deviation and
+`correlation_days` is the lag at which the autocorrelation is `exp(-1)`.
+"""
+function local_log_transmission(rng, days::Integer; sd::Real, correlation_days::Real)
+    days > 0 && isfinite(sd) && sd >= 0 && isfinite(correlation_days) && correlation_days > 0 ||
+        throw(ArgumentError("require positive days and correlation time, and nonnegative finite SD"))
+    persistence = exp(-inv(correlation_days))
+    innovation_sd = sd * sqrt(-expm1(-2 / correlation_days))
+    initial = sd * randn(rng)
+    effect = fill(initial, days)
+    for day in 2:days
+        effect[day] = persistence * effect[day - 1] + innovation_sd * randn(rng)
+    end
+    return effect
+end
+
+"""
     simulation_replicate(scenario, role, index)
 
 A stable identifier and RNG seed for a simulation replicate. Use distinct RNG

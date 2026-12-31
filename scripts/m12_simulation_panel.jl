@@ -1,7 +1,8 @@
 module M12SimulationPanel
 
 using Dates, Random, RSVSeasonality, TOML
-using RSVSeasonality: observation_draws, simulation_climate_effect, simulation_climate_centre, simulation_transmission
+using RSVSeasonality: observation_draws, simulation_climate_effect, simulation_climate_centre,
+    simulation_transmission, local_log_transmission
 using SHA: sha256
 using Statistics: median
 
@@ -26,9 +27,17 @@ const CLIMATE_MULTIPLIERS = (; monotonic_multiplier=1.20, rainfall_multiplier=1.
                               moderate_multiplier=1.20, interaction_multiplier=1.05,
                               warm_peak_multiplier=1.20)
 const JAPAN_BASELINE_MULTIPLIER = 1.18
+# Estimated from training-period surveillance by scripts/m12_reporting_noise.jl.
+const WEEKLY_REPORT_DISPERSION = (japan=54.0, us=1800.0)
+const LOCAL_LOG_TRANSMISSION = (sd=0.12, correlation_days=28)
+
 const SHIKOKU = only(fold.targets for fold in geographic_folds() if fold.id == :shikoku)
 const COPIED_TABLES = ("locations.csv", "hhs_members.csv", "weather_daily.csv",
                        "state_population_daily.csv", "demography_daily.csv", "coverage.csv")
+
+# Observation seeds are positive Ints. The high bit reserves a separate
+# namespace for transmission, shared across reporting variants of one replicate.
+transmission_seed(observation_seed) = UInt64(observation_seed) | (UInt64(1) << 63)
 
 function reporting_offsets(locations)
     rng = Xoshiro(REPORTING_OFFSET_SEED)
@@ -93,7 +102,9 @@ function baseline_change_date(location)
     return weeks[26].end_date + Day(1)
 end
 
-function generating_inputs(bundle, scenario, parameters, settings)
+# Omitting the process seed preserves prototype experiments with fixed
+# transmission. The study CLI supplies it unless --legacy-noise is set.
+function generating_inputs(bundle, scenario, parameters, settings; process_seed=nothing)
     locations = bundle.locations
     weather = weather_matrices.(locations)
     reference_days = [day_index(REFERENCE_START, first(loc.dates)):length(loc.dates) for loc in locations]
@@ -114,8 +125,11 @@ function generating_inputs(bundle, scenario, parameters, settings)
     offsets = reporting_offsets(locations)
     delay(mass, first_lag) = DiscreteDelay(settings[mass]; first_lag)
     model = RenewalModel(delay("generation_mass", 1), delay("recovery_mass", 1))
-    observation = Dict("JP" => (; delay=delay("japan_delay_mass", 0), dispersion=parameters["japan_nb2_shape"]),
-                       "US" => (; delay=delay("us_delay_mass", 0), dispersion=parameters["pcr_concentration"]))
+    japan_dispersion = isnothing(process_seed) ? parameters["japan_nb2_shape"] : WEEKLY_REPORT_DISPERSION.japan
+    us_dispersion = isnothing(process_seed) ? parameters["pcr_concentration"] : WEEKLY_REPORT_DISPERSION.us
+    observation = Dict("JP" => (; delay=delay("japan_delay_mass", 0), dispersion=japan_dispersion),
+                       "US" => (; delay=delay("us_delay_mass", 0), dispersion=us_dispersion))
+    process_rng = isnothing(process_seed) ? nothing : Xoshiro(process_seed)
 
     inputs = map(locations, demographies, climate) do loc, demography, effect
         opening_population = populations[loc.id]
@@ -132,12 +146,17 @@ function generating_inputs(bundle, scenario, parameters, settings)
             log_baseline=local_settings.log_baseline, climate_centre=centre, country_code=loc.country_code,
             baseline_change=change, calendar_phase=scenario == :calendar ? phase : nothing,
             calendar_amplitudes=CALENDAR_AMPLITUDES)
+        if !isnothing(process_rng)
+            residual = local_log_transmission(process_rng, length(loc.dates); LOCAL_LOG_TRANSMISSION...)
+            transmission = (; transmission..., local_log_residual=residual,
+                            log_reproduction=transmission.log_reproduction .+ residual)
+        end
         importation = settings["daily_importation_fraction"] * opening_population
         rate = local_settings.reporting_coefficient * get(pcr_medians, loc.id, 1) / opening_population
         return (; loc, demography, initial, importation, transmission, phase, change_date, rate,
                 reporting_offset=offsets[loc.id], observation[loc.country_code]...)
     end
-    return (; inputs, model, waning=settings["daily_waning"], country, reference, centre, pcr_medians)
+    return (; inputs, model, waning=settings["daily_waning"], country, reference, centre, pcr_medians, process_seed)
 end
 
 function reporting_rate(input, variant)
@@ -187,9 +206,10 @@ function write_simulation(staging, panel, draws)
     rngs = [Xoshiro(draw.seed) for draw in draws]
     open(joinpath(staging, "daily_truth.csv"), "w") do daily
         open(joinpath(staging, "weekly_truth.csv"), "w") do weekly
+            residual_column = isnothing(panel.process_seed) ? () : ("local_log_transmission_residual",)
             csv_row(daily, "location_id", "date", "log_climate_effect", "log_baseline",
                     "log_calendar_effect", "log_reproduction_potential", "infections",
-                    "susceptible_at_day_start")
+                    "susceptible_at_day_start", residual_column...)
             csv_row(weekly, "simulation_id", "location_id", "week_start", "week_end",
                     "delayed_infections", "reporting_signal", "expected_count")
             paths = [joinpath(mkdir(joinpath(staging, draw.simulation_id)), "weekly.csv") for draw in draws]
@@ -202,8 +222,9 @@ function write_simulation(staging, panel, draws)
                 t = input.transmission
                 infections = daily_infections(result.trajectory)
                 for (i, day) in enumerate(loc.dates)
+                    residual = isnothing(panel.process_seed) ? () : (t.local_log_residual[i],)
                     csv_row(daily, loc.id, day, t.climate_effect[i], t.baseline[i], t.calendar_effect[i],
-                            t.log_reproduction[i], infections[i], result.trajectory.susceptible[i])
+                            t.log_reproduction[i], infections[i], result.trajectory.susceptible[i], residual...)
                 end
                 for (path, draw, reported) in zip(paths, draws, result.surveillance)
                     open(path, "a") do observations
@@ -283,6 +304,15 @@ function run_record(staging, panel, draws, scenario, role, index, started, revis
         "truth_sha256" => Dict(name => file_sha256(joinpath(staging, name))
                                for name in ("daily_truth.csv", "weekly_truth.csv")),
     )
+    if isnothing(panel.process_seed)
+        record["noise_profile"] = "legacy"
+    else
+        record["noise_profile"] = "weekly_sampling_and_local_transmission"
+        record["local_log_transmission"] = Dict(
+            "seed" => string(panel.process_seed), "rng" => "Xoshiro",
+            "sd" => LOCAL_LOG_TRANSMISSION.sd, "correlation_days" => LOCAL_LOG_TRANSMISSION.correlation_days,
+            "initial_distribution" => "stationary normal", "location_order" => record["locations"])
+    end
     environment = joinpath(dirname(project), "Manifest.toml")
     isfile(environment) && (record["environment_manifest_sha256"] = file_sha256(environment))
     return record
@@ -298,8 +328,9 @@ function local_parameters_record(input)
 end
 
 function main(args)
-    length(args) == 5 ||
-        error("usage: julia --project=. $ENTRY_POINT BUNDLE OUTPUT SCENARIO {smoothing|calibration|evaluation} INDEX")
+    legacy = length(args) == 6 && args[6] == "--legacy-noise"
+    (length(args) == 5 || legacy) ||
+        error("usage: julia --project=. $ENTRY_POINT BUNDLE OUTPUT SCENARIO {smoothing|calibration|evaluation} INDEX [--legacy-noise]")
     bundle_dir, output = abspath.(args[1:2])
     scenario, role = Symbol.(args[3:4])
     index = parse(Int, args[5])
@@ -314,14 +345,16 @@ function main(args)
 
     pins = Dict(name => joinpath(ROOT, PILOT_PINS, name) for name in ("parameters.toml", "run.toml"))
     settings = TOML.parsefile(pins["run.toml"])
-    panel = generating_inputs(bundle, scenario, TOML.parsefile(pins["parameters.toml"]), settings)
+    process_seed = legacy ? nothing : transmission_seed(first(draws).seed)
+    panel = generating_inputs(bundle, scenario, TOML.parsefile(pins["parameters.toml"]), settings; process_seed)
     manifest_path = joinpath(bundle_dir, "manifest.toml")
     manifest = TOML.parsefile(manifest_path)
     input_digests = merge(Dict("m9/$name" => digest for (name, digest) in manifest["files"]),
                           Dict("m9/manifest.toml" => file_sha256(manifest_path)),
                           Dict("$PILOT_PINS/$name" => file_sha256(path) for (name, path) in pins))
     revision = readchomp(`git -C $ROOT rev-parse HEAD`)
-    command = "julia --startup-file=no --project=. $ENTRY_POINT \"\$M9_BUNDLE\" \"\$OUTPUT\" $scenario $role $index"
+    command = "julia --startup-file=no --project=. $ENTRY_POINT \"\$M9_BUNDLE\" \"\$OUTPUT\" $scenario $role $index" *
+              (legacy ? " --legacy-noise" : "")
     mktempdir(mkpath(dirname(output))) do staging
         write_simulation(staging, panel, draws)
         write_manifests(staging, bundle_dir, manifest, draws, revision, command)
