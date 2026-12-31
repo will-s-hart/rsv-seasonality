@@ -124,7 +124,7 @@ end
 """
     RSVSeasonality.second_outbreak_scenarios(model, demography, initial, delay;
                               log_baseline, climate, monotonic_climate, capped_climate,
-                              calibration_days, waning=0, importation=0, ascertainment=1)
+                              calibration_days, calibration_start=1, waning=0, importation=0, ascertainment=1)
 
 Return daily trajectories for the fitted model and four changes. Supply the
 fitted log baseline (scalar or daily vector) and daily log climate effects.
@@ -133,11 +133,14 @@ same weights, each by its own training mean. The capped effect retains the
 original centre from the fitted model and can be `missing` when the intermediate
 reference is unsupported. Keep the fitted local baseline, opening state,
 waning, importation, demography, and ascertainment for each climate change.
-The monotonic comparison uses only the monotonic fit's climate effect.
+The monotonic comparison uses only the monotonic fit's climate effect and
+can be `missing` when that fit is unavailable.
 
 For fixed susceptibility, hold the susceptible proportion at its fitted daily
-mean over days `1:calibration_days`. Use a whole number of seasonal years so
-the endpoints are in the same phase of the seasonal cycle. Adjust the fitted
+mean from model day `calibration_start` through day `calibration_days`. Use a
+whole number of seasonal years so the endpoints of this averaging window are
+in the same phase of the seasonal cycle. Set `calibration_days=missing` when
+there is no such window. Adjust the fitted
 log baseline by one constant so mean infection incidence over the last
 generation-history window of the period equals the mean over the same number
 of prehistory days. Each window spans the last generation lag with positive
@@ -162,12 +165,17 @@ fixed-susceptibility trajectory is the prescribed susceptible proportion.
 function second_outbreak_scenarios(model::RenewalModel, demography::Demography,
                                    initial::InitialState, delay::DiscreteDelay;
                                    log_baseline, climate, monotonic_climate, capped_climate,
-                                   calibration_days::Integer, waning::Real=0, importation=0,
+                                   calibration_days::Union{Integer,Missing}, calibration_start::Integer=1,
+                                   waning::Real=0, importation=0,
                                    ascertainment=1)
     days = model_days(demography)
     generation_lag = _last_positive_lag(model.generation)
-    generation_lag <= calibration_days <= days && !(calibration_days isa Bool) ||
-        throw(ArgumentError("the calibration period must cover the positive-probability generation lags and lie within the simulation"))
+    if !ismissing(calibration_days)
+        1 <= calibration_start <= calibration_days <= days &&
+            calibration_days - calibration_start + 1 >= generation_lag &&
+            !(calibration_days isa Bool || calibration_start isa Bool) ||
+            throw(ArgumentError("the calibration period must cover the positive-probability generation lags and lie within the simulation"))
+    end
     if log_baseline isa AbstractVector
         length(log_baseline) == days ||
             throw(ArgumentError("the log baseline needs one entry per model day"))
@@ -188,20 +196,22 @@ function second_outbreak_scenarios(model::RenewalModel, demography::Demography,
 
     fitted = run_climate(climate)
     no_climate = run_climate(zero.(climate))
-    monotonic = run_climate(monotonic_climate)
+    monotonic = ismissing(monotonic_climate) ? missing : run_climate(monotonic_climate)
     capped = ismissing(capped_climate) ? missing : run_climate(capped_climate)
 
-    fraction = sum(@view fitted.susceptible_fraction[1:calibration_days]) / calibration_days
-    balanced = _balance_fixed_susceptibility(model, fitted.log_reproduction, population, fraction,
-                                             importation, initial.prehistory, calibration_days,
-                                             generation_lag)
-    fixed_susceptibility = if ismissing(balanced)
-        missing
-    else
+    function fixed_susceptibility_run()
+        ismissing(calibration_days) && return missing
+        calibration = calibration_start:calibration_days
+        fraction = sum(view(fitted.susceptible_fraction, calibration)) / length(calibration)
+        balanced = _balance_fixed_susceptibility(model, fitted.log_reproduction, population, fraction,
+                                                 importation, initial.prehistory, calibration_days,
+                                                 generation_lag)
+        ismissing(balanced) && return missing
         run = _scenario_output(fitted.log_reproduction .+ balanced.adjustment, fill(fraction, days),
                                balanced.history, length(initial.prehistory), delay, ascertainment)
-        (; run..., log_baseline_adjustment=balanced.adjustment)
+        return (; run..., log_baseline_adjustment=balanced.adjustment)
     end
+    fixed_susceptibility = fixed_susceptibility_run()
     return (; fitted, no_climate, monotonic, capped, fixed_susceptibility)
 end
 

@@ -62,6 +62,11 @@ julia --startup-file=no --project=environments/pilot-profile \
 Supply `RESPONSE_CSV` as the fourth argument to `plot-figures.R` to also
 draw the preliminary climate panel.
 
+### Fitted climate effects and altered outbreaks
+
+[Figures 2 and 3](figures-two-three.md) give the commands and input formats for
+the standalone climate-response and outbreak-timing figures.
+
 ### Observed outbreaks
 
 Use the staged empirical bundle above as `M9_BUNDLE`. Set `BOUNDARIES`

@@ -65,6 +65,17 @@ end
                                 population[1:calibration_days]) / calibration_days
         @test fixed.susceptible_fraction == fill(expected_fraction, days)
         @test fixed.effective_reproduction ≈ expected_fraction .* exp.(fixed.log_reproduction)
+        seasonal = second_outbreak_scenarios(model, demography, initial, delay;
+            kwargs..., calibration_start=9, monotonic_climate=missing)
+        @test ismissing(seasonal.monotonic)
+        seasonal_fraction = sum(explicit.susceptible[9:calibration_days] ./
+                                population[9:calibration_days]) / (calibration_days - 8)
+        @test seasonal.fixed_susceptibility.susceptible_fraction == fill(seasonal_fraction, days)
+        @test seasonal.fitted == runs.fitted
+        unavailable = second_outbreak_scenarios(model, demography, initial, delay;
+            kwargs..., calibration_days=missing)
+        @test ismissing(unavailable.fixed_susceptibility)
+
         @test !hasproperty(fixed, :recovered) && !hasproperty(fixed, :infected)
         @test fixed.log_reproduction ≈ log_baseline .+ climate .+ fixed.log_baseline_adjustment
         @test sum(fixed.daily_infections[(calibration_days - 1):calibration_days]) ≈
