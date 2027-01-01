@@ -43,12 +43,15 @@ function example_panels(io, weather)
     radius = maximum(abs(z - 1) for curve in weather.curves for z in skipmissing(curve); init=0.05)
     extent = round(radius, RoundUp; sigdigits=1)
     y(z) = 154 - 70 * (z - 1) / extent
+    # Leave space between the endpoint labels of neighbouring axes at print size.
+    panel_width = 168
     for (j, name) in enumerate(MODEL_NAMES)
-        left = 75 + (j-1) * 219
-        x(z) = left + 193 * (z - a) / (b - a)
-        label(io, left + 96, 65, name; bold=true, size=19)
+        centre = 171 + (j-1) * 219
+        left = centre - panel_width / 2
+        x(z) = left + panel_width * (z - a) / (b - a)
+        label(io, centre, 65, name; bold=true, size=19)
         for z in (1 - extent, 1, 1 + extent)
-            line(io, left, y(z), left + 193, y(z); colour=z == 1 ? "#869CA5" : GRID)
+            line(io, left, y(z), left + panel_width, y(z); colour=z == 1 ? "#869CA5" : GRID)
             j == 1 && label(io, left - 8, y(z) + 6, tick(z); anchor="end")
         end
         for z in range(a, b; length=3)
@@ -57,7 +60,7 @@ function example_panels(io, weather)
         estimate = weather.curves[j+1]
         draw_curve(io, x.(weather.x), y.(estimate), TEAL, "none")
         draw_curve(io, x.(weather.x), y.(weather.curves[1]), INK, "8 5")
-        all(ismissing, estimate) && label(io, left + 96, 110, "No estimate"; colour=RUST)
+        all(ismissing, estimate) && label(io, centre, 110, "No estimate"; colour=RUST)
     end
     label(io, 610, 274, "Temperature and specific humidity together (standard deviations from their means)"; size=18)
 end

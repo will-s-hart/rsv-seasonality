@@ -27,14 +27,21 @@ deviations from its mean. A multiplier of one means unchanged transmission
 relative to the joint mean weather. Gaps indicate unavailable values.
 T×H denotes the product of standardised temperature and specific humidity.
 
-B compares the root mean square errors in the centred daily log climate
-effect. C compares the mean absolute errors in the number of outbreaks per
-seasonal year in expected surveillance. Both panels illustrate comparisons
-across 47 Japanese prefectures and ten US regions in 2013–2017. Within each
-dataset we subtract the formula's error from the network's error. Negative
-values favour the network. Dots show the median difference and lines span
-the 2.5th to 97.5th percentiles across paired datasets. These intervals
-describe variation between datasets. A single pair gives a dot alone.
+B and C illustrate comparisons across 47 Japanese prefectures and ten US
+regions in 2013–2017. B compares root mean square errors in the centred
+daily log climate effect. We use the same days for the true and fitted
+effects, giving equal weight to each location and to each day within a
+location. C compares the number of outbreaks per seasonal year in the
+expected surveillance series from the generating and fitted models. We
+average absolute differences in counts over the same location-years for
+all models. Each location’s seasonal years start in its quietest week,
+determined from that dataset’s simulated reports.
+
+Within each dataset we subtract the formula’s error from the network’s
+error. Negative values favour the network. Dots show the median difference
+and lines span the 2.5th to 97.5th percentiles across paired datasets.
+These intervals describe variation between datasets. A single pair gives
+a dot alone.
 The numbers give the median errors for the network (N) and formula (F)
 on the same pairs, followed by the number of pairs. Failed or absent fits
 are counted separately for each model. An unavailable outbreak count can
