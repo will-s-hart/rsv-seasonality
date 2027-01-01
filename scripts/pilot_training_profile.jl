@@ -223,13 +223,14 @@ function local_predictions(row, weights, nuisance)
     return local_predictions(row, coefficients, nuisance, row.features)
 end
 
-function local_predictions(row, coefficients, nuisance, features; waning=WANING)
+function local_predictions(row, coefficients, nuisance, features; waning=WANING, reject_excess_exits=false)
     delay = training_is_japan(row) ? DELAYS.japan : DELAYS.us
     result = training_reports(coefficients, features, row.demo, MODEL, delay;
                               intercept=nuisance[1], susceptible_fraction=opening_susceptible_fraction(nuisance),
                               prehistory_daily_fraction=exp(nuisance[3]), log_reporting=nuisance[4],
                               waning, importation_fraction=IMPORTATION_FRACTION,
-                              prehistory_days=HISTORY_DAYS)
+                              prehistory_days=HISTORY_DAYS, reject_excess_exits)
+    isnothing(result) && return nothing
     return weekly_totals(result.daily, row.weeks), result.trajectory
 end
 

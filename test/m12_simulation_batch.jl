@@ -203,3 +203,7 @@ end
         @test TOML.parsefile(joinpath(path, "run.toml"))["reason"] == "paired free fit is unusable"
     end
 end
+
+module FigureFourCheckpointTests
+include("m12_figure_four_errors.jl")
+end

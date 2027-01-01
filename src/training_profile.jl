@@ -1,7 +1,8 @@
 """
     training_reports(weights, features, demography, model, delay;
                      intercept, susceptible_fraction, prehistory_daily_fraction,
-                     log_reporting, waning, importation_fraction, prehistory_days=40)
+                     log_reporting, waning, importation_fraction, prehistory_days=40,
+                     reject_excess_exits=false)
 
 Expected daily reported infections for a native-start training trajectory.
 `features` has one row per fixed climate feature and one column per model day;
@@ -11,11 +12,13 @@ infection prehistory (oldest first). Reporting is a local multiplicative scale.
 Advance every day; select likelihood weeks separately, without resetting state.
 Returns daily reports and the trajectory so callers can audit its opening and
 population balance. All fitted numerical arguments retain their element type.
+Pass `reject_excess_exits=true` to propagate an infeasible renewal trial as `nothing`.
 """
 function training_reports(weights::AbstractVector{<:Real}, features::AbstractMatrix{<:Real},
                           demography::Demography, model::RenewalModel, delay::DiscreteDelay;
                           intercept, susceptible_fraction, prehistory_daily_fraction,
-                          log_reporting, waning, importation_fraction, prehistory_days=40)
+                          log_reporting, waning, importation_fraction, prehistory_days=40,
+                          reject_excess_exits=false)
     size(features) == (length(weights), model_days(demography)) ||
         throw(ArgumentError("features must cover every native model day"))
     0 <= susceptible_fraction <= 1 || throw(ArgumentError("invalid susceptible fraction"))
@@ -30,7 +33,8 @@ function training_reports(weights::AbstractVector{<:Real}, features::AbstractMat
          for t in axes(features, 2)]
     end
     trajectory = simulate_renewal(model, log_reproduction, demography, initial;
-                                 waning, importation=importation_fraction * population)
+                                 waning, importation=importation_fraction * population, reject_excess_exits)
+    isnothing(trajectory) && return nothing
     daily = exp(log_reporting) .* delayed_infections(trajectory, delay)
     return (; daily, trajectory)
 end

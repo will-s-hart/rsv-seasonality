@@ -125,8 +125,11 @@ function fit_expected_reports(row, weights, nuisance, japan_offset; waning=WANIN
     return expected_from_features(row, local_weights, nuisance, features, japan_offset; waning)
 end
 
-function expected_from_features(row, local_weights, nuisance, features, japan_offset; waning)
-    means, trajectory = local_predictions(row, local_weights, nuisance, features; waning)
+function expected_from_features(row, local_weights, nuisance, features, japan_offset;
+                                waning, reject_excess_exits=false)
+    result = local_predictions(row, local_weights, nuisance, features; waning, reject_excess_exits)
+    isnothing(result) && return nothing
+    means, trajectory = result
     if japan_offset && training_is_japan(row)
         means = [mean * obs.sites.network_sites for (mean, obs) in zip(means, row.observations)]
     end
@@ -202,8 +205,11 @@ function training_location_loglikelihood(row, weights, nuisance, japan_offset, s
                                          waning, response=nothing)
     local_weights, features = prepared_features(view(weights, row.weights), row.features, response)
     valid_training_trial(row.features, features, nuisance) || return oftype(first(features), -Inf)
-    means, _ = expected_from_features(row, local_weights, nuisance, features, japan_offset; waning)
-    return training_week_loglikelihood(row, means, shape, concentration)
+    result = expected_from_features(row, local_weights, nuisance, features, japan_offset;
+                                    waning, reject_excess_exits=true)
+    # The scalar objective and compressed gradient both reject non-finite scores.
+    isnothing(result) && return oftype(first(nuisance), -Inf)
+    return training_week_loglikelihood(row, first(result), shape, concentration)
 end
 
 function training_scores(panel, fit, japan_offset, waning)

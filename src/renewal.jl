@@ -294,7 +294,7 @@ end
 
 """
     simulate_renewal(model, log_reproduction, demography, initial;
-                     waning=0, importation=0)
+                     waning=0, importation=0, reject_excess_exits=false)
 
 Simulate daily infections for `D = model_days(demography)` days. On day `t`:
 
@@ -309,10 +309,13 @@ Simulate daily infections for `D = model_days(demography)` days. On day `t`:
 
 `log_reproduction` carries every transmission modifier, e.g.
 `alpha_r + f(climate) + gamma' z`. Returns a [`RenewalTrajectory`](@ref).
+With `reject_excess_exits=true`, return `nothing` if the trial trajectory
+leaves too few susceptible and recovered people for the demographic exits.
+All other input and model errors still throw.
 """
 function simulate_renewal(model::RenewalModel, log_reproduction::AbstractVector{<:Real},
                           demography::Demography, initial::InitialState;
-                          waning::Real=0, importation=0)
+                          waning::Real=0, importation=0, reject_excess_exits::Bool=false)
     days = model_days(demography)
     length(log_reproduction) == days ||
         throw(ArgumentError("log_reproduction needs one entry per model day"))
@@ -369,8 +372,10 @@ function simulate_renewal(model::RenewalModel, log_reproduction::AbstractVector{
 
         pool = susceptible_after + recovered_after
         net_exits = population[t] + births[t] - population[t + 1]
-        net_exits <= pool ||
+        if !(net_exits <= pool)
+            reject_excess_exits && return nothing
             throw(ArgumentError("net exits on day $(t) exceed the susceptible and recovered pools"))
+        end
         remaining_fraction = iszero(pool) ? one(pool) : 1 - net_exits / pool
         # With no residents in either pool, net immigrants enter susceptible.
         susceptible_arrivals = iszero(pool) ? births[t] - net_exits : births[t]

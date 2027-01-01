@@ -31,8 +31,10 @@ function tuning_logscore(f, result, locations; record_week=(id, week, score) -> 
         window = m10_weather_window(site, full.days)
         effect = RSVSeasonality._apply_climate_reference(curve, window, result.reference)
         isnothing(change) || (effect[change:end] .+= fit.weights[last(row.weights)])
-        means, _ = local_predictions(full, [1], fit.locals[i], reshape(effect, 1, :);
-                                     waning)
+        prediction = local_predictions(full, [1], fit.locals[i], reshape(effect, 1, :);
+                                       waning, reject_excess_exits=true)
+        isnothing(prediction) && return missing
+        means, _ = prediction
         dispersion = (; shape=training_location_shape(fit.shape, row), fit.concentration)
         for t in held
             obs = full.observations[t]

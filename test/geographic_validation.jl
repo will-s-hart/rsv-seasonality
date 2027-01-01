@@ -326,4 +326,8 @@ end
         key = (target.id, week.start_date, week.end_date)
         @test predictions[key].distribution.mu ≈ week.denominator * sum(training.daily[week.days])
     end
+    crash = Demography(vcat(100_000.0, fill(0.01, 14)), zeros(14))
+    unavailable = GeographicTarget(target.id, "JP", dates, (), crash, true, weeks)
+    @test ismissing(geographic_renewal_predictions(unavailable, parameters, zeros(14),
+                                                   model, delay, 10.0; importation_fraction))
 end

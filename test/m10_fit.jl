@@ -59,6 +59,29 @@ end
     end
 end
 
+@testset "Demographically infeasible trials reject the whole objective and gradient" begin
+    rows = monotonic_example(; through=Date(2013, 3, 31))
+    original = m10_problem(rows, ClimateNetwork())
+    z = only(m10_starts(original; starts=1))
+    # Force infeasibility in just one location. The remaining locations
+    # still have finite likelihoods, but must contribute no derivatives.
+    site = last(rows)
+    n = length(site.days)
+    demo = Demography(vcat(first(site.demo.population), fill(0.001, n)), zeros(n))
+    panel = [rows[1:end-1]; (; site..., demo)]
+    f = m10_problem(panel, ClimateNetwork())
+    scores = training_scores(f.panel, f.decode(z), f.offset, f.settings.waning)
+    @test all(isfinite, scores[1:end-1]) && last(scores) == -Inf
+    @test f(z) == rejected_trial(z[1:f.nweights])
+    g = optimizer_gradient(f, z)(similar(z), z)
+    @test g == ForwardDiff.gradient(f, z)
+    @test all(iszero, g[f.nweights+1:end])
+    step = zeros(length(z))
+    step[1] = 0.01
+    @test (f(z+step) - f(z-step)) / 0.02 ≈ g[1] atol=0.02
+    @test original(z) < 1e12
+end
+
 @testset "Regional trial guard uses the type of log reproduction" begin
     row = only(monotonic_example(; locations=1, prefectures=1, through=Date(2013, 1, 31)))
     climate = (; row.climate..., shares=Float32.(row.climate.shares))

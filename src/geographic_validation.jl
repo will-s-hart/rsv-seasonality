@@ -224,7 +224,8 @@ population, as in the fitted renewal model. Predict Japan reports with a
 sentinel-site offset and NB2 shape, and US PCR positivity with
 the observed test denominator and beta-binomial concentration. Keys are
 `(location_id, start_date, end_date)` and each value carries the denominator
-used. A target without required daily inputs can return `missing`.
+used. A target without required daily inputs or with infeasible demographic
+exits under the transferred parameters returns `missing`.
 """
 function geographic_renewal_predictions(target::GeographicTarget, parameters::GeographicLocalParameters,
                                         climate_effect, model::RenewalModel, delay::DiscreteDelay,
@@ -245,7 +246,8 @@ function geographic_renewal_predictions(target::GeographicTarget, parameters::Ge
         throw(ArgumentError("a baseline change needs a prescribed model day"))
     end
     trajectory = simulate_renewal(model, log_reproduction, demography, initial; waning,
-                                  importation=importation_fraction * n)
+                                  importation=importation_fraction * n, reject_excess_exits=true)
+    isnothing(trajectory) && return missing
     scale = exp(parameters.log_reporting_scale)
     _check_observation_scale(scale)
     weeks = filter(_geographic_exposed, target.weeks)

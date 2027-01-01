@@ -85,6 +85,9 @@ end
                                                 importation=zeros(days - 1))
     crash = Demography(vcat(1000.0, fill(1.0, days)), zeros(days))
     @test_throws ArgumentError simulate_renewal(model, log_reproduction, crash, initial)
+    @test isnothing(simulate_renewal(model, log_reproduction, crash, initial; reject_excess_exits=true))
+    @test_throws ArgumentError simulate_renewal(model, log_reproduction, crash, initial;
+                                                waning=1, reject_excess_exits=true)
 end
 
 @testset "Exponential growth matches the Euler-Lotka rate" begin

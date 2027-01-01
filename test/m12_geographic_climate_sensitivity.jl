@@ -42,3 +42,7 @@ using .M12GeographicClimateSensitivity: compare_geographic_climate_effects
     @test_throws ArgumentError compare_geographic_climate_effects([weather; [hokkaido]], full, refits)
     @test_throws ArgumentError compare_geographic_climate_effects(weather, full, Dict(:unplanned => full))
 end
+
+module GeographicPredictionTests
+include("m13_geographic_prediction.jl")
+end
