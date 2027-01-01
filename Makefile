@@ -52,6 +52,7 @@ test-profile-setup:
 	$(JL) $(PROFILE) -e 'using Pkg; Pkg.instantiate()'
 
 test-profile-pilot_training_profile: PROFILE_TEST_THREADS = --threads=4
+test-profile-m12_simulation_batch: PROFILE_TEST_THREADS = --threads=4
 
 $(PROFILE_TARGETS): test-profile-%: test/%.jl | test-profile-setup
 	$(JL) $(PROFILE_TEST_THREADS) $(PROFILE) $<
