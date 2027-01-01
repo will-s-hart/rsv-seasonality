@@ -263,9 +263,9 @@ function time_figure_example(fitdir, output)
     simulation = joinpath(output, "simulation")
     cp(source, simulation)
     starts, iterations = 8, 500
+    record = m10_record(problem.panel, started, starts, iterations)
     @info "Fitting simulated surveillance from ordinary starts" locations=length(problem.panel) starts iterations
     elapsed = @elapsed result = m10_fit(problem; starts, iterations)
-    record = m10_record(problem.panel, started, starts, iterations)
     record["synthetic"] = true
     record["command"] = "julia --startup-file=no --project=environments/pilot-profile --threads=8 " *
         "$FIGURE_SCRIPT time \"\$SIMULATION_DIR\" \"\$FIT_DIR\""
