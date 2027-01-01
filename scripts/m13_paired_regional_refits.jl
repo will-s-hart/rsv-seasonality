@@ -121,7 +121,13 @@ end
 
 function refit_candidate(fit_problem, panel, settings, model, direction; shared=nothing)
     problem = paired_regional_problem(panel, settings, model, direction)
-    seed, starts = settings["optimiser_seed"], settings["starts"]
+    record, _ = regional_candidate(fit_problem, problem; shared, starts=settings["starts"],
+        seed=settings["optimiser_seed"], iterations=settings["initial_iterations"])
+    return record
+end
+
+# Geographic tuning also needs the fitted response to predict the next year.
+function regional_candidate(fit_problem, problem; starts, seed, iterations, shared=nothing)
     warm = shared !== nothing
     attempted_starts = 0
     start_records = Dict{String,Any}[]
@@ -131,13 +137,13 @@ function refit_candidate(fit_problem, panel, settings, model, direction; shared=
         warm && pushfirst!(initial, paired_local_start(problem, shared))
         attempted_starts = length(initial)
         fit_problem(problem; starts=attempted_starts, seed,
-                    iterations=settings["initial_iterations"], initial, search_starts)
+                    iterations, initial, search_starts)
     catch err
         numerical_error = numerical_refit_error(err)
         isnothing(numerical_error) && rethrow()
         return Dict("status" => "unusable", "failure" => "numerical_fit_error",
                     "error" => sprint(showerror, numerical_error), "shared_warm_start" => warm,
-                    "attempted_starts" => attempted_starts, "starts" => start_records)
+                    "attempted_starts" => attempted_starts, "starts" => start_records), missing
     end
     isempty(start_records) && append!(start_records, refit_start_record.(result.runs))
     fit = result.fit
@@ -160,7 +166,7 @@ function refit_candidate(fit_problem, panel, settings, model, direction; shared=
         "shared_warm_start" => warm, "attempted_starts" => attempted_starts,
         "starts" => start_records))
     isempty(failure) || (record["failure"] = failure)
-    return record
+    return record, isempty(failure) ? result : missing
 end
 
 fit_available(record) = record["status"] == "ok"

@@ -45,6 +45,63 @@ Supply `LocationNetwork(shared)` for a penalised location input. Give `m10_probl
 
 ## Score prediction for locations left out of fitting
 
+[Fit and predict one group](m13_geographic_fits.jl) at a time. Use the
+same 2013–2017 [bundle](../data/m9/README.md#reading-the-bundle-for-fitting)
+and output root throughout. Use a new root for each simulated dataset.
+The main fits and simulation study await Methods approval.
+
+```sh
+for group in hokkaido tohoku kanto chubu kinki chugoku shikoku kyushu okinawa \
+             hhs_1_2 hhs_3_4 hhs_5_7 hhs_6_8 hhs_9_10
+do
+  julia --startup-file=no --project=environments/pilot-profile --threads=4 \
+    scripts/m13_geographic_fits.jl "$BUNDLE" "$group" "$OUT"
+done
+julia --startup-file=no --project=environments/pilot-profile \
+  scripts/m13_geographic_fits.jl "$BUNDLE" summary "$OUT"
+```
+
+Each group directory contains `run.toml` and `weekly.csv`. Both networks
+use retained locations alone to estimate the weather scale, centre the
+response, fit on 2013–2016 and select smoothing from 2017 predictions.
+All four strengths (0, 1, 10, 100) must qualify. Ties favour less smoothing.
+Both monotonic directions must qualify at each strength and again when
+refitting on 2013–2017. The direction with the higher penalised likelihood
+wins at each fit. The [transfer rule](../src/geographic_validation.jl)
+uses same-country donors and the target's population and testing volume.
+
+The weekly file gives the mean case count and negative-binomial shape in
+Japan, or the positivity probability and beta-binomial concentration in
+the US, for each model. It contains no target counts. The
+[collector](m13_geographic_runs.jl) reads these distributions by group,
+location and week, checks the bundle and settings, then supplies
+`prediction_pairs` below. It writes the Figure 5 files under `$OUT/summary`.
+A simulated bundle with a simulation ID also yields one row in
+`geographic-pass.csv`. Absent groups and unusable fits leave gaps. Run
+the summary once all intended groups have finished. It creates the
+`summary` directory.
+
+### Separate simulated omission
+
+For one simulated draw use its bundle directory, for example
+`SIM_BUNDLE="$PANEL/$SIMULATION_ID"`. This command omits Yamaguchi and
+all seven Kyushu prefectures together. It rejects empirical bundles.
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile --threads=4 \
+  scripts/m13_geographic_fits.jl "$SIM_BUNDLE" kyushu_yamaguchi "$OUT"
+```
+
+`kyushu_yamaguchi/outbreaks.csv` compares outbreaks in simulated reports
+and each model's expected cases per sentinel. The simulated reports set
+the quietest week before the series are restricted to common weeks for
+peak detection. A failed fit leaves its own counts blank. A gap in an
+available series leaves the season blank for all comparisons. The summary
+reads only the 14 groups above, so this omission never contributes to
+either country's score.
+
+### Using weekly distributions directly
+
 Use [m13_geographic_prediction.jl](m13_geographic_prediction.jl) after both
 retained fits have predicted weekly surveillance in each group. Set `bundle`
 to the analysis bundle. Set `prediction_pairs` to a dictionary keyed by

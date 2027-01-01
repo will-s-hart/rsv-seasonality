@@ -61,7 +61,8 @@ direction in the full refit. Return all diagnostics and withhold selection
 if any required fit or score is unavailable.
 """
 function tune_network(locations, model; grid=(0, 1, 10, 100), units=4, rainfall=false,
-                      change=false, starts=8, seed=SEED, iterations=500, immunity_days=nothing)
+                      change=false, starts=8, seed=SEED, iterations=500, immunity_days=nothing,
+                      fit_problem=m10_fit, score_problem=tuning_logscore)
     model in (:free, :monotonic, :varying) || throw(ArgumentError("unknown network comparison"))
     !isempty(grid) && allunique(grid) && all(x -> isfinite(x) && x >= 0, grid) ||
         throw(ArgumentError("invalid smoothing grid"))
@@ -71,10 +72,10 @@ function tune_network(locations, model; grid=(0, 1, 10, 100), units=4, rainfall=
             base = ClimateNetwork(units; direction, rainfall)
             net = model === :varying ? LocationNetwork(base) : base
             problem = m10_problem(inputs.panel, net; smoothing, change, immunity_days)
-            result = m10_fit(problem; starts, seed, iterations)
+            result = fit_problem(problem; starts, seed, iterations)
             (; direction, problem, result)
         end
-        qualified = all(c -> c.result.diagnostics["converged"], candidates)
+        qualified = all(c -> !ismissing(c.result) && c.result.diagnostics["converged"], candidates)
         selected = qualified ? argmax(c -> c.result.fit.score, candidates) : missing
         return (; candidates, selected)
     end
@@ -82,7 +83,7 @@ function tune_network(locations, model; grid=(0, 1, 10, 100), units=4, rainfall=
     trials = map(grid) do smoothing
         (; candidates, selected) = estimate(training, smoothing)
         score = ismissing(selected) ? missing :
-            tuning_logscore(selected.problem, selected.result, locations)
+            score_problem(selected.problem, selected.result, locations)
         (; smoothing, score, candidates, selected)
     end
     smoothing = smoothing_choice(trials)
