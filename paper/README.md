@@ -21,6 +21,9 @@ build the PDF. Generating figures from the source data is a separate step.
 
 ## Reproduce the figures
 
+[Figure 4](figure-four.md) compares the network and simple formulas on mock
+data and describes how to supply simulation summaries.
+
 ### Weekly surveillance panels
 
 Set `M9_BUNDLE` to the full empirical bundle staged on 29 December 2026
