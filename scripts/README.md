@@ -349,6 +349,43 @@ known shape flag. This gives one panel-wide decision per dataset. A
 missing fit or shape stays unresolved even when the other criterion
 fails. The same interval and possible-frequency calculations apply.
 
+### Export the local-response comparisons from saved simulation fits
+
+Set `WEATHER_COVERAGE` to the directory written by
+[`m12_simulation_weather.jl`](m12_simulation_weather.jl) for the same
+2013–2017 weather as the simulations. Pass the three batch output directories
+for the reference configuration from the [simulation fitter in #742](https://github.com/will-s-hart/rsv-seasonality/pull/742).
+
+```sh
+julia --startup-file=no --project=. scripts/m12_local_response_export.jl \
+  "$WEATHER_COVERAGE" shared "$PAIRS" \
+  "$CALIBRATION_BATCH" "$MONOTONIC_EVALUATION_BATCH" "$REPORTING_EVALUATION_BATCH"
+julia --startup-file=no --project=environments/pilot-profile scripts/simulation_detection_summary.jl \
+  --planned-study --local-responses "$PAIRS/calibration.csv" "$PAIRS/evaluation.csv" 0.05 "$SUMMARY"
+```
+
+Use fresh output directories. The exporter reads the planned datasets from
+the batch run records and the selected fits from their checkpoints. It pairs
+the saved unpenalised likelihoods only when both fits cover the same eligible
+native weeks, with at least one week per retained location. It keeps pending,
+failed and blocked fits on the roster. `fit_coverage.csv` gives the two fit
+statuses, weeks and available gains for Japan and the US.
+
+The evaluation file labels the reference and between-location reporting
+draws separately. `weather_contrasts.csv` gives each covered location's
+change in log transmission for the three reference transitions and the range
+across locations. The exporter evaluates each reference point on the fitted
+weather scale and uses the fitted location input. A range of at least
+`log(1.10)` supplies shape evidence when the comparable transitions are
+complete. Missing coverage or fitted effects leave the shape field blank
+while retaining any usable gain. Calibration uses only the paired likelihoods.
+
+For the Japan baseline-change sensitivity, run the exporter separately with
+configuration `japan_baseline_change` and its calibration batch. The planned
+batches supply a separate calibration file for that configuration. Its
+evaluation file has only a header because the study plans no evaluation
+draws fitted with that configuration.
+
 ## Export reported outbreaks by seasonal year
 
 Set `M9_BUNDLE` to the staged 2013–2017 study bundle and choose a new output

@@ -6,7 +6,7 @@ PYTHON ?= python3
 JL = $(JULIA) --startup-file=no
 PROFILE = --project=environments/pilot-profile
 PROFILE_REFITS = test-profile-pilot_recovery_null_refit test-profile-pilot_recovery_grid_summary \
-	test-profile-simulation_detection_summary
+	test-profile-simulation_detection_summary test-profile-m12_local_response_export
 PROFILE_FIT_AND_PREDICT = test-profile-pilot_training_profile test-profile-pilot_tuning_score \
 	test-profile-pilot_temporal_predictions test-profile-pilot_same_country_predictions \
 	test-profile-pilot_temporal_shared_neural test-profile-pilot_hokkaido_joint_contrast
