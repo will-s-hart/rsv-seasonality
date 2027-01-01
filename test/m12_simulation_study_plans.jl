@@ -23,7 +23,7 @@ end
         panels, plans = joinpath.(scratch, ("missing panels", "plans"))
         Study.write_study_plans(panels, plans)
         @test Set(readdir(plans)) == Set(["smoothing.toml", "workload.csv"])
-        read_plan(name) = Batch.read_batch_plan(joinpath(plans, name * ".toml"))
+        read_plan(name, directory=plans) = Batch.read_batch_plan(joinpath(directory, name * ".toml"))
         smoothing = read_plan("smoothing")
         @test smoothing.role === :smoothing
         @test Set(config.name for config in smoothing.configurations) ==
@@ -36,18 +36,40 @@ end
         @test planned_work(smoothing) == (3520, 28800)
 
         strengths = joinpath(scratch, "strengths.toml")
-        write(strengths, """
+        shared_strengths = """
             [shared]
             free = 1
             monotonic = 10
             [rainfall]
             free = 0
-            """)
+            [japan_baseline_change]
+            free = 100
+            monotonic = 1
+            """
+        write(strengths, shared_strengths)
         Study.write_study_plans(panels, plans; strengths_path=strengths)
-        @test Set(readdir(plans)) == Set(["smoothing.toml", "workload.csv", "evaluation-other-constant.toml",
-                                        "evaluation-seasonal-reporting.toml"])
+        @test Set(readdir(plans)) == Set(["smoothing.toml", "workload.csv", "calibration-shared.toml",
+                                        "calibration-japan-baseline-change.toml", "evaluation-monotonic.toml",
+                                        "evaluation-other-constant.toml", "evaluation-seasonal-reporting.toml"])
+        shared_calibration = read_plan("calibration-shared")
+        japan_calibration = read_plan("calibration-japan-baseline-change")
+        monotonic = read_plan("evaluation-monotonic")
+        @test length(shared_calibration.datasets) == length(japan_calibration.datasets) == length(monotonic.datasets) == 100
+        @test all(p -> only(p.configurations).models == [:free, :monotonic],
+                  (shared_calibration, japan_calibration))
+        @test only(monotonic.configurations).models == [:free, :monotonic, Study.FORMULAS...]
+        @test planned_work(shared_calibration) == (300, 2400)
+        @test planned_work(monotonic) == (700, 5600)
 
-        write(strengths, """
+        formula_only = joinpath(scratch, "formula-only")
+        write(strengths, "[shared]\nfree = 1\n")
+        Study.write_study_plans(panels, formula_only; strengths_path=strengths)
+        @test Set(readdir(formula_only)) == Set(["smoothing.toml", "workload.csv",
+                                               "evaluation-monotonic.toml", "evaluation-other-constant.toml"])
+        @test only(read_plan("evaluation-monotonic", formula_only).configurations).models ==
+              [:free, Study.FORMULAS...]
+
+        full_strengths = """
             [shared]
             free = 1
             monotonic = 10
@@ -59,9 +81,13 @@ end
             free = 100
             monotonic = 1
             varying = 10
-            """)
-        Study.write_study_plans(panels, plans; strengths_path=strengths)
-        calibration = read_plan.(("calibration-shared", "calibration-rainfall", "calibration-japan-baseline-change"))
+            """
+        write(strengths, full_strengths)
+        @test_throws "plan changed" Study.write_study_plans(panels, plans; strengths_path=strengths)
+        full = joinpath(scratch, "full")
+        Study.write_study_plans(panels, full; strengths_path=strengths)
+        full_plan(name) = read_plan(name, full)
+        calibration = full_plan.(("calibration-shared", "calibration-rainfall", "calibration-japan-baseline-change"))
         @test all(p -> p.role === :calibration && length(p.datasets) == 100, calibration)
         @test all(p -> p.datasets == first(calibration).datasets, calibration)
         @test all(d -> d.scenario === :monotonic && d.reporting === :constant, first(calibration).datasets)
@@ -70,8 +96,10 @@ end
         @test sum(first ∘ planned_work, calibration) == 1100
         @test sum(last ∘ planned_work, calibration) == 9000
 
-        reference, other, seasonal, between = read_plan.(("evaluation-monotonic", "evaluation-other-constant",
+        reference, other, seasonal, between = full_plan.(("evaluation-monotonic", "evaluation-other-constant",
                                                           "evaluation-seasonal-reporting", "evaluation-between-location-reporting"))
+        @test shared_calibration.datasets == first(calibration).datasets
+        @test monotonic.datasets == reference.datasets
         evaluation = (reference, other, seasonal, between)
         @test all(p -> p.role === :evaluation, evaluation)
         @test length.(getproperty.(evaluation, :datasets)) == (100, 220, 100, 100)
@@ -103,10 +131,23 @@ end
         @test only(j for j in reference_jobs if j.model === :free).strength == 1
         @test [j.strength for j in reference_jobs if j.model === :monotonic] == [10, 10]
         @test only(j for j in reference_jobs if j.model === :varying).strength == 0
+        @test read(joinpath(plans, "workload.csv")) == read(joinpath(full, "workload.csv"))
         @test count_workload(joinpath(plans, "workload.csv"), 8) == 7460
         @test count_workload(joinpath(plans, "workload.csv"), 10) == 60720
+        @test "evaluation-between-location-reporting,evaluation,shared,varying,100,1,1,100,9,900" in
+              readlines(joinpath(plans, "workload.csv"))
+
+        # A complete directory is reusable with identical inputs, but a
+        # deferred or reduced plan must never leave stale files silently.
+        Study.write_study_plans(panels, full; strengths_path=strengths)
+        files = Dict(name => read(joinpath(full, name)) for name in readdir(full))
+        write(strengths, replace(full_strengths, "varying = 0\n" => ""))
+        @test_throws "plan changed" Study.write_study_plans(panels, full; strengths_path=strengths)
+        @test_throws "plan changed" Study.write_study_plans(panels, full)
+        @test Dict(name => read(joinpath(full, name)) for name in readdir(full)) == files
 
         wide = joinpath(scratch, "wide")
+        write(strengths, full_strengths)
         open(strengths, "a") do io
             for name in ("shared_8", "rainfall_8", "japan_baseline_change_8")
                 println(io, "[$name]\nfree = 10\nmonotonic = 100")

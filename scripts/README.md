@@ -147,10 +147,19 @@ varying = 0
 
 Use `[rainfall]` with `free` and `monotonic`, and
 `[japan_baseline_change]` with `free`, `monotonic` and `varying`. Omit a
-value when smoothing is unresolved. Each full-period plan is written
-once its required strengths are available. The command lists each plan
-awaiting a selection. Keep the plan directory when supplying newly
-resolved strengths and use a fresh directory for changed settings.
+value when smoothing is unresolved. Each full-period plan includes the
+comparisons whose network strengths are available. Detection needs
+`free` and `monotonic`, formula recovery needs `free`, and the
+location-specific comparison needs `free` and `varying`. Comparisons
+awaiting strengths remain in the planned workload. The command lists
+the unresolved selections and writes a plan only when at least one
+comparison can run.
+
+Keep the plan directory when supplying selections that only add files.
+If a selection would change the contents or availability of a previously
+written plan, the command rejects the rerun. Use a fresh plan directory
+for those selections, and a fresh batch output directory for each changed
+plan.
 
 ```sh
 julia --startup-file=no --project=. scripts/m12_simulation_study_plans.jl \
@@ -160,6 +169,7 @@ julia --startup-file=no --project=. scripts/m12_simulation_study_plans.jl \
 The calibration plans reuse the same 100 independent constant-reporting
 monotonic datasets to compare the networks under each fitting configuration.
 The four evaluation plans group fits by the surveillance draws they use.
+With all required selections supplied, they include the following fits.
 
 - `evaluation-monotonic.toml` fits both shared networks, the
   location-specific network and the four formulas to the 100 constant-reporting
@@ -179,7 +189,8 @@ shared-network detection comparison uses the batch comparison CSVs from
 `evaluation-monotonic`, `evaluation-other-constant` and
 `evaluation-seasonal-reporting`. For the local-response comparison, use
 paired `free` and `varying` fits from `calibration-shared`,
-`evaluation-monotonic` and `evaluation-between-location-reporting`.
+`evaluation-monotonic` and `evaluation-between-location-reporting` after
+the local-response strength is available.
 
 After approval and once the necessary inputs are available, pass each named
 plan to the batch fitter with its own output directory. For example, set

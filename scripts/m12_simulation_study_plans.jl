@@ -11,19 +11,22 @@ const ITERATIONS = 500
 const DETECTION = (:free, :monotonic)
 const LOCAL_RESPONSES = (:free, :varying)
 const FORMULAS = (:linear, :linear_product, :quadratic, :quadratic_product)
+const FORMULA_RECOVERY = (:free, FORMULAS...)
 const NETWORKS = (:free, :monotonic, :varying)
 
-configuration(name, models; rainfall=false, change=false, units=4) =
-    (; name, models, rainfall, change, units)
+comparison_models(comparisons) = Tuple(unique(Iterators.flatten(comparisons)))
+
+configuration(name, comparisons; rainfall=false, change=false, units=4) =
+    (; name, comparisons, models=comparison_models(comparisons), rainfall, change, units)
 
 # The four-unit baseline-change fits also supply the local-response cutoff
 # for that sensitivity. The eight-unit checks compare shared responses.
 function study_configurations(eight_units)
-    configs = [configuration("shared", NETWORKS),
-               configuration("rainfall", DETECTION; rainfall=true),
-               configuration("japan_baseline_change", NETWORKS; change=true)]
+    configs = [configuration("shared", (DETECTION, LOCAL_RESPONSES)),
+               configuration("rainfall", (DETECTION,); rainfall=true),
+               configuration("japan_baseline_change", (DETECTION, LOCAL_RESPONSES); change=true)]
     if eight_units
-        append!(configs, [configuration(config.name * "_8", DETECTION;
+        append!(configs, [configuration(config.name * "_8", (DETECTION,);
                                         config.rainfall, config.change, units=8) for config in configs])
     end
     return configs
@@ -52,14 +55,14 @@ function study_batches(root, eight_units)
     other_constant = [dataset(root, :evaluation, scenario, index)
                       for scenario in TRANSMISSION_SCENARIOS if scenario !== :monotonic
                       for index in 1:(scenario === :moderate_nonmonotonic ? 100 : 20)]
-    for (label, draws, models) in (
-        ("monotonic", monotonic_draws(:constant), (NETWORKS..., FORMULAS...)),
-        ("other-constant", other_constant, (DETECTION..., FORMULAS...)),
-        ("seasonal-reporting", monotonic_draws(:seasonal_reporting), DETECTION),
-        ("between-location-reporting", monotonic_draws(:between_location_reporting), LOCAL_RESPONSES),
+    for (label, draws, comparisons) in (
+        ("monotonic", monotonic_draws(:constant), (DETECTION, LOCAL_RESPONSES, FORMULA_RECOVERY)),
+        ("other-constant", other_constant, (DETECTION, FORMULA_RECOVERY)),
+        ("seasonal-reporting", monotonic_draws(:seasonal_reporting), (DETECTION,)),
+        ("between-location-reporting", monotonic_draws(:between_location_reporting), (LOCAL_RESPONSES,)),
     )
         push!(batches, (name="evaluation-" * label, role=:evaluation, datasets=draws,
-                        configurations=[configuration("shared", models)]))
+                        configurations=[configuration("shared", comparisons)]))
     end
     return batches
 end
@@ -86,6 +89,17 @@ end
 function selected_strength(strengths, config, model)
     table = get(strengths, config.name, nothing)
     return isnothing(table) ? nothing : get(table, string(model), nothing)
+end
+
+function ready_configurations(batch, strengths)
+    batch.role === :smoothing && return batch.configurations
+    ready = NamedTuple[]
+    for config in batch.configurations
+        selected(model) = model ∉ NETWORKS || !isnothing(selected_strength(strengths, config, model))
+        comparisons = filter(comparison -> all(selected, comparison), config.comparisons)
+        isempty(comparisons) || push!(ready, merge(config, (; models=comparison_models(comparisons))))
+    end
+    return ready
 end
 
 function configuration_table(config, role, strengths)
@@ -120,31 +134,42 @@ function workload_csv(io, batches)
     end
 end
 
-function write_plan_file(path, contents)
-    if isfile(path)
-        read(path, String) == contents || throw(ArgumentError("plan changed at $path. Choose a fresh plan directory"))
-    else
-        write(path, contents)
-    end
+function check_plan_file(path, contents)
+    ispath(path) && (!isfile(path) || read(path, String) != contents) &&
+        throw(ArgumentError("plan changed at $path. Choose a fresh plan directory"))
 end
 
 function write_study_plans(root, output; strengths_path=nothing, eight_units=false)
     strengths = read_strengths(strengths_path)
     batches = study_batches(abspath(root), eight_units)
+    plans = map(batches) do batch
+        configurations = ready_configurations(batch, strengths)
+        contents = isempty(configurations) ? nothing : plan_text(merge(batch, (; configurations)), strengths)
+        missing_strengths = batch.role === :smoothing ? String[] :
+            ["$(config.name).$model" for config in batch.configurations for model in network_models(config)
+             if isnothing(selected_strength(strengths, config, model))]
+        return (; filename=batch.name * ".toml", contents, missing_strengths)
+    end
+    # Check deferred plans too, before adding any files to an existing directory.
+    workload_path = joinpath(output, "workload.csv")
+    workload = sprint(io -> workload_csv(io, batches))
+    check_plan_file(workload_path, workload)
+    for plan in plans
+        check_plan_file(joinpath(output, plan.filename), plan.contents)
+    end
+
     mkpath(output)
-    write_plan_file(joinpath(output, "workload.csv"), sprint(io -> workload_csv(io, batches)))
-    for batch in batches
-        if batch.role !== :smoothing
-            absent = ["$(config.name).$model" for config in batch.configurations for model in network_models(config)
-                      if isnothing(selected_strength(strengths, config, model))]
-            if !isempty(absent)
-                println(batch.name, ".toml awaits smoothing selection for ", join(absent, ", "))
-                continue
-            end
+    isfile(workload_path) || write(workload_path, workload)
+    for plan in plans
+        path = joinpath(output, plan.filename)
+        if !isnothing(plan.contents)
+            isfile(path) || write(path, plan.contents)
+            println(plan.filename)
         end
-        filename = batch.name * ".toml"
-        write_plan_file(joinpath(output, filename), plan_text(batch, strengths))
-        println(filename)
+        if !isempty(plan.missing_strengths)
+            println("Planned fits in ", plan.filename, " await smoothing selection for ",
+                    join(plan.missing_strengths, ", "))
+        end
     end
 end
 
