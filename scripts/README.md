@@ -149,12 +149,125 @@ Each simulation ID has its own version 1 M9 bundle. Pass `"$OUTPUT/<simulation-i
 
 The parent directory holds `daily_truth.csv` with infections, susceptible counts at the start of each day, and the contributions to log reproduction potential. `weekly_truth.csv` gives generating expectations for each reporting draw wherever exposure is known, including weeks withheld by the source eligibility mask. `run.toml` records the generating settings, weather scales, reporting offsets, replicate seeds and input digests. Temperature, humidity and raw rainfall in millimetres are scaled on 2013–2017 weather, weighting locations and their dates equally, with daily state population shares within HHS regions. The generator also uses the December 2012 weather to advance the opening days of each native calendar.
 
+## Generate the simulation study plans
+
+[Generate batch plans](m12_simulation_study_plans.jl) using the working
+settings in the [draft Methods](https://github.com/will-s-hart/rsv-seasonality/blob/d15c33649666f14b061722d4912879897f34bc79/paper/methods-supplement.tex#L234).
+Use the approved settings before running the study. The planner writes
+TOML and a workload table without reading simulation inputs.
+
+```sh
+julia --startup-file=no --project=. scripts/m12_simulation_study_plans.jl \
+  "$PANELS" "$PLANS"
+```
+
+Set `PANELS` to the parent of the simulator output directories. Use
+`$PANELS/<role>-<scenario>-<index>` as the simulator output for each
+replicate. The plan retains every planned dataset, including those still
+awaiting generation. The batch fitter leaves a dataset pending until its
+simulator record and draw manifest are available.
+
+The first command writes `smoothing.toml` for the 80 separate
+constant-reporting draws, with all four candidate strengths for each
+network. After fitting it, supply the pooled selections in a TOML file
+with a table per configuration and one scalar per network. The following
+values illustrate the file format for the reference configuration.
+
+```toml
+[shared]
+free = 1
+monotonic = 10
+varying = 0
+```
+
+Use `[rainfall]` with `free` and `monotonic`, and
+`[japan_baseline_change]` with `free`, `monotonic` and `varying`. Omit a
+value when smoothing is unresolved. Each full-period plan includes the
+comparisons whose network strengths are available. Detection needs
+`free` and `monotonic`, formula recovery needs `free`, and the
+location-specific comparison needs `free` and `varying`. Comparisons
+awaiting strengths remain in the planned workload. The command lists
+the unresolved selections and writes a plan only when at least one
+comparison can run.
+
+Keep the plan directory when supplying selections that only add files.
+If a selection would change the contents or availability of a previously
+written plan, the command rejects the rerun. Use a fresh plan directory
+for those selections, and a fresh batch output directory for each changed
+plan.
+
+```sh
+julia --startup-file=no --project=. scripts/m12_simulation_study_plans.jl \
+  "$PANELS" "$PLANS" "$STRENGTHS"
+```
+
+The calibration plans reuse the same 100 independent constant-reporting
+monotonic datasets to compare the networks under each fitting configuration.
+The four evaluation plans group fits by the surveillance draws they use.
+With all required selections supplied, they include the following fits.
+
+- `evaluation-monotonic.toml` fits both shared networks, the
+  location-specific network and the four formulas to the 100 constant-reporting
+  monotonic draws.
+- `evaluation-other-constant.toml` fits both shared networks and the four
+  formulas to the remaining 220 constant-reporting draws, including 100
+  under moderate non-monotonicity.
+- `evaluation-seasonal-reporting.toml` compares the shared networks on the
+  100 seasonal-reporting monotonic draws.
+- `evaluation-between-location-reporting.toml` compares local and shared
+  responses on the 100 monotonic draws with varying reporting levels.
+
+Pair every alternate reporting draw with the constant-reporting evaluation
+draw at the same monotonic replicate index. They share the simulator output
+directory and infection history and have distinct surveillance IDs. The
+shared-network detection comparison uses the batch comparison CSVs from
+`evaluation-monotonic`, `evaluation-other-constant` and
+`evaluation-seasonal-reporting`. For the local-response comparison, use
+paired `free` and `varying` fits from `calibration-shared`,
+`evaluation-monotonic` and `evaluation-between-location-reporting` after
+the local-response strength is available.
+
+After approval and once the necessary inputs are available, pass each named
+plan to the batch fitter with its own output directory. For example, set
+`NAME=smoothing` for smoothing or `NAME=calibration-shared` for the reference
+cutoffs.
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile --threads=4 \
+  scripts/m12_simulation_batch.jl "$PLANS/$NAME.toml" "$BATCHES/$NAME"
+```
+
+The planned workload counts each monotonic direction as a fit and the
+shared-fit start as a ninth start for the local-response model. The local
+and formula rows count the extra fits after reusing the shared network
+wherever the comparisons use the same reports and settings.
+
+| Comparison | Smoothing fits | Calibration fits | Evaluation fits | Starts |
+| --- | ---: | ---: | ---: | ---: |
+| Shared unconstrained versus monotonic | 960 | 300 | 1,260 | 20,160 |
+| Shared networks with rainfall | 960 | 300 | 0 | 10,080 |
+| Shared networks with Japan's baseline change | 960 | 300 | 0 | 10,080 |
+| Local responses versus shared, reference | 320 | 100 | 300 | 6,380 |
+| Local response cutoff with Japan's baseline change | 320 | 100 | 0 | 3,780 |
+| Four climate formulas versus the shared network | 0 | 0 | 1,280 | 10,240 |
+| Total | 3,520 | 1,100 | 2,840 | 60,720 |
+
+Add `--eight-units` at the end of both planner commands to include the
+wider shared-network checks. These add 2,880 smoothing fits and 900
+calibration fits across the reference, rainfall and Japan baseline-change
+settings, for 30,240 additional starts. Supply selected strengths in
+`[shared_8]`, `[rainfall_8]` and `[japan_baseline_change_8]`.
+`workload.csv` gives the counts by plan, configuration and model, including
+plans awaiting smoothing. These counts cover full-panel batch fits.
+Geographic prediction, resampling and fits to observed surveillance use
+separate commands.
+
 ## Save and resume simulation fits
 
 Run [the batch fitter](m12_simulation_batch.jl) on saved outputs from the
 [panel simulator](#generate-one-simulation-replicate-on-the-study-panel).
-Use one plan and output directory per role. For example, after Methods
-approval, a calibration plan could start as follows.
+Each plan specifies one role and uses its own output directory. After
+Methods approval, a calibration plan could start as follows.
 
 ```toml
 role = "calibration"
