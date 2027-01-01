@@ -100,6 +100,11 @@ rsvg-convert --format pdf --output paper/figures/preliminary-regional-fit.pdf \
   "$FIT_DIR/comparison.svg"
 ```
 
+### Fitted climate effects and altered outbreaks
+
+[Figures 2 and 3](figures-two-three.md) give the commands and input formats for
+the standalone climate-response and outbreak-timing figures.
+
 ### Observed outbreaks
 
 Use the staged empirical bundle above as `M9_BUNDLE`. Set `BOUNDARIES`
