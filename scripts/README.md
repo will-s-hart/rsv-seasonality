@@ -83,6 +83,41 @@ The [recovery calculation](../src/climate_recovery.jl) centres the generating an
 
 For a shared fit, call `climate_rises(x -> net(result.fit.weights[1:climate_parameters(net)], x), [row.climate for row in inputs.panel])`. Check convergence first. The [support rule](../src/climate_contrasts.jl) tests the paired means and one standard deviation above and below, with log rainfall at its mean if included. Use the returned `supported_interior_minimum` for the detection summary. A missing value leaves the field blank.
 
+## Compare regional fits without weather for Figure 5
+
+After Methods approval, fit the alternatives on the same staged bundle and
+available locations used for the baseline monotonic fit. Use the reference
+direction selected after both monotonic searches qualify. In that Julia
+session, include [the alternatives script](m13_regional_alternatives.jl) and
+call `write_regional_reference_scores(path, problem, result)` with the selected
+direction's fitting problem and result from `m10_fit`. This saves
+`location_id,week_start,week_end,log_mass,surveillance_sha256`. The digest
+checks that the complete observations and exposures match the alternatives'
+bundle. Pass `missing` for the result if the reference direction or fit is
+unresolved. Keep the score file with the reference fit's run record.
+
+```sh
+julia --threads=8 --startup-file=no --project=environments/pilot-profile \
+  scripts/m13_regional_alternatives.jl "$M9_BUNDLE" "$MONOTONIC_WEEKLY_SCORES" \
+  "results/m13_regional_alternatives/$RUN_ID"
+```
+
+The four renewal models estimate a common duration of immunity using the
+same prior, daily inputs and country observation models as the monotonic
+fit. Annual seasonality is local. The two models with annual and six-monthly
+cycles each use either shared or local coefficients. The calendar regression
+fits both cycles directly to weekly surveillance at each location, with
+separate Japanese NB2 dispersion and US beta-binomial concentration fitted
+across locations in each country.
+
+`alternative-scores.csv` supplies the five rows without weather in the
+[Figure 5 format](../paper/figure-five.md). Each gain is the alternative's
+unpenalised fitted log likelihood minus the monotonic likelihood on all
+eligible native weeks in 2013–2017. A missing or non-finite score on any
+eligible week leaves the joint gain blank. `weekly-scores.csv` retains the
+score or blank for each alternative and week. `run.toml` records the fit
+checks, input digests and eligible and paired weeks by country.
+
 ## Refit the constant-transmission comparator
 
 Use the baseline-screened four-location observation exports from 2013–2016 and 2017, the matching demography and weather, and `run.toml` from the [original simple-model comparison](https://github.com/will-s-hart/rsv-seasonality/pull/678). Choose a fresh output directory.

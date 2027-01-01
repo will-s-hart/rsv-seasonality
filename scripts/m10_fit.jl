@@ -190,12 +190,6 @@ end
 function m10_problem(rows, net; smoothing=net isa ClimateFormula ? 0.0 : 1.0,
                      ridge=net isa ClimateFormula ? 0.0 : 0.1, shrinkage=0.5, change=false,
                      immunity_days=nothing)
-    estimate_immunity = isnothing(immunity_days)
-    days = something(immunity_days, IMMUNITY_PRIOR_MEDIAN_DAYS)
-    days isa Real && !(days isa Bool) && isfinite(days) && days > 0 ||
-        throw(ArgumentError("immunity_days must be finite and positive"))
-    waning = -expm1(-inv(days))
-    waning < 1 || throw(ArgumentError("immunity_days rounds daily waning to one"))
     net isa ClimateFormula && !iszero(smoothing) &&
         throw(ArgumentError("slope penalty is for networks only"))
     if net isa LocationNetwork
@@ -204,20 +198,41 @@ function m10_problem(rows, net; smoothing=net isa ClimateFormula ? 0.0 : 1.0,
     end
     isfinite(ridge) && ridge >= 0 || throw(ArgumentError("invalid ridge strength"))
     panel = m10_panel(rows, net; smoothing, change)
+    return m10_renewal_problem(panel; ridge, shrinkage=net isa LocationNetwork ? shrinkage : 0,
+                               immunity_days)
+end
+
+const M10_REPRODUCTION_NUMBER_FLOOR = 0.5
+
+function m10_renewal_problem(panel; ridge=0, shrinkage=0, immunity_days=nothing)
+    estimate_immunity = isnothing(immunity_days)
+    days = something(immunity_days, IMMUNITY_PRIOR_MEDIAN_DAYS)
+    days isa Real && !(days isa Bool) && isfinite(days) && days > 0 ||
+        throw(ArgumentError("immunity_days must be finite and positive"))
+    waning = -expm1(-inv(days))
+    waning < 1 || throw(ArgumentError("immunity_days rounds daily waning to one"))
     return location_objective(panel, any(training_is_japan, panel), any(!training_is_japan, panel);
-                              reproduction_number_floor=0.5, waning, estimate_immunity, l2_penalty=ridge,
-                              deviation_l2_penalty=net isa LocationNetwork ? shrinkage : 0)
+                              reproduction_number_floor=M10_REPRODUCTION_NUMBER_FLOOR,
+                              waning, estimate_immunity, l2_penalty=ridge,
+                              deviation_l2_penalty=shrinkage)
+end
+
+function m10_initial_points(f; starts=8, seed=SEED)
+    starts > 0 || throw(ArgumentError("at least one start is required"))
+    initial = training_starts(f.panel, f.nweights, f.offset, any(!training_is_japan, f.panel);
+        starts, seed, reproduction_number_floor=M10_REPRODUCTION_NUMBER_FLOOR, waning=f.settings.waning)
+    if f.estimate_immunity
+        foreach(z -> push!(z, log(IMMUNITY_PRIOR_MEDIAN_DAYS)), initial)
+    end
+    return initial
 end
 
 # Starts must be nonzero, including the squared weights in constrained fits.
 function m10_starts(f; starts=8, seed=SEED)
-    starts > 0 || throw(ArgumentError("at least one start is required"))
     rng = Xoshiro(seed)
-    initial = training_starts(f.panel, f.nweights, f.offset, any(!training_is_japan, f.panel);
-                              starts, seed, reproduction_number_floor=0.5, waning=f.settings.waning)
+    initial = m10_initial_points(f; starts, seed)
     net = first(f.panel).features.surface
     for z in initial
-        f.estimate_immunity && push!(z, log(IMMUNITY_PRIOR_MEDIAN_DAYS))
         w = view(z, 1:f.nweights)
         w .= 0.2 .* randn(rng, length(w))
         w[climate_parameters(net)+1:end] .= 0
@@ -233,14 +248,13 @@ end
 
 include("m10_polish.jl")
 
-function m10_fit(f; starts=8, seed=SEED, iterations=500, initial=m10_starts(f; starts, seed),
-                 newton=length(f.panel) <= 4)
+function m10_optimize(f, initial; iterations=500, newton=length(f.panel) <= 4)
     # Avoid a dense whole-panel Hessian in large fits. Use the same final gradient criterion.
     fit, runs = fit_model(f, f.decode, initial; iterations, newton)
     fit.gradient_maximum > TRAINING_GRADIENT_TOLERANCE && (fit = polish_locations(f, fit))
     waning = fitted_waning(fit, f.settings.waning)
     immunity_days = f.estimate_immunity ? exp(fit.log_immunity_days) : -inv(log1p(-waning))
-    diagnostics = training_fit_diagnostics(f.panel, fit, training_local_lower_bounds(0.5);
+    diagnostics = training_fit_diagnostics(f.panel, fit, training_local_lower_bounds(M10_REPRODUCTION_NUMBER_FLOOR);
         waning, japan_shape_fitted=f.offset)
     diagnostics["immunity_estimated"] = f.estimate_immunity
     diagnostics["immunity_days"] = immunity_days
@@ -249,6 +263,12 @@ function m10_fit(f; starts=8, seed=SEED, iterations=500, initial=m10_starts(f; s
         diagnostics["immunity_prior_median_days"] = IMMUNITY_PRIOR_MEDIAN_DAYS
         diagnostics["immunity_prior_log_sd"] = IMMUNITY_PRIOR_LOG_SD
     end
+    return (; fit, runs, diagnostics, waning, immunity_days)
+end
+
+function m10_fit(f; starts=8, seed=SEED, iterations=500, initial=m10_starts(f; starts, seed),
+                 newton=length(f.panel) <= 4)
+    (; fit, runs, diagnostics, immunity_days, waning) = m10_optimize(f, initial; iterations, newton)
     response = training_response(fit.weights, first(f.panel).features)
     predictions = map(eachindex(f.panel)) do i
         row = f.panel[i]
