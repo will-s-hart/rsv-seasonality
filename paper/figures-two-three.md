@@ -112,6 +112,8 @@ similar likelihood and resampling intervals require further fits.
 
 ## Timing and convergence diagnostics
 
+### Eight ordinary starts with estimated immunity
+
 To measure the fitting time for the proposed Methods settings, regenerate
 the study simulation with local variation in transmission and fit the
 shared network from eight seeded starts. The fit estimates a single
@@ -120,6 +122,13 @@ coefficient penalty of 0.1 and the regional fitter's default iteration
 and refinement limits. The timing covers starting value construction,
 optimisation and fit diagnostics. The run record gives the objective and
 gradient at the end of each start and after refining the best start.
+
+This attempt took 17 min 32 s with eight Julia threads and one BLAS thread.
+The largest absolute objective derivative was 0.00291, above the
+convergence tolerance of 0.0001. The elapsed time measures the cost of
+one attempt. The fitted series underestimated large peaks in Fukuoka and
+HHS Region 4. The fitted rise in reproduction potential towards hot, humid
+weather was 6%, compared with a generating rise of 20%.
 
 ```sh
 SIMULATION_DIR="$RUN_DIR/draw"
@@ -131,14 +140,18 @@ julia --startup-file=no --project=environments/pilot-profile --threads=8 \
 julia --startup-file=no --project=environments/pilot-profile \
   scripts/m13_figure_example.jl export "$FIT_DIR" "$RUN_DIR/summary"
 Rscript paper/plot-figures-two-three.R "$RUN_DIR/summary" "$RUN_DIR" \
-  JP-40 hhs4 JP-08 2014 "Simulated surveillance | Estimated immunity"
+  JP-40 hhs4 JP-08 2014 "Simulated surveillance | Unconverged fit"
 ```
 
-The worked example took 19 min on eight Julia threads and one BLAS thread.
+### Converged worked example with fixed immunity
+
+The worked example above took 19 min on eight Julia threads and one BLAS thread.
 The penalised objective fell from 99,135.93 to 48,129.01. The maximum
 absolute objective derivative was 0.0000064 against a tolerance of 0.0001.
 All fitted parameters stayed inside their bounds. The timing includes
 start construction, optimisation and fit diagnostics.
+
+### Earlier attempts with local transmission variation
 
 The first attempt with extra local transmission variation took 18 min 21 s on eight
 Julia threads. Its maximum absolute objective derivative was 0.00187 against
