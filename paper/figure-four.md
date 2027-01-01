@@ -47,6 +47,67 @@ on the same pairs, followed by the number of pairs. Failed or absent fits
 are counted separately for each model. An unavailable outbreak count can
 remove a count comparison while leaving the climate comparison intact.
 
+## Calculate errors from simulation fits
+
+Use the constant-reporting evaluation batches from the
+[study plans](../scripts/m12_simulation_study_plans.jl). Keep the original
+simulation directories accessible to the [exporter](../scripts/m12_figure_four_errors.jl).
+The batch run records locate the corresponding simulated reports, daily climate
+effects and weekly expectations. Both batches use the same smoothing strength
+for the shared network. From the repository root, run
+
+```sh
+out=$(mktemp -d)
+julia --startup-file=no --project=environments/pilot-profile \
+  scripts/m12_figure_four_errors.jl "$out/recovery" \
+  "$BATCHES/evaluation-monotonic" "$BATCHES/evaluation-other-constant"
+```
+
+The planned totals come from the study design, including datasets with no
+checkpoint. The exporter reads the shared four-unit network and four formulas.
+It ignores alternative reporting draws. It writes the renderer inputs below,
+`figure/paired-errors.csv`, `figure/figure-four.svg` and two tables.
+
+- `coverage.csv` gives the checkpoint status and numbers of location-days
+  and complete location-years used for each error. An absent weekly series
+  leaves the climate estimate available. A model with no usable daily series
+  cannot enter either comparison.
+- `seasons.csv` records each location’s seasonal starts and counts in the
+  generating and fitted expectations. A blank means no count was available.
+  Zero means a complete season with no qualifying peak.
+
+For panel B, use the common days in 2013–2017. Exclude the opening days in
+December 2012 and any local transmission noise saved alongside the log climate
+effect. Centre the difference between each estimate and the generating effect
+using one mean across locations, with equal weight per day within a location.
+
+For panel C, first find the quietest week on the full simulated reports.
+Divide weekly expectations by sentinel sites in Japan and by PCR tests in
+the US. Before smoothing, keep a week only if the report, generating mean
+and every participating prediction are available. Apply that same mask to
+all series, including the generating mean. A gap can affect the identification
+of a peak in a neighbouring season even when that season has every week.
+Count peaks over the whole series before assigning them to the fixed years.
+
+Panel A uses the first warm, humid peak evaluation dataset, regardless of
+fit quality. The path spans −2 to +2 standard deviations of both variables.
+Following the [joint coverage rule](../src/climate_contrasts.jl), show a
+point only if at least two locations each have 14 equivalent days within
+0.25 standard deviations of both coordinates. Each state contributes its
+daily regional population share. Missing example inputs leave the error
+tables available without a figure.
+
+For a synthetic demonstration with constructed predictions and a missing
+week, run the following. The mock curves use separate illustrative weights.
+The study totals in the display include all the unstarted datasets.
+
+```sh
+out=$(mktemp -d)
+julia --startup-file=no --project=environments/pilot-profile \
+  test/m12_figure_four_errors.jl "$out/example"
+rsvg-convert -f pdf -o "$out/example.pdf" "$out/example/result/figure/figure-four.svg"
+```
+
 ## Draw from prepared summaries
 
 Supply the following three files in a single directory. For an example of the
