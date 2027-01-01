@@ -23,6 +23,7 @@ PROFILE_FIT_AND_PREDICT += test-profile-pilot_climate_slope_profile
 PROFILE_FIT_AND_PREDICT += test-profile-pilot_calendar_regression
 PROFILE_FIT_AND_PREDICT += test-profile-pilot_c6_borrowed_slopes
 PROFILE_FIT_AND_PREDICT += test-profile-m12_simple_comparator_cv
+PROFILE_FIT_AND_PREDICT += test-profile-m12_pooled_smoothing_export
 PROFILE_FIT_AND_PREDICT += test-profile-m12_nuisance_profiles
 PROFILE_FIT_AND_PREDICT += test-profile-m12_immunity_profile
 PROFILE_FIT_AND_PREDICT += test-profile-m13_regional_alternatives

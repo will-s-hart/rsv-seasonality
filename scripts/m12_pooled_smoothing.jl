@@ -3,6 +3,8 @@ module M12PooledSmoothing
 using Dates: Date, Day
 using RSVSeasonality: TRANSMISSION_SCENARIOS, simulation_replicate
 
+const STUDY_SMOOTHING_GRID = (0, 1, 10, 100)
+
 """Return the planned independent constant-reporting smoothing dataset IDs."""
 function smoothing_simulation_ids(replicates_per_scenario=10)
     replicates_per_scenario isa Integer && !(replicates_per_scenario isa Bool) &&
@@ -78,7 +80,7 @@ before its dataset-specific refit. For a constructed example, run
 `julia --startup-file=no --project=. test/m12_pooled_smoothing.jl`.
 """
 function pooled_smoothing(score_weeks, trials, planned_weeks, configurations;
-                          grid=(0, 1, 10, 100), models=(:free, :monotonic),
+                          grid=STUDY_SMOOTHING_GRID, models=(:free, :monotonic),
                           replicates_per_scenario=10)
     configurations, models = collect(configurations), collect(models)
     !isempty(configurations) && allunique(configurations) ||

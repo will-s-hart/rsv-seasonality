@@ -389,6 +389,38 @@ local-response comparison can use the saved `varying` and `free` fits.
 The batch command runs the fits. Pooled smoothing selection, recovery
 errors and detection frequencies use their saved outputs in separate steps.
 
+## Select smoothing from saved simulation fits
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile \
+  scripts/m12_pooled_smoothing_export.jl "$PLAN" "$BATCH_OUTPUT" \
+  "$ELIGIBLE_WEEKS" "$STRENGTHS"
+```
+
+Use the smoothing batch's original plan and output directory. Supply an
+eligible-week CSV with columns `configuration,location_id,week_start`.
+Fix the keys independently of the fitted scores using the simulation panel's
+surveillance calendar and observation availability. Include only complete
+2017 weeks with an available count and positive exposure in each retained
+location. Use the same keys for every candidate and dataset in a configuration.
+For rainfall configurations, use the locations that also have complete rainfall.
+
+The exporter reads the saved training objectives and 2017 scores. Both
+monotonic directions must qualify, and the larger penalised training
+likelihood takes precedence, with ties going to the increasing direction.
+For every model and configuration, the plan must list exactly the four study
+strengths 0, 1, 10 and 100 before the exporter can write the strengths file.
+The strength with the highest total 2017 log predictive score across all
+80 smoothing simulations wins, with ties going to the smaller strength.
+A missing dataset, unqualified competitor or incomplete set of finite
+weekly scores leaves the corresponding model and configuration unresolved.
+
+The command writes one scalar per resolved model to the TOML table for its
+configuration, such as `[shared]`, `[rainfall]` or `[japan_baseline_change]`.
+Use these same configuration names with an `_8` suffix for the eight-unit
+comparisons. The exporter lists unresolved models and omits their entries.
+Rerun the command after more fits finish to refresh the strengths file.
+
 ## Count outbreaks in simulated surveillance
 
 Use an output directory from `m12_simulation_panel.jl` and choose one of its simulation IDs.
