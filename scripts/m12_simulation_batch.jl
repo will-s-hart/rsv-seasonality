@@ -308,6 +308,7 @@ function fit_simulation_job(output, panel, locations, config, job, role, started
 end
 
 fit_interrupted(failure) = failure isa InterruptException
+fit_interrupted(failure::CompositeException) = any(fit_interrupted, failure.exceptions)
 fit_interrupted(failure::TaskFailedException) =
     any(entry -> fit_interrupted(entry.exception), Base.current_exceptions(failure.task))
 

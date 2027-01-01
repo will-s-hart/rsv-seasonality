@@ -10,6 +10,7 @@ end
 const Batch = M12SimulationBatch
 
 @testset "Resume simulation fits by model and direction" begin
+    @test Threads.nthreads() > 1
     mktempdir() do scratch
         panel = mkdir(joinpath(scratch, "panel"))
         output = joinpath(scratch, "fits")
@@ -42,22 +43,37 @@ const Batch = M12SimulationBatch
             """
         write(plan_path, plan)
         calls = Tuple{Symbol,Symbol}[]
+        function fail_location_score(inputs, failure)
+            features = first(Batch.m10_panel(inputs, Batch.ClimateNetwork())).features
+            # Exercise the parallel scorer's worker loop with a 16-location index set.
+            Batch.map_location_scores(1:16, features) do i
+                i == 2 && throw(failure)
+                return i
+            end
+        end
         function fit(destination, inputs, locations, config, job, role, started, shared_fit)
             push!(calls, (job.model, job.direction))
             if job.model === :linear
                 return Batch.fit_simulation_job(destination, inputs, locations, config, job, role, started, shared_fit)
             end
-            job.direction === :increasing && error("forced fit failure")
-            if job.direction === :decreasing && count(==((:monotonic, :decreasing)), calls) == 1
+            if job.direction === :increasing
+                fail_location_score(inputs, ErrorException("forced fit failure"))
+            end
+            decreasing_attempt = count(==((:monotonic, :decreasing)), calls)
+            if job.direction === :decreasing && decreasing_attempt <= 2
                 write(joinpath(destination, "partial.csv"), "incomplete")
-                fetch(Threads.@spawn throw(InterruptException()))
+                if decreasing_attempt == 1
+                    fail_location_score(inputs, InterruptException())
+                else
+                    fetch(Threads.@spawn fail_location_score(inputs, InterruptException()))
+                end
             end
             return Dict{String,Any}("status" => "ok", "objective" => 4.0, "log_likelihood" => -6.0,
                                     "supported_interior_minimum" => true)
         end
 
         @test_logs (:error, "Simulation fit failed") begin
-            @test_throws TaskFailedException Batch.run_batch(plan_path, output; fit)
+            @test_throws CompositeException Batch.run_batch(plan_path, output; fit)
         end
         planned = Batch.read_batch_plan(plan_path)
         first_dataset = first(planned.datasets)
@@ -65,7 +81,10 @@ const Batch = M12SimulationBatch
         free, increasing, decreasing, formula = [Batch.job_path(output, config, first_dataset, job)
                                                 for job in config.jobs]
         @test TOML.parsefile(joinpath(free, "run.toml"))["status"] == "ok"
-        @test TOML.parsefile(joinpath(increasing, "run.toml"))["error"] == "forced fit failure"
+        failure = TOML.parsefile(joinpath(increasing, "run.toml"))
+        @test failure["status"] == "error"
+        @test occursin("forced fit failure", failure["error"])
+        @test TOML.parsefile(joinpath(increasing, "status.toml"))["status"] == "error"
         @test !ispath(decreasing)
         Batch.with_batch_lock(output) do
             @test_throws SystemError Batch.run_batch(plan_path, output; fit)
@@ -79,9 +98,12 @@ const Batch = M12SimulationBatch
         write(weeks, original * "\n")
         @test_throws "differs from recorded weekly.csv" Batch.run_batch(plan_path, output; fit)
         write(weeks, original)
+        @test_throws TaskFailedException Batch.run_batch(plan_path, output; fit)
+        @test !ispath(decreasing)
+        @test isempty(readdir(joinpath(output, ".staging")))
         Batch.run_batch(plan_path, output; fit)
         @test calls == [(:free, :free), (:monotonic, :increasing), (:monotonic, :decreasing),
-                        (:monotonic, :decreasing), (:linear, :free)]
+                        (:monotonic, :decreasing), (:monotonic, :decreasing), (:linear, :free)]
         @test !ispath(joinpath(decreasing, "partial.csv"))
         result = TOML.parsefile(joinpath(formula, "run.toml"))
         @test result["status"] in ("ok", "unusable")
@@ -99,7 +121,7 @@ const Batch = M12SimulationBatch
         @test occursin("seasonal_reporting,evaluation-monotonic-seasonal-reporting-2,both_unusable,,,",
                        read(joinpath(output, "shared-comparison.csv"), String))
         Batch.run_batch(plan_path, output; fit)
-        @test length(calls) == 5
+        @test length(calls) == 6
         write(plan_path, replace(plan, "starts = 1" => "starts = 2"))
         @test_throws "execution settings changed" Batch.run_batch(plan_path, output; fit)
     end
