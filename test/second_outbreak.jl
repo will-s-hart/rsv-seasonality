@@ -65,6 +65,10 @@ end
                                 population[1:calibration_days]) / calibration_days
         @test fixed.susceptible_fraction == fill(expected_fraction, days)
         @test fixed.effective_reproduction ≈ expected_fraction .* exp.(fixed.log_reproduction)
+        without_monotonic = second_outbreak_scenarios(model, demography, initial, delay;
+            kwargs..., monotonic_climate=missing)
+        @test ismissing(without_monotonic.monotonic)
+        @test without_monotonic.fixed_susceptibility == fixed
         @test !hasproperty(fixed, :recovered) && !hasproperty(fixed, :infected)
         @test fixed.log_reproduction ≈ log_baseline .+ climate .+ fixed.log_baseline_adjustment
         @test sum(fixed.daily_infections[(calibration_days - 1):calibration_days]) ≈

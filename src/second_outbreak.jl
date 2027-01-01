@@ -133,7 +133,8 @@ same weights, each by its own training mean. The capped effect retains the
 original centre from the fitted model and can be `missing` when the intermediate
 reference is unsupported. Keep the fitted local baseline, opening state,
 waning, importation, demography, and ascertainment for each climate change.
-The monotonic comparison uses only the monotonic fit's climate effect.
+The monotonic comparison uses only the monotonic fit's climate effect and
+can be `missing` when that fit is unavailable.
 
 For fixed susceptibility, hold the susceptible proportion at its fitted daily
 mean over days `1:calibration_days`. Use a whole number of seasonal years so
@@ -188,7 +189,7 @@ function second_outbreak_scenarios(model::RenewalModel, demography::Demography,
 
     fitted = run_climate(climate)
     no_climate = run_climate(zero.(climate))
-    monotonic = run_climate(monotonic_climate)
+    monotonic = ismissing(monotonic_climate) ? missing : run_climate(monotonic_climate)
     capped = ismissing(capped_climate) ? missing : run_climate(capped_climate)
 
     fraction = sum(@view fitted.susceptible_fraction[1:calibration_days]) / calibration_days

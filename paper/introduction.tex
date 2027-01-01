@@ -1,0 +1,30 @@
+\section{Introduction}
+
+Respiratory syncytial virus (RSV) activity peaks once a year in most of
+our study locations, but some Japanese prefectures regularly have two
+outbreaks (Fig.~\ref{fig:observed}). Across 47 Japanese prefectures and ten
+US regions, we ask whether two outbreaks require higher transmission in
+cold, dry and hot, humid weather than at intermediate conditions.
+
+From repeating annual patterns, \citet{park2025} estimated that RSV
+transmission was lowest at intermediate temperature and specific
+humidity in most Japanese island groups. In the US and Mexico,
+\citet{baker2019} linked higher rainfall and lower humidity to higher
+transmission. Rainfall and changes in childhood mixing may also shape
+outbreak timing \citep{park2025,baker2019}.
+
+Births and waning immunity can replenish the susceptible population
+after an outbreak. These dynamics can allow a second outbreak even if
+transmission consistently rises or falls as weather gets warmer and
+more humid. We compare outbreaks after changing the climate effect or
+holding the susceptible proportion fixed.
+
+Neural networks have been used to estimate weather-dependent influenza
+transmission within an epidemic model
+(\href{https://doi.org/10.1016/j.cma.2025.117796}{Ziarelli et al., 2025}).
+We fit a daily renewal model in which a neural network learns the joint
+effect of temperature and specific humidity from RSV surveillance and
+daily weather. The fit uses differences in weather across locations and
+years. We estimate one shared response and one that can vary by location.
+We compare with monotonic and simpler responses, evaluate predictions
+for omitted locations and test recovery of known effects in simulations.

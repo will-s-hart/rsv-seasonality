@@ -63,7 +63,50 @@ julia --startup-file=no --project=environments/pilot-profile \
 ```
 
 Supply `RESPONSE_CSV` as the fourth argument to `plot-figures.R` to also
-draw the preliminary climate panel.
+draw the preliminary climate panel using the outbreak export below.
+
+```sh
+Rscript paper/plot-figures.R paper/figures "$M9_BUNDLE" "$RUN_DIR/25-25" "$RESPONSE_CSV"
+```
+
+### Preliminary regional fit
+
+To recreate the fits in Figure S3, use the same 2013–2017 empirical bundle
+as the surveillance panels. The command uses the merged regional fitter
+in this checkout. Run it from the repository root with the
+`environments/pilot-profile` environment instantiated and a new `FIT_DIR`.
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile --threads=4 \
+  scripts/fit-preliminary-regional.jl "$M9_BUNDLE" "$FIT_DIR"
+```
+
+The script selects Hokkaido, Okinawa and HHS Regions 1 and 5 and fixes
+mean immunity duration at 300 days. It fits the network on 2013–2016
+at each of four smoothing strengths (0, 1, 10 and 100), chooses the
+strength with the highest total log predictive probability on complete
+2017 weeks, and refits on 2013–2017. A tie favours the smaller strength.
+Smoothing for the main study is planned on separate simulated datasets
+with pooled scores.
+
+The full-period fits include the selected strength and strengths 10 and 100.
+The script records the tuning scores and optimisation diagnostics and
+saves the matched weekly series. Figure S3 uses strength 100 for the
+preliminary illustration. The dashed line shows the fit without smoothing,
+which gave the best pooled 2017 log predictive score and estimated
+biologically implausible weekly changes in the climate multiplier. Use
+`--figure "$FIT_DIR"` in place of `"$M9_BUNDLE" "$FIT_DIR"` in the
+command above to redraw the comparison from the saved series.
+
+```sh
+rsvg-convert --format pdf --output paper/figures/preliminary-regional-fit.pdf \
+  "$FIT_DIR/comparison.svg"
+```
+
+### Fitted climate effects and altered outbreaks
+
+[Figures 2 and 3](figures-two-three.md) give the commands and input formats for
+the standalone climate-response and outbreak-timing figures.
 
 ### Observed outbreaks
 

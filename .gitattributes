@@ -12,3 +12,5 @@ data/pilots/m6-precipitation/** -text
 data/pilots/m7-c5-slope-profile/** -text
 # Pinned O1 post hoc distributions must keep their exact bytes.
 data/pilots/o1-temporal-baselines/** -text
+# Synthetic weekly means and daily effects for the regional fitter comparison.
+data/pilots/m10-monotonic/*.csv -text
