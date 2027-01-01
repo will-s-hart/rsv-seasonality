@@ -43,6 +43,52 @@ Supply `LocationNetwork(shared)` for a penalised location input. Give `m10_probl
 
 `ClimateFormula(:linear)` and `ClimateFormula(:quadratic)` each accept `interaction=true`. `ClimateFormula(:minimum)` has its minimum at mean training weather. Use `training_fit_panel(inputs.panel, variant)` and `unrestricted_training_fit` for the existing constant and harmonic models. For the [proposed smoothing comparison](../notes/decisions.md#proposed), call `tune_network(locations, model)` on the retained set for each of `:free`, `:monotonic` and `:varying`. It fits through 2016, scores complete 2017 weeks and refits through 2017. It returns the candidates and flags an unavailable choice if a required fit fails. In the tuning year a baseline change absent from the training window has zero increment.
 
+## Score prediction for locations left out of fitting
+
+Use [m13_geographic_prediction.jl](m13_geographic_prediction.jl) after both
+retained fits have predicted weekly surveillance in each group. Set `bundle`
+to the analysis bundle. Set `prediction_pairs` to a dictionary keyed by
+`geographic_folds()` IDs. Each value has `unconstrained` and `monotonic`
+fields holding the `.predictions` returned by `predict_geographic_fold`.
+Supply `missing` or omit predictions when a fit or prediction is unavailable.
+
+```julia
+using RSVSeasonality: geographic_folds
+using .M9FittingInputs: geographic_fold_inputs, geographic_observations
+include("scripts/m13_geographic_prediction.jl")
+using .M13GeographicPrediction
+
+targets = [target for fold in geographic_folds()
+           for target in geographic_fold_inputs(bundle, fold).targets]
+observations = Dict(target.id => geographic_observations(bundle[target.id])
+                    for target in targets)
+comparison = summarize_geographic_predictions(targets, observations, prediction_pairs)
+write_geographic_gains(ENV["SUMMARY_DIR"], comparison)
+```
+
+Supply all 57 scheduled targets, including locations with unavailable weather,
+demography or reports. The summary checks both the target and surveillance
+dates against every complete native week in 2013–2017 for that country.
+Represent each unavailable report with `missing` at that week's key. The
+simulated omission of Kyushu and Yamaguchi is a separate comparison. Keep
+the retained fitting and prediction records with the summaries.
+
+`geographic-gains.csv` supplies [Figure 5](../paper/figure-five.md).
+`geographic-coverage.csv` gives counts by location for expected weeks, weeks
+with sentinel sites or PCR tests, weeks with an eligible observation and weeks
+with both predictions. It also counts observed weeks missing each model's
+prediction and paired weeks where both models give zero probability to the
+observed count. Incomplete or undefined comparisons have a blank gain. Each
+country total requires complete comparisons in all its scheduled locations.
+
+For the planned moderate-effect simulations, collect one
+`simulation_id => comparison.geographic_pass` pair per dataset. Use
+`write_geographic_pass(io, decisions)` to write these as the
+`--geographic` input to the [detection summary](#simulation-study-detection-frequencies).
+A complete comparison passes when the unconstrained model ties or leads in
+each country. An incomplete comparison in either country leaves the
+decision unresolved.
+
 ## Preliminary four-location figure
 
 Run [the preliminary fit](m10_preliminary.jl) on the [prepared bundle](../data/m9/README.md#reading-the-bundle-for-fitting). It selects only the four IDs in the [pilot demography manifest](../data/analysis-inputs.toml), even when other locations are available. Replace the bundle path with `--synthetic` to generate a separate four-location example with a known decreasing climate effect.
@@ -453,7 +499,7 @@ To measure how much geographic prediction reduces detection of the moderate
 non-monotonic effect, add `--geographic="$GEOGRAPHIC_CSV"` before the positional
 arguments. Use `--planned-study` for the unconstrained versus monotonic
 comparison. Give `simulation_id,geographic_pass` for the same moderate-effect
-evaluation datasets, using `geographic_pass` from `interpret_climate_comparison`.
+evaluation datasets, using the [geographic prediction summary](#score-prediction-for-locations-left-out-of-fitting).
 It is true when the unconstrained model predicts at least as well in both
 countries, false when a complete comparison favours the monotonic model in
 either country, and blank when geographic prediction is unresolved.

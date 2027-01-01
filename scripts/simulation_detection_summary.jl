@@ -182,8 +182,8 @@ function read_geographic_comparisons(csv, source, planned_ids)
     return decisions
 end
 
-# geographic_pass comes from interpret_climate_comparison on the matched native
-# weeks. It is true for ties or an unconstrained lead in both countries, false
+# geographic_pass uses the same decision as interpret_climate_comparison. It is
+# true for ties or an unconstrained lead in both countries, false
 # for a monotonic lead with complete comparison, and missing otherwise.
 function geographic_detection_summary(io, calibration, evaluation, geography)
     geography_decisions = [get(geography, c.simulation_id, missing) for c in evaluation]
