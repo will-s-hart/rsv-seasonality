@@ -282,3 +282,6 @@ Base.getproperty(f::RefitStartFixture, name::Symbol) = getproperty(getfield(f, :
 end
 
 end # module
+
+# Exercise the Figure 2 export from the same paired refit records.
+include("m13_figure_two.jl")
