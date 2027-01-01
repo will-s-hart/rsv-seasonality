@@ -128,6 +128,9 @@ function _climate_score_summary(scores, plan)
     end
 end
 
+_geographic_pass(countries) = all(country -> country.complete, countries) ?
+    all(country -> country.gain >= 0, countries) : missing
+
 """
     clears_calibrated_fit_gain(gain, cutoff)
 
@@ -243,8 +246,7 @@ function interpret_climate_comparison(annual_counts; coverage, training=missing,
     with_rainfall = _training_comparison(rainfall, plan)
     with_baseline_change = _training_comparison(japan_baseline, plan)
     held_out = _climate_score_summary(geographic, plan)
-    geographic_pass = all(country -> country.complete, held_out) ?
-        all(country -> country.gain >= 0, held_out) : missing
+    geographic_pass = _geographic_pass(held_out)
     fits_equivalent = ismissing(primary.gain) ? missing :
         all(country -> abs(country.mean_gain) <= fit_margin, primary.countries)
     support = free_agrees & primary.shape & primary.clears_cutoff &
