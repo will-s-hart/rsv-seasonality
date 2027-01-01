@@ -251,6 +251,38 @@ function recover_figure_example(fitdir, output)
                            recovery_start=true)
 end
 
+function time_figure_example(fitdir, output)
+    ispath(output) && error("choose a fresh fit output directory")
+    started = now(UTC)
+    source = joinpath(fitdir, "simulation")
+    simulation_record = TOML.parsefile(joinpath(source, "run.toml"))
+    haskey(simulation_record, "generating_network_weights") &&
+        error("use the study simulation from the simulate command")
+    problem = figure_problem(read_m9_bundle(joinpath(source, FIGURE_DRAW)))
+    mkdir(output)
+    simulation = joinpath(output, "simulation")
+    cp(source, simulation)
+    starts, iterations = 8, 500
+    record = m10_record(problem.panel, started, starts, iterations)
+    @info "Fitting simulated surveillance from ordinary starts" locations=length(problem.panel) starts iterations
+    elapsed = @elapsed result = m10_fit(problem; starts, iterations)
+    record["synthetic"] = true
+    record["command"] = "julia --startup-file=no --project=environments/pilot-profile --threads=8 " *
+        "$FIGURE_SCRIPT time \"\$SIMULATION_DIR\" \"\$FIT_DIR\""
+    record["elapsed_seconds"] = elapsed
+    record["finished_at_utc"] = now(UTC)
+    record["simulation_run_sha256"] = digest(joinpath(simulation, "run.toml"))
+    record["initial_local_parameters"] = "ordinary seeded starts"
+    record["models"]["free"] = merge(result.diagnostics, Dict("coordinates" => result.fit.z,
+        "log_likelihood" => result.loglikelihood, "maximum_absolute_climate_weight" =>
+            maximum(abs, result.fit.weights),
+        "start_diagnostics" => [Dict("objective" => -r.score, "gradient_maximum" => r.gradient_maximum,
+            "iterations" => r.iterations) for r in result.runs]))
+    M12SimulationPanel.write_toml(joinpath(output, "run.toml"), record)
+    @info "Finished example fit" elapsed gradient=result.fit.gradient_maximum convergence=result.diagnostics["converged"]
+    return nothing
+end
+
 # Use the population-weighted member-days in each observed weather cell.
 # The inputs are already standardised with the same training weather as each fit.
 function write_figure_climate(io, panel, surface, generating_record)
@@ -467,7 +499,7 @@ end
 if abspath(PROGRAM_FILE) == @__FILE__
     length(ARGS) == 3 || error("usage: $FIGURE_SCRIPT {simulate|simulate-network} M9_BUNDLE NEW_SIMULATION_DIR | " *
         "fit M9_BUNDLE NEW_FIT_DIR | refit FIT_DIR NEW_FIT_DIR | " *
-        "recover SOURCE_DIR NEW_FIT_DIR | export FIT_DIR NEW_SUMMARY_DIR")
+        "{recover|time} SOURCE_DIR NEW_FIT_DIR | export FIT_DIR NEW_SUMMARY_DIR")
     BLAS.set_num_threads(1)
     if first(ARGS) == "simulate"
         simulate_figure_example(ARGS[2:3]...)
@@ -479,9 +511,11 @@ if abspath(PROGRAM_FILE) == @__FILE__
         refit_figure_example(ARGS[2:3]...)
     elseif first(ARGS) == "recover"
         recover_figure_example(ARGS[2:3]...)
+    elseif first(ARGS) == "time"
+        time_figure_example(ARGS[2:3]...)
     elseif first(ARGS) == "export"
         export_figure_example(ARGS[2:3]...)
     else
-        error("choose simulate, simulate-network, fit, refit, recover or export")
+        error("choose simulate, simulate-network, fit, refit, recover, time or export")
     end
 end
