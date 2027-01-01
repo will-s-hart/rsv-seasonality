@@ -26,7 +26,7 @@ PROFILE_FIT_AND_PREDICT += test-profile-m12_simple_comparator_cv
 PROFILE_FIT_AND_PREDICT += test-profile-m12_pooled_smoothing_export
 PROFILE_FIT_AND_PREDICT += test-profile-m12_nuisance_profiles
 PROFILE_FIT_AND_PREDICT += test-profile-m12_immunity_profile
-PROFILE_FIT_AND_PREDICT += test-profile-m13_regional_alternatives
+PROFILE_FIT_AND_PREDICT += test-profile-m13_regional_alternatives test-profile-m13_paired_regional_refits
 PROFILE_FIT_AND_PREDICT += test-profile-m12_simulation_batch
 PROFILE_FIT_AND_PREDICT += test-profile-m12_simulation_study_plans
 
@@ -56,6 +56,7 @@ test-profile-setup:
 
 test-profile-pilot_training_profile: PROFILE_TEST_THREADS = --threads=4
 test-profile-m12_simulation_batch: PROFILE_TEST_THREADS = --threads=4
+test-profile-m13_paired_regional_refits: PROFILE_TEST_THREADS = --threads=2
 
 $(PROFILE_TARGETS): test-profile-%: test/%.jl | test-profile-setup
 	$(JL) $(PROFILE_TEST_THREADS) $(PROFILE) $<
