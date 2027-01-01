@@ -9,15 +9,15 @@ const JP_WEEK = "JP-01,2017-01-02"
 const US_WEEK = "hhs1,2017-01-01"
 const SCORE_HEADER = "location_id,week_start,log_score\n"
 
-function fixture_plan()
+function fixture_plan(; replicates_per_scenario=1)
     shared = Dict("name" => "shared", "models" => ["free", "monotonic", "varying"],
-                  "smoothing" => Dict("free" => [0, 1, 10], "monotonic" => [0, 10],
-                                      "varying" => [0, 1, 10]))
+                  "smoothing" => Dict(model => [0, 1, 10, 100]
+                                      for model in ("free", "monotonic", "varying")))
     rainfall = Dict("name" => "rainfall", "models" => ["free", "monotonic"], "rainfall" => true,
-                    "smoothing" => Dict("free" => [1, 10], "monotonic" => [1, 10]))
+                    "smoothing" => Dict(model => [10, 0, 100, 1] for model in ("free", "monotonic")))
     return Dict("role" => "smoothing", "configuration" => [shared, rainfall],
-                "dataset" => [Dict("scenario" => string(scenario), "index" => 1, "panel" => "absent")
-                              for scenario in TRANSMISSION_SCENARIOS])
+                "dataset" => [Dict("scenario" => string(scenario), "index" => index, "panel" => "absent")
+                              for scenario in TRANSMISSION_SCENARIOS for index in 1:replicates_per_scenario])
 end
 
 function mock_fit(path, panel, locations, config, job, role, started, shared_fit)
@@ -74,8 +74,8 @@ write_toml(path, record) = open(io -> TOML.print(io, record; sorted=true), path,
                         "rainfall" => Dict("free" => 10, "monotonic" => 10))
         @test TOML.parsefile(strengths) == complete
         @test all(d -> d.direction === :increasing, selected["shared", :monotonic].totals[1].datasets)
-        @test all(d -> d.direction === :increasing, selected["shared", :monotonic].totals[2].datasets)
-        @test [t.score for t in selected["shared", :monotonic].totals] == [-8.0, -16.0]
+        @test all(d -> d.direction === :increasing, selected["shared", :monotonic].totals[3].datasets)
+        @test [t.score for t in selected["shared", :monotonic].totals] == [-8.0, -16.0, -16.0, -16.0]
 
         dataset = first(plan.datasets)
         shared = first(plan.configurations)
@@ -90,7 +90,7 @@ write_toml(path, record) = open(io -> TOML.print(io, record; sorted=true), path,
             result = export_strengths()
             affected = result["shared", :monotonic]
             @test ismissing(affected.smoothing)
-            affected_dataset = only(d for d in affected.totals[2].datasets
+            affected_dataset = only(d for d in affected.totals[3].datasets
                                     if d.simulation_id == dataset.simulation_id)
             @test affected_dataset.status === status
             partial = TOML.parsefile(strengths)
@@ -142,5 +142,38 @@ write_toml(path, record) = open(io -> TOML.print(io, record; sorted=true), path,
         @test isempty(TOML.parsefile(strengths))
         @test all(d -> d.status === :ok, incomplete["shared", :free].totals[1].datasets[2:end])
         @test first(incomplete["shared", :free].totals[1].datasets).status === :missing_trial
+    end
+end
+
+@testset "Require all four study smoothing strengths" begin
+    mktempdir() do scratch
+        plan_path = joinpath(scratch, "plan.toml")
+        eligible = joinpath(scratch, "eligible.csv")
+        strengths = joinpath(scratch, "strengths.toml")
+        write(eligible, "configuration,location_id,week_start\nrainfall,$JP_WEEK\n")
+        raw_plan = fixture_plan(; replicates_per_scenario=10)
+        rainfall = last(raw_plan["configuration"])
+        raw_plan["configuration"] = [rainfall]
+
+        for (index, grid) in enumerate(([0], [0, 1, 10, 50], [0, 1, 10, 100, 200]))
+            for model in rainfall["models"]
+                rainfall["smoothing"][model] = grid
+            end
+            write_toml(plan_path, raw_plan)
+            plan = Batch.read_batch_plan(plan_path)
+            batch = joinpath(scratch, "batch-$index")
+            Batch.run_batch(plan_path, batch; fit=(args...) -> error("unexpected source panel"))
+            @test length(plan.datasets) == 80
+            if grid == [0]
+                for dataset in plan.datasets, config in plan.configurations, job in config.jobs
+                    destination = Batch.job_path(batch, config, dataset, job)
+                    Batch.checkpoint_fit(mock_fit, scratch, destination, nothing, nothing, config, job,
+                                         dataset, :smoothing, nothing)
+                end
+            end
+            @test_throws "rainfall.free requires smoothing strengths 0, 1, 10, 100" Export.write_strengths(
+                plan_path, batch, eligible, strengths)
+            @test !isfile(strengths)
+        end
     end
 end

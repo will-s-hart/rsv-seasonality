@@ -9,7 +9,7 @@ include("m12_simulation_batch.jl")
 include("m12_pooled_smoothing.jl")
 using .M12SimulationBatch: read_batch_plan, job_path, atomic_write, write_toml
 using .M12SimulationBatch.M9FittingInputs.M9BundleFormat: read_table
-using .M12PooledSmoothing: pooled_smoothing, smoothing_simulation_ids, finite_score
+using .M12PooledSmoothing: STUDY_SMOOTHING_GRID, pooled_smoothing, smoothing_simulation_ids, finite_score
 
 const ELIGIBILITY_COLUMNS = ["configuration", "location_id", "week_start"]
 const TUNING_COLUMNS = ["location_id", "week_start", "log_score"]
@@ -50,6 +50,8 @@ end
 function pool_model(batch, datasets, config, model, weeks, replicates_per_scenario)
     jobs = filter(job -> job.model === model, config.jobs)
     grid = unique(job.strength for job in jobs)
+    issetequal(grid, STUDY_SMOOTHING_GRID) ||
+        error("$(config.name).$model requires smoothing strengths $(join(STUDY_SMOOTHING_GRID, ", "))")
     trials = NamedTuple[]
     for dataset in datasets, smoothing in grid
         candidates = [checkpoint_candidate(job_path(batch, config, dataset, job), job.direction)

@@ -214,6 +214,8 @@ For rainfall configurations, use the locations that also have complete rainfall.
 The exporter reads the saved training objectives and 2017 scores. Both
 monotonic directions must qualify, and the larger penalised training
 likelihood takes precedence, with ties going to the increasing direction.
+For every model and configuration, the plan must list exactly the four study
+strengths 0, 1, 10 and 100 before the exporter can write the strengths file.
 The strength with the highest total 2017 log predictive score across all
 80 smoothing simulations wins, with ties going to the smaller strength.
 A missing dataset, unqualified competitor or incomplete set of finite
