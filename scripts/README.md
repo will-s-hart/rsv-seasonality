@@ -220,8 +220,8 @@ separate commands.
 
 Run [the batch fitter](m12_simulation_batch.jl) on saved outputs from the
 [panel simulator](#generate-one-simulation-replicate-on-the-study-panel).
-Use one plan and output directory per role. For example, after Methods
-approval, a calibration plan could start as follows.
+Each plan specifies one role and uses its own output directory. After
+Methods approval, a calibration plan could start as follows.
 
 ```toml
 role = "calibration"
