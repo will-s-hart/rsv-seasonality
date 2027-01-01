@@ -25,6 +25,7 @@ PROFILE_FIT_AND_PREDICT += test-profile-pilot_c6_borrowed_slopes
 PROFILE_FIT_AND_PREDICT += test-profile-m12_simple_comparator_cv
 PROFILE_FIT_AND_PREDICT += test-profile-m12_nuisance_profiles
 PROFILE_FIT_AND_PREDICT += test-profile-m12_immunity_profile
+PROFILE_FIT_AND_PREDICT += test-profile-m13_regional_alternatives
 PROFILE_FIT_AND_PREDICT += test-profile-m12_simulation_batch
 
 .PHONY: help check test-profile test-profile-setup test-profile-refits test-profile-fit-and-predict \
