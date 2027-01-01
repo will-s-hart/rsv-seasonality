@@ -112,6 +112,28 @@ similar likelihood and resampling intervals require further fits.
 
 ## Timing and convergence diagnostics
 
+To measure the fitting time for the proposed Methods settings, regenerate
+the study simulation with local variation in transmission and fit the
+shared network from eight seeded starts. The fit estimates a single
+duration of immunity and uses a slope penalty of one, a network
+coefficient penalty of 0.1 and the regional fitter's default iteration
+and refinement limits. The timing covers starting value construction,
+optimisation and fit diagnostics. The run record gives the objective and
+gradient at the end of each start and after refining the best start.
+
+```sh
+SIMULATION_DIR="$RUN_DIR/draw"
+FIT_DIR="$RUN_DIR/fit"
+julia --startup-file=no --project=environments/pilot-profile \
+  scripts/m13_figure_example.jl simulate "$M9_BUNDLE" "$SIMULATION_DIR"
+julia --startup-file=no --project=environments/pilot-profile --threads=8 \
+  scripts/m13_figure_example.jl time "$SIMULATION_DIR" "$FIT_DIR"
+julia --startup-file=no --project=environments/pilot-profile \
+  scripts/m13_figure_example.jl export "$FIT_DIR" "$RUN_DIR/summary"
+Rscript paper/plot-figures-two-three.R "$RUN_DIR/summary" "$RUN_DIR" \
+  JP-40 hhs4 JP-08 2014 "Simulated surveillance | Estimated immunity"
+```
+
 The worked example took 19 min on eight Julia threads and one BLAS thread.
 The penalised objective fell from 99,135.93 to 48,129.01. The maximum
 absolute objective derivative was 0.0000064 against a tolerance of 0.0001.
