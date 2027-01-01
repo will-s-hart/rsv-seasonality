@@ -1,8 +1,11 @@
 module M13GeographicPrediction
 
-using Dates: Date
+using Dates: Date, Day
 using RSVSeasonality: geographic_folds, score_geographic_predictions,
     _climate_coverage, _climate_score_summary, _geographic_pass
+
+include("m9_bundle_format.jl")
+using .M9BundleFormat: LAST_DAY, native_week_starts
 
 export summarize_geographic_predictions, write_geographic_gains, write_geographic_pass
 
@@ -17,13 +20,22 @@ end
 _location_predictions(predictions, id) = ismissing(predictions) ? missing :
     get(predictions, id, missing)
 
+function _require_native_calendar(target)
+    expected = Set((start, start + Day(6)) for start in native_week_starts(target.country_code)
+                   if Date(2013, 1, 1) <= start && start + Day(6) <= LAST_DAY)
+    supplied = Set((week.start_date, week.end_date) for week in target.weeks)
+    length(target.weeks) == length(expected) && supplied == expected ||
+        throw(ArgumentError("target $(target.id) must cover the full 2013–2017 native surveillance calendar"))
+end
+
 """
     summarize_geographic_predictions(targets, observations, predictions)
 
 Score the unconstrained and monotonic fits for the 14 planned groups of
 locations left out. Supply every planned outcome-free `GeographicTarget` and
 the separate surveillance dictionary from `geographic_observations` for each
-target ID, with a key for every native week in 2013–2017.
+target ID. Each target and its surveillance dictionary must cover every
+complete native week in 2013–2017, with `missing` for unavailable observations.
 
 Key `predictions` by the IDs in `geographic_folds()`. Each group has
 `unconstrained` and `monotonic` fields containing the target dictionaries
@@ -62,8 +74,7 @@ function summarize_geographic_predictions(targets, observations, predictions)
             target = by_location[id]
             target.country_code == fold.country_code ||
                 throw(ArgumentError("target $id must match the group's country"))
-            all(week -> Date(2013, 1, 1) <= week.start_date <= week.end_date <= Date(2017, 12, 31),
-                target.weeks) || throw(ArgumentError("target $id has a week outside 2013–2017"))
+            _require_native_calendar(target)
             return score_geographic_predictions(target, observations[id],
                 _location_predictions(free, id), _location_predictions(monotonic, id))
         end

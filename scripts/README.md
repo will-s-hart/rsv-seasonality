@@ -66,12 +66,12 @@ comparison = summarize_geographic_predictions(targets, observations, prediction_
 write_geographic_gains(ENV["SUMMARY_DIR"], comparison)
 ```
 
-Supply all 57 scheduled targets and their 2013–2017 surveillance calendars,
-including locations with unavailable weather, demography or reports. A
-known unavailable report is a `missing` value at that week's key. A missing
-target or incomplete surveillance calendar is an input error. Keep the
-simulated omission of Kyushu and Yamaguchi separate from the 14 main groups.
-Keep the retained fitting and prediction records with the summaries.
+Supply all 57 scheduled targets, including locations with unavailable weather,
+demography or reports. The summary checks both the target and surveillance
+dates against every complete native week in 2013–2017 for that country.
+Represent each unavailable report with `missing` at that week's key. The
+simulated omission of Kyushu and Yamaguchi is a separate comparison. Keep
+the retained fitting and prediction records with the summaries.
 
 `geographic-gains.csv` supplies [Figure 5](../paper/figure-five.md).
 `geographic-coverage.csv` gives counts by location for expected weeks, weeks

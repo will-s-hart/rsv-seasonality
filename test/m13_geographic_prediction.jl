@@ -17,7 +17,8 @@ using .M13GeographicPrediction
         for id in fold.targets
             japan = fold.country_code == "JP"
             start = Date(2013, 1, japan ? 7 : 6)
-            dates = start:Day(1):(start + Day(20))
+            finish = Date(2017, 12, japan ? 31 : 30)
+            dates = start:Day(1):finish
             denominator = japan ? 3 : 200
             weeks = [GeographicWeek(dates[i], dates[i + 6], i:(i + 6), denominator)
                      for i in 1:7:length(dates)]
@@ -25,7 +26,7 @@ using .M13GeographicPrediction
             keys = [(id, week.start_date, week.end_date) for week in weeks]
             observed = japan ? JapanObservation(5, SentinelSites(denominator, ReportingComplete)) :
                                USObservation(PCR, 20, ReportedTests(PCR, denominator))
-            observations[id] = Dict(key => (i == 3 ? missing : observed) for (i, key) in enumerate(keys))
+            observations[id] = Dict(key => (i <= 2 ? observed : missing) for (i, key) in enumerate(keys))
             free_distribution = japan ? NB2(5, 10) : BetaBinomialPositivity(0.1, 30)
             mono_distribution = japan ? NB2(10, 10) : BetaBinomialPositivity(0.2, 30)
             free[id] = Dict(key => (; denominator, distribution=free_distribution) for key in keys[1:2])
@@ -39,6 +40,7 @@ using .M13GeographicPrediction
     complete = compare()
     @test length(complete.groups) == 14
     @test length(complete.scores) == 57
+    @test all(score -> score.expected_weeks == 260 && score.observed_weeks == 2, complete.scores)
     @test [group.id for group in complete.groups] == [fold.id for fold in folds]
     @test complete.geographic_pass === true
     for (group, fold) in zip(complete.groups, folds)
@@ -50,7 +52,7 @@ using .M13GeographicPrediction
 
     fold = :hokkaido
     id = "JP-01"
-    first_key, second_key, _ = sort!(collect(keys(observations[id])))
+    first_key, second_key, unavailable_key = sort!(collect(keys(observations[id])))[1:3]
     free = predictions[fold].unconstrained[id]
     monotonic = predictions[fold].monotonic[id]
     replace_fold(pair) = merge(predictions, Dict(fold => pair))
@@ -85,6 +87,8 @@ using .M13GeographicPrediction
     shifted_observation[shifted] = observations[id][first_key]
     @test_throws ArgumentError summarize_geographic_predictions(targets,
         merge(observations, Dict(id => shifted_observation)), predictions)
+    @test_throws ArgumentError summarize_geographic_predictions(targets,
+        merge(observations, Dict(id => delete!(copy(observations[id]), unavailable_key))), predictions)
     @test_throws ArgumentError compare(merge(predictions, Dict(:kyushu_yamaguchi => predictions[:kyushu])))
     @test_throws ArgumentError compare(merge(predictions, Dict(:unknown => missing)))
     @test_throws ArgumentError compare(replace_fold((; unconstrained=Dict("JP-02" => free), monotonic)))
@@ -93,6 +97,30 @@ using .M13GeographicPrediction
     loss = compare(replace_weeks(impossible, monotonic))
     @test loss.countries.JP.complete && loss.countries.JP.gain == -Inf
     @test loss.geographic_pass === false
+
+    # With the zero-mass week removed from every input, the comparison used to pass.
+    hokkaido = targets[1]
+    shortened = GeographicTarget(hokkaido.id, hokkaido.country_code, hokkaido.dates, hokkaido.members,
+        hokkaido.demography, hokkaido.weather_available, hokkaido.weeks[2:end])
+    @test_throws ArgumentError summarize_geographic_predictions(vcat(shortened, targets[2:end]),
+        merge(observations, Dict(id => delete!(copy(observations[id]), first_key))),
+        replace_weeks(delete!(copy(impossible), first_key), delete!(copy(monotonic), first_key)))
+
+    # Matching the row count with a shifted native week must also fail.
+    region_index = findfirst(t -> t.id == "hhs1", targets)
+    region = targets[region_index]
+    first_week = region.weeks[1]
+    shifted_week = GeographicWeek(first_week.start_date + Day(1), first_week.end_date + Day(1),
+        (first(first_week.days) + 1):(last(first_week.days) + 1), first_week.denominator)
+    shifted_targets = copy(targets)
+    shifted_targets[region_index] = GeographicTarget(region.id, region.country_code, region.dates,
+        region.members, region.demography, region.weather_available, vcat(shifted_week, region.weeks[2:end]))
+    shifted_reports = copy(observations[region.id])
+    shifted_reports[(region.id, shifted_week.start_date, shifted_week.end_date)] =
+        pop!(shifted_reports, (region.id, first_week.start_date, first_week.end_date))
+    @test_throws ArgumentError summarize_geographic_predictions(shifted_targets,
+        merge(observations, Dict(region.id => shifted_reports)), delete!(copy(predictions), :hhs_1_2))
+
     @test ismissing(compare(delete!(replace_weeks(impossible, monotonic), :hhs_1_2)).geographic_pass)
     win = compare(replace_weeks(free, impossible))
     @test win.countries.JP.complete && win.countries.JP.gain == Inf && win.geographic_pass === true
@@ -127,7 +155,7 @@ using .M13GeographicPrediction
         @test last(gains) == "US,HHS 9 and 10,FALSE,$(partial.groups[14].totals.gain)"
         coverage = readlines(joinpath(directory, "geographic-coverage.csv"))
         @test first(coverage) == "country,group,location_id,expected_weeks,exposed_weeks,observed_weeks,paired_weeks,missing_unconstrained,missing_monotonic,undefined_gain_weeks,complete"
-        @test coverage[2] == "JP,hokkaido,JP-01,3,3,2,1,1,0,0,false"
+        @test coverage[2] == "JP,hokkaido,JP-01,260,260,2,1,1,0,0,false"
         @test length(coverage) == 58
         write_geographic_gains(directory, loss)
         @test readlines(joinpath(directory, "geographic-gains.csv"))[2] == "JP,Japan,TRUE,-Inf"
