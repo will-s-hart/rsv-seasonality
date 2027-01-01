@@ -289,6 +289,7 @@ function optimizer_gradient(f, start)
     return (storage, z) -> ForwardDiff.gradient!(storage, f, z, config)
 end
 
+# Each start owns its gradient workspace, independent of the other starts and final refinement.
 function optimize_start(f, start, decode, iterations)
         gradient! = optimizer_gradient(f, start)
         result = Optim.optimize(f, gradient!, start, Optim.LBFGS(),
@@ -314,10 +315,12 @@ function fit_model(panel, affine, beta, starts; iterations=500)
     return fit_model(f, decode, starts; iterations)
 end
 
-function fit_model(f, decode, starts; iterations, newton=true)
-    # This top-level worker owns its AD workspace. A nested function assigning
-    # names also used by the polish below would capture shared mutable bindings.
-    runs = fetch.([Threads.@spawn optimize_start(f, start, decode, iterations) for start in starts])
+function optimize_starts(f, decode, starts, iterations)
+    return fetch.([Threads.@spawn optimize_start(f, start, decode, iterations) for start in starts])
+end
+
+function fit_model(f, decode, starts; iterations, newton=true, search_starts=optimize_starts)
+    runs = search_starts(f, decode, starts, iterations)
     best = argmax(r -> r.score, runs)
     # A tiny relative objective change can precede gradient convergence on a
     # correlated opening/reporting ridge. Require the selected fit to pass the

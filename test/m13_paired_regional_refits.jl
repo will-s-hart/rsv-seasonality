@@ -64,7 +64,7 @@ end
                                 1, 3, 3, 1, 2, 3], 1)
         draw_by_multiplicity = Dict((2, 1) => 1, (1, 1) => 3, (0, 2) => 4, (1, 2) => 5)
         calls = NamedTuple[]
-        function fake_fit(problem; starts, seed, iterations, initial)
+        function fake_fit(problem; starts, seed, iterations, initial, search_starts)
             surface = first(problem.panel).features.surface
             varying = surface isa LocationNetwork
             net = varying ? surface.network : surface
@@ -209,6 +209,75 @@ end
         Refits.write_refit_record(path, run)
         @test TOML.parsefile(path)["week_starts"] == run["week_starts"]
         @test TOML.parsefile(path)["finished_at_utc"] == run["finished_at_utc"]
+    end
+end
+
+# Keep the regional parameter decoding and diagnostics, with a controlled
+# objective that fails at specified starts and has a known stationary point.
+struct RefitStartFixture{P,F}
+    problem::P
+    loss::F
+end
+Base.getproperty(f::RefitStartFixture, name::Symbol) = getproperty(getfield(f, :problem), name)
+(f::RefitStartFixture)(z) = getfield(f, :loss)(z)
+
+@testset "Paired refits keep completed optimiser starts after a numerical error" begin
+    row = only(monotonic_example(; locations=1, prefectures=1, through=Date(2013, 4, 30)))
+    weighted = [(; row..., id="JP-02", week_weights=ones(Int, length(row.weeks)))]
+    mktempdir() do output
+        strengths = joinpath(output, "strengths.toml")
+        write(strengths, "[shared]\nfree = 0\nvarying = 1\nmonotonic = 10\n")
+        settings = Refits.refit_settings(strengths; draws=1)
+        settings["starts"] = 2
+        settings["initial_iterations"] = 5
+
+        function controlled_fit(problem; initial, fail_both=false, nonfinite=false, unexpected=false, kwargs...)
+            target = copy(last(initial))
+            bad = copy(target)
+            bad[1] -= 2
+            second = copy(target)
+            second[1] += fail_both ? -3 : 0.1
+            function loss(z)
+                if z[1] < target[1] - 1
+                    unexpected && error("unexpected optimisation error")
+                    nonfinite && return oftype(first(z), NaN)
+                    throw(DomainError(z[1], "infeasible start"))
+                end
+                return sum(abs2, z .- target)
+            end
+            fixture = RefitStartFixture(problem, loss)
+            return Refits.m10_fit(fixture; initial=[bad, second], kwargs...)
+        end
+
+        record = Refits.refit_candidate(controlled_fit, weighted, settings, :free, :free)
+        @test record["status"] == "ok"
+        @test record["converged"]
+        @test record["attempted_starts"] == 2
+        @test getindex.(record["starts"], "status") == ["failed", "completed"]
+        @test occursin("infeasible start", record["starts"][1]["error"])
+        @test record["starts"][2]["objective"] ≈ 0 atol=1e-12
+        @test record["gradient_maximum"] <= Refits.TRAINING_GRADIENT_TOLERANCE
+        @test all(isfinite, record["coordinates"])
+        path = joinpath(output, "candidate.toml")
+        Refits.write_refit_record(path, record)
+        @test TOML.parsefile(path)["starts"] == record["starts"]
+
+        nonfinite_start(problem; kwargs...) = controlled_fit(problem; nonfinite=true, kwargs...)
+        finite = Refits.refit_candidate(nonfinite_start, weighted, settings, :free, :free)
+        @test finite["status"] == "ok"
+        @test getindex.(finite["starts"], "status") == ["failed", "completed"]
+        @test occursin("nonfinite start objective", finite["starts"][1]["error"])
+        @test finite["coordinates"] == record["coordinates"]
+
+        both_fail(problem; kwargs...) = controlled_fit(problem; fail_both=true, kwargs...)
+        failed = Refits.refit_candidate(both_fail, weighted, settings, :free, :free)
+        @test failed["status"] == "unusable"
+        @test failed["failure"] == "numerical_fit_error"
+        @test getindex.(failed["starts"], "status") == ["failed", "failed"]
+        @test failed["starts"][1]["error"] != failed["starts"][2]["error"]
+
+        unexpected_error(problem; kwargs...) = controlled_fit(problem; unexpected=true, kwargs...)
+        @test_throws CompositeException Refits.refit_candidate(unexpected_error, weighted, settings, :free, :free)
     end
 end
 

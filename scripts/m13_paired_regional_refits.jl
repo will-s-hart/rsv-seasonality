@@ -91,24 +91,55 @@ function numerical_refit_error(err)
     return isempty(failures) || any(isnothing, failures) ? nothing : first(failures)
 end
 
+function refit_start(f, start, decode, iterations)
+    run = try
+        optimize_start(f, start, decode, iterations)
+    catch err
+        failure = numerical_refit_error(err)
+        isnothing(failure) && rethrow()
+        return failure
+    end
+    isfinite(run.score) || return DomainError(-run.score, "nonfinite start objective")
+    isfinite(run.gradient_maximum) || return DomainError(run.gradient_maximum, "nonfinite start gradient")
+    all(isfinite, run.z) || return DomainError(nothing, "nonfinite start coordinates")
+    return run
+end
+
+refit_start_record(err::Exception) = Dict("status" => "failed", "error" => sprint(showerror, err))
+refit_start_record(run) = Dict("status" => "completed", "objective" => -run.score,
+                              "gradient_maximum" => run.gradient_maximum, "iterations" => run.iterations)
+
+function refit_starts!(records, f, decode, starts, iterations)
+    # Join every start before recording results or propagating unexpected errors.
+    tasks = @sync [Threads.@spawn refit_start(f, start, decode, iterations) for start in starts]
+    outcomes = fetch.(tasks)
+    append!(records, refit_start_record.(outcomes))
+    completed = filter(r -> !(r isa Exception), outcomes)
+    isempty(completed) && throw(first(outcomes))
+    return completed
+end
+
 function refit_candidate(fit_problem, panel, settings, model, direction; shared=nothing)
     problem = paired_regional_problem(panel, settings, model, direction)
     seed, starts = settings["optimiser_seed"], settings["starts"]
     warm = shared !== nothing
     attempted_starts = 0
+    start_records = Dict{String,Any}[]
+    search_starts(f, decode, initial, iterations) = refit_starts!(start_records, f, decode, initial, iterations)
     result = try
         initial = m10_starts(problem; starts, seed)
         warm && pushfirst!(initial, paired_local_start(problem, shared))
         attempted_starts = length(initial)
         fit_problem(problem; starts=attempted_starts, seed,
-                    iterations=settings["initial_iterations"], initial)
+                    iterations=settings["initial_iterations"], initial, search_starts)
     catch err
         numerical_error = numerical_refit_error(err)
         isnothing(numerical_error) && rethrow()
         return Dict("status" => "unusable", "failure" => "numerical_fit_error",
                     "error" => sprint(showerror, numerical_error), "shared_warm_start" => warm,
-                    "attempted_starts" => attempted_starts)
+                    "attempted_starts" => attempted_starts, "starts" => start_records)
     end
+    isempty(start_records) && append!(start_records, refit_start_record.(result.runs))
     fit = result.fit
     failure = if !isfinite(fit.score) || !isfinite(result.loglikelihood) ||
                  !isfinite(result.reference.centre) || !all(isfinite, fit.z)
@@ -127,8 +158,7 @@ function refit_candidate(fit_problem, panel, settings, model, direction; shared=
         "weighted_penalised_log_likelihood" => fit.score,
         "log_climate_centre" => result.reference.centre,
         "shared_warm_start" => warm, "attempted_starts" => attempted_starts,
-        "starts" => [Dict("objective" => -r.score, "gradient_maximum" => r.gradient_maximum,
-                          "iterations" => r.iterations) for r in result.runs]))
+        "starts" => start_records))
     isempty(failure) || (record["failure"] = failure)
     return record
 end

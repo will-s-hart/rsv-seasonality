@@ -248,9 +248,10 @@ end
 
 include("m10_polish.jl")
 
-function m10_optimize(f, initial; iterations=500, newton=length(f.panel) <= 4)
+function m10_optimize(f, initial; iterations=500, newton=length(f.panel) <= 4,
+                      search_starts=optimize_starts)
     # Avoid a dense whole-panel Hessian in large fits. Use the same final gradient criterion.
-    fit, runs = fit_model(f, f.decode, initial; iterations, newton)
+    fit, runs = fit_model(f, f.decode, initial; iterations, newton, search_starts)
     fit.gradient_maximum > TRAINING_GRADIENT_TOLERANCE && (fit = polish_locations(f, fit))
     waning = fitted_waning(fit, f.settings.waning)
     immunity_days = f.estimate_immunity ? exp(fit.log_immunity_days) : -inv(log1p(-waning))
@@ -267,8 +268,9 @@ function m10_optimize(f, initial; iterations=500, newton=length(f.panel) <= 4)
 end
 
 function m10_fit(f; starts=8, seed=SEED, iterations=500, initial=m10_starts(f; starts, seed),
-                 newton=length(f.panel) <= 4)
-    (; fit, runs, diagnostics, immunity_days, waning) = m10_optimize(f, initial; iterations, newton)
+                 newton=length(f.panel) <= 4, search_starts=optimize_starts)
+    (; fit, runs, diagnostics, immunity_days, waning) =
+        m10_optimize(f, initial; iterations, newton, search_starts)
     response = training_response(fit.weights, first(f.panel).features)
     predictions = map(eachindex(f.panel)) do i
         row = f.panel[i]

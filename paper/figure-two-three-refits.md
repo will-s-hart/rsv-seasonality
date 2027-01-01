@@ -25,10 +25,14 @@ immunity prior and climate penalties follow the main fits.
 
 Each of 100 draws fits the two four-unit main networks and both monotonic
 directions, using eight seeded starts and the regional fitter's routine
-refinement. Add a start to the local fit at the paired shared solution
-with zero location inputs and their coefficients. If the shared fit fails,
-the local fit is blocked. Both monotonic fits must qualify to select a direction. Use the higher weighted
-penalised likelihood and choose the increasing direction on an exact tie.
+refinement. The fitter waits for all starts and records numerical errors
+and nonfinite results by start. It refines the best finite solution for
+the fit checks. A fit with no finite solution is unusable. Add a start
+to the local fit at the paired shared solution with zero location inputs
+and their coefficients. If the shared fit fails, the local fit is blocked.
+Both monotonic fits must qualify to select a direction. Use the higher
+weighted penalised likelihood and choose the increasing direction on an
+exact tie.
 An optional fourth argument sets the number of draws for a small synthetic
 check.
 
@@ -40,6 +44,7 @@ Each completed draw is written to `draws/draw-NNN.toml` with these fields.
 | `draw` | Integer draw number shared across the four fits |
 | `week_weights` | Multiplicities by location, in the eligible week order in `run.toml` |
 | `fits.free.free`, `fits.varying.free`, `fits.monotonic.increasing`, `fits.monotonic.decreasing` | Fit status and failure reason, start objectives and gradients, convergence and bound diagnostics, and endpoint coordinates when available |
+| `fits.*.*.starts` | Start records in input order, with `status = "completed"` and objective, gradient and iterations, or `status = "failed"` and an error message |
 | `selected_monotonic_direction` | `increasing`, `decreasing` or `unavailable` |
 | `status` | `ok` for three usable selected fits, `partial` when one or two are usable, or `unusable` |
 | `failure`, `zero_weight_locations` | Reason for a wholly unusable draw and any locations with no positively weighted weeks |
@@ -69,6 +74,6 @@ parameters, the climate response and reference, and daily immunity waning
 on the original panel. An unavailable endpoint returns `missing`.
 
 ```sh
-julia --startup-file=no --project=environments/pilot-profile \
+julia --startup-file=no --threads=2 --project=environments/pilot-profile \
   test/m13_paired_regional_refits.jl
 ```
