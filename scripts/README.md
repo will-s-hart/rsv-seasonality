@@ -83,6 +83,41 @@ The [recovery calculation](../src/climate_recovery.jl) centres the generating an
 
 For a shared fit, call `climate_rises(x -> net(result.fit.weights[1:climate_parameters(net)], x), [row.climate for row in inputs.panel])`. Check convergence first. The [support rule](../src/climate_contrasts.jl) tests the paired means and one standard deviation above and below, with log rainfall at its mean if included. Use the returned `supported_interior_minimum` for the detection summary. A missing value leaves the field blank.
 
+## Compare regional fits without weather for Figure 5
+
+After Methods approval, fit the alternatives on the same staged bundle and
+available locations used for the baseline monotonic fit. Use the reference
+direction selected after both monotonic searches qualify. In that Julia
+session, include [the alternatives script](m13_regional_alternatives.jl) and
+call `write_regional_reference_scores(path, problem, result)` with the selected
+direction's fitting problem and result from `m10_fit`. This saves
+`location_id,week_start,week_end,log_mass,surveillance_sha256`. The digest
+checks that the complete observations and exposures match the alternatives'
+bundle. Pass `missing` for the result if the reference direction or fit is
+unresolved. Keep the score file with the reference fit's run record.
+
+```sh
+julia --threads=8 --startup-file=no --project=environments/pilot-profile \
+  scripts/m13_regional_alternatives.jl "$M9_BUNDLE" "$MONOTONIC_WEEKLY_SCORES" \
+  "results/m13_regional_alternatives/$RUN_ID"
+```
+
+The four renewal models estimate a common duration of immunity using the
+same prior, daily inputs and country observation models as the monotonic
+fit. Annual seasonality is local. The two models with annual and six-monthly
+cycles each use either shared or local coefficients. The calendar regression
+fits both cycles directly to weekly surveillance at each location, with
+separate Japanese NB2 dispersion and US beta-binomial concentration fitted
+across locations in each country.
+
+`alternative-scores.csv` supplies the five rows without weather in the
+[Figure 5 format](../paper/figure-five.md). Each gain is the alternative's
+unpenalised fitted log likelihood minus the monotonic likelihood on all
+eligible native weeks in 2013–2017. A missing or non-finite score on any
+eligible week leaves the joint gain blank. `weekly-scores.csv` retains the
+score or blank for each alternative and week. `run.toml` records the fit
+checks, input digests and eligible and paired weeks by country.
+
 ## Refit the constant-transmission comparator
 
 Use the baseline-screened four-location observation exports from 2013–2016 and 2017, the matching demography and weather, and `run.toml` from the [original simple-model comparison](https://github.com/will-s-hart/rsv-seasonality/pull/678). Choose a fresh output directory.
@@ -113,6 +148,87 @@ Choose a fresh output directory and a positive replicate index. The `smoothing` 
 Each simulation ID has its own version 1 M9 bundle. Pass `"$OUTPUT/<simulation-id>"` to [the fitting reader](../data/m9/README.md#reading-the-bundle-for-fitting). Weeks retain the source exposure, calendar split and eligibility under the default likelihood. The PCR outlier field is blank for synthetic counts.
 
 The parent directory holds `daily_truth.csv` with infections, susceptible counts at the start of each day, and the contributions to log reproduction potential. `weekly_truth.csv` gives generating expectations for each reporting draw wherever exposure is known, including weeks withheld by the source eligibility mask. `run.toml` records the generating settings, weather scales, reporting offsets, replicate seeds and input digests. Temperature, humidity and raw rainfall in millimetres are scaled on 2013–2017 weather, weighting locations and their dates equally, with daily state population shares within HHS regions. The generator also uses the December 2012 weather to advance the opening days of each native calendar.
+
+## Save and resume simulation fits
+
+Run [the batch fitter](m12_simulation_batch.jl) on saved outputs from the
+[panel simulator](#generate-one-simulation-replicate-on-the-study-panel).
+Use one plan and output directory per role. For example, after Methods
+approval, a calibration plan could start as follows.
+
+```toml
+role = "calibration"
+
+[[dataset]]
+scenario = "monotonic"
+index = 1
+panel = "simulated/panel-1"
+
+[[configuration]]
+name = "shared"
+models = ["free", "monotonic"]
+starts = 8
+
+[configuration.smoothing]
+free = 1
+monotonic = 10
+```
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile --threads=4 \
+  scripts/m12_simulation_batch.jl "$PLAN" "results/m12_simulation_batch/$RUN_ID"
+```
+
+List every planned dataset in its own `[[dataset]]` table, including datasets
+that are still to be generated. Point `panel` at the directory containing that
+replicate's simulator `run.toml`. Relative paths are resolved from the plan.
+Use `reporting = "seasonal_reporting"` or `"between_location_reporting"` to
+select the corresponding monotonic evaluation draw. The default is
+`"constant"`. The fitter uses the simulator's dataset IDs and verifies the
+saved input hashes before fitting.
+
+Add a configuration for each set of fitting assumptions. Use `rainfall = true`
+or `japan_baseline_change = true` for those sensitivities and `units = 8` for a
+larger network. List `varying` to fit a location input and `linear`,
+`linear_product`, `quadratic`, `quadratic_product` or `minimum` for the
+two-weather-variable formulas. A monotonic entry always fits both directions.
+The regional fitter defaults to four units, eight starts, seed 20261209 and
+500 iterations. Pair `varying` with `free` in the same configuration and use
+the same candidate grid during smoothing. The local fit adds a start from the
+saved free fit with zero location inputs, alongside the configured starts.
+An unusable free fit leaves the paired local fit blocked. The fitter estimates shared immunity duration unless `immunity_days`
+is supplied. Use a separate configuration for each fixed duration.
+
+For the `smoothing` role, list only network models and supply a grid such as
+`free = [0, 1, 10, 100]` for each listed model. Training ends in 2016 and
+qualified fits with a finite score across all retained locations save their
+native 2017 weekly scores in `tuning.csv`. The scores and the
+direction-specific training diagnostics supply the
+[pooled selection](m12_pooled_smoothing.jl). The `calibration` and
+`evaluation` roles fit through 2017 with the scalar strengths selected for
+each configuration. The values in the example are illustrative.
+
+Run the same command after an interruption. Each fit is saved to
+`fits/<configuration>/<simulation-id>/<model>/<direction>/<smoothing>/` with
+a run record, fitted parameters and native weekly fitted counts and daily
+climate effects. Unqualified fits retain their diagnostics and series when
+the fitter returns them. Ordinary optimiser failures record their errors. The
+command skips saved attempts and restarts the fit that was interrupted, including
+an interruption inside an optimiser task. It also checks for newly
+available planned datasets. Use a fresh output directory
+for a changed plan or fitting environment. The output directory uses a Unix
+file lock so that one process can write to it at a time.
+
+`fits.csv` shows each planned fit and its status. Configurations with both
+shared networks also write a comparison CSV for the
+[detection summary](#simulation-study-detection-frequencies). A monotonic
+direction is usable when both searches qualify. The larger penalised
+likelihood wins, with ties going to the increasing fit. The comparison gives
+unpenalised likelihoods and the shared fit's supported shape flag for
+evaluation. Pending and unusable fits have blank scores. The separate
+local-response comparison can use the saved `varying` and `free` fits.
+The batch command runs the fits. Pooled smoothing selection, recovery
+errors and detection frequencies use their saved outputs in separate steps.
 
 ## Count outbreaks in simulated surveillance
 
@@ -267,6 +383,43 @@ IDs, and use `monotonic` for the 100 constant-reporting evaluation datasets and
 known shape flag. This gives one panel-wide decision per dataset. A
 missing fit or shape stays unresolved even when the other criterion
 fails. The same interval and possible-frequency calculations apply.
+
+### Export the local-response comparisons from saved simulation fits
+
+Set `WEATHER_COVERAGE` to the directory written by
+[`m12_simulation_weather.jl`](m12_simulation_weather.jl) for the same
+2013–2017 weather as the simulations. Pass the three batch output directories
+for the reference configuration from the [simulation fitter in #742](https://github.com/will-s-hart/rsv-seasonality/pull/742).
+
+```sh
+julia --startup-file=no --project=. scripts/m12_local_response_export.jl \
+  "$WEATHER_COVERAGE" shared "$PAIRS" \
+  "$CALIBRATION_BATCH" "$MONOTONIC_EVALUATION_BATCH" "$REPORTING_EVALUATION_BATCH"
+julia --startup-file=no --project=environments/pilot-profile scripts/simulation_detection_summary.jl \
+  --planned-study --local-responses "$PAIRS/calibration.csv" "$PAIRS/evaluation.csv" 0.05 "$SUMMARY"
+```
+
+Use fresh output directories. The exporter reads the planned datasets from
+the batch run records and the selected fits from their checkpoints. It pairs
+the saved unpenalised likelihoods only when both fits cover the same eligible
+native weeks, with at least one week per retained location. It keeps pending,
+failed and blocked fits on the roster. `fit_coverage.csv` gives the two fit
+statuses, weeks and available gains for Japan and the US.
+
+The evaluation file labels the reference and between-location reporting
+draws separately. `weather_contrasts.csv` gives each covered location's
+change in log transmission for the three reference transitions and the range
+across locations. The exporter evaluates each reference point on the fitted
+weather scale and uses the fitted location input. A range of at least
+`log(1.10)` supplies shape evidence when the comparable transitions are
+complete. Missing coverage or fitted effects leave the shape field blank
+while retaining any usable gain. Calibration uses only the paired likelihoods.
+
+For the Japan baseline-change sensitivity, run the exporter separately with
+configuration `japan_baseline_change` and its calibration batch. The planned
+batches supply a separate calibration file for that configuration. Its
+evaluation file has only a header because the study plans no evaluation
+draws fitted with that configuration.
 
 ## Export reported outbreaks by seasonal year
 
