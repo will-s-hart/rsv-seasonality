@@ -1,22 +1,33 @@
 # Figures 2 and 3 use precomputed climate, surveillance and outbreak summaries.
 args <- commandArgs(trailingOnly = TRUE)
-if (length(args) != 7L) {
-  stop(paste("Usage: Rscript paper/plot-figures-two-three.R SUMMARY_DIR FIGURE_DIR",
-             "FIG2_JAPAN FIG2_US FIG3_LOCATION FIG3_YEAR LABEL"))
+three_only <- length(args) > 0L && args[1] == "--figure-three-only"
+if (three_only && length(args) == 7L) {
+  summary_dir <- args[2]
+  figure_dir <- args[3]
+  figure_three_location <- args[4]
+  figure_three_year <- as.integer(args[5])
+  source_label <- args[6]
+  fitted_label <- args[7]
+} else if (!three_only && length(args) == 7L) {
+  summary_dir <- args[1]
+  figure_dir <- args[2]
+  figure_two_locations <- args[3:4]
+  figure_three_location <- args[5]
+  figure_three_year <- as.integer(args[6])
+  source_label <- args[7]
+  fitted_label <- "Shared network"
+} else {
+  stop(paste(
+    "Usage: Rscript paper/plot-figures-two-three.R SUMMARY_DIR FIGURE_DIR FIG2_JAPAN FIG2_US",
+    "FIG3_LOCATION FIG3_YEAR LABEL\n   or: Rscript paper/plot-figures-two-three.R",
+    "--figure-three-only SUMMARY_DIR FIGURE_DIR LOCATION YEAR LABEL FITTED_MODEL_LABEL"
+  ))
 }
-summary_dir <- args[1]
-figure_dir <- args[2]
-figure_two_locations <- args[3:4]
-figure_three_location <- args[5]
-figure_three_year <- as.integer(args[6])
-source_label <- args[7]
 dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
 
 read_summary <- function(name) {
   read.csv(file.path(summary_dir, paste0(name, ".csv")), na.strings = c("", "NA"))
 }
-climate <- read_summary("climate")
-humidity <- read_summary("humidity-contrasts")
 weekly <- read_summary("weekly")
 has_generating_mean <- "generating" %in% weekly$scenario
 report_label <- if (has_generating_mean) "Simulated reports" else "Reported surveillance"
@@ -39,7 +50,7 @@ for (column in c("date", "lower_date", "upper_date")) {
 
 scenarios <- data.frame(
   scenario = c("fitted", "no_climate", "monotonic", "capped", "fixed_susceptibility", "generating"),
-  label = c("Shared network", "No climate effect", "Monotonic effect",
+  label = c(fitted_label, "No climate effect", "Monotonic effect",
             "Hot, humid rise removed", "Fixed susceptibility", "Generating mean"),
   colour = c("#172e43", "#8a5223", "#397575", "#893a57", "#5a6c32", "#858585"),
   line = c(1, 2, 5, 4, 3, 6),
@@ -86,6 +97,9 @@ draw_series <- function(x, y, lo, hi, colour, lty, gap) {
   }
 }
 
+if (!three_only) local({
+climate <- read_summary("climate")
+humidity <- read_summary("humidity-contrasts")
 climate_series <- unique(climate$series)
 stopifnot(length(climate_series) >= 1L, "Shared network" %in% climate_series,
           all(is.finite(climate$multiplier) & climate$multiplier > 0))
@@ -197,6 +211,7 @@ legend("center", legend = c(report_label, scenarios$label[legend_numbers]),
        pch = c(16, rep(NA, length(legend_numbers))), lty = c(NA, scenarios$line[legend_numbers]),
        horiz = TRUE, bty = "n", cex = 0.82, x.intersp = 0.7)
 invisible(dev.off())
+})
 
 season <- annual[annual$location_id == figure_three_location &
                    annual$year == figure_three_year, ]
@@ -254,7 +269,7 @@ timing_panel <- function() {
   col <- colours[match(p$scenario, modes)]
   segments(p$lower_date[side], y_peak[side], p$upper_date[side], y_peak[side], col = col[side], lwd = 2)
   points(p$date, y_peak, pch = 16, col = col)
-  mtext("Outbreaks", side = 4, line = 1.8, cex = 0.81, las = 0)
+  mtext("Outbreaks", side = 4, line = 4.2, cex = 0.81, las = 0)
   panel_letter("D")
 }
 
@@ -262,11 +277,11 @@ units <- country_scale(unique(season$country_code))
 new_pdf("figure-three.pdf", width = 7.6, height = 7.5)
 par(oma = c(4.4, 0, 1.9, 0))
 layout(matrix(1:4, ncol = 1), heights = c(1, 1, 1, 1.26))
-par(mar = c(0.5, 10.6, 1.25, 4.9))
+par(mar = c(0.5, 10.6, 1.25, 6.0))
 mechanism_panel(d, "effective_r", c("r_lower", "r_upper"), "A", expression(Effective~italic(R)), 1)
 mechanism_panel(d, "susceptible", c("s_lower", "s_upper"), "B", "Susceptible proportion")
 mechanism_panel(w, "activity", c("lower", "upper"), "C", units$label, scale = units$multiplier)
-par(mar = c(3.6, 10.6, 1.25, 4.9))
+par(mar = c(3.6, 10.6, 1.25, 6.0))
 timing_panel()
 mtext(paste(source_label, paste0(location_name(figure_three_location),
       ", season starting ", figure_three_year), sep = "   |   "),

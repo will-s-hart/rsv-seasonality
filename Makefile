@@ -27,6 +27,7 @@ PROFILE_FIT_AND_PREDICT += test-profile-m12_pooled_smoothing_export
 PROFILE_FIT_AND_PREDICT += test-profile-m12_nuisance_profiles
 PROFILE_FIT_AND_PREDICT += test-profile-m12_immunity_profile
 PROFILE_FIT_AND_PREDICT += test-profile-m13_regional_alternatives test-profile-m13_paired_regional_refits
+PROFILE_FIT_AND_PREDICT += test-profile-m13_figure_three_scenarios
 PROFILE_FIT_AND_PREDICT += test-profile-m12_simulation_batch
 PROFILE_FIT_AND_PREDICT += test-profile-m12_simulation_study_plans
 
