@@ -14,13 +14,13 @@ const BUNDLE_INPUTS = ("manifest.toml", "locations.csv", "hhs_members.csv", "cov
                        "weekly.csv", "weather_daily.csv", "demography_daily.csv",
                        "state_population_daily.csv")
 
-function refit_settings(strengths_path; draws=DEFAULT_DRAWS)
+function refit_settings(strengths_path; draws=DEFAULT_DRAWS, models=PAIRED_MODELS)
     draws isa Integer && !(draws isa Bool) && draws > 0 ||
         throw(ArgumentError("draws must be a positive integer"))
     configuration = get(TOML.parsefile(strengths_path), "shared", nothing)
     configuration isa AbstractDict || throw(ArgumentError("expected a [shared] table of smoothing strengths"))
     smoothing = Dict{String,Real}()
-    for model in string.(PAIRED_MODELS)
+    for model in string.(models)
         strength = get(configuration, model, nothing)
         strength isa Real && !(strength isa Bool) && isfinite(strength) && strength >= 0 ||
             throw(ArgumentError("provide a resolved smoothing strength for shared.$model"))

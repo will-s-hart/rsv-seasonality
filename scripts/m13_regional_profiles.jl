@@ -18,6 +18,7 @@ using .M13PairedRegionalRefits: ForwardDiff,
 include("immunity_profile_grid.jl")
 include("nuisance_profile_coordinates.jl")
 
+const PROFILE_MODELS = (:free, :varying)
 const REQUIRED_IMMUNITY_DAYS = (200, 300, 400)
 const NUISANCE_PARAMETERS = ("opening_fraction" => "opening_susceptible_fraction",
                              "log_reporting_scale" => "reporting_coefficient")
@@ -158,7 +159,7 @@ end
 profile_warm(point) = point.qualified ? point.result.fit.z : nothing
 
 function regional_profile_points(visit, rows, grids, settings; fit_problem=m10_fit)
-    models = (:free, :varying)
+    models = PROFILE_MODELS
     function both(; fixed_days=nothing, target=nothing, parameter=nothing, value=nothing,
                   label="unconstrained", warm=(free=nothing, varying=nothing))
         points = Dict{Symbol,NamedTuple}()
@@ -182,12 +183,17 @@ function regional_profile_points(visit, rows, grids, settings; fit_problem=m10_f
     reference = both()
     warm_free = NamedTuple{models}(profile_warm(reference[m]) for m in models)
     warm_fixed = map(z -> isnothing(z) ? nothing : z[1:end-1], warm_free)
-    refit_immunity_grid(grids.days) do duration, nearest
-        warm = isnothing(nearest) ? warm_fixed : map((z, fallback) -> isnothing(z) ? fallback : z,
-                                                    nearest.warm, warm_fixed)
+    previous = map(_ -> NamedTuple[], warm_fixed)
+    for duration in ordered_immunity_durations(grids.days)
+        warm = map(previous, warm_fixed) do fits, fallback
+            nearest = nearest_immunity_fit(fits, duration)
+            isnothing(nearest) ? fallback : nearest.z
+        end
         points = both(; fixed_days=duration, value=duration, label="immunity_days", warm)
-        warm = NamedTuple{models}(profile_warm(points[m]) for m in models)
-        return (; duration, qualified=any(!isnothing, warm), warm)
+        for model in models
+            z = profile_warm(points[model])
+            isnothing(z) || push!(previous[model], (; duration, z))
+        end
     end
     for grid in grids.grids, value in grid.values
         both(; grid.target, grid.parameter, grid.label, value, warm=warm_free)
@@ -267,7 +273,7 @@ function run_regional_profiles(bundle_dir, strengths_path, grid_path, output; fi
     started = now(UTC)
     output = abspath(output)
     ispath(output) && throw(ArgumentError("choose a fresh regional profile output directory"))
-    settings = refit_settings(strengths_path)
+    settings = refit_settings(strengths_path; models=PROFILE_MODELS)
     for key in ("draws", "block_weeks", "block_seed", "immunity_estimated")
         delete!(settings, key)
     end

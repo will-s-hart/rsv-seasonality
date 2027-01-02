@@ -21,6 +21,7 @@ const Fitter = Profiles.M13PairedRegionalRefits
         @test_throws ArgumentError Profiles.profile_grids(
             Dict("locations" => Dict(rows[1].id => Dict("reporting_coefficient" => [true]))), rows)
 
+        grids = Profiles.profile_grids(merge(config, Dict("immunity_days" => [200, 300, 400, 425])), rows)
         calls = NamedTuple[]
         function mock_fit(problem; initial, iterations, search_starts)
             varying = first(problem.panel).features.surface isa LocationNetwork
@@ -28,8 +29,10 @@ const Fitter = Profiles.M13PairedRegionalRefits
             push!(calls, (; varying, days, problem, initial))
             !varying && !isnothing(days) && isapprox(days, 200) &&
                 throw(DomainError(days, "constructed failure at 200 days"))
-            z = first(initial)
-            gradient_maximum = !isnothing(days) && isapprox(days, 400) ? 0.01 : 1e-5
+            z = copy(first(initial))
+            # Give the fixed-duration endpoints coordinates distinct from the free fit.
+            isnothing(days) || (z[1] += days / 10_000)
+            gradient_maximum = varying && !isnothing(days) && isapprox(days, 400) ? 0.01 : 1e-5
             fit = (; problem.decode(z)..., z, score=-problem(z), iterations, gradient_maximum)
             response = Fitter.training_response(fit.weights, first(problem.panel).features)
             predictions = map(problem.panel) do row
@@ -47,14 +50,19 @@ const Fitter = Profiles.M13PairedRegionalRefits
 
         diagnostics = Profiles.write_regional_profile_tables(output, rows, grids, settings; fit_problem=mock_fit)
         summaries = plain_csv(read(joinpath(output, "profiles.csv"), String))
-        @test length(summaries) == 12
-        @test [length(c.initial) for c in calls] == [8, 9, 9, 10, 9, 9, 9, 9, 9, 10, 9, 10]
-        @test [first(c.problem.panel).features.smoothing for c in calls] == repeat([1, 10], 6)
+        @test length(summaries) == 14
+        @test [length(c.initial) for c in calls] == [8, 9, 9, 10, 9, 10, 9, 10, 9, 9, 9, 10, 9, 10]
+        @test [first(c.problem.panel).features.smoothing for c in calls] == repeat([1, 10], 7)
+        # At 425 days, the nearest qualified fits are shared at 400 and varying at 300.
+        @test calls[7].days ≈ calls[8].days ≈ 425
+        @test calls[7].initial[9] == diagnostics[5]["coordinates"]
+        @test calls[8].initial[9] == diagnostics[4]["coordinates"]
         @test all(c -> getproperty.(c.problem.panel, :weeks) == getproperty.(rows, :weeks), calls)
         @test all(c -> !any(r -> hasproperty(r, :week_weights), c.problem.panel), calls)
-        @test calls[9].problem.estimate_immunity
-        for (i, target, decode_parameter, value) in ((9, 1, opening_susceptible_fraction, 0.85),
-                                                     (11, 2, p -> exp(last(p)), 0.03))
+        opening_call, reporting_call = 11, 13
+        @test calls[opening_call].problem.estimate_immunity
+        for (i, target, decode_parameter, value) in ((opening_call, 1, opening_susceptible_fraction, 0.85),
+                                                     (reporting_call, 2, p -> exp(last(p)), 0.03))
             shared = calls[i]
             varying = calls[i+1]
             x = first(shared.initial)
@@ -72,35 +80,36 @@ const Fitter = Profiles.M13PairedRegionalRefits
             end
             @test gradient ≈ numerical rtol=1e-5 atol=5e-5
             @test all(d -> (get(d, "location_id", ""), d["parameter"]) !=
-                (rows[target].id, i == 9 ? "opening_fraction" : "log_reporting_scale"),
+                (rows[target].id, i == opening_call ? "opening_fraction" : "log_reporting_scale"),
                 diagnostics[i]["bound_diagnostics"])
         end
-        fitted_opening = calls[9].problem.decode(first(calls[9].initial)).locals[1]
+        opening = calls[opening_call]
+        fitted_opening = opening.problem.decode(first(opening.initial)).locals[1]
         @test LOCAL_LOWER[2] <= fitted_opening[2] <= LOCAL_UPPER[2]
         hi = last(Profiles.profile_history_bounds(0.85))
         @test hi < LOCAL_UPPER[3]
-        opening_bounds = diagnostics[9]["bound_diagnostics"]
+        opening_bounds = diagnostics[opening_call]["bound_diagnostics"]
         history = only(d for d in opening_bounds if get(d, "location_id", "") == rows[1].id &&
                        d["parameter"] == "log_prehistory_rate")
         @test history["relative_position"] ≈ (fitted_opening[3] - LOCAL_LOWER[3]) / (hi - LOCAL_LOWER[3])
 
         fixed = only(r for r in summaries if r["model"] == "varying" && r["fixed_value"] == "200")
         @test parse(Float64, fixed["immunity_penalty"]) ≈ immunity_penalty(log(200))
-        call = calls[8]
-        @test parse(Float64, fixed["penalised_log_likelihood"]) ≈ -call.problem(first(call.initial)) - immunity_penalty(log(200))
+        call = calls[10]
+        @test parse(Float64, fixed["penalised_log_likelihood"]) ≈ -call.problem(diagnostics[10]["coordinates"]) - immunity_penalty(log(200))
         @test fixed["log_likelihood"] != fixed["penalised_log_likelihood"]
         failed = only(r for r in summaries if r["model"] == "free" && r["fixed_value"] == "200")
         @test failed["status"] == "numerical_fit_failure"
         @test isempty(failed["log_likelihood"])
-        failed_gradient = only(r for r in summaries if r["model"] == "free" && r["fixed_value"] == "400")
+        failed_gradient = only(r for r in summaries if r["model"] == "varying" && r["fixed_value"] == "400")
         @test failed_gradient["status"] == "fit_checks_failed"
         @test !isempty(failed_gradient["log_likelihood"])
         @test isempty(failed_gradient["log_likelihood_change_from_free"])
 
         daily = plain_csv(read(joinpath(output, "climate.csv"), String))
         weeks = plain_csv(read(joinpath(output, "weekly.csv"), String))
-        @test length(daily) == 12 * sum(r -> length(r.climate.reference_days), rows)
-        @test length(weeks) == 12 * sum(r -> length(r.weeks), rows)
+        @test length(daily) == 14 * sum(r -> length(r.climate.reference_days), rows)
+        @test length(weeks) == 14 * sum(r -> length(r.weeks), rows)
         @test all(r -> r["status"] == "ok" || isempty(r["centred_log_climate_effect"]), daily)
         @test all(r -> r["status"] == "ok" || isempty(r["fitted_mean"]), weeks)
         baseline = [r for r in daily if r["model"] == "varying" && r["parameter"] == "unconstrained"]
@@ -125,7 +134,7 @@ const Fitter = Profiles.M13PairedRegionalRefits
         @test bound["log_likelihood_derivative"] ≈
             (likelihood(z + direction) - likelihood(z - direction)) / (2direction[1]) atol=1e-6
         # The diagnostics are written to the reproducible run record.
-        @test length(TOML.parse(sprint(io -> TOML.print(io, Dict("fits" => diagnostics))))["fits"]) == 12
+        @test length(TOML.parse(sprint(io -> TOML.print(io, Dict("fits" => diagnostics))))["fits"]) == 14
     end
 end
 
@@ -140,7 +149,7 @@ end
         strengths = joinpath(root, "strengths.toml")
         grid = joinpath(root, "grid.toml")
         output = joinpath(root, "profiles")
-        write(strengths, "[shared]\nfree = 1\nvarying = 10\nmonotonic = 10\n")
+        write(strengths, "[shared]\nfree = 1\nvarying = 10\n")
         write(grid, "[locations.JP-01]\nopening_susceptible_fraction = [0.60]\n")
         function unavailable(problem; kwargs...)
             @test all(r -> last(r.days) == Date(2017, 12, 31), problem.panel)
@@ -153,6 +162,7 @@ end
                                                                  fit_problem=unavailable)
         record = TOML.parsefile(joinpath(output, "run.toml"))
         @test record["synthetic"]
+        @test record["settings"]["smoothing"] == Dict("free" => 1, "varying" => 10)
         @test record["inputs_sha256"]["profile_grids"] == digest(grid)
         @test length(record["fits"]) == 10
         @test all(f -> f["status"] == "numerical_fit_failure", record["fits"])
