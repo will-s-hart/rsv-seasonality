@@ -247,6 +247,7 @@ function m10_starts(f; starts=8, seed=SEED)
 end
 
 include("m10_polish.jl")
+include("m13_climate_bounds.jl")
 
 function m10_optimize(f, initial; iterations=500, newton=length(f.panel) <= 4,
                       search_starts=optimize_starts)
@@ -257,6 +258,9 @@ function m10_optimize(f, initial; iterations=500, newton=length(f.panel) <= 4,
     immunity_days = f.estimate_immunity ? exp(fit.log_immunity_days) : -inv(log1p(-waning))
     diagnostics = training_fit_diagnostics(f.panel, fit, training_local_lower_bounds(M10_REPRODUCTION_NUMBER_FLOOR);
         waning, japan_shape_fitted=f.offset)
+    if first(f.panel).features isa RegionalWeather
+        check_climate_bounds!(diagnostics, f, fit)
+    end
     diagnostics["immunity_estimated"] = f.estimate_immunity
     diagnostics["immunity_days"] = immunity_days
     diagnostics["daily_waning"] = waning
