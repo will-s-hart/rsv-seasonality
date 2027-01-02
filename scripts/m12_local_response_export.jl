@@ -345,6 +345,8 @@ function export_responses(weather_path, configuration, output, directories)
         write_comparisons(directory, jobs, weather)
         record = Dict("data_kind" => "synthetic", "configuration" => configuration,
             "batch_run_sha256" => [batch.hash for batch in batches],
+            "fit_settings" => Dict(string(k) => v for (k, v) in pairs(settings) if !isnothing(v)),
+            "calibration_sha256" => digest(joinpath(directory, "calibration.csv")),
             "weather_coverage_sha256" => weather.coverage_hash, "weather_run_sha256" => weather.record_hash,
             "commit" => readchomp(`git -C $(dirname(@__DIR__)) rev-parse HEAD`),
             "julia_version" => string(VERSION), "started_at_utc" => started, "finished_at_utc" => now(UTC))
