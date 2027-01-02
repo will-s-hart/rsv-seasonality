@@ -43,6 +43,62 @@ Supply `LocationNetwork(shared)` for a penalised location input. Give `m10_probl
 
 `ClimateFormula(:linear)` and `ClimateFormula(:quadratic)` each accept `interaction=true`. `ClimateFormula(:minimum)` has its minimum at mean training weather. Use `training_fit_panel(inputs.panel, variant)` and `unrestricted_training_fit` for the existing constant and harmonic models. For the [proposed smoothing comparison](../notes/decisions.md#proposed), call `tune_network(locations, model)` on the retained set for each of `:free`, `:monotonic` and `:varying`. It fits through 2016, scores complete 2017 weeks and refits through 2017. It returns the candidates and flags an unavailable choice if a required fit fails. In the tuning year a baseline change absent from the training window has zero increment.
 
+## Fit the climate networks on original weeks
+
+After Methods approval, supply the 2013–2017 [fitting bundle](../data/m9/README.md)
+and the [pooled smoothing strengths](#select-smoothing-from-saved-simulation-fits).
+Run from a checkout with the fitting environment.
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile --threads=8 \
+  scripts/m13_original_regional_fits.jl "$M9_BUNDLE" "$STRENGTHS" "$OUT"
+```
+
+The [command](m13_original_regional_fits.jl) writes a directory per setting.
+Append one table name to run just that setting. Each directory must be new.
+
+| Table in the strengths file | Hidden units | Models |
+| --- | ---: | --- |
+| `shared`, `japan_baseline_change` | 4 | Shared, local, increasing and decreasing |
+| `rainfall` | 4 | Shared, increasing and decreasing |
+| `shared_8`, `japan_baseline_change_8`, `rainfall_8` | 8 | Shared, increasing and decreasing |
+
+Each network uses its own selected strength in that table. Both directions
+use the same `monotonic` strength. A missing entry leaves the corresponding
+fit unavailable. All fits estimate mean immunity duration. The local
+network adds a ninth start at the shared solution, retaining any fitted
+Japanese baseline changes. Without that solution the local fit is blocked.
+Both monotonic directions must qualify before the higher penalised
+likelihood selects a direction. An exact tie favours increasing.
+
+Each `run.toml` lists the locations, excluded locations, eligible weeks,
+weather scale and settings. Only the rainfall fits require complete rainfall.
+The [paired refit format](../paper/figure-two-three-refits.md) also applies
+to `original.toml`. Draw zero denotes the original weeks with unit weights.
+Keep it outside the resampled draws when calculating intervals. Use the
+status of each model, including when the overall status is `partial`.
+A finished run has a `finished_at_utc` field.
+
+For Figure 2, read `shared/run.toml` and `shared/original.toml` together,
+and use the corresponding files in `shared_8` for the wider network.
+The following Julia example also prepares the fit inputs for the
+[Figure 5 summary](../paper/figure-five-fit-and-climate.md).
+
+```julia
+include("scripts/m13_original_regional_fits.jl")
+const Original = M13OriginalRegionalFits
+load_setting(name) = Original.load_original_fits(ENV["M9_BUNDLE"], joinpath(ENV["OUT"], name))
+primary = load_setting("shared")
+fits = Dict(name => Original.figure_five_pair(load_setting(name))
+            for name in ("shared", "rainfall", "japan_baseline_change"))
+```
+
+The loader returns `free`, `varying` and `monotonic` as fitted problems and
+results or `missing`, together with the original panel and both records.
+Figure 5 compares the exact unpenalised log masses on its common calendar.
+Keep that calendar fixed if some locations lack rainfall. The missing
+weeks then remain visible in the comparison.
+
 ## Score prediction for locations left out of fitting
 
 [Fit and predict one group](m13_geographic_fits.jl) at a time. Use the

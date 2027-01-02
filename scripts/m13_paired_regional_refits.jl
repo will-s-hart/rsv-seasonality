@@ -26,12 +26,16 @@ function refit_settings(strengths_path; draws=DEFAULT_DRAWS, models=PAIRED_MODEL
             throw(ArgumentError("provide a resolved smoothing strength for shared.$model"))
         smoothing[model] = strength
     end
+    return merge(regional_settings("shared", smoothing), Dict(
+        "draws" => draws, "block_weeks" => BLOCK_WEEKS, "block_seed" => BLOCK_SEED))
+end
+
+function regional_settings(name, smoothing; units=4, rainfall=false, change=false)
     return Dict{String,Any}(
-        "configuration" => "shared", "smoothing" => smoothing, "units" => 4,
+        "configuration" => name, "smoothing" => smoothing, "units" => units,
         "coefficient_penalty" => 0.1, "location_input_penalty" => 0.5,
-        "rainfall" => false, "japan_baseline_change" => false, "immunity_estimated" => true,
-        "starts" => 8, "initial_iterations" => 500, "optimiser_seed" => SEED,
-        "draws" => draws, "block_weeks" => BLOCK_WEEKS, "block_seed" => BLOCK_SEED)
+        "rainfall" => rainfall, "japan_baseline_change" => change, "immunity_estimated" => true,
+        "starts" => 8, "initial_iterations" => 500, "optimiser_seed" => SEED)
 end
 
 function regional_block_groups(rows)
@@ -64,8 +68,10 @@ end
 # immunity in their optimiser coordinates. Insert zeros for the additional
 # hidden-layer weights and the location inputs, before the nuisance parameters.
 function paired_local_start(problem, shared)
-    common = climate_parameters(first(problem.panel).features.surface.network)
-    added = problem.nweights - common
+    surface = first(problem.panel).features.surface
+    common = climate_parameters(surface.network)
+    # Any Japanese baseline steps already follow the network in the shared fit.
+    added = climate_parameters(surface) - common + length(problem.panel)
     length(shared) + added == length(problem.slots) ||
         throw(DimensionMismatch("shared fit does not match the varying-response problem"))
     return vcat(view(shared, 1:common), zeros(eltype(shared), added),
@@ -189,19 +195,33 @@ function refit_draw(fit_problem, panel, weights, settings)
     end
 
     weighted = [(; row..., week_weights=w) for (row, w) in zip(panel, weights)]
-    shared = refit_candidate(fit_problem, weighted, settings, :free, :free)
-    varying = if fit_available(shared)
-        refit_candidate(fit_problem, weighted, settings, :varying, :free; shared=shared["coordinates"])
-    else
-        Dict("status" => "blocked", "failure" => "shared_fit_unavailable")
+    return merge!(record, fit_regional_models(fit_problem, weighted, settings))
+end
+
+# Use the same qualification, additional local start and direction selection
+# for original weeks and resampled weeks. Only some settings plan local fits.
+function fit_regional_models(fit_problem, panel, settings; models=PAIRED_MODELS)
+    record = Dict{String,Any}("selected_monotonic_direction" => "unavailable")
+    function candidate(model, direction; shared=nothing)
+        isempty(panel) && return Dict("status" => "skipped", "failure" => "no_eligible_locations")
+        haskey(settings["smoothing"], string(model)) ||
+            return Dict("status" => "skipped", "failure" => "unresolved_smoothing")
+        if model === :varying && isnothing(shared)
+            return Dict("status" => "blocked", "failure" => "shared_fit_unavailable")
+        end
+        return refit_candidate(fit_problem, panel, settings, model, direction; shared)
     end
-    increasing, decreasing = map(MONOTONIC_DIRECTIONS) do direction
-        refit_candidate(fit_problem, weighted, settings, :monotonic, direction)
+    shared = candidate(:free, :free)
+    fits = record["fits"] = Dict{String,Any}("free" => Dict("free" => shared))
+    available = Int(fit_available(shared))
+    if :varying in models
+        initial = fit_available(shared) ? shared["coordinates"] : nothing
+        varying = candidate(:varying, :free; shared=initial)
+        fits["varying"] = Dict("free" => varying)
+        available += fit_available(varying)
     end
-    record["fits"] = Dict(
-        "free" => Dict("free" => shared),
-        "varying" => Dict("free" => varying),
-        "monotonic" => Dict("increasing" => increasing, "decreasing" => decreasing))
+    increasing, decreasing = map(d -> candidate(:monotonic, d), MONOTONIC_DIRECTIONS)
+    fits["monotonic"] = Dict("increasing" => increasing, "decreasing" => decreasing)
     both_directions = fit_available(increasing) && fit_available(decreasing)
     if both_directions
         increasing_score = increasing["weighted_penalised_log_likelihood"]
@@ -209,8 +229,8 @@ function refit_draw(fit_problem, panel, weights, settings)
         record["selected_monotonic_direction"] = increasing_score >= decreasing_score ?
             "increasing" : "decreasing"
     end
-    available = count(identity, (fit_available(shared), fit_available(varying), both_directions))
-    record["status"] = available == 3 ? "ok" : (available > 0 ? "partial" : "unusable")
+    available += both_directions
+    record["status"] = available == length(models) ? "ok" : (available > 0 ? "partial" : "unusable")
     if iszero(available)
         record["failure"] = "no_usable_selected_fit"
     end
@@ -253,6 +273,7 @@ function recover_paired_regional_endpoint(rows, run, draw, model)
     model in PAIRED_MODELS || throw(ArgumentError("unknown regional model: $model"))
     direction = model === :monotonic ? draw["selected_monotonic_direction"] : "free"
     direction == "unavailable" && return missing
+    haskey(draw["fits"], string(model)) || return missing
     record = draw["fits"][string(model)][direction]
     fit_available(record) || return missing
     getproperty.(rows, :id) == run["locations"] ||
@@ -273,13 +294,14 @@ function recover_paired_regional_endpoint(rows, run, draw, model)
             reference=(; first(problem.panel).scale, response.centre))
 end
 
-function paired_regional_run_record(bundle_dir, data_kind, rows, settings, strengths_path, started)
-    groups = regional_block_groups(rows)
+function paired_regional_run_record(bundle_dir, data_kind, rows, settings, strengths_path, started;
+                                    script=@__FILE__)
+    groups = isempty(rows) ? () : regional_block_groups(rows)
     return Dict{String,Any}(
         "schema_version" => 1, "data_kind" => data_kind, "synthetic" => data_kind == "synthetic",
         "commit" => readchomp(`git -C $ROOT rev-parse HEAD`),
         "tracked_changes" => !isempty(readchomp(`git -C $ROOT status --porcelain`)),
-        "script_sha256" => digest(@__FILE__), "julia" => string(VERSION),
+        "script_sha256" => digest(script), "julia" => string(VERSION),
         "environment_sha256" => digest(joinpath(dirname(Base.active_project()), "Manifest.toml")),
         "inputs_sha256" => merge(Dict(name => bytes2hex(open(sha256, joinpath(bundle_dir, name)))
                                      for name in BUNDLE_INPUTS),
@@ -301,7 +323,8 @@ function paired_regional_run_record(bundle_dir, data_kind, rows, settings, stren
         "generation_mass" => MODEL.generation.mass, "recovery_mass" => MODEL.recovery.mass,
         "japan_delay_mass" => DELAYS.japan.mass, "us_delay_mass" => DELAYS.us.mass,
         "prehistory_days" => HISTORY_DAYS, "daily_importation_fraction" => IMPORTATION_FRACTION,
-        "weather_scale" => [Dict("mean" => x.centre, "sd" => x.sd) for x in first(rows).scale])
+        "weather_scale" => isempty(rows) ? [] :
+            [Dict("mean" => x.centre, "sd" => x.sd) for x in first(rows).scale])
 end
 
 function write_refit_record(path, record)

@@ -283,5 +283,6 @@ end
 
 end # module
 
+include("m13_original_regional_fits.jl")
 include("m13_outbreak_interpretation.jl")
 include("m13_outbreak_interpretation_fits.jl")
