@@ -152,6 +152,38 @@ end
     @test "JP-02,JP,no_climate,2013,3,3,count_unavailable,,trajectory_unavailable,," in lines
 end
 
+@testset "Exact empirical Figure 3 intervals" begin
+    day_one = Date(2013, 1, 1)
+    calendar = (; id="JP-02", name="Synthetic prefecture", country_code="JP", day_one,
+                days=[day_one], weeks=[(; start_date=day_one)], reported=[missing],
+                starts=[1], years=[2013 => 1:364])
+    function series(rank)
+        midpoint = 4 + 7 * (rank - 1)
+        peaks = [(; midpoint, height=float(rank))]
+        rank > 1 && push!(peaks, (; midpoint=midpoint + 56, height=float(rank^2)))
+        annual = [(; count=length(peaks), peaks)]
+        return (; annual, effective_reproduction=[rank / 10], susceptible_fraction=[rank / 100],
+                weekly=[rank + 0.5])
+    end
+    draw(fitted) = (; fitted, no_climate=missing, monotonic=missing, capped=missing,
+                    fixed_susceptibility=missing)
+    draws = vcat(draw.(series.(40:-1:1)), [draw(missing)])
+    files = (; locations=IOBuffer(), daily=IOBuffer(), weekly=IOBuffer(), annual=IOBuffer(),
+             peaks=IOBuffer(), count_transitions=IOBuffer(), peak_intervals=IOBuffer(),
+             peak_date_pairs=IOBuffer())
+    Figure.write_location(files, calendar, draw(series(20)), draws)
+    @test String(take!(files.daily)) == "JP-02,fitted,2013-01-01,2.0,0.2,0.1,3.9,0.01,0.39,40\n"
+    @test "JP-02,JP,fitted,2013-01-04,20.5,1.5,39.5,40" in readlines(seekstart(files.weekly))
+    @test "JP-02,JP,fitted,2013,2013-01-01,2013-12-30,2,1,2,40" in readlines(seekstart(files.annual))
+    @test "JP-02,JP,fitted,2013,1,2013-05-17,20.0,2013-01-04,2013-09-27,1.0,39.0,40" in
+          readlines(seekstart(files.peaks))
+
+    endpoints = [(; endpoint=sample.fitted) for sample in draws]
+    Figure.write_location_supplement(files, calendar, draws, endpoints, fill((; endpoint=missing), 41))
+    @test "JP-02,2013,2013-01-01,2013-12-30,fitted,41,1,0,0,40,0,0.95,first_peak_date,0,40,0,2013-01-04,2013-09-27" in
+          readlines(seekstart(files.peak_intervals))
+end
+
 @testset "Regional climate and susceptibility scenarios" begin
     mktempdir() do directory
         (; bundle, bundle_dir, panel, run, refits_dir, point, point_path) = mock_records(directory)
@@ -219,6 +251,7 @@ end
         record = TOML.parsefile(joinpath(output, "run.toml"))
         @test record["cap_reference_supported"]
         @test record["data_kind"] == "synthetic"
+        @test record["interval_level"] === 0.95
         @test record["missing_draw_records"] == [5]
         @test length(record["refit_draw_sha256"]) == 4
         @test haskey(record, "finished_at_utc")

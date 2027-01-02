@@ -32,7 +32,8 @@ function peak_intervals!(table, season, day_one, scenario, selected, level)
     counts_unavailable = summary.counts_unavailable - scenario_unavailable
     (; location_id, year, season_start, season_end) = season
     common = (; location_id, year, season_start, season_end, scenario, draws, fitted_fit_failed,
-              monotonic_fit_failed, scenario_unavailable, counts_available, counts_unavailable, level)
+              monotonic_fit_failed, scenario_unavailable, counts_available, counts_unavailable,
+              level=float(level))
     for (metric, peak) in ((:first_peak_date, summary.first_peak),
                            (:second_peak_date, summary.second_peak))
         lower, upper = ismissing(peak.interval) ? (missing, missing) :

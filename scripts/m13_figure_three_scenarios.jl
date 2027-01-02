@@ -14,7 +14,7 @@ include("m13_figure_three_supplement.jl")
 const Refits = M13PairedRegionalRefits
 const SCENARIOS = FigureThreeSupplement.SCENARIOS
 const MODELS = (:free, :varying)
-const INTERVAL_LEVEL = 0.95
+const INTERVAL_LEVEL = 19//20
 const CALIBRATION_YEARS = 4
 const POINT_FIT_SETTINGS = ("smoothing", "units", "coefficient_penalty", "location_input_penalty",
                             "rainfall", "japan_baseline_change", "immunity_estimated")
@@ -372,7 +372,7 @@ function run_figure_three(bundle_dir, point_path, refits_dir, directory)
         "refit_draw_sha256" => Dict(string(i) => draw.digest for (i, draw) in enumerate(draws) if !ismissing(draw.record)),
         "missing_draw_records" => findall(draw -> ismissing(draw.record), draws),
         "training_bounds" => run["training_bounds"], "locations" => run["locations"],
-        "settings" => run["settings"], "interval_level" => INTERVAL_LEVEL,
+        "settings" => run["settings"], "interval_level" => float(INTERVAL_LEVEL),
         "cap_reference_supported" => coverage.supported, "cap_reference_weighted_days" => coverage.days,
         "cap_reference_temperature_c" => panel[1].scale[1].centre,
         "cap_reference_humidity_g_kg" => panel[1].scale[2].centre,
