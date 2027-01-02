@@ -343,8 +343,25 @@ end
     fit = f.decode(z)
     response = training_response(fit.weights, first(f.panel).features)
     result = (; fit, reference=(; scale=training.reference, response.centre), loglikelihood=-f(z))
-    score = tuning_logscore(f, result, sites)
+    weekly = Dict{Tuple{String,Date},Float64}()
+    score = tuning_logscore(f, result, sites;
+        record_week=(id, date, value) -> (weekly[(id, date)] = value))
     @test isfinite(score)
+
+    # Removing all 2017 weeks in the middle location must leave the exact
+    # contributions from both neighbours, including the one scored last.
+    partial = deepcopy(sites)
+    drop_tuning!(site) = filter!(w -> w.start_date < Date(2017, 1, 1), site.weeks)
+    drop_tuning!(partial[2])
+    remaining = empty(weekly)
+    @test ismissing(tuning_logscore(f, result, partial))
+    subtotal = tuning_logscore(f, result, partial; allow_training_only=true,
+        record_week=(id, date, value) -> (remaining[(id, date)] = value))
+    @test remaining == filter(p -> first(p)[1] != sites[2].id, weekly)
+    @test subtotal ≈ sum(values(remaining))
+    foreach(drop_tuning!, partial)
+    @test ismissing(tuning_logscore(f, result, partial; allow_training_only=true))
+
     for days in (200, 400)
         fixed = m10_problem(training.panel, net; immunity_days=days)
         fixed_result = (; result..., fit=fixed.decode(z[1:end-1]))

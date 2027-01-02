@@ -64,59 +64,7 @@ function simulated_panel(; nweeks=104)
     return (; panel, locations, generating_weights=weights, centre=vec(centre), scale=vec(scale))
 end
 
-function nuisance_profile_coordinates(decode, nweights, target, parameter, value)
-    local_index = findfirst(==(parameter), LOCAL_BOUND_PARAMETERS)
-    local_index in (2, 4) || throw(ArgumentError("profile opening_fraction or log_reporting_scale"))
-    coordinate = nweights + 4(target - 1) + local_index
-    if local_index == 2
-        # These grid points must be feasible across the fitter's entire history range.
-        # This keeps the other optimisation coordinates and their bounds intact.
-        recovery = mean_delay(MODEL.recovery)
-        remaining(history) = 1 - exp(history) * recovery
-        lower = LOCAL_LOWER[2] * remaining(LOCAL_LOWER[3])
-        upper = LOCAL_UPPER[2] * remaining(LOCAL_UPPER[3])
-        lower <= value <= upper || throw(ArgumentError("susceptible fraction outside the range feasible for all histories"))
-    else
-        exp(LOCAL_LOWER[4]) <= value <= exp(LOCAL_UPPER[4]) ||
-            throw(ArgumentError("reporting coefficient outside the fitted range"))
-    end
-    drop(z) = vcat(z[1:coordinate-1], z[coordinate+1:end])
-    function pin(z)
-        # Give the standard decoder a placeholder. The fixed coordinate is
-        # overwritten below and occupies no dimension of the optimisation.
-        fit = decode(vcat(z[1:coordinate-1], zero(eltype(z)), z[coordinate:end]))
-        nuisance = fit.locals[target]
-        if local_index == 2
-            # nuisance[2] is the susceptible share among those not infected.
-            # Set it from the current prehistory to fix S / N instead.
-            nuisance[2] = value / (1 - exp(nuisance[3]) * mean_delay(MODEL.recovery))
-        else
-            nuisance[4] = log(value)
-        end
-        return fit
-    end
-    return (; drop, pin)
-end
-
-function profile_bound_diagnostics(panel, fit, target, parameter)
-    diagnostics = training_bound_diagnostics(panel, fit, LOCAL_LOWER)
-    parameter === nothing && return diagnostics
-    id = panel[target].id
-    if parameter == "opening_fraction"
-        opening = only(d for d in diagnostics if get(d, "location_id", "") == id && d["parameter"] == parameter)
-        # The history slope must keep S / N fixed. Account for the change in
-        # the susceptible share among those not infected as history changes.
-        nuisance = fit.locals[target]
-        infected = exp(nuisance[3]) * mean_delay(MODEL.recovery)
-        history = only(d for d in diagnostics if get(d, "location_id", "") == id &&
-                       d["parameter"] == "log_prehistory_rate")
-        slope = history["log_likelihood_derivative"] +
-                opening["log_likelihood_derivative"] * nuisance[2] * infected / (1 - infected)
-        merge!(history, training_bound_diagnostic("log_prehistory_rate", nuisance[3], LOCAL_LOWER[3],
-                                                  LOCAL_UPPER[3], slope; location=id))
-    end
-    return filter(d -> (get(d, "location_id", ""), d["parameter"]) != (id, parameter), diagnostics)
-end
+include("nuisance_profile_coordinates.jl")
 
 function profile_candidate(panel, fit, target, parameter, start)
     bounds = profile_bound_diagnostics(panel, fit, target, parameter)
