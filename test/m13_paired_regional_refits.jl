@@ -285,3 +285,4 @@ end # module
 
 include("m13_outbreak_interpretation.jl")
 include("m13_outbreak_interpretation_fits.jl")
+include("m13_figure_two.jl")
