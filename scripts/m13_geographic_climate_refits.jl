@@ -30,11 +30,15 @@ function geographic_refit_settings(path)
         "initial_iterations" => 500, "optimiser_seed" => SEED)
 end
 
-function fit_retained_weather(locations, settings, japan_through, fit_problem)
-    record = Dict{String,Any}(
+function geographic_fit_record(locations, japan_through)
+    return Dict{String,Any}(
         "retained_locations" => [site.id for site in locations],
         "first_eligible_week_day" => FIRST_MATCHED_DAY,
         "japan_through" => japan_through, "us_through" => FULL_END)
+end
+
+function fit_retained_weather(locations, settings, japan_through, fit_problem)
+    record = geographic_fit_record(locations, japan_through)
     function unavailable(failure; error="")
         record["status"] = "unusable"
         record["failure"] = failure
@@ -83,22 +87,35 @@ builds its weather reference and likelihood from its own retained inputs.
 Compare population-weighted log effects on the same physical member-days,
 after centring each effect on the matched location-days. The shorter-Japan
 comparison includes US weather through 2017. Keep each fit record, including
-failed fits, and report coverage independently of its success.
+failed fits, and report coverage independently of its success. If a planned
+geographic omission removes no fitted location, skip the refit and keep the
+comparison unavailable.
 """
 function compare_regional_refits(locations, settings; fit_problem=m10_fit, save_fit=(id, record) -> nothing)
     !isempty(locations) && allunique(site.id for site in locations) ||
         throw(ArgumentError("supply distinct available fitting locations"))
-    function estimate(id, sites, japan_through)
-        result = fit_retained_weather(sites, settings, japan_through, fit_problem)
-        save_fit(id, result.record)
-        return result.effects
-    end
-    full = estimate(:full, locations, FULL_END)
+    full = fit_retained_weather(locations, settings, FULL_END, fit_problem)
+    save_fit(:full, full.record)
     function compare(specification, japan_through)
         retained = filter(site -> site.id ∉ specification.targets, locations)
+        removed_locations = [site.id for site in locations if site.id in specification.targets]
         planned = retained_days(retained, japan_through)
-        effects = estimate(specification.id, retained, japan_through)
-        return compare_omission(specification, planned, full, Dict(specification.id => effects))
+        if !isempty(specification.targets) && isempty(removed_locations)
+            record = geographic_fit_record(retained, japan_through)
+            record["removed_locations"] = removed_locations
+            record["status"] = "unusable"
+            record["failure"] = "no_locations_removed"
+            save_fit(specification.id, record)
+            return (; specification.id, omitted_locations=specification.targets, removed_locations,
+                    status=:no_locations_removed, planned_days=length(planned), paired_days=0,
+                    daily=missing)
+        end
+        refit = fit_retained_weather(retained, settings, japan_through, fit_problem)
+        refit.record["removed_locations"] = removed_locations
+        save_fit(specification.id, refit.record)
+        comparison = compare_omission(specification, planned, full.effects,
+                                      Dict(specification.id => refit.effects))
+        return (; comparison..., removed_locations)
     end
     geography = map(spec -> compare(spec, FULL_END), geographic_sensitivity_omissions())
     shorter_japan = compare((; id=:japan_2013_2015, targets=()), SHORT_JAPAN_END)
@@ -108,9 +125,11 @@ end
 function write_matched_effects(output, comparison)
     comparisons = (comparison.geography..., comparison.shorter_japan)
     open(joinpath(output, "coverage.csv"), "w") do io
-        csv(io, "comparison", "omitted_locations", "status", "planned_days", "paired_days")
+        csv(io, "comparison", "omitted_locations", "status", "planned_days", "paired_days",
+            "removed_locations")
         for row in comparisons
-            csv(io, row.id, join(row.omitted_locations, ' '), row.status, row.planned_days, row.paired_days)
+            csv(io, row.id, join(row.omitted_locations, ' '), row.status, row.planned_days,
+                row.paired_days, join(row.removed_locations, ' '))
         end
     end
     open(joinpath(output, "daily.csv"), "w") do io

@@ -77,7 +77,9 @@ end
         write(path, "[shared]\nfree = 10\n")
         settings = GeographicRefits.geographic_refit_settings(path)
         records = Dict{Symbol,Any}()
+        fit_calls = Ref(0)
         function mock_fit(problem; starts, seed, iterations, initial, search_starts)
+            fit_calls[] += 1
             ids = [row.id for row in problem.panel]
             @test starts == length(initial) == 8
             @test (seed, iterations) == (GeographicRefits.SEED, 500)
@@ -113,8 +115,17 @@ end
         by_id = Dict(x.id => x for x in comparisons.geography)
         @test length(by_id) == length(geographic_sensitivity_omissions()) == 16
         @test length(records) == 18
+        @test fit_calls[] == 8
         @test records[:honshu]["retained_locations"] == ["JP-01", "JP-40", "JP-47", "hhs1"]
+        @test records[:honshu]["removed_locations"] == by_id[:honshu].removed_locations == ["JP-12"]
         @test records[:kyushu_okinawa]["retained_locations"] == ["JP-01", "JP-12", "hhs1"]
+        @test records[:kyushu_okinawa]["removed_locations"] == ["JP-40", "JP-47"]
+        @test records[:hhs_2]["failure"] == "no_locations_removed"
+        @test records[:hhs_2]["retained_locations"] == records[:full]["retained_locations"]
+        @test isempty(records[:hhs_2]["removed_locations"]) && isempty(by_id[:hhs_2].removed_locations)
+        @test by_id[:hhs_2].status == :no_locations_removed
+        @test by_id[:hhs_2].planned_days == 5 * 1826 && by_id[:hhs_2].paired_days == 0
+        @test ismissing(by_id[:hhs_2].daily)
         @test records[:hokkaido]["failure"] == "numerical_fit_error"
         @test records[:hhs_1]["failure"] == "fit_checks_failed"
         @test length(records[:hhs_1]["starts"]) == 8
@@ -161,9 +172,12 @@ end
         coverage = readlines(joinpath(output, "coverage.csv"))
         @test length(coverage) == 18
         @test any(line -> startswith(line, "hokkaido,JP-01,unusable_refit,"), coverage)
+        @test "hhs_2,hhs2,no_locations_removed,9130,0," in coverage
+        @test endswith(only(filter(line -> startswith(line, "honshu,"), coverage)), ",JP-12")
         @test startswith(last(coverage), "japan_2013_2015,,ok,")
         daily = readlines(joinpath(output, "daily.csv"))
-        @test !any(line -> startswith(line, "hokkaido,") || startswith(line, "hhs_1,"), daily)
+        @test !any(line -> startswith(line, "hokkaido,") || startswith(line, "hhs_1,") ||
+                          startswith(line, "hhs_2,"), daily)
         @test count(line -> startswith(line, "japan_2013_2015,"), daily) == shorter.paired_days
     end
 end
