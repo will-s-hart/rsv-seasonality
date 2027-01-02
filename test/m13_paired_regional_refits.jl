@@ -1,3 +1,7 @@
+module ClimateBoundTests
+include("m13_climate_bounds.jl")
+end
+
 module TestPairedRegionalRefits
 
 using Dates, Test, TOML, RSVSeasonality

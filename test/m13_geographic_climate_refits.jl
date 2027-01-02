@@ -105,7 +105,7 @@ end
 
         # Verify the nonlinear state average and the common location/date mean independently.
         function raw(site, date, scale)
-            i = findfirst(==(date), site.dates)
+            i = findfirst(day -> day == date, site.dates)
             return sum(member.population_share[i] *
                        tanh((member.temperature_c[i] - scale["mean"]) / scale["sd"])
                        for member in site.members)

@@ -5,13 +5,13 @@ module M13RegionalProfiles
 
 include("m13_paired_regional_refits.jl")
 using Dates, SHA, TOML, LinearAlgebra
-using .M13PairedRegionalRefits: ForwardDiff,
+using .M13PairedRegionalRefits: regional_bounds_pass,
     ROOT, BUNDLE_INPUTS, CLIMATE_GUARD, TRAINING_GRADIENT_TOLERANCE, BOUND_POSITION_TOLERANCE,
     LOCAL_LOWER, LOCAL_UPPER, LOCAL_BOUND_PARAMETERS, MODEL, DELAYS, HISTORY_DAYS,
     IMPORTATION_FRACTION, M10_REPRODUCTION_NUMBER_FLOOR, JAPAN_SHAPE_BOUNDS, KAPPA_BOUNDS,
     IMMUNITY_PRIOR_MEDIAN_DAYS, IMMUNITY_PRIOR_LOG_SD, JapanObservation, mean_delay, bounded,
     immunity_penalty, LocationObjective, ClimateNetwork, LocationNetwork,
-    training_scores, training_bound_diagnostic, training_local_lower_bounds,
+    training_bound_diagnostic, training_local_lower_bounds,
     m10_inputs, m10_problem, m10_starts, m10_fit, csv, digest, read_m9_bundle, available_locations,
     paired_local_start, refit_settings, refit_starts!, refit_start_record, numerical_refit_error
 
@@ -66,19 +66,6 @@ function regional_nuisance_problem(f, target, parameter, value)
     return constrained, coordinates
 end
 
-function raw_profile_bounds(problem, fit)
-    limit = (1 - 2BOUND_POSITION_TOLERANCE) * CLIMATE_GUARD
-    near = findall(w -> abs(w) >= limit, fit.weights)
-    isempty(near) && return Dict{String,Any}[]
-    # The fit ranks the penalised objective. The raw-bound check follows
-    # the unpenalised likelihood derivative in the proposed Methods.
-    likelihood(w) = sum(training_scores(problem.panel, (; fit..., weights=w),
-                                       problem.offset, problem.settings.waning))
-    slope = ForwardDiff.gradient(likelihood, fit.weights)
-    return [training_bound_diagnostic("raw_climate_coefficient_$i", fit.weights[i],
-                                       -CLIMATE_GUARD, CLIMATE_GUARD, slope[i]) for i in near]
-end
-
 function fit_profile_point(fit_problem, problem, initial, settings, records;
                            coordinates=nothing, target=nothing, parameter=nothing, fixed_days=nothing)
     search(f, decode, starts, iterations) = refit_starts!(records, f, decode, starts, iterations)
@@ -89,6 +76,9 @@ function fit_profile_point(fit_problem, problem, initial, settings, records;
     diagnostics["starts"] = records
     diagnostics["attempted_starts"] = length(initial)
     diagnostics["coordinates"] = fit.z
+    # The fitter already checked each raw climate coordinate. A pin can
+    # remove a failed nuisance check or change the feasible history range,
+    # so qualify the adjusted list instead of copying the convergence flag.
     bounds = diagnostics["bound_diagnostics"]
     if !isnothing(coordinates)
         bounds = adjust_profile_bounds!(bounds, problem.panel, fit, target, parameter;
@@ -97,16 +87,12 @@ function fit_profile_point(fit_problem, problem, initial, settings, records;
     inside_guard = maximum(abs, fit.weights) <= CLIMATE_GUARD
     finite = isfinite(fit.score) && isfinite(loglikelihood) && all(isfinite, fit.z) &&
         all(s -> all(isfinite, s.effect) && all(isfinite, s.expected), result.predictions)
-    if finite && inside_guard
-        append!(bounds, raw_profile_bounds(problem, fit))
-    end
     diagnostics["bound_diagnostics"] = bounds
     status = if !finite
         "nonfinite_fit"
     elseif !inside_guard
         "climate_coefficient_guard"
-    elseif !(fit.gradient_maximum <= TRAINING_GRADIENT_TOLERANCE) ||
-           any(d -> !isfinite(d["log_likelihood_derivative"]) || d["status"] == "saturated_transform", bounds)
+    elseif !(fit.gradient_maximum <= TRAINING_GRADIENT_TOLERANCE) || !regional_bounds_pass(bounds)
         "fit_checks_failed"
     else
         "ok"

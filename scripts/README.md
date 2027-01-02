@@ -23,6 +23,29 @@ The squared weights can produce extreme daily effects within the raw coefficient
 
 If a large fit (more than four locations) still exceeds the gradient tolerance and a Newton step fails, [the optimiser](m10_polish.jl) restarts BFGS at the current solution. It uses the absolute eigenvalues of the estimated Hessian, floored at 0.001, to scale the search. Only a lower penalised objective can replace the previous solution on a restart. The limit is five restarts of up to 500 iterations each. The final gradient and parameter-bound checks are unchanged. The timing includes these steps, compilation of the fit and diagnostics, and excludes the construction of the synthetic panel.
 
+The [regional bound check](m13_climate_bounds.jl) examines every raw
+climate coefficient, fitted location input and Japanese baseline change.
+Within 0.1% of either end of the range from −10 to 10 (absolute value
+at least 9.98), it records the coordinate, value, side and derivative of
+the unpenalised log likelihood in `bound_diagnostics`. The derivative
+uses the fitted weekly weights and includes the effect of centring. In a
+monotonic network it is with respect to the raw weight before squaring.
+
+A derivative of magnitude at most 0.0001 counts as stationary. A larger
+derivative towards the limit marks an active bound. Both still require
+the usual objective gradient and nuisance parameter checks. An inward
+derivative above tolerance, an undefined derivative or a coefficient
+outside the limits makes the fit unusable. Check
+`result.diagnostics["converged"]` before using any estimate. The
+[paired refits](m13_paired_regional_refits.jl) keep failed endpoints
+in the draw record and withhold them from Figure 2. The
+[regional profiles](m13_regional_profiles.jl) reuse the raw diagnostics
+and adjust the nuisance checks for any fixed parameter. The
+[Figure 5 adapter](m13_figure_five_fits.jl) accepts `missing` for either
+unavailable result. Both monotonic directions must qualify before
+selection. A missing direction leaves the gain blank and preserves
+the curve from a qualified unconstrained fit.
+
 To fit a retained set of locations from a synthetic bundle in the fitting environment, use
 
 ```julia

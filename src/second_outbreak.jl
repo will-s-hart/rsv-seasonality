@@ -175,35 +175,43 @@ function second_outbreak_scenarios(model::RenewalModel, demography::Demography,
     end
     _check_daily_input(ascertainment, days, "ascertainment")
 
-    population = @view demography.population[1:days]
-    function run_climate(effect)
-        effect isa AbstractVector{<:Real} && length(effect) == days ||
-            throw(ArgumentError("climate effects need one entry per model day"))
-        log_reproduction = log_baseline .+ effect
-        trajectory = simulate_renewal(model, log_reproduction, demography, initial;
-                                      waning, importation)
-        fraction = trajectory.susceptible[1:days] ./ population
-        return _scenario_output(log_reproduction, fraction, trajectory.infection_history,
-                                trajectory.prehistory_days, delay, ascertainment)
-    end
+    run_climate(effect) = _second_outbreak_climate(model, demography, initial, delay,
+        log_baseline, effect; waning, importation, ascertainment)
 
     fitted = run_climate(climate)
     no_climate = run_climate(zero.(climate))
     monotonic = ismissing(monotonic_climate) ? missing : run_climate(monotonic_climate)
     capped = ismissing(capped_climate) ? missing : run_climate(capped_climate)
+    fixed_susceptibility = _second_outbreak_fixed(model, demography, initial, delay,
+        fitted, calibration_days; importation, ascertainment)
+    return (; fitted, no_climate, monotonic, capped, fixed_susceptibility)
+end
 
-    fraction = sum(@view fitted.susceptible_fraction[1:calibration_days]) / calibration_days
+function _second_outbreak_climate(model, demography, initial, delay, log_baseline, effect;
+                                  waning, importation, ascertainment)
+    days = model_days(demography)
+    effect isa AbstractVector{<:Real} && length(effect) == days ||
+        throw(ArgumentError("climate effects need one entry per model day"))
+    log_reproduction = log_baseline .+ effect
+    trajectory = simulate_renewal(model, log_reproduction, demography, initial; waning, importation)
+    fraction = trajectory.susceptible[1:days] ./ view(demography.population, 1:days)
+    return _scenario_output(log_reproduction, fraction, trajectory.infection_history,
+                            trajectory.prehistory_days, delay, ascertainment)
+end
+
+function _second_outbreak_fixed(model, demography, initial, delay, fitted, calibration_days;
+                                importation, ascertainment)
+    generation_lag = _last_positive_lag(model.generation)
+    days = model_days(demography)
+    population = view(demography.population, 1:days)
+    fraction = sum(view(fitted.susceptible_fraction, 1:calibration_days)) / calibration_days
     balanced = _balance_fixed_susceptibility(model, fitted.log_reproduction, population, fraction,
                                              importation, initial.prehistory, calibration_days,
                                              generation_lag)
-    fixed_susceptibility = if ismissing(balanced)
-        missing
-    else
-        run = _scenario_output(fitted.log_reproduction .+ balanced.adjustment, fill(fraction, days),
-                               balanced.history, length(initial.prehistory), delay, ascertainment)
-        (; run..., log_baseline_adjustment=balanced.adjustment)
-    end
-    return (; fitted, no_climate, monotonic, capped, fixed_susceptibility)
+    ismissing(balanced) && return missing
+    run = _scenario_output(fitted.log_reproduction .+ balanced.adjustment, fill(fraction, days),
+                           balanced.history, length(initial.prehistory), delay, ascertainment)
+    return (; run..., log_baseline_adjustment=balanced.adjustment)
 end
 
 """
@@ -238,20 +246,23 @@ function second_outbreak_surveillance(scenarios::NamedTuple, weeks::AbstractVect
                                        country_code::AbstractString, counter=annual_outbreaks, rule...)
     country_code in ("JP", "US") || throw(ArgumentError("unknown observation stream"))
     Base.require_one_based_indexing(weeks, years)
-    days = [week.days for week in weeks]
-    starts = first.(days)
+    starts = first.(getproperty.(weeks, :days))
     settings = counter === annual_outbreaks ? merge(PROVISIONAL_OUTBREAK_RULE, (; rule...)) : rule
     annual = map(scenarios) do scenario
         ismissing(scenario) && return missing
-        totals = weekly_totals(scenario.daily_reports, days)
-        activity = map(totals, weeks) do total, week
-            _geographic_exposed(week) || return missing
-            return country_code == "JP" ? total : conditional_test_positivity(total, week.denominator)
-        end
+        activity = _second_outbreak_activity(scenario, weeks, country_code)
         return counter(starts, activity, years; settings...)
     end
     return map(eachindex(years)) do i
         rows = map(series -> ismissing(series) ? missing : series[i], annual)
         return (; year=first(years[i]), rows...)
+    end
+end
+
+function _second_outbreak_activity(scenario, weeks, country_code)
+    totals = weekly_totals(scenario.daily_reports, getproperty.(weeks, :days))
+    return map(totals, weeks) do total, week
+        _geographic_exposed(week) || return missing
+        return country_code == "JP" ? total : conditional_test_positivity(total, week.denominator)
     end
 end

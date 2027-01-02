@@ -119,6 +119,19 @@ end
     @test_throws ArgumentError summarize_outbreak_refits([Dict(key => row())], [key]; level=1)
 end
 
+@testset "Empirical interval ranks at a tail boundary" begin
+    key = ("example", 2026)
+    fits = [Dict(key => (; count=2, peaks=((; midpoint=i, height=1),
+                                          (; midpoint=i + 56, height=i)))) for i in 1:41]
+    summarize(n; settings...) = only(summarize_outbreak_refits(fits[1:n], [key]; settings...))
+    @test summarize(39).first_peak.interval == (1, 39)
+    @test summarize(40).first_peak.interval == (1, 39)
+    @test summarize(40; level=19//20).second_to_first.interval == (1, 39)
+    @test summarize(41).second_to_first.interval == (2, 40)
+    @test summarize(40; level=nextfloat(0.95)).first_peak.interval == (1, 40)
+    @test summarize(40; level=prevfloat(0.95)).first_peak.interval == (2, 39)
+end
+
 @testset "Paired annual outbreak counts" begin
     key = ("neighbour 1", 2026)
     other = ("neighbour 2", 2026)

@@ -75,12 +75,15 @@ function week_block_refits(refit, rng,
     end
 end
 
-function _outbreak_refit_interval!(values, level)
+function _outbreak_refit_interval!(values, level::Rational)
     isempty(values) && return missing
     sort!(values)
     n = length(values)
     tail = (1 - level) / 2
-    return (values[max(1, ceil(Int, n * tail))], values[ceil(Int, n * (1 - tail))])
+    scaled_tail = widemul(n, numerator(tail))
+    divisor = denominator(tail)
+    # The upper rank is ceil(n * (1 - tail)) = n - floor(n * tail).
+    return (values[max(1, cld(scaled_tail, divisor))], values[n - fld(scaled_tail, divisor)])
 end
 
 function _peak_refit_summary(rows, order, level)
@@ -160,7 +163,9 @@ The count and peak occurrence frequencies use draws with a known annual count.
 Peak occurrence refers to the first or second peak in chronological order.
 Peak date intervals use only draws with a date for that peak. They are
 equal-tailed empirical quantiles (inverse empirical distribution) on the
-original day index. The `second_to_first.interval` uses the same quantiles
+original day index. Ranks use exact integer division. Floating-point levels
+use the simplest rational within half the floating-point spacing.
+The `second_to_first.interval` uses the same quantiles
 for the second peak height divided by the first, conditional on a defined
 ratio. The heights must be finite, with a positive first height and a
 nonnegative second height, and the ratio must be finite. There is no interval
@@ -174,6 +179,12 @@ function summarize_outbreak_refits(refits::AbstractVector, annual_keys::Abstract
                                    level::Real=0.95)
     0 < level < 1 && !(level isa Bool) ||
         throw(ArgumentError("interval level must be in (0, 1)"))
+    exact_level = if level isa Rational
+        Rational{BigInt}(level)
+    else
+        nominal_level = float(level)
+        rationalize(BigInt, nominal_level; tol=eps(nominal_level) / 2)
+    end
     successful = _successful_annual_refits(refits, annual_keys)
     failed = length(refits) - length(successful)
 
@@ -188,12 +199,12 @@ function summarize_outbreak_refits(refits::AbstractVector, annual_keys::Abstract
         end
         count_frequencies = Dict(count => (; draws=n, frequency=n / available)
                                  for (count, n) in counts)
-        first_peak = _peak_refit_summary(rows, 1, level)
-        second_peak = _peak_refit_summary(rows, 2, level)
+        first_peak = _peak_refit_summary(rows, 1, exact_level)
+        second_peak = _peak_refit_summary(rows, 2, exact_level)
         return (; key, draws=length(refits), failed, counts_available=available,
                 counts_unavailable=length(successful) - available, count_frequencies,
                 first_peak, second_peak, level,
-                second_to_first=_peak_height_refit_summary(rows, second_peak, level))
+                second_to_first=_peak_height_refit_summary(rows, second_peak, exact_level))
     end
 end
 
