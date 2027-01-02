@@ -10,6 +10,24 @@ function read_run(directory, inputs, units)
     return run
 end
 
+# The original fit and block refits can differ in draw counts and seeds.
+# Their model and penalties must agree even if an endpoint is unavailable.
+function check_refit_settings(original, paired)
+    function check(a, b, key)
+        haskey(a, key) && haskey(b, key) && a[key] == b[key] ||
+            throw(ArgumentError("original and paired fits must specify matching $key"))
+    end
+    for key in ("smoothing", "coefficient_penalty", "location_input_penalty", "immunity_estimated")
+        check(original["settings"], paired["settings"], key)
+    end
+    # The paired endpoint decoder always estimates the duration of immunity.
+    original["settings"]["immunity_estimated"] === true ||
+        throw(ArgumentError("paired regional fits require estimated immunity"))
+    for key in ("immunity_prior_median_days", "immunity_prior_log_sd")
+        check(original, paired, key)
+    end
+end
+
 function read_draw(directory, index)
     file = joinpath(directory, "draws", "draw-$(lpad(index, 3, '0')).toml")
     isfile(file) || return missing

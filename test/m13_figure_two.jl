@@ -86,12 +86,36 @@ end
 
 function example(root)
     (; bundle, panel, original, absent, paired, wider, unsmoothed) = mock_inputs(root)
+    @testset "Pair only fits with matching penalties and immunity" begin
+        run = TOML.parsefile(joinpath(paired, "run.toml"))
+        other = mkdir(joinpath(root, "other"))
+        out = joinpath(root, "mismatched")
+        for (key, value) in (("coefficient_penalty", 0.001), ("location_input_penalty", 0.0),
+                             ("smoothing", Dict("free"=>0, "varying"=>1, "monotonic"=>1)),
+                             ("immunity_estimated", false), ("immunity_prior_median_days", 200),
+                             ("immunity_prior_log_sd", 0.8))
+            changed = deepcopy(run)
+            fields = haskey(changed, key) ? changed : changed["settings"]
+            fields[key] = value
+            R.write_refit_record(joinpath(other, "run.toml"), changed)
+            @test_throws key F.export_figure(bundle, original, other, out, "JP-01", "hhs1")
+            @test !ispath(out)
+        end
+        incomplete = deepcopy(run)
+        delete!(incomplete["settings"], "coefficient_penalty")
+        @test_throws ArgumentError F.check_refit_settings(incomplete, run)
+        fixed = deepcopy(run)
+        fixed["settings"]["immunity_estimated"] = false
+        @test_throws ArgumentError F.check_refit_settings(fixed, fixed)
+    end
     for (source, name) in ((original, "figure"), (absent, "bands"))
         out = joinpath(root, name)
         s = F.export_figure(bundle, source, paired, out, "JP-01", "hhs1"; wider, unsmoothed)
         svg = read(joinpath(out, "figure-two.svg"), String)
         @test occursin("Shared band (B and D)", svg) && occursin("Local band (C)", svg)
-        @test TOML.parsefile(joinpath(out, "run.toml"))["absent_draws"] == [6]
+        record = TOML.parsefile(joinpath(out, "run.toml"))
+        @test record["absent_draws"] == [6]
+        @test record["interval_level"] == 0.95
         @test !occursin("NaN", svg)
         @test Set(r.index for r in s.similar) == Set([1,2])
         @test all(r -> r.temperature_c != 15, s.humidity)
@@ -134,6 +158,15 @@ function example(root)
             @test first(s.weekly).reported ≈ first(row.observations).cases / first(row.observations).sites.network_sites
             @test all(r -> 0 <= r.activity <= 1, filter(r -> r.country_code == "US", s.weekly))
         end
+    end
+end
+
+@testset "Exact empirical ranks among usable Figure 2 refits" begin
+    for (n, lo, hi) in ((39, 1, 39), (40, 1, 39), (41, 2, 40), (80, 2, 78), (100, 3, 98))
+        # Reverse the values and include a failed draw outside the denominator.
+        result = F.interval(identity, missing, [missing; n:-1:1])
+        @test (result.lower, result.upper) == (lo, hi)
+        @test (result.usable, result.planned) == (n, n+1)
     end
 end
 

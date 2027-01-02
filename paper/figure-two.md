@@ -40,8 +40,10 @@ julia --startup-file=no --project=environments/pilot-profile \
   original four-unit fit and optional eight-unit fit each have a
   `fit.toml` with the fields of a regional draw and all week weights one.
   Supply the selected fit for each network. Retain failed fits with their
-  status. Use the same smoothing strengths for the original four-unit
-  fits and the paired refits.
+  status. The original four-unit fits and paired refits must use the same
+  smoothing strengths, network coefficient penalty and location input
+  penalty. Both must estimate the duration of immunity with the same
+  prior median and log standard deviation.
 - The paired directory has `draws/draw-NNN.toml` for each completed draw.
   The number planned comes from `settings.draws`. An absent draw reduces
   the number available for every network. A failed fit affects only the
@@ -86,6 +88,9 @@ weeks interrupt the lines and shading.
 
 Bars in A and shaded bands in B–D span the pointwise 2.5th and 97.5th
 empirical percentiles across usable refits to resampled 13-week blocks.
+For each percentile, multiply its probability by the number of usable
+refits and round up to the next whole rank if needed. With 40 usable
+refits the bounds are the first and 39th values in ascending order.
 Bands refer to the shared network in B and D and the local network in C.
 An interval can stand alone when the original fit is unavailable.
 Intervals describe fitted expectations and climate effects. They exclude

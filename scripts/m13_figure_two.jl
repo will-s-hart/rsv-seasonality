@@ -10,11 +10,14 @@ const H = M12HumidityContrastSupport
 include("m13_figure_two_inputs.jl")
 include("m13_figure_two_svg.jl")
 
+# Keep the tail probabilities exact at integer ranks (e.g. 1 of 40).
+const INTERVAL_LEVEL = 95 // 100
+
 function interval(getvalue, original, refits)
     estimate = ismissing(original) ? missing : getvalue(original)
     values = [getvalue(draw) for draw in skipmissing(refits)]
     all(isfinite, values) || error("nonfinite refit prediction")
-    bounds = RSVSeasonality._outbreak_refit_interval!(values, 0.95)
+    bounds = RSVSeasonality._outbreak_refit_interval!(values, INTERVAL_LEVEL)
     lower, upper = ismissing(bounds) ? (missing, missing) : bounds
     return (; estimate, lower, upper, usable=length(values), planned=length(refits))
 end
@@ -69,8 +72,7 @@ function export_figure(bundle_dir, original_dir, paired_dir, output, jp, us;
     run = read_run(original_dir, inputs, 4)
     original = original_weeks(panel, TOML.parsefile(joinpath(original_dir, "fit.toml")))
     refits = read_run(paired_dir, inputs, 4)
-    run["settings"]["smoothing"] == refits["settings"]["smoothing"] ||
-        throw(ArgumentError("original and paired smoothing strengths differ"))
+    check_refit_settings(run, refits)
     draws = [read_draw(paired_dir, i) for i in 1:refits["settings"]["draws"]]
     support = humidity_support(sites)
     weekly, humidity, similar = NamedTuple[], NamedTuple[], NamedTuple[]
@@ -113,7 +115,7 @@ function export_figure(bundle_dir, original_dir, paired_dir, output, jp, us;
         "tracked_changes"=>!isempty(readchomp(`git -C $root status --porcelain`)),
         "environment_sha256"=>R.digest(joinpath(dirname(Base.active_project()), "Manifest.toml")),
         "inputs_sha256"=>inputs, "refit_settings"=>refits["settings"],
-        "absent_draws"=>findall(ismissing, draws), "interval_level"=>0.95)
+        "absent_draws"=>findall(ismissing, draws), "interval_level"=>Float64(INTERVAL_LEVEL))
     R.write_refit_record(joinpath(output, "run.toml"), record)
     return summary
 end
