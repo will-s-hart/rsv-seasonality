@@ -254,21 +254,27 @@ timing_panel <- function() {
   summary <- season[match(modes, season$scenario), ]
   y <- rev(seq_along(modes))
   p <- p[p$scenario %in% modes, ]
-  y_peak <- y[match(p$scenario, modes)]
+  peak_slots <- max(1L, p$peak_number)
+  offsets <- if (peak_slots == 1L) 0 else seq(0.30, -0.30, length.out = peak_slots)
+  y_peak <- y[match(p$scenario, modes)] + offsets[p$peak_number]
   title <- ifelse(is.na(summary$count), "unavailable", summary$count)
   bounds <- !is.na(summary$lower) & !is.na(summary$upper)
   title[bounds] <- paste0(summary$count[bounds], " [", summary$lower[bounds], ", ", summary$upper[bounds], "]")
   plot(NA, xlim = dates, ylim = range(y) + c(-0.45, 0.45),
-       xlab = "Week of the seasonal year", ylab = "", xaxt = "n", yaxt = "n")
+       xlab = "Peak week (chronological order down each row)", ylab = "", xaxt = "n", yaxt = "n")
   abline(v = ticks, col = "grey91")
   axis.Date(1, at = ticks, format = "%b %y")
   axis(2, at = y, labels = labels, tick = FALSE, cex.axis = 0.93, las = 1,
        mgp = c(2, 0.25, 0))
   axis(4, at = y, labels = title, tick = FALSE, cex.axis = 0.83, las = 1)
-  side <- is.finite(as.numeric(p$lower_date)) & is.finite(as.numeric(p$upper_date))
+  has_interval <- !is.na(p$lower_date) & !is.na(p$upper_date)
+  spread <- has_interval & p$lower_date < p$upper_date
   col <- colours[match(p$scenario, modes)]
-  segments(p$lower_date[side], y_peak[side], p$upper_date[side], y_peak[side], col = col[side], lwd = 2)
-  points(p$date, y_peak, pch = 16, col = col)
+  segments(p$lower_date[spread], y_peak[spread], p$upper_date[spread], y_peak[spread],
+           col = col[spread], lwd = 2)
+  single_date <- has_interval & p$lower_date == p$upper_date
+  points(p$lower_date[single_date], y_peak[single_date], pch = 1, col = col[single_date], cex = 1.25)
+  points(p$date, y_peak, pch = 16, col = col, cex = 0.8)
   mtext("Outbreaks", side = 4, line = 4.2, cex = 0.81, las = 0)
   panel_letter("D")
 }

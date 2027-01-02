@@ -130,6 +130,28 @@ function mock_records(directory)
     return (; bundle, bundle_dir, panel, run, refits_dir, point, point_path)
 end
 
+@testset "Paired chronological peak dates" begin
+    calendar = (; id="JP-02", country_code="JP", day_one=Date(2013, 1, 1), years=[2013 => 1:364])
+    series(midpoints...) = (; annual=[(; count=length(midpoints),
+                                    peaks=[(; midpoint) for midpoint in midpoints])])
+    draw(fitted, no_climate) = (; fitted, no_climate, monotonic=missing, capped=missing,
+                               fixed_susceptibility=missing)
+    draws = [draw(series(8, 22, 36), series(15, missing)),
+             draw(series(22), series(15, 36)),
+             draw((; annual=[(; count=missing, peaks=missing)]), missing)]
+    out = IOBuffer()
+    Figure.write_peak_date_pairs(out, calendar, draws)
+    lines = split(String(take!(out)), '\n'; keepempty=false)
+    @test count(line -> startswith(line, "JP-02,JP,no_climate,"), lines) == 9
+    @test "JP-02,JP,no_climate,2013,1,1,dated,2013-01-08,dated,2013-01-15,7" in lines
+    @test "JP-02,JP,no_climate,2013,1,2,dated,2013-01-22,date_unavailable,," in lines
+    @test "JP-02,JP,no_climate,2013,1,3,dated,2013-02-05,absent,," in lines
+    @test "JP-02,JP,no_climate,2013,2,1,dated,2013-01-22,dated,2013-01-15,-7" in lines
+    @test "JP-02,JP,no_climate,2013,2,2,absent,,dated,2013-02-05," in lines
+    @test "JP-02,JP,no_climate,2013,2,3,absent,,absent,," in lines
+    @test "JP-02,JP,no_climate,2013,3,3,count_unavailable,,trajectory_unavailable,," in lines
+end
+
 @testset "Regional climate and susceptibility scenarios" begin
     mktempdir() do directory
         (; bundle, bundle_dir, panel, run, refits_dir, point, point_path) = mock_records(directory)
@@ -220,6 +242,11 @@ end
             @test any(line -> occursin(",monotonic,2,1,5,2,1,", line), transitions)
             intervals = readlines(joinpath(dir, "peak_intervals.csv"))
             @test any(line -> occursin(",monotonic,5,2,1,", line), intervals)
+            pairs = readlines(joinpath(dir, "peak_date_pairs.csv"))
+            @test first(pairs) == Figure.HEADERS.peak_date_pairs
+            @test "hhs2,US,monotonic,2013,1,1,count_unavailable,,count_unavailable,," in pairs
+            @test "JP-02,JP,capped,2014,5,2,trajectory_unavailable,,trajectory_unavailable,," in pairs
+            @test any(line -> occursin(r"^JP-02,JP,monotonic,2014,3,1,dated,.*?,trajectory_unavailable,,$", line), pairs)
         end
         @test_throws ArgumentError Figure.run_figure_three(bundle_dir, point_path, refits_dir, output)
         @test_throws ErrorException Figure.run_scenario(() -> error("unexpected failure"))

@@ -72,6 +72,15 @@ calendar and appears without resampling intervals.
 
 The same directories contain `count_transitions.csv` and
 `peak_intervals.csv` in the [supplement format](figure-three-supplement.md).
+`peak_date_pairs.csv` gives the fitted and changed peak dates side by side
+for each location, season, comparison, prescribed draw and chronological
+peak number. It includes the first two peak numbers and any higher number
+seen in either series across the refits for that comparison. The two date
+statuses distinguish a dated peak, an absent peak, an unavailable date, an
+unavailable count and an unavailable trajectory. The date change is the
+changed date minus the fitted date in days, and is blank unless both dates
+are available. The pairing uses chronological rank within each seasonal
+year and can compare different outbreaks if an earlier outbreak disappears.
 `scenarios.csv` records availability and reasons by location, scenario and
 draw. Draw zero identifies the original fit. Unavailable results can include
 missing refit records, failed fits, unsupported intermediate weather, a
@@ -89,4 +98,7 @@ Rscript paper/plot-figures-two-three.R --figure-three-only \
 ```
 
 The generated `figure-three.pdf` shows the trajectories and their pointwise
-bands, the counts and the intervals for individual outbreak dates.
+bands, the counts and the intervals for individual outbreak dates. Panel D
+places the peaks in chronological order down each scenario row. Filled
+points show dates from the original fit or reports. An open circle shows an
+interval with both endpoints on the same week.

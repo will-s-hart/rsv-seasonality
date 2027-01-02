@@ -142,6 +142,7 @@ const HEADERS = (;
     weekly="location_id,country_code,scenario,date,activity,lower,upper,available_draws",
     annual="location_id,country_code,scenario,year,start_date,end_date,count,lower,upper,available_draws",
     peaks="location_id,country_code,scenario,year,peak_number,date,height,lower_date,upper_date,lower_height,upper_height,available_draws",
+    peak_date_pairs="location_id,country_code,scenario,year,draw,peak_number,fitted_status,fitted_date,scenario_status,scenario_date,date_change_days",
     scenarios="location_id,draw,scenario,status,reason,log_baseline_adjustment",
     locations="location_id,location_name")
 
@@ -238,6 +239,37 @@ function write_supplement_rows(io, rows)
     end
 end
 
+function paired_peak_date(row, k, day_one)
+    ismissing(row) && return :trajectory_unavailable, missing
+    ismissing(row.count) && return :count_unavailable, missing
+    k > row.count && return :absent, missing
+    date = calendar_date(day_one, row.peaks[k].midpoint)
+    return ismissing(date) ? (:date_unavailable, missing) : (:dated, date)
+end
+
+function write_peak_date_pairs(io, calendar, draws)
+    (; id, country_code, day_one, years) = calendar
+    for (i, (year, _)) in enumerate(years)
+        annual = map(draws) do scenarios
+            map(series -> ismissing(series) ? missing : series.annual[i], scenarios)
+        end
+        for scenario in SCENARIOS[2:end]
+            # Keep the first two slots and any higher ordinal seen on either
+            # side of this comparison, even in draws with unavailable counts.
+            highest = maximum((coalesce(row.count, 0) for draw in annual
+                               for row in skipmissing((draw.fitted, draw[scenario]))); init=2)
+            for (j, draw) in enumerate(annual), k in 1:highest
+                fitted_status, fitted_date = paired_peak_date(draw.fitted, k, day_one)
+                scenario_status, scenario_date = paired_peak_date(draw[scenario], k, day_one)
+                change = fitted_status === :dated && scenario_status === :dated ?
+                    Dates.value(scenario_date - fitted_date) : missing
+                csv_row(io, id, country_code, scenario, year, j, k, fitted_status, fitted_date,
+                        scenario_status, scenario_date, change)
+            end
+        end
+    end
+end
+
 function write_location_supplement(files, calendar, draws, neural_draws, monotonic_draws)
     (; id, day_one, years) = calendar
     seasons = Dict((id, year) => (; days, day_one) for (year, days) in years)
@@ -252,6 +284,7 @@ function write_location_supplement(files, calendar, draws, neural_draws, monoton
         planned_draws=length(draws), monotonic_fit_failed, level=INTERVAL_LEVEL)
     write_supplement_rows(files.count_transitions, summary.transitions)
     write_supplement_rows(files.peak_intervals, summary.intervals)
+    write_peak_date_pairs(files.peak_date_pairs, calendar, draws)
 end
 
 function export_model(directory, calendars, neural_point, monotonic_point, neural_draws,
