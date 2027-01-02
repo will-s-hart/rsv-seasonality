@@ -282,3 +282,6 @@ Base.getproperty(f::RefitStartFixture, name::Symbol) = getproperty(getfield(f, :
 end
 
 end # module
+
+include("m13_outbreak_interpretation.jl")
+include("m13_outbreak_interpretation_fits.jl")

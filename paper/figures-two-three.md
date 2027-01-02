@@ -205,6 +205,8 @@ same surveillance locations as the worked example, and Figure 3 shows
 the selected Ibaraki season.
 
 ## Supply summaries from the main analysis
+Prepare the [report-defined comparison of outbreak counts](figure-two-outbreak-counts.md)
+from both primary fits for the Figure 2 companion tables.
 
 The renderer reads the same CSVs regardless of where the summaries were made.
 Keep unavailable values blank. Report uncertainty only where it was estimated.
