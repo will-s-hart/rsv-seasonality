@@ -11,6 +11,7 @@ PROFILE_FIT_AND_PREDICT = test-profile-pilot_training_profile test-profile-pilot
 	test-profile-pilot_temporal_predictions test-profile-pilot_same_country_predictions \
 	test-profile-pilot_temporal_shared_neural test-profile-pilot_hokkaido_joint_contrast
 PROFILE_FIT_AND_PREDICT += test-profile-m12_climate_fit_agreement test-profile-m12_geographic_climate_sensitivity
+PROFILE_FIT_AND_PREDICT += test-profile-m13_geographic_climate_refits
 PROFILE_TARGETS = test-profile-pilot_recovery_scenarios $(PROFILE_REFITS) $(PROFILE_FIT_AND_PREDICT)
 PROFILE_FIT_AND_PREDICT += test-profile-pilot_nested_temperature_map
 PROFILE_TARGETS += test-profile-pilot_temporal_seasonal_profile
