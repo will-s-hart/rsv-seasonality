@@ -1,8 +1,8 @@
-% Standalone Methods fragments for review. Placement is decided with the Methods.
+% Supplementary tables for the model description.
 % Other working defaults and interpretation: ../notes/decisions.md#proposed
 % Settled outbreak rule: ../notes/decisions.md#counting-outbreaks-30-december-2026
 % Network settings and weather coverage (proposed):
-% https://github.com/will-s-hart/rsv-seasonality/pull/722
+% https://github.com/will-s-hart/rsv-seasonality/pull/740
 % Reporting transfer (proposed): https://github.com/will-s-hart/rsv-seasonality/pull/718
 % Simulation noise (proposed): https://github.com/will-s-hart/rsv-seasonality/pull/734
 
@@ -13,9 +13,9 @@ outbreaks in Japan and the United States. These settings are for review
 before the main fits. Table~\ref{tab:climate-interpretation} gives the
 criteria for interpreting the climate comparisons.}
 \label{tab:model-settings}
-\fontsize{10}{11.5}\selectfont
-\renewcommand{\arraystretch}{1.04}
-\begin{tabular}{@{}p{.19\linewidth}p{.785\linewidth}@{}}
+\fontsize{10}{11}\selectfont
+\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{@{}p{.19\linewidth}p{.78\linewidth}@{}}
 \hline
 \textbf{Setting} & \textbf{Working default} \\
 \hline
@@ -24,14 +24,14 @@ Fit complete native weeks with observations and positive exposure
 in 2013--2017. Use a negative binomial with quadratic overdispersion for
 Japanese counts, with mean proportional to the number of reporting
 sentinel sites. Use a beta-binomial for US PCR positives given tests.
-Estimate country dispersion and local reporting scales. \\
+Estimate one dispersion per country and a reporting coefficient per location. \\
 
 \raggedright Renewal and reporting delays &
 Discretise Erlang generation and recovery times (shapes 8 and 4, means 7
 and 10 days) and reporting delays (shape 4, means 5.5 days in Japan and
-6.5 in the US). Fix daily importation pressure at two per million opening
+6.5 in the US, lags 0--25 and 0--30 days). Fix importation at two per million opening
 residents. Fit opening susceptibility and constant prehistory incidence
-(proposed cap 0.02 per resident per day). Use a lognormal prior on mean
+(capped at 0.02 per resident per day). Use a lognormal prior on mean
 immunity duration (median 300 days, log-scale SD 0.20). \\
 
 \raggedright Weather and network &
@@ -40,7 +40,7 @@ centre log effects over training days with equal location weights. Average
 state and DC log effects with daily population weights within US regions.
 Use four hidden units (two \(\tanh x\), two \(x/\sqrt{1+x^2}\)) and check
 eight. Fit both monotonic directions and keep the larger penalised
-likelihood if both converge. Allow flat effects. \\
+likelihood if both pass the fit checks. Allow flat effects. \\
 
 \raggedright Penalties &
 Subtract 0.1 times the sum of squared network coefficients, including
@@ -54,20 +54,22 @@ Choose the derivative penalty from \(0,1,10,100\) by 2017 predictive log
 likelihood after fitting 2013--2016, taking the smaller value on ties.
 For each full-panel model and fitting configuration, pool scores over
 80 independent simulated datasets (ten per scenario) and reuse the
-selected value for fits to observed and simulated surveillance. \\
+selected value for fits to observed and simulated surveillance.
+Any unusable trial or score leaves selection unavailable. \\
 
 \raggedright Geographic prediction &
 Leave out a group of neighbouring prefectures or HHS region pair (1--2, 3--4, 5--7,
 6--8 or 9--10). Use retained locations to scale weather, centre effects,
 select direction and score 2017 for smoothing. Refit through 2017.
-Average log baselines, standardised log reporting scales and opening
-states equally within country. Standardise reporting scales using
+Average log baselines, adjusted log reporting coefficients and opening
+state fractions equally within country. Adjust reporting coefficients using
 opening population and, in the US, median positive weekly test totals.
 Predict with local weather, demography, exposure and zero extra input. \\
 
 \raggedright Fit checks &
-Use eight starts and a maximum absolute objective derivative of \(10^{-4}\).
-Check active bounds and compare solutions across starts and data splits.
+Use eight seeded starts, plus the shared-fit start in the local comparison.
+Cap initial L-BFGS at 500 iterations. Require a maximum absolute objective
+derivative of \(10^{-4}\) and check active bounds and solutions across splits.
 Profile immunity duration, reporting and opening susceptibility. Refit at
 200, 300 and 400 days of immunity and omit each Japanese island group, each
 HHS region and Kyushu with Okinawa. Compare calendar regression, constant
@@ -75,21 +77,20 @@ transmission, seasonal cycles and simple climate formulas. Refit the
 shared effect with Japanese reports restricted to 2013--2015. \\
 
 \raggedright Effect and outbreak uncertainty &
-Compare centred effects on observed weather from qualifying weakly
-smoothed or unsmoothed fits within 1.92 unpenalised log-likelihood units
-of the best such fit, with about 100 starts. Divergent effects indicate
-poor determination by the data. For outbreak counts, dates and relative
-heights, default to 100 refits using 13-week blocks weighted jointly
-within groups of neighbours at their original dates. Report failed fits,
-unavailable counts, absent peaks and missing dates. \\
+Use 100 starts per main model with zero smoothing and squared-coefficient
+penalty. If unresolved, repeat once with coefficient penalty 0.001 and
+report both. Keep the location-input penalty and immunity prior. Compare
+qualifying fits within 1.92 unpenalised log-likelihood units of the best in
+each search. For outbreaks use 100 refits with 13-week blocks weighted
+jointly within groups of neighbours at their original dates. \\
 
 \raggedright Second outbreak &
 Rerun the fitted model with no climate effect, the centred monotonic
 effect, the hot and humid rise capped at a supported middle value, or
-susceptibility fixed at its fitted mean over whole seasonal years.
-With fixed susceptibility, adjust baseline transmission to balance mean
-opening and closing incidence over the longest generation lag. Count
-two-to-one outbreak changes within each paired refit. \\
+susceptibility fixed at its fitted mean over four annual cycles from
+the fitted opening day to the day before its fourth anniversary. Balance
+incidence over the 21 days before opening and those before that anniversary.
+Count two-to-one outbreak changes within each paired refit. \\
 
 \raggedright Simulation settings &
 Use study weather, demography and exposures, within-country baseline,
@@ -108,9 +109,8 @@ The pilot motivated the delay and importation settings, same-day weather
 and opening-state checks. The simulation noise proposal uses 2013--2017
 weekly contrasts and residual covariance from four pilot locations, with
 one refit at the chosen SD. This sets the scale of persistent deviations,
-whose causes remain uncertain. Before approval and any main fits, use
-fitter timings to confirm the budgets for starts in the effect check,
-resampling refits and simulation replicates.}
+whose causes remain uncertain. The supplement specifies the proposed
+fit limits and replicate counts for approval.}
 \end{table}
 
 \begin{table}[p]
@@ -119,9 +119,9 @@ resampling refits and simulation replicates.}
 effects in the RSV renewal model. We report the neural estimate and its
 uncertainty under each conclusion.}
 \label{tab:climate-interpretation}
-\fontsize{10}{11.2}\selectfont
-\renewcommand{\arraystretch}{1.04}
-\begin{tabular}{@{}p{.19\linewidth}p{.785\linewidth}@{}}
+\fontsize{10}{11}\selectfont
+\renewcommand{\arraystretch}{1.0}
+\begin{tabular}{@{}p{.19\linewidth}p{.78\linewidth}@{}}
 \hline
 \textbf{Evidence} & \textbf{Criterion} \\
 \hline
@@ -142,7 +142,7 @@ for each simulated dataset. \\
 Classify locations by the reported pattern in at least three of four
 years (one outbreak or two or more). In expected surveillance, require
 two or more peaks in at least two years in at least two-thirds of the
-two-outbreak locations (five of seven), and one peak in at least three
+two-outbreak locations (five of seven in the reports), and one peak in at least three
 years in at least 80\% of the one-outbreak locations in each country. Show mixed
 locations separately. Agreement is unavailable if a scored location
 has a missing fitted count or if simulated reports have no two-outbreak
@@ -178,14 +178,15 @@ or an undefined comparison leaves the evidence incomplete. \\
 Calibrate on 100 independent monotonic datasets. Evaluate on separate
 datasets (100 monotonic, 100 moderate and 20 per other scenario). Use a
 twofold seasonal reporting variant of the monotonic evaluation datasets
-to test for false detection of non-monotonicity. Assess detection from
-shape and calibrated gain, with and without geographic prediction.
+to test for false detection of non-monotonicity. Require a positive gain
+strictly above the fifth-largest calibration gain. In the moderate scenario,
+assess how many detections survive geographic prediction.
 Report 95\% intervals or bounds for unresolved draws. Narrow claims if
 false detection exceeds 5\% or moderate-effect detection is below 80\%.
 Compare network and formula errors in centred log effects and expected
-counts. Check for similar fits under monotonic transmission. Before
-estimating detection, check whether transmission 20\% higher at both
-extremes than in the middle produces two outbreaks under study weather. \\
+counts. Check for similar fits under monotonic transmission. Use a moderate response that raises transmission by 20\% at both
+reference extremes relative to the middle. This response produced two
+expected outbreaks in some locations in the preliminary simulation. \\
 
 \raggedright Local responses &
 For the local versus shared comparison, require a ratio of at least
@@ -217,11 +218,9 @@ either country. \\
 
 \smallskip
 \parbox{.97\linewidth}{\footnotesize
-The count rule and agreement thresholds were chosen after seeing the
-2013--2017 reports and before the main fits. The two-outbreak locations
-are neighbours. The US tests agreement for the one-outbreak pattern.
-Main fits wait for approval of the figure plan and model description.
-The 2018--2019 comparison is secondary. In the 53 new locations it follows
-approval and independent review and merge of the final fits. Report the
-four pilot locations separately.}
+We chose the outbreak thresholds after seeing the 2013--2017 reports.
+The two-outbreak locations are neighbours. The US tests the one-outbreak
+pattern. The 2018--2019 comparison follows approval and independent
+review and merge of the final fits. Report registered pilot scores
+separately and label supplementary pilot comparisons post hoc.}
 \end{table}
