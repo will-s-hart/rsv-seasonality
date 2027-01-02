@@ -4,11 +4,11 @@ include("../scripts/m12_local_response_export.jl")
 include("../scripts/simulation_detection_summary.jl")
 using .M12LocalResponseExport: batch_jobs, export_responses, read_weather, compare_job, digest
 using .M12LocalResponseExport.M9FittingInputs.M9BundleFormat:
-    native_week_starts, WEEKLY_COLUMNS, COVERAGE_HEADER
+    native_week_starts, WEEKLY_COLUMNS, COVERAGE_HEADER, DEMOGRAPHY_HEADER, FIRST_DAY, TERMINAL_DAY
 
 const SITES = (("JP-01", "JP"), ("hhs1", "US"))
 
-function synthetic_calendar(path, id)
+function synthetic_calendar(path, id, count; exposure=100)
     mkpath(path)
     write(joinpath(path, "locations.csv"),
         "location_id,country_code,location_name,source_region_id,source_calendar\n" *
@@ -18,6 +18,12 @@ function synthetic_calendar(path, id)
         COVERAGE_HEADER * "\nJP-01,2,2,0,0,0,0,0,20000,available,\nhhs1,2,2,0,0,0,0,0,900000,available,\n")
     write(joinpath(path, "weather_daily.csv"), "mock weather hash\n")
     write(joinpath(path, "state_population_daily.csv"), "mock population hash\n")
+    open(joinpath(path, "demography_daily.csv"), "w") do io
+        println(io, DEMOGRAPHY_HEADER)
+        for (site, country) in SITES, date in FIRST_DAY[country]:TERMINAL_DAY
+            println(io, join((site, date, 20_000, date == TERMINAL_DAY ? "" : 5), ','))
+        end
+    end
     open(joinpath(path, "manifest.toml"), "w") do io
         TOML.print(io, Dict("schema_version" => 1, "data_kind" => "synthetic", "simulation_id" => id))
     end
@@ -28,9 +34,9 @@ function synthetic_calendar(path, id)
             finish = start + Day(6)
             eligible = index in (2, 4)
             println(io, join((site, start, finish, year(start + Day(3)), "",
-                              eligible ? 3 : "", eligible ? 100 : "", "", "synthetic", ""), ','))
+                              eligible ? count : "", eligible ? exposure : "", "", "synthetic", ""), ','))
             if eligible
-                push!(fitted_rows, join((site, start, finish, 3, 100, 4.0), ','))
+                push!(fitted_rows, join((site, start, finish, count, exposure, 4.0), ','))
             end
         end
     end
@@ -65,7 +71,7 @@ function mock_fit(path, id, role, model, strength, rows; status="ok", change=fal
     open(io -> TOML.print(io, record), joinpath(path, "run.toml"), "w")
 end
 
-function mock_batch(root, name, role, reporting, attempts; change=false)
+function mock_batch(root, name, role, reporting, attempts; change=false, exposures=fill(100, length(attempts)))
     directory = mkdir(joinpath(root, name))
     pins = mkdir(joinpath(directory, "inputs"))
     datasets = Dict[]
@@ -76,7 +82,7 @@ function mock_batch(root, name, role, reporting, attempts; change=false)
                     if string(d.reporting) == reporting)
         id = draw.simulation_id
         panel = joinpath(root, "draws", id)
-        rows, inputs = synthetic_calendar(joinpath(panel, id), id)
+        rows, inputs = synthetic_calendar(joinpath(panel, id), id, index + 2; exposure=exposures[index])
         panels[id] = panel
         push!(datasets, Dict("scenario" => "monotonic", "index" => index,
                              "reporting" => reporting, "panel" => panel))
@@ -118,7 +124,8 @@ end
 
 @testset "Local-response simulation exports" begin
     mktempdir() do root
-        cal, inputs = mock_batch(root, "calibration", "calibration", "constant", [(; scores=(-4.0, -3.0))])
+        cal, inputs = mock_batch(root, "calibration", "calibration", "constant",
+                                 [(; scores=(-4.0, -3.0)), (; scores=(-3.0, -3.0))])
         eval, _ = mock_batch(root, "evaluation", "evaluation", "constant",
             [(; scores=(-2.0, -3.0)), (; status="error"), (; skip_week=true)])
         alternative, _ = mock_batch(root, "reporting", "evaluation", "between_location_reporting",
@@ -128,8 +135,12 @@ end
         export_responses(weather, "shared", output, [cal, eval, alternative])
         paths = joinpath.(output, ("calibration.csv", "evaluation.csv"))
         cals, evaluations = [first(read_comparisons(read(path, String), path; local_responses=true)) for path in paths]
-        @test only(cals).gain == 3
-        @test ismissing(only(cals).supported_shape)
+        @test getproperty.(cals, :gain) == [3, 4]
+        @test all(c -> ismissing(c.supported_shape), cals)
+        cal_jobs = batch_jobs(cal, "shared").jobs
+        @test all(job -> compare_job(job, read_weather(weather)).panel_hash ==
+                         TOML.parsefile(joinpath(output, "run.toml"))["training_panel_sha256"], cal_jobs)
+        @test length(unique(digest(joinpath(job.shared_path, "weekly.csv")) for job in cal_jobs)) == 2
         @test evaluations[1].gain == 5
         @test evaluations[1].supported_shape === true
         @test all(ismissing, [evaluations[i].gain for i in (2, 3, 5)])
@@ -160,7 +171,7 @@ end
         @test length(readlines(joinpath(summary, "detection_summary.csv"))) == 3
         planned = joinpath(root, "planned")
         run_detection_summary(paths..., 0.05, planned; planned_study=true, local_responses=true)
-        @test occursin(",100,99,0.05,incomplete,", read(joinpath(planned, "detection_summary.csv"), String))
+        @test occursin(",100,98,0.05,incomplete,", read(joinpath(planned, "detection_summary.csv"), String))
 
         baseline, _ = mock_batch(root, "baseline", "calibration", "constant",
                                  [(; scores=(-4.0, -3.0))]; change=true)
@@ -169,5 +180,18 @@ end
         export_responses(weather, "shared", cutoff_inputs, [baseline])
         @test length(readlines(joinpath(cutoff_inputs, "calibration.csv"))) == 2
         @test readlines(joinpath(cutoff_inputs, "evaluation.csv")) == [LOCAL_COMPARISON_HEADER]
+
+        mixed, _ = mock_batch(root, "mixed-panel", "calibration", "constant",
+                              [(; scores=(-4.0, -3.0)), (; scores=(-3.0, -3.0))]; exposures=[100, 101])
+        mixed_output = joinpath(root, "mixed-panel-export")
+        export_responses(weather, "shared", mixed_output, [mixed])
+        @test !haskey(TOML.parsefile(joinpath(mixed_output, "run.toml")), "training_panel_sha256")
+        @test length(readlines(joinpath(mixed_output, "calibration.csv"))) == 3
+
+        job = first(batch_jobs(mixed, "shared").jobs)
+        write(joinpath(job.panel, job.id, "demography_daily.csv"), "unmatched demography")
+        unverified = compare_job(job, read_weather(weather))
+        @test unverified.comparison.gain == 3
+        @test isnothing(unverified.panel_hash)
     end
 end
