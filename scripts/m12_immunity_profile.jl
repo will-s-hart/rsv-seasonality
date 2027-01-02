@@ -1,6 +1,7 @@
 # A likelihood profile holds immunity duration fixed and re-estimates the
 # entire shared climate response and all fitted surveillance and local parameters.
 include("m10_synthetic.jl")
+include("immunity_profile_grid.jl")
 
 """
     immunity_profile(rows, network::ClimateNetwork, grid; starts=2, seed=SEED,
@@ -15,21 +16,15 @@ with its likelihood and diagnostics, and has a missing objective loss.
 """
 function immunity_profile(rows, network::ClimateNetwork, grid;
                           starts=2, seed=SEED, iterations=500, smoothing=0, ridge=0)
-    days = collect(grid)
-    !isempty(days) && allunique(days) &&
-        all(d -> d isa Real && !(d isa Bool) && isfinite(d) && d > 0, days) ||
-        throw(ArgumentError("supply distinct, positive and finite durations"))
-    sort!(days; by=d -> (abs(log(d) - log(IMMUNITY_PRIOR_MEDIAN_DAYS)), d))
     newton = length(rows) <= 4 && ridge > 0
     qualified(result) = result.diagnostics["converged"] &&
                         isfinite(result.loglikelihood) && isfinite(result.fit.score)
 
-    function fit_duration(duration, previous)
+    function fit_duration(duration, nearest)
         f = m10_problem(rows, network; immunity_days=duration, smoothing, ridge)
         initial = m10_starts(f; starts, seed)
         warm_start_days = nothing
-        if !isempty(previous)
-            nearest = argmin(p -> abs(log(p.duration) - log(duration)), previous)
+        if nearest !== nothing
             push!(initial, copy(nearest.result.fit.z))
             warm_start_days = nearest.duration
         end
@@ -39,15 +34,9 @@ function immunity_profile(rows, network::ClimateNetwork, grid;
         return (; duration, result, qualified=qualified(result), warm_start_days)
     end
 
-    fits = NamedTuple[]
-    previous = NamedTuple[]
-    for duration in days
-        point = fit_duration(duration, previous)
-        push!(fits, point)
-        point.qualified && push!(previous, point)
-    end
+    fits = refit_immunity_grid(fit_duration, grid)
+    previous = filter(p -> p.qualified, fits)
     best = maximum((p.result.fit.score for p in previous); init=-Inf)
-    sort!(fits; by=p -> p.duration)
     return map(fits) do p
         (; p..., loss=p.qualified ? best - p.result.fit.score : missing)
     end
