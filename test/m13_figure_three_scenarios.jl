@@ -141,6 +141,8 @@ end
             endpoint = neural.endpoint
             row = endpoint.problem.panel[i]
             cal = Figure.model_calendar(bundle.locations[i], row)
+            @test length(cal.weeks) == length(bundle.locations[i].weeks)
+            @test first(cal.weeks).start_date == first(row.days) < Date(2013, 1, 1)
             runs = Figure.scenario_trajectories(neural, monotonic, i, (0, 0))
             @test all(r -> r.status == "ok", runs)
             (; fitted, no_climate, capped, fixed_susceptibility) = map(r -> r.trajectory, runs)

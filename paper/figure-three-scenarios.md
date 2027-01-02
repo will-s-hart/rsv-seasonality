@@ -21,8 +21,9 @@ day through the day before its fourth calendar anniversary. One baseline
 multiplier balances expected daily infections over the 21 days immediately
 preceding that anniversary and the 21 days before opening. The fixed
 proportion and multiplier continue until the end of 2017. All scenarios use
-the original seasons defined by reports. Expected surveillance is weekly
-cases per sentinel site or PCR positivity at the original test exposure.
+the original seasons defined by reports, including the opening native week
+as context for counting peaks. Expected surveillance is weekly cases per
+sentinel site or PCR positivity at the original test exposure.
 [Proposed Methods](https://github.com/will-s-hart/rsv-seasonality/pull/743)
 
 ## Run after Methods approval and fitting

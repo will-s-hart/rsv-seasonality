@@ -34,7 +34,8 @@ end
 function model_calendar(location, row)
     location.id == row.id || throw(ArgumentError("fitting location order differs"))
     native = location.weeks
-    selected = filter(w -> Date(2013, 1, 1) <= w.start_date <= w.end_date <= last(row.days), native)
+    # Retain the native opening week for the same outbreak calendar as the reports.
+    selected = filter(w -> first(row.days) <= w.start_date <= w.end_date <= last(row.days), native)
     weeks = [GeographicWeek(w.start_date, w.end_date, w.days, w.denominator) for w in selected]
     starts = first.(getproperty.(weeks, :days))
     reported = map(selected) do week
