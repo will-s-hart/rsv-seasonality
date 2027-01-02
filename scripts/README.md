@@ -39,8 +39,12 @@ outside the limits makes the fit unusable. Check
 `result.diagnostics["converged"]` before using any estimate. The
 [paired refits](m13_paired_regional_refits.jl) keep failed endpoints
 in the draw record and withhold them from Figure 2. The
-[Figure 5 adapter](m13_figure_five_fits.jl) returns missing scores for
-these fits. Both monotonic directions must qualify before selection.
+[regional profiles](m13_regional_profiles.jl) reuse the raw diagnostics
+and adjust the nuisance checks for any fixed parameter. The
+[Figure 5 adapter](m13_figure_five_fits.jl) accepts `missing` for either
+unavailable result. Both monotonic directions must qualify before
+selection. A missing direction leaves the gain blank and preserves
+the curve from a qualified unconstrained fit.
 
 To fit a retained set of locations from a synthetic bundle in the fitting environment, use
 

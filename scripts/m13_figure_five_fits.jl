@@ -10,6 +10,7 @@ returns `missing`. Keep the independent surveillance calendar for checking
 which observed weeks should have been scored.
 """
 function figure_five_weekly_masses(problem, result)
+    ismissing(result) && return missing
     get(result.diagnostics, "converged", false) === true || return missing
     fit = result.fit
     response = training_response(fit.weights, first(problem.panel).features)
@@ -22,4 +23,23 @@ function figure_five_weekly_masses(problem, result)
              exact_training_mass(obs, mean, dispersion)
              for (week, obs, mean) in zip(row.weeks, row.observations, means))
     end...)
+end
+
+"""
+    figure_five_training_pair(free_problem, free_result, monotonic_problem, monotonic_result)
+
+Prepare one configuration for `figure_five_summary`. Pass `missing` for
+an unavailable result, including an unresolved monotonic direction. The
+gain requires both fits. The curve requires only the unconstrained fit.
+"""
+function figure_five_training_pair(free_problem, free_result, monotonic_problem, monotonic_result)
+    unconstrained = figure_five_weekly_masses(free_problem, free_result)
+    monotonic = figure_five_weekly_masses(monotonic_problem, monotonic_result)
+    climate = if ismissing(unconstrained)
+        missing
+    else
+        surface = m10_surface(free_problem, free_result)
+        (; surface=x -> surface(nothing, x), scale=free_result.reference.scale)
+    end
+    return (; unconstrained, monotonic, climate)
 end

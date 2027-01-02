@@ -20,23 +20,22 @@ coverage = map(locations) do site
                                               for (key, obs) in observations))
 end
 
-function training_pair(free_problem, free_result, monotonic_problem, monotonic_result)
-    free_surface = m10_surface(free_problem, free_result)
-    climate = free_result.diagnostics["converged"] ?
-        (; surface=x -> free_surface(nothing, x), scale=free_result.reference.scale) : missing
-    return (; unconstrained=figure_five_weekly_masses(free_problem, free_result),
-            monotonic=figure_five_weekly_masses(monotonic_problem, monotonic_result), climate)
-end
+fits = Dict{String,NamedTuple}("shared" => figure_five_training_pair(
+    free_problem, free_result, monotonic_problem, monotonic_result))
 ```
 
-Build `fits` from the corresponding training pairs and `calibrations`
-from the `<configuration>-comparison.csv` files from the monotonic
-calibration batches. Key both dictionaries by `"shared"`, `"rainfall"` or
-`"japan_baseline_change"`. Select the monotonic direction by the penalised
-criterion after qualifying both fits. Set `monotonic=missing` if that
-selection is unresolved. If a calibration file is unavailable, omit
-its entry. Every cutoff requires usable gains from all 100 planned
-calibration datasets for its configuration.
+Use the [same adapter](../scripts/m13_figure_five_fits.jl) for the
+`"rainfall"` and `"japan_baseline_change"` entries in `fits`. Select the
+monotonic direction by the penalised criterion after both directions
+qualify. Pass `missing` for `monotonic_result` if that selection is
+unresolved, or for `free_result` if the unconstrained fit is unavailable.
+Either gap leaves the gain blank. A qualified unconstrained fit still
+supplies its climate curve. Other configurations proceed independently.
+
+Build `calibrations` from the `<configuration>-comparison.csv` files from
+the monotonic calibration batches, using the same keys as `fits`. Omit
+an entry if its file is unavailable. Every cutoff requires usable gains
+from all 100 planned calibration datasets for its configuration.
 
 ```julia
 inputs = m10_inputs(locations; rainfall=true)

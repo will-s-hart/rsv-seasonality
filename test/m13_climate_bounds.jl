@@ -1,8 +1,8 @@
 using Test
 include("../scripts/m10_synthetic.jl")
 include("../scripts/m13_figure_five_fits.jl")
-include("../scripts/m13_paired_regional_refits.jl")
-const Refits = M13PairedRegionalRefits
+include("../scripts/m13_regional_profiles.jl")
+const Refits = M13RegionalProfiles.M13PairedRegionalRefits
 
 # A controlled endpoint isolates the bound decision from optimisation.
 # Only the optimiser's claim of a small final gradient is artificial.
@@ -67,9 +67,25 @@ end
         full = constructed_endpoint(original, z)
         full_d = last(full.diagnostics["bound_diagnostics"])["log_likelihood_derivative"]
         @test full_d ≈ bound_difference(original, z, 2) atol=1e-6
-        scores = figure_five_weekly_masses(original, full)
-        @test ismissing(scores) == !usable
-        usable && @test length(scores) == sum(row -> length(row.weeks), rows)
+        # An unresolved monotonic direction must not discard a qualified
+        # unconstrained curve or make an unusable one available.
+        pair = figure_five_training_pair(original, full, missing, missing)
+        scores = pair.unconstrained
+        @test ismissing(pair.monotonic)
+        @test ismissing(pair.climate) == ismissing(scores) == !usable
+        if usable
+            @test length(scores) == sum(row -> length(row.weeks), rows)
+            @test pair.climate.surface((1.0, 1.0)) == m10_surface(original, full)(nothing, (1.0, 1.0))
+        end
+
+        # Supply the fitter's actual diagnostics, including the raw check.
+        # A second entry under a different name would evade a key-based count.
+        before = deepcopy(full.diagnostics["bound_diagnostics"])
+        profile = M13RegionalProfiles.fit_profile_point((p; kwargs...) -> full,
+            original, [z], settings, Dict{String,Any}[])
+        @test profile.diagnostics["bound_diagnostics"] == before
+        @test profile.qualified == profile.diagnostics["converged"] == usable
+        @test profile.status == (usable ? "ok" : "fit_checks_failed")
         if status == "active_bound"
             penalised = -optimizer_gradient(problem, z)(similar(z), z)[2]
             @test sign(d) == sign(raw) == -sign(penalised)

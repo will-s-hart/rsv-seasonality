@@ -1,86 +1,103 @@
 **Ready for review**
 
-# Check the likelihood at the limits of the climate coefficients
+# Use each climate bound once and keep unavailable comparisons in Figure 5
 
-**In the first synthetic example, the likelihood and penalised objective
-favoured opposite changes to the same coefficient.** At a temperature
-weight of +9.99 and an output weight of −0.2, increasing the temperature
-weight improved the weighted log likelihood. The penalised objective
-favoured decreasing it. The [regional fitter](../scripts/m10_fit.jl) now records
-the active upper bound and keeps the objective gradient check separate.
+**The regional profiles now retain one likelihood derivative for each
+raw coefficient near a bound.** In the synthetic check, the upper bound
+was active for one output weight and the fit failed for the other.
+Previously the profile recorded both outcomes twice and gave the
+inward derivative two different labels.
 
-The [new check](../scripts/m13_climate_bounds.jl) differentiates the
-surveillance log likelihood with respect to raw coefficients, before
-squaring any monotonic weights. It recalculates the climate reference
-and keeps the weekly multiplicities. It also identifies the location
-for a fitted local input or a change in the Japanese baseline.
+This revision of [#771](https://github.com/will-s-hart/rsv-seasonality/pull/771)
+continues `torkel/2027-01-02-m13-climate-bounds` at `d0b3652`, with
+`main` merged in. It covers the checks on climate estimates for
+[parts B and E, M13 item 1](https://github.com/will-s-hart/rsv-seasonality/issues/663).
+It stops at the profile and figure inputs. The main fits await Methods approval.
 
-## Synthetic check with constructed endpoints
+## Synthetic checks with constructed endpoints
 
-I set the temperature weight and output weight of the second hidden unit
-in a four-unit network. The table compares the same 64 simulated
-location-weeks across four locations, first with weights cycling through
-1, 2 and 0, then with each week counted once. The derivatives are with respect to
-the temperature weight.
+The [regional fitter](../scripts/m13_climate_bounds.jl) differentiates the
+unpenalised surveillance log likelihood with respect to the raw weight,
+before squaring any monotonic weights. It recalculates the climate
+reference and retains the weekly multiplicities. The proposed Methods
+in [#743](https://github.com/will-s-hart/rsv-seasonality/pull/743) were
+absent from this snapshot. I kept the [existing tolerances](../scripts/pilot_training_fit.jl).
+Within 0.1% of either end of the range from −10 to 10, a derivative of magnitude at most
+0.0001 counts as stationary. Larger outward derivatives mark active
+bounds. Larger inward derivatives disqualify the fit, as do undefined
+derivatives and coefficients outside the range.
 
-| Temperature weight | Output weight | Weighted derivative | Original derivative | Figure 2 refit | Weeks scored for Figure 5 |
+The [profiles](../scripts/m13_regional_profiles.jl) reuse those derivatives.
+They remove the check for a fixed reporting coefficient or opening
+susceptible fraction. When the latter is fixed, they also adjust the
+derivative and feasible range for infections before the first week.
+
+The [bound test](../test/m13_climate_bounds.jl) sets the temperature
+and output weights of the second hidden unit in a four-unit network.
+It uses 64 simulated location-weeks across four locations. Each derivative
+is with respect to the temperature weight. The Figure 2 refit uses weekly
+weights cycling through 1, 2 and 0. The profile and Figure 5 count each
+week once.
+
+| Temperature weight | Output weight | Weighted derivative | Original derivative | Profile check | Unconstrained weeks scored for Figure 5 |
 | ---: | ---: | ---: | ---: | --- | ---: |
 | +9.99 | −0.2 | +0.69757 | +0.70516 | Active upper bound | 64 |
-| +9.99 | +0.2 | −0.13812 | −0.16331 | Unusable | 0 |
+| +9.99 | +0.2 | −0.13812 | −0.16331 | Failed, inward | 0 |
 | −9.99 | +0.2 | −0.69757 | −0.70516 | Active lower bound | 64 |
-| −9.99 | −0.2 | +0.13812 | +0.16331 | Unusable | 0 |
+| −9.99 | −0.2 | +0.13812 | +0.16331 | Failed, inward | 0 |
 | +10.00 | 0 | 0 | 0 | Stationary | 64 |
 
-The [test](../test/m13_climate_bounds.jl) supplies a passing optimiser
-gradient to isolate the bound check. These are constructed values and
-give no evidence of convergence or of a climate effect. Failed estimates
-remain in the [refit record](../paper/figure-two-three-refits.md) and
-supply neither a recovered endpoint nor [weekly scores](../scripts/m13_figure_five_fits.jl).
-I used no empirical cases or 2018–2019 outcomes.
+The [Figure 5 adapter](../scripts/m13_figure_five_fits.jl) accepts a
+missing fit on either side. I supplied a missing monotonic fit in all
+five examples to represent an unresolved direction. This leaves the
+paired gain unavailable. The three qualifying
+unconstrained fits still supplied their curves. In a separate
+[mock export](../test/m13_figure_five.jl) with both shared fits absent,
+the shared gain and curve were blank. The rainfall and Japanese
+baseline-change gains remained 45 and 30 log likelihood units.
 
-The snapshot lacked the proposed Methods revision in
-[#743](https://github.com/will-s-hart/rsv-seasonality/pull/743).
-I used the [existing bound rule](../scripts/pilot_training_fit.jl)
-within 0.1% of either end of the range from −10 to 10. Derivatives of
-magnitude at most 0.0001 count as stationary. Larger outward derivatives
-mark active bounds. Larger inward derivatives fail the fit, as do
-undefined derivatives and values outside the range.
-
-This starts from `main` at `0bfea18` and covers fit qualification for
-[parts B and E, M13 item 1](https://github.com/will-s-hart/rsv-seasonality/issues/663).
-It stops at the figure inputs. The main fits await Methods approval.
+These tests supply a passing optimiser gradient or constructed scores.
+They give no evidence of convergence or of a climate effect. I used no
+empirical cases or 2018–2019 outcomes.
 
 ## Reproduce
 
 ```sh
 julia --startup-file=no --project=environments/pilot-profile test/m13_climate_bounds.jl
+julia --startup-file=no --project=environments/pilot-profile test/m13_regional_profiles.jl
+julia --startup-file=no --project=environments/pilot-profile test/m13_figure_five.jl
 make check
-OPENBLAS_NUM_THREADS=1 make -j3 test-profile
+OPENBLAS_NUM_THREADS=1 make -j3 -k test-profile
 make docs PYTHON='python3 -B'
+git diff --check
 ```
 
-The [paired regional refit tests](../test/m13_paired_regional_refits.jl)
-run the new checks as part of the existing fitting suite. The package and
-fitting suites passed on Julia 1.13.5 in a disposable Git copy. All 89
-focused checks passed, including central differences for
-both monotonic directions and simultaneous checks on a shared weight,
-a local input and a baseline change. Documentation and Git whitespace
-checks passed. Julia warned that the fitting manifest was resolved
-with version 1.12.6. I kept the project environment unchanged.
+All 112 bound checks, 76 regional profile checks and 80 Figure 5 checks
+passed on Julia 1.13.5. The first fitting suite run stopped when Julia
+could not look up a date in the [geographic refit test](../test/m13_geographic_climate_refits.jl).
+I used an equivalent equality predicate, keeping the expected dates
+unchanged. The full fitting suite then passed. The package, documentation
+and whitespace checks also passed in a disposable Git copy. Julia warned
+that the fitting manifest was resolved with version 1.12.6. I left the
+environment unchanged.
 
-Run: 2027-01-02 08:16
+Run: 2027-01-02 12:01
 
 ## Publication record
 
-Starting commit `0bfea1805618b8da8707a143e11c9ec88e6fccbd`.
+Starting commit `d0b3652d5238071463eaca7d07ef55c27ea18f0c`.
 
 Static checks passed. Runtime tests await CI, which runs when a pull request is opened from this branch.
 
 Published on branch `torkel/2027-01-02-m13-climate-bounds` for review; it is not merged into `main`. [Open a pull request](https://github.com/will-s-hart/rsv-seasonality/compare/main...torkel/2027-01-02-m13-climate-bounds?expand=1).
 
-- Added `reports/2027-01-02_torkel_m13-climate-bounds.md`
+- Edited `paper/figure-five-fit-and-climate.md`
+- Edited `reports/2027-01-02_torkel_m13-climate-bounds.md`
 - Edited `scripts/README.md`
-- Edited `scripts/m10_fit.jl`
-- Added `scripts/m13_climate_bounds.jl`
-- Added `test/m13_climate_bounds.jl`
-- Edited `test/m13_paired_regional_refits.jl`
+- Edited `scripts/m13_climate_bounds.jl`
+- Edited `scripts/m13_figure_five_fits.jl`
+- Edited `scripts/m13_regional_profiles.jl`
+- Edited `test/m13_climate_bounds.jl`
+- Edited `test/m13_figure_five.jl`
+- Edited `test/m13_geographic_climate_refits.jl`
+- Edited `test/m13_regional_profiles.jl`

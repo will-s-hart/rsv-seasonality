@@ -54,13 +54,21 @@ function climate_bound_diagnostics(f, fit)
             for (j, d) in zip(indices, derivatives)]
 end
 
+# Profiles reapply the same rule after adjusting the nuisance diagnostics
+# for a fixed reporting coefficient or opening susceptible fraction.
+function regional_bounds_pass(bounds)
+    return all(bounds) do bound
+        isfinite(bound["log_likelihood_derivative"]) &&
+            bound["status"] in ("interior", "stationary", "active_bound")
+    end
+end
+
 function check_climate_bounds!(diagnostics, f, fit)
     bounds = climate_bound_diagnostics(f, fit)
     append!(diagnostics["bound_diagnostics"], bounds)
     diagnostics["climate_coefficient_guard"] = CLIMATE_GUARD
     diagnostics["bound_position_tolerance"] = BOUND_POSITION_TOLERANCE
     diagnostics["bound_derivative_tolerance"] = TRAINING_GRADIENT_TOLERANCE
-    diagnostics["converged"] &= isfinite(fit.score) &&
-        all(b -> b["status"] in ("stationary", "active_bound"), bounds)
+    diagnostics["converged"] &= isfinite(fit.score) && regional_bounds_pass(bounds)
     return diagnostics
 end

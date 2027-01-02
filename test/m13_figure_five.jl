@@ -111,6 +111,28 @@ end
         @test missing_week.countries.US.paired_weeks == 0
         @test missing_week.cutoff == 24
         @test ismissing(score((; tie..., unconstrained=missing)).gain)
+
+        # With no unconstrained endpoint, the adapter cannot read a
+        # reference scale or build a curve. Continue to the other settings.
+        absent = figure_five_training_pair(missing, missing, missing, missing)
+        @test all(ismissing, absent)
+        failed = (; diagnostics=Dict("converged"=>false))
+        @test all(ismissing, figure_five_training_pair(missing, failed, missing, missing))
+        mixed = Dict{String,NamedTuple}("shared" => absent)
+        mixed["rainfall"] = fits["rainfall"]
+        mixed["japan_baseline_change"] = fits["japan_baseline_change"]
+        incomplete = figure_five_summary(coverage, mixed, paths, weather)
+        gap, rain, change = incomplete.summaries
+        @test ismissing(gap.training.gain) && ismissing(gap.training.shape)
+        @test all(ismissing, gap.curve.multiplier)
+        @test gap.training.countries.JP.paired_weeks == gap.training.countries.US.paired_weeks == 0
+        @test rain.training.gain == rainfall.training.gain
+        @test change.training.gain == baseline.training.gain
+        write_figure_five(out, incomplete; include_japan_baseline=true)
+        @test readlines(joinpath(out, "fit-gains.csv"))[2:end] == [
+            "Temperature and humidity,,24.0", "With rainfall,45.0,48.0", "Japan baseline change,30.0,"]
+        @test readlines(joinpath(out, "climate-effects.csv"))[22] == "21,17.0,10.0,,1.0,1.0"
+
         @test ismissing(score((; tie..., unconstrained=Dict(jp=>-10.0, us=>-Inf))).gain)
         apparent_observation = score((; tie..., unconstrained=Dict(jp=>-10.0, us=>-20.0, unavailable=>-1.0)))
         @test ismissing(apparent_observation.gain)
@@ -156,4 +178,15 @@ end
         @test haskey(scores, (row.id, row.days[first(week)], row.days[last(week)]))
     end
     @test ismissing(figure_five_weekly_masses(problem, (; result..., diagnostics=Dict("converged"=>false))))
+    @test ismissing(figure_five_weekly_masses(problem, missing))
+    mono_problem = m10_problem(rows, ClimateNetwork(2; direction=:decreasing); immunity_days=300)
+    mono = (; fit=mono_problem.decode(only(m10_starts(mono_problem; starts=1))), waning, diagnostics)
+    mono_only = figure_five_training_pair(missing, missing, mono_problem, mono)
+    @test ismissing(mono_only.unconstrained) && ismissing(mono_only.climate)
+    @test keys(mono_only.monotonic) == keys(scores)
+    free = (; result..., reference=(; first(rows).scale))
+    free_only = figure_five_training_pair(problem, free, missing, missing)
+    @test ismissing(free_only.monotonic) && free_only.unconstrained == scores
+    @test free_only.climate.scale == free.reference.scale
+    @test free_only.climate.surface((0.0, 0.0)) == m10_surface(problem, free)(nothing, (0.0, 0.0))
 end
