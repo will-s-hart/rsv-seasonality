@@ -4,7 +4,8 @@ module M13LocalClimateComparison
 include("m10_fit.jl")
 include("m13_figure_five_fits.jl")
 include("m12_local_response_export.jl")
-using .M12LocalResponseExport: FIT_DEFAULTS, WEATHER_INPUTS, read_weather
+using .M12LocalResponseExport: FIT_DEFAULTS, WEATHER_INPUTS, read_weather, training_panel_sha256
+using .M9FittingInputs: _geographic_week
 using .M9FittingInputs.M9BundleFormat: FIRST_DAY
 using RSVSeasonality: LOCAL_WEATHER_REFERENCES, compare_local_climate_responses,
     clears_calibrated_fit_gain, detects_local_climate_difference
@@ -24,7 +25,7 @@ fit_settings(shared_strength, local_strength; kwargs...) =
 settings_table(settings) =
     Dict(string(key) => value for (key, value) in pairs(settings) if !isnothing(value))
 
-function matched_calibration(directory, setting, settings, weather)
+function matched_calibration(directory, setting, settings, weather, panel_hash, panel_matches)
     result = (; cutoff=missing, status="missing", usable=missing, planned=length(PLANNED_CALIBRATION),
               run_sha256=missing)
     isnothing(directory) && return result
@@ -38,11 +39,10 @@ function matched_calibration(directory, setting, settings, weather)
         get(record, "weather_coverage_sha256", nothing) == weather.coverage_hash &&
         get(record, "weather_run_sha256", nothing) == weather.record_hash ||
         return (; result..., status="mismatched")
-    all(key -> haskey(record, key), ("fit_settings", "calibration_sha256")) ||
+    all(key -> haskey(record, key), ("fit_settings", "calibration_sha256", "training_panel_sha256")) ||
         return (; result..., status="metadata_unavailable")
-    record["fit_settings"] == settings_table(settings) ||
-        return (; result..., status="mismatched")
-    record["calibration_sha256"] == digest(table_path) ||
+    panel_matches && record["fit_settings"] == settings_table(settings) &&
+        record["training_panel_sha256"] == panel_hash && record["calibration_sha256"] == digest(table_path) ||
         return (; result..., status="mismatched")
 
     rows, _ = Calibration.read_comparisons(read(table_path, String), table_path;
@@ -59,9 +59,17 @@ function comparison_calendar(locations, weather)
     return map(locations) do site
         observations = geographic_observations(site)
         weeks = Dict(key => !ismissing(obs) for (key, obs) in observations)
+        exposures = Dict((site.id, week.start_date, week.end_date) => week.denominator
+                         for week in site.weeks if _geographic_week(week))
         supported = ntuple(i -> get(weather.support, (site.id, site.country_code, i - 2), missing), 3)
-        return (; site.id, site.country_code, observations, weeks,
+        return (; site.id, site.country_code, observations, weeks, exposures, site.population, site.births,
                 supported_weather=NamedTuple{LOCAL_WEATHER_REFERENCES}(supported))
+    end
+end
+
+function comparison_panel_sha256(calendar)
+    return training_panel_sha256(calendar) do site
+        zip(site.population, Iterators.flatten((site.births, (missing,))))
     end
 end
 
@@ -69,7 +77,7 @@ observation_values(obs::JapanObservation) = (obs.cases, obs.sites.network_sites)
 observation_values(obs::USObservation) = (obs.positives, obs.denominator.tests)
 
 function point_fit(fitted, settings, model, calendar, weather)
-    unavailable = (; status="missing", masses=Dict(), effects=Dict())
+    unavailable = (; status="missing", masses=Dict(), effects=Dict(), panel_matches=true)
     ismissing(fitted) && return unavailable
     (; problem, result) = fitted
     get(result.diagnostics, "converged", false) === true ||
@@ -90,21 +98,25 @@ function point_fit(fitted, settings, model, calendar, weather)
                    row.features.change == (settings.japan_baseline_change ? m10_change_day(row) : nothing),
             panel) || return (; unavailable..., status="configuration_mismatch")
     plan = Dict(site.id => site for site in calendar)
+    wrong_calendar = (; unavailable..., status="calendar_mismatch", panel_matches=false)
     allunique(row.id for row in panel) && Set(row.id for row in panel) == keys(plan) ||
-        return (; unavailable..., status="calendar_mismatch")
+        return wrong_calendar
+    panel_matches = true
     for row in panel
         site = plan[row.id]
         row.country_code == site.country_code && first(row.days) == FIRST_DAY[site.country_code] &&
             last(row.days) == CLOSE_OF_FITTING &&
             !hasproperty(row, :week_weights) && length(row.weeks) == length(row.observations) ||
-            return (; unavailable..., status="calendar_mismatch")
+            return wrong_calendar
+        panel_matches &= length(row.weeks) == count(values(site.weeks)) &&
+                         isequal(row.demo.population, site.population) && isequal(row.demo.births, site.births)
         keys_fitted = [(row.id, row.days[first(w)], row.days[last(w)]) for w in row.weeks]
-        allunique(keys_fitted) || return (; unavailable..., status="calendar_mismatch")
+        allunique(keys_fitted) || return wrong_calendar
         for (key, fitted_obs) in zip(keys_fitted, row.observations)
             observed = get(site.observations, key, missing)
             typeof(observed) === typeof(fitted_obs) &&
                 observation_values(observed) == observation_values(fitted_obs) ||
-                return (; unavailable..., status="calendar_mismatch")
+                return wrong_calendar
         end
     end
 
@@ -118,7 +130,7 @@ function point_fit(fitted, settings, model, calendar, weather)
         end
         NamedTuple{LOCAL_WEATHER_REFERENCES}(Tuple(values))
     end for (i, row) in enumerate(panel))
-    return (; status="ok", masses, effects)
+    return (; status="ok", masses, effects, panel_matches)
 end
 
 function paired_scores(calendar, local_masses, shared_masses)
@@ -174,13 +186,14 @@ function transition_rows(setting, calendar, contrasts, shared_effects)
     end
 end
 
-function summarize_setting(setting, calendar, pair, calibration_directory, weather)
+function summarize_setting(setting, calendar, pair, calibration_directory, weather, panel_hash)
     (; settings, shared, varying) = pair
     settings.japan_baseline_change == (setting == "japan_baseline_change") && !settings.rainfall ||
         throw(ArgumentError("$setting requires the corresponding temperature and humidity settings"))
-    calibration = matched_calibration(calibration_directory, setting, settings, weather)
     common = point_fit(shared, settings, :free, calendar, weather)
     by_location = point_fit(varying, settings, :varying, calendar, weather)
+    calibration = matched_calibration(calibration_directory, setting, settings, weather, panel_hash,
+                                      common.panel_matches && by_location.panel_matches)
     scores = paired_scores(calendar, by_location.masses, common.masses)
     # The package contrast uses Boolean support. Keep unknowns in the export
     # and leave the shape unresolved whenever they can change eligibility.
@@ -232,6 +245,7 @@ Export the Figure 2 comparison. Use two entries keyed by `CONFIGURATIONS` in
 `fits`. Each contains `settings` from `fit_settings`, and `shared` and `varying`
 qualified regional endpoints as `(; problem, result)` or `missing`. Supply the
 corresponding #755 export directories in `calibrations`, omitting absent ones.
+A cutoff requires a matching training-panel identity in the calibration run record.
 """
 function write_local_climate_comparison(output, bundle_path, weather_path, fits, calibrations)
     started = now(UTC)
@@ -244,8 +258,9 @@ function write_local_climate_comparison(output, bundle_path, weather_path, fits,
     bundle = read_m9_bundle(bundle_path)
     calendar = comparison_calendar(available_locations(bundle), weather)
     !isempty(calendar) || throw(ArgumentError("no eligible locations in bundle"))
-    results = [summarize_setting(setting, calendar, fits[setting], get(calibrations, setting, nothing), weather)
-               for setting in CONFIGURATIONS]
+    panel_hash = comparison_panel_sha256(calendar)
+    results = [summarize_setting(setting, calendar, fits[setting], get(calibrations, setting, nothing),
+                                 weather, panel_hash) for setting in CONFIGURATIONS]
 
     dest = abspath(output)
     ispath(dest) && throw(ArgumentError("output already exists at $dest"))
@@ -258,6 +273,7 @@ function write_local_climate_comparison(output, bundle_path, weather_path, fits,
         write_rows(joinpath(staged, "weather_contrasts.csv"), [row for r in results for t in r.transitions for row in t.rows])
         record = Dict("data_kind" => bundle.data_kind, "training_bounds" => [Date(2013, 1, 1), CLOSE_OF_FITTING],
             "locations" => [site.id for site in calendar], "inputs_sha256" => inputs,
+            "training_panel_sha256" => panel_hash,
             "weather_run_sha256" => weather.record_hash, "weather_coverage_sha256" => weather.coverage_hash,
             "calibration_run_sha256" => Dict(r.joint.setting => r.calibration.run_sha256 for r in results
                                             if !ismissing(r.calibration.run_sha256)),

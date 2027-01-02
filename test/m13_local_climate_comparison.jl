@@ -24,7 +24,7 @@ function comparison_weather(root, bundle, panel)
     return directory
 end
 
-function mock_calibration(root, key, settings, weather)
+function mock_calibration(root, key, settings, weather, panel_hash)
     directory = mkdir(joinpath(root, key))
     table = joinpath(directory, "calibration.csv")
     open(table, "w") do io
@@ -37,7 +37,7 @@ function mock_calibration(root, key, settings, weather)
         Dict("data_kind" => "synthetic", "configuration" => key,
              "weather_coverage_sha256" => weather.coverage_hash, "weather_run_sha256" => weather.record_hash,
              "fit_settings" => LocalComparison.settings_table(settings),
-             "calibration_sha256" => digest(table)))
+             "calibration_sha256" => digest(table), "training_panel_sha256" => panel_hash))
     return directory
 end
 
@@ -65,6 +65,19 @@ function mock_endpoint(panel, settings; varying)
     return (; problem, result=(; fit, waning, diagnostics=Dict("converged" => true)))
 end
 
+function change_bundle_week(root, name, bundle, transform)
+    changed = joinpath(root, name)
+    cp(bundle, changed)
+    table = joinpath(changed, "weekly.csv")
+    rows = readlines(table)
+    index = findfirst(row -> startswith(row, "hhs1,2015-01-04,"), rows)
+    fields = String.(split(rows[index], ','; keepempty=true))
+    transform(fields)
+    rows[index] = join(fields, ',')
+    write(table, join(rows, '\n') * "\n")
+    return changed
+end
+
 @testset "Figure 2 local climate comparison on original weeks" begin
     mktempdir() do root
         recovery_fixture(root)
@@ -80,7 +93,22 @@ end
             (; settings, shared=mock_endpoint(panel, settings; varying=false),
                varying=mock_endpoint(panel, settings; varying=true))
         end for key in LocalComparison.CONFIGURATIONS)
-        calibrations = Dict(key => mock_calibration(root, key, pair.settings, weather) for (key, pair) in fits)
+        panel_hash_for(locs) = LocalComparison.comparison_panel_sha256(
+            LocalComparison.comparison_calendar(locs, weather))
+        panel_hash = panel_hash_for(locations)
+        batch = mkdir(joinpath(root, "saved-batch"))
+        pins = mkdir(joinpath(batch, "inputs"))
+        export_module = LocalComparison.M12LocalResponseExport
+        for id in ("example-constant", "example-seasonal")
+            dir = joinpath(root, id)
+            inputs = Dict(name => digest(joinpath(dir, name)) for name in readdir(dir))
+            Sim.write_toml(joinpath(pins, id * ".toml"), Dict("panel" => root, "input_sha256" => inputs))
+            job = (; directory=batch, id, panel=root, settings=fits["shared"].settings)
+            native = export_module.native_calendar(job, weather)
+            @test export_module.calibration_panel_sha256(native) == panel_hash
+        end
+        calibrations = Dict(key => mock_calibration(root, key, pair.settings, weather, panel_hash)
+                            for (key, pair) in fits)
         baseline_table = joinpath(calibrations["japan_baseline_change"], "calibration.csv")
         write(baseline_table, replace(read(baseline_table, String), "-1000," => "-1001,"))
         baseline_run = joinpath(dirname(baseline_table), "run.toml")
@@ -116,14 +144,46 @@ end
                rows=[(; row..., setting="shared") for row in transition.rows])
         end
         @test isequal(standard.transitions, relabeled)
-        @test TOML.parsefile(joinpath(output, "run.toml"))["data_kind"] == "synthetic"
+        record = TOML.parsefile(joinpath(output, "run.toml"))
+        @test record["data_kind"] == "synthetic"
+        @test record["training_panel_sha256"] == panel_hash
         @test Set(readdir(output)) == Set(["fit_gains.csv", "country_scores.csv", "native_weeks.csv",
                                           "weather_transitions.csv", "weather_contrasts.csv", "run.toml"])
+
+        missing_report = change_bundle_week(root, "missing-report", bundle_path, f -> (f[6] = ""))
+        changed_locations = LocalComparison.available_locations(LocalComparison.read_m9_bundle(missing_report))
+        shortened_panel = LocalComparison.m10_inputs(changed_locations).panel
+        shorter_fits = Dict(key => (; pair.settings,
+                        shared=mock_endpoint(shortened_panel, pair.settings; varying=false),
+                        varying=mock_endpoint(shortened_panel, pair.settings; varying=true))
+                        for (key, pair) in fits)
+        shorter_output = joinpath(root, "shorter-comparison")
+        shorter, _ = LocalComparison.write_local_climate_comparison(
+            shorter_output, missing_report, weather_path, shorter_fits, calibrations)
+        @test shorter.joint.calibration_status == "mismatched"
+        @test all(ismissing, (shorter.joint.cutoff, shorter.joint.gain_passes, shorter.joint.criteria_met))
+        @test isfinite(shorter.joint.gain) && shorter.joint.gain != standard.joint.gain
+        @test shorter.countries[2].paired_weeks == standard.countries[2].paired_weeks - 1
+        @test TOML.parsefile(joinpath(shorter_output, "run.toml"))["training_panel_sha256"] != panel_hash
+
+        new_counts = change_bundle_week(root, "new-counts", bundle_path, f -> (f[6] = string(parse(Int, f[6]) + 1)))
+        new_exposure = change_bundle_week(root, "new-exposure", bundle_path, f -> (f[7] = string(parse(Int, f[7]) + 1)))
+        @test panel_hash_for(LocalComparison.read_m9_bundle(new_counts).locations) == panel_hash
+        @test panel_hash_for(LocalComparison.read_m9_bundle(new_exposure).locations) != panel_hash
+        @test panel_hash_for(locations[2:end]) != panel_hash
+        no_week = copy(locations)
+        site = first(no_week)
+        no_week[1] = typeof(site)(site.id, site.country_code, site.name, site.source_region_id, site.source_calendar,
+                                site.dates, site.weeks[3:end], site.population, site.births, site.members, site.coverage)
+        @test panel_hash_for(no_week) != panel_hash
+        site.births[1] += 1
+        @test panel_hash_for(locations) != panel_hash
+        site.births[1] -= 1
 
         pair = fits["shared"]
         compare(fit, cal, w=weather) = LocalComparison.summarize_setting(
             "shared", LocalComparison.comparison_calendar(locations, w),
-            fit, cal, w)
+            fit, cal, w, panel_hash)
         mismatched = compare(pair, calibrations["japan_baseline_change"])
         @test mismatched.joint.calibration_status == "mismatched"
         @test ismissing(mismatched.joint.cutoff)
@@ -147,6 +207,18 @@ end
         @test incomplete.countries[1].paired_weeks == standard.countries[1].paired_weeks - 1
         @test incomplete.countries[2].gain ≈ standard.countries[2].gain
         @test ismissing(incomplete.joint.gain)
+        @test incomplete.joint.calibration_status == "mismatched"
+
+        altered_demography = copy(panel)
+        demo = first(panel).demo
+        pop = copy(demo.population)
+        pop[end] += 1
+        altered_demography[1] = (; first(panel)..., demo=LocalComparison.Demography(pop, demo.births))
+        inconsistent = compare((; pair..., shared=mock_endpoint(altered_demography, pair.settings; varying=false)),
+                               calibrations["shared"])
+        @test isfinite(inconsistent.joint.gain)
+        @test inconsistent.joint.calibration_status == "mismatched"
+        @test all(ismissing, (inconsistent.joint.cutoff, inconsistent.joint.criteria_met))
 
         unknown_support = copy(weather.support)
         delete!(unknown_support, ("hhs1", "US", 1))
@@ -163,9 +235,12 @@ end
         Sim.write_toml(path, merge(record, Dict("fit_settings" => wrong_strength)))
         @test compare(pair, cal).joint.calibration_status == "mismatched"
         old_record = copy(record)
-        delete!(old_record, "fit_settings")
+        delete!(old_record, "training_panel_sha256")
         Sim.write_toml(path, old_record)
-        @test compare(pair, cal).joint.calibration_status == "metadata_unavailable"
+        legacy = compare(pair, cal)
+        @test legacy.joint.calibration_status == "metadata_unavailable"
+        @test legacy.joint.gain == standard.joint.gain
+        @test all(ismissing, (legacy.joint.cutoff, legacy.joint.gain_passes, legacy.joint.criteria_met))
         table = joinpath(cal, "calibration.csv")
         write(table, join(readlines(table)[1:end-1], '\n') * "\n")
         Sim.write_toml(path, merge(record, Dict("calibration_sha256" => digest(table))))

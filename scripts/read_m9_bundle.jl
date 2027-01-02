@@ -121,6 +121,15 @@ function read_weeks(path, ids, countries; outcomes::Bool=true)
     end
 end
 
+function read_demography(path, ids, countries)
+    return read_series(path, DEMOGRAPHY_COLUMNS, ids, id -> FIRST_DAY[countries[id]]:TERMINAL_DAY) do row, date
+        population = parse_measurement(Float64, row["population"], path; strictly_positive=true)
+        births = parse_measurement(Float64, row["births"], path)
+        date == TERMINAL_DAY && !ismissing(births) && error("$(path): terminal births must be blank")
+        return (population, births)
+    end
+end
+
 function read_coverage(path, ids)
     rows = read_table(path, COVERAGE_COLUMNS)
     [row["location_id"] for row in rows] == ids || error("$(path): expected one coverage row per location")
@@ -153,14 +162,7 @@ function read_m9_bundle(directory; outcomes::Bool=true)
         return (optional_float(row["temperature_c"]), optional_float(row["specific_humidity_g_kg"]),
                 optional_float(row["precipitation_mm"]))
     end
-    daily_path = path("demography_daily.csv")
-    daily = read_series(daily_path, DEMOGRAPHY_COLUMNS, g.ids,
-                        id -> first(dates(id)):TERMINAL_DAY) do row, date
-        population = parse_measurement(Float64, row["population"], daily_path; strictly_positive=true)
-        births = parse_measurement(Float64, row["births"], daily_path)
-        date == TERMINAL_DAY && !ismissing(births) && error("$(daily_path): terminal births must be blank")
-        return (population, births)
-    end
+    daily = read_demography(path("demography_daily.csv"), g.ids, g.countries)
     state_path = path("state_population_daily.csv")
     states = read_series(state_path, STATE_POPULATION_COLUMNS, g.states,
                          _ -> FIRST_DAY["US"]:TERMINAL_DAY) do row, _
