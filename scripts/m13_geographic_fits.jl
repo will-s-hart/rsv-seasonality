@@ -33,10 +33,23 @@ function predict_or_missing(f)
 end
 
 function fit_retained(locations, model, record; fit_problem=R.m10_fit, starts=8, iterations=500)
-    has_training(site) = any(w -> Date(2013, 1, 1) <= w.start_date && w.end_date <= Date(2016, 12, 31) &&
-                                  !ismissing(weekly_observation(site, w)), site.weeks)
-    if !all(has_training, locations)
+    # Staging admits sites with eligible surveillance in either period.
+    # Only sites fitted through 2016 have local parameters for predicting 2017.
+    eligible(site, w, from, through) = from <= w.start_date <= w.end_date <= through &&
+        !ismissing(weekly_observation(site, w))
+    training = filter(locations) do site
+        any(w -> eligible(site, w, Date(2013, 1, 1), Date(2016, 12, 31)), site.weeks)
+    end
+    record["training"] = [site.id for site in training]
+    if isempty(training)
         record["status"] = "no_training_weeks"
+        return missing
+    end
+    counts = record["tuning_weeks"] = Dict(site.id =>
+        count(w -> eligible(site, w, Date(2017, 1, 1), Date(2017, 12, 31)), site.weeks)
+        for site in training)
+    if all(iszero, values(counts))
+        record["status"] = "unresolved_tuning"
         return missing
     end
     candidates = record["candidates"] = Dict{String,Any}[]
@@ -47,9 +60,9 @@ function fit_retained(locations, model, record; fit_problem=R.m10_fit, starts=8,
             "direction" => string(row.features.surface.direction), "smoothing" => row.features.smoothing)))
         return result
     end
-    score(args...) = predict_or_missing(() -> R.tuning_logscore(args...))
-    selection = R.tune_network(locations, model; grid=GRID, starts, iterations,
-                               fit_problem=estimate, score_problem=score)
+    score(args...) = predict_or_missing(() -> R.tuning_logscore(args...; allow_training_only=true))
+    selection = R.tune_network(training, model; grid=GRID, starts, iterations,
+                               fit_problem=estimate, score_problem=score, refit_locations=locations)
     record["tuning"] = [Dict("smoothing" => t.smoothing,
         "direction" => ismissing(t.selected) ? "unavailable" : string(t.selected.direction),
         "log_score" => coalesce(t.score, "unavailable")) for t in selection.trials]

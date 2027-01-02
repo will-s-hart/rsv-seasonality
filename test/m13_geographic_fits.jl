@@ -72,6 +72,17 @@ function expanded_fixture(source, panel)
     return panel
 end
 
+# Preserve the native calendar, exposure and any week across New Year.
+function mask_reports!(site, period)
+    for (i, w) in enumerate(site.weeks)
+        training = w.end_date <= Date(2016, 12, 31)
+        tuning = w.start_date >= Date(2017, 1, 1)
+        (period == :training ? training : tuning) || continue
+        site.weeks[i] = Inputs.NativeWeek(w.start_date, w.end_date, w.days, w.source_week_year,
+            w.source_week_code, missing, w.denominator, w.source_outlier, "suppressed", w.split)
+    end
+end
+
 function example(root)
     Fixture.recovery_fixture(root)
     directory = joinpath(root, "example-constant")
@@ -125,11 +136,51 @@ function example(root)
     @test score(bundle, failed).missing_monotonic == 260
     @test score(bundle, failed).missing_unconstrained == 0
     @test_throws ArgumentError G.predict_or_missing(() -> throw(ArgumentError("bad calendar")))
-    late = deepcopy(inputs.retained)
-    filter!(week -> year(week.start_date) == 2017, first(late).weeks)
-    status = Dict()
-    @test ismissing(G.fit_retained(late, :free, status; fit_problem=mock_fit))
-    @test status["status"] == "no_training_weeks"
+    @testset "Surveillance in only one period" begin
+        for period in (:training, :tuning)
+            masked = deepcopy(bundle)
+            mask_reports!(masked["hhs1"], period)
+            sites = Inputs.geographic_fold_inputs(masked, fold)
+            training_ids = period == :training ? ["JP-47", "hhs5"] : run["retained"]
+            # Check the actual panels of all four strengths and three directions,
+            # including the refits, independently of the saved coverage counts.
+            panels = Dict(2016 => Vector{String}[], 2017 => Vector{String}[])
+            function track_fit(problem; kwargs...)
+                through = year(last(first(problem.panel).days))
+                push!(panels[through], [row.id for row in problem.panel])
+                return mock_fit(problem; kwargs...)
+            end
+            record = Dict()
+            pair = G.predict_pair(sites, fold, record; fit_problem=track_fit, starts=1)
+            @test panels[2016] == fill(training_ids, 12)
+            @test panels[2017] == fill(run["retained"], 3)
+            @test score(bundle, pair).paired_weeks == 260
+            for model in ("free", "monotonic")
+                @test record[model]["training"] == training_ids
+                @test record[model]["tuning_weeks"] ==
+                    Dict(id => id == "hhs1" ? 0 : 52 for id in training_ids)
+                @test all(t -> isfinite(t["log_score"]), record[model]["tuning"])
+            end
+        end
+
+        # No location contributes to both periods. The reports from the late
+        # starter cannot select smoothing for the two training-only locations.
+        disjoint = deepcopy(inputs)
+        mask_reports!(first(disjoint.retained), :training)
+        for site in disjoint.retained[2:end]
+            mask_reports!(site, :tuning)
+        end
+        record = Dict()
+        pair = G.predict_pair(disjoint, fold, record; fit_problem=mock_fit, starts=1)
+        @test score(bundle, pair).paired_weeks == 0
+        for model in ("free", "monotonic")
+            @test record[model]["status"] == "unresolved_tuning"
+            @test !haskey(record[model], "smoothing")
+        end
+        status = Dict()
+        @test ismissing(G.fit_retained(disjoint.retained[1:1], :free, status; fit_problem=mock_fit))
+        @test status["status"] == "no_training_weeks"
+    end
 
     # Collect two saved groups through the study entry point. The extra
     # omission shares the output root but must never enter the comparison.

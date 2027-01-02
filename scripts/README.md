@@ -62,13 +62,22 @@ julia --startup-file=no --project=environments/pilot-profile \
 ```
 
 Each group directory contains `run.toml` and `weekly.csv`. Both networks
-use retained locations alone to estimate the weather scale, centre the
-response, fit on 2013–2016 and select smoothing from 2017 predictions.
+estimate the weather scale, centre the response and fit using retained
+locations with at least one eligible week in 2013–2016. Each model's
+`training` list names these locations. Its `tuning_weeks` table counts
+their eligible 2017 weeks. Each week must lie wholly within its period
+and have a count and positive exposure. All candidates predict the same
+2017 weeks. A location with no such weeks still contributes to training.
+If none of the training locations has an eligible 2017 week, smoothing
+remains unresolved.
+
 All four strengths (0, 1, 10, 100) must qualify. Ties favour less smoothing.
-Both monotonic directions must qualify at each strength and again when
-refitting on 2013–2017. The direction with the higher penalised likelihood
-wins at each fit. The [transfer rule](../src/geographic_validation.jl)
-uses same-country donors and the target's population and testing volume.
+The final refit uses all eligible retained locations in 2013–2017, including
+those first observed in 2017. Both monotonic directions must qualify at
+each strength and again in the final refit. The direction with the higher
+penalised likelihood wins at each fit. The
+[transfer rule](../src/geographic_validation.jl) uses same-country donors
+and the target's population and testing volume.
 
 The weekly file gives the mean case count and negative-binomial shape in
 Japan, or the positivity probability and beta-binomial concentration in

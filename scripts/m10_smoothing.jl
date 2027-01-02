@@ -12,18 +12,26 @@ function m10_surface(f, result; index=nothing)
     return (_, x) -> surface(common, x)
 end
 
-function tuning_logscore(f, result, locations; record_week=(id, week, score) -> nothing)
+function tuning_logscore(f, result, locations; record_week=(id, week, score) -> nothing,
+                         allow_training_only=false)
     length(locations) == length(f.panel) || throw(ArgumentError("retained set changed"))
     fit = result.fit
     waning = fitted_waning(fit, f.settings.waning)
     total = zero(result.loglikelihood)
+    scored_weeks = 0
     for (i, site) in enumerate(locations)
         row = f.panel[i]
         row.id == site.id || throw(ArgumentError("retained locations changed order"))
         last(row.days) == Date(2016, 12, 31) || throw(ArgumentError("expected training through 2016"))
         full = m10_row(site, Date(2017, 12, 31))
         held = findall(w -> full.days[first(w)] >= Date(2017, 1, 1), full.weeks)
-        isempty(held) && return missing
+        # Geographic fits may include training-only locations. The pooled
+        # simulation comparison requires tuning scores at every location.
+        if isempty(held)
+            allow_training_only || return missing
+            continue
+        end
+        scored_weeks += length(held)
         change = row.features.change
         curve = m10_surface(f, result; index=i)
         # Continue through every day, including the unscored week across New
@@ -42,7 +50,7 @@ function tuning_logscore(f, result, locations; record_week=(id, week, score) -> 
             total += score
         end
     end
-    return total
+    return iszero(scored_weeks) ? missing : total
 end
 
 function smoothing_choice(trials)
@@ -54,7 +62,8 @@ end
 """
     tune_network(locations, model; grid=(0, 1, 10, 100), ...)
 
-Select smoothing on complete 2017 weeks within a geographic training set.
+Select smoothing on complete 2017 weeks of locations fitted through 2016.
+The final refit can also include retained locations first observed in 2017.
 Use :free, :monotonic or :varying. At each strength choose the monotonic
 direction by penalised training likelihood before predicting. Reconsider
 direction in the full refit. Return all diagnostics and withhold selection
@@ -62,7 +71,7 @@ if any required fit or score is unavailable.
 """
 function tune_network(locations, model; grid=(0, 1, 10, 100), units=4, rainfall=false,
                       change=false, starts=8, seed=SEED, iterations=500, immunity_days=nothing,
-                      fit_problem=m10_fit, score_problem=tuning_logscore)
+                      fit_problem=m10_fit, score_problem=tuning_logscore, refit_locations=locations)
     model in (:free, :monotonic, :varying) || throw(ArgumentError("unknown network comparison"))
     !isempty(grid) && allunique(grid) && all(x -> isfinite(x) && x >= 0, grid) ||
         throw(ArgumentError("invalid smoothing grid"))
@@ -88,6 +97,6 @@ function tune_network(locations, model; grid=(0, 1, 10, 100), units=4, rainfall=
     end
     smoothing = smoothing_choice(trials)
     ismissing(smoothing) && return (; trials, smoothing, refit=missing, reference=missing)
-    retained = m10_inputs(locations; rainfall)
+    retained = m10_inputs(refit_locations; rainfall)
     return (; trials, smoothing, refit=estimate(retained, smoothing), retained.reference)
 end
