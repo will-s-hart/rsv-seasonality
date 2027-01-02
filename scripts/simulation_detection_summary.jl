@@ -182,31 +182,47 @@ function read_geographic_comparisons(csv, source, planned_ids)
     return decisions
 end
 
-# geographic_pass uses the same decision as interpret_climate_comparison. It is
-# true for ties or an unconstrained lead in both countries, false
-# for a monotonic lead with complete comparison, and missing otherwise.
-function geographic_detection_summary(io, calibration, evaluation, geography)
-    geography_decisions = [get(geography, c.simulation_id, missing) for c in evaluation]
-    println(io, "quantity,evaluation_total,geography_unavailable,calibration_status,",
-            "positive,negative,frequency,lower_95,upper_95,possible_frequency_lower,possible_frequency_upper")
-    retained = loss = unavailable_frequency()
-    if !ismissing(calibration.cutoff)
-        detection = [nonmonotonic_detection(c, calibration.cutoff) for c in evaluation]
-        retained = decision_frequency(detection .& geography_decisions)
-        loss = decision_frequency(detection .& .!geography_decisions)
+moderate_evaluation(evaluation) =
+    filter(c -> c.scenario == "moderate_nonmonotonic", evaluation)
+
+function geographic_eligibility(comparison, cutoff)
+    detection = nonmonotonic_detection(comparison, cutoff)
+    ismissing(detection) && return "eligibility_unresolved"
+    return detection ? "planned" : "skipped"
+end
+
+# geographic_pass comes from the paired weekly scores in both countries.
+function geographic_detection_rows(calibration, evaluation, geography)
+    return map(evaluation) do comparison
+        eligibility = geographic_eligibility(comparison, calibration.cutoff)
+        id = comparison.simulation_id
+        eligibility == "skipped" &&
+            return (; simulation_id=id, status=eligibility, retained=false, lost=false)
+        eligibility == "eligibility_unresolved" &&
+            return (; simulation_id=id, status=eligibility, retained=missing, lost=missing)
+        decision = get(geography, id, missing)
+        status = ismissing(decision) ? "prediction_missing" :
+                 decision ? "prediction_passed" : "prediction_failed"
+        return (; simulation_id=id, status, retained=decision, lost=!decision)
     end
-    for (quantity, result) in (("retained_detection", retained), ("detection_loss", loss))
-        row = (quantity, length(evaluation), count(ismissing, geography_decisions), calibration.status, result...)
+end
+
+function geographic_detection_summary(io, calibration, rows)
+    println(io, "quantity,evaluation_total,geography_skipped,geography_eligibility_unresolved,",
+            "geography_missing,calibration_status,positive,negative,frequency,lower_95,upper_95,",
+            "possible_frequency_lower,possible_frequency_upper")
+    counts = [count(row -> row.status == status, rows)
+              for status in ("skipped", "eligibility_unresolved", "prediction_missing")]
+    for (quantity, field) in (("retained_detection", :retained), ("detection_loss", :lost))
+        result = ismissing(calibration.cutoff) ? unavailable_frequency() :
+                 decision_frequency(getproperty.(rows, field))
+        row = (quantity, length(rows), counts..., calibration.status, result...)
         println(io, join((coalesce(value, "") for value in row), ','))
     end
 end
 
-function run_detection_summary(calibration_path, evaluation_path, alpha, output;
-                               local_responses=false, planned_study=false, geographic_path=nothing)
-    if !isnothing(geographic_path) && (!planned_study || local_responses)
-        error("Geographic prediction requires the planned unconstrained-versus-monotonic study")
-    end
-    started = now(UTC)
+function read_detection_inputs(calibration_path, evaluation_path; local_responses=false,
+                               planned_study=false)
     calibration_csv, evaluation_csv = read(calibration_path, String), read(evaluation_path, String)
     calibration, calibration_ids = read_comparisons(calibration_csv, calibration_path;
                                                     local_responses, allow_empty=planned_study)
@@ -218,12 +234,23 @@ function run_detection_summary(calibration_path, evaluation_path, alpha, output;
         calibration = complete_comparisons(calibration, planned_calibration, calibration_path)
         evaluation = complete_comparisons(evaluation, planned_evaluation, evaluation_path)
     end
+    return (; calibration, calibration_ids, calibration_csv, evaluation, evaluation_ids, evaluation_csv)
+end
+
+function run_detection_summary(calibration_path, evaluation_path, alpha, output;
+                               local_responses=false, planned_study=false, geographic_path=nothing)
+    if !isnothing(geographic_path) && (!planned_study || local_responses)
+        error("Geographic prediction requires the planned unconstrained-versus-monotonic study")
+    end
+    started = now(UTC)
+    (; calibration, calibration_ids, calibration_csv, evaluation, evaluation_ids, evaluation_csv) =
+        read_detection_inputs(calibration_path, evaluation_path; local_responses, planned_study)
     cutoff = calibrate_gain(calibration, alpha)
     geography = if !isnothing(geographic_path)
-        moderate = filter(c -> c.scenario == "moderate_nonmonotonic", evaluation)
+        moderate = moderate_evaluation(evaluation)
         csv = read(geographic_path, String)
         comparisons = read_geographic_comparisons(csv, geographic_path, Set(c.simulation_id for c in moderate))
-        (; moderate, comparisons, sha256=bytes2hex(sha256(csv)))
+        (; rows=geographic_detection_rows(cutoff, moderate, comparisons), sha256=bytes2hex(sha256(csv)))
     end
 
     repo = dirname(@__DIR__)
@@ -257,7 +284,13 @@ function run_detection_summary(calibration_path, evaluation_path, alpha, output;
         end
         if !isnothing(geography)
             open(joinpath(directory, "geographic_detection_summary.csv"), "w") do io
-                geographic_detection_summary(io, cutoff, geography.moderate, geography.comparisons)
+                geographic_detection_summary(io, cutoff, geography.rows)
+            end
+            open(joinpath(directory, "geographic_detection_draws.csv"), "w") do io
+                println(io, "simulation_id,status")
+                for row in geography.rows
+                    println(io, row.simulation_id, ',', row.status)
+                end
             end
         end
         record["end_utc"] = string(now(UTC))
