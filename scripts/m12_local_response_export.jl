@@ -7,8 +7,8 @@ using RSVSeasonality: ClimateNetwork, LocationNetwork, climate_parameters, locat
     compare_local_climate_responses, observation_draws, LOCAL_WEATHER_REFERENCES
 
 include("read_m9_bundle.jl")
-using .M9FittingInputs: read_weeks, read_coverage, weekly_observation
-using .M9FittingInputs.M9BundleFormat: geography, read_table, LAST_DAY
+using .M9FittingInputs: read_weeks, read_coverage, read_demography, weekly_observation, _geographic_week
+using .M9FittingInputs.M9BundleFormat: geography, read_table, FIRST_DAY, LAST_DAY, TERMINAL_DAY
 
 const ROLES = ("calibration", "evaluation")
 const WINDOW = ("2013-01-01", string(LAST_DAY))
@@ -23,6 +23,23 @@ const FIT_DEFAULTS = (; rainfall=false, japan_baseline_change=false, units=4, st
 
 digest(path) = bytes2hex(open(sha256, path))
 csv(io, row...) = println(io, join((coalesce(value, "") for value in row), ','))
+
+# Record the model inputs shared by calibration draws with independently sampled counts.
+function training_panel_sha256(daily_demography, calendar)
+    rows = IOBuffer()
+    csv(rows, "training_panel", 1)
+    for site in sort(calendar; by=site -> site.id)
+        csv(rows, "location", site.id, site.country_code)
+        for key in sort!(collect(keys(site.weeks)))
+            csv(rows, "week", key[2], key[3], site.weeks[key], site.exposures[key])
+        end
+        dates = FIRST_DAY[site.country_code]:TERMINAL_DAY
+        for (date, (population, births)) in zip(dates, daily_demography(site))
+            csv(rows, "demography", date, population, births)
+        end
+    end
+    return bytes2hex(sha256(take!(rows)))
+end
 
 function fit_file(fit, name)
     path = joinpath(fit.directory, name)
@@ -143,15 +160,26 @@ function native_calendar(job, weather)
     ids = [id for (id, info) in zip(g.ids, availability) if info.status == "available" &&
            (!job.settings.rainfall || info.rainfall_missing_days == 0)]
     weeks = read_weeks(path("weekly.csv"), g.ids, g.countries)
-    return map(ids) do id
+    sites = map(ids) do id
         country_code = g.countries[id]
-        observations = Dict((id, week.start_date, week.end_date) => (week.count, week.denominator)
-                            for week in weeks[id] if Date(2013, 1, 1) <= week.start_date <= week.end_date <= LAST_DAY &&
-                            !ismissing(weekly_observation(country_code, week)))
-        native_weeks = Dict((id, week.start_date, week.end_date) => haskey(observations, (id, week.start_date, week.end_date))
-                            for week in weeks[id] if Date(2013, 1, 1) <= week.start_date <= week.end_date <= LAST_DAY)
-        return (; id, country_code, observations, weeks=native_weeks)
+        week_key(week) = (id, week.start_date, week.end_date)
+        training_weeks = filter(_geographic_week, weeks[id])
+        observations = Dict(week_key(week) => (week.count, week.denominator)
+                            for week in training_weeks if !ismissing(weekly_observation(country_code, week)))
+        native_weeks = Dict(week_key(week) => haskey(observations, week_key(week)) for week in training_weeks)
+        exposures = Dict(week_key(week) => week.denominator for week in training_weeks)
+        return (; id, country_code, observations, weeks=native_weeks, exposures)
     end
+    return (; sites, geography=g, demography_path=path("demography_daily.csv"),
+            demography_pin=get(files, "demography_daily.csv", nothing))
+end
+
+function calibration_panel_sha256(calendar)
+    (; sites, geography, demography_path, demography_pin) = calendar
+    !isnothing(demography_pin) && isfile(demography_path) && digest(demography_path) == demography_pin ||
+        return nothing
+    daily = read_demography(demography_path, geography.ids, geography.countries)
+    return training_panel_sha256(site -> daily[site.id], sites)
 end
 
 function paired_input(fit, calendar)
@@ -202,11 +230,12 @@ function compare_job(job, weather)
     end
     comparison = missing
     weather_status = job.role == "calibration" ? "calibration" : "local_unavailable"
-    calendar = (shared.ok || varying.ok) ? native_calendar(job, weather) : nothing
-    if job.role == "evaluation" && varying.ok && isnothing(calendar)
+    native = (shared.ok || varying.ok) ? native_calendar(job, weather) : nothing
+    if job.role == "evaluation" && varying.ok && isnothing(native)
         weather_status = "calendar_unavailable"
     end
-    if !isnothing(calendar)
+    if !isnothing(native)
+        calendar = native.sites
         scores = missing
         if shared.ok && varying.ok
             shared_scores = paired_input(shared, calendar)
@@ -248,7 +277,8 @@ function compare_job(job, weather)
             weather_status = "weather_unavailable"
         end
     end
-    return (; shared, varying, fit_status, comparison, weather_status)
+    panel_hash = job.role == "calibration" && fit_status == "ok" ? calibration_panel_sha256(native) : nothing
+    return (; shared, varying, fit_status, comparison, weather_status, panel_hash)
 end
 
 function reference_effects(fit, weather, calendar)
@@ -279,6 +309,7 @@ end
 
 function write_comparisons(output, jobs, weather)
     comparisons = Dict(role => IOBuffer() for role in ROLES)
+    calibration_panels = Set{Union{Nothing,String}}()
     for io in values(comparisons)
         println(io, "scenario,simulation_id,fit_status,local_loglik,shared_loglik,supported_shape_difference")
     end
@@ -289,7 +320,8 @@ function write_comparisons(output, jobs, weather)
             println(contrasts, "scenario,simulation_id,weather_status,from,to,location,log_multiplier_change,",
                                "locations_supporting_both,range_of_log_changes")
             for job in jobs
-                (; shared, varying, fit_status, comparison, weather_status) = compare_job(job, weather)
+                (; shared, varying, fit_status, comparison, weather_status, panel_hash) = compare_job(job, weather)
+                job.role == "calibration" && fit_status == "ok" && push!(calibration_panels, panel_hash)
                 likelihoods = ismissing(comparison) ? (missing, missing) :
                               (comparison.local_loglik, comparison.shared_loglik)
                 flag = weather_status == "ok" ? comparison.shape_difference : missing
@@ -326,6 +358,7 @@ function write_comparisons(output, jobs, weather)
     for role in ROLES
         write(joinpath(output, role * ".csv"), take!(comparisons[role]))
     end
+    return length(calibration_panels) == 1 ? only(calibration_panels) : nothing
 end
 
 function export_responses(weather_path, configuration, output, directories)
@@ -342,12 +375,15 @@ function export_responses(weather_path, configuration, output, directories)
     output = abspath(output)
     ispath(output) && error("output already exists at $output")
     mktempdir(mkpath(dirname(output))) do directory
-        write_comparisons(directory, jobs, weather)
+        panel_hash = write_comparisons(directory, jobs, weather)
         record = Dict("data_kind" => "synthetic", "configuration" => configuration,
             "batch_run_sha256" => [batch.hash for batch in batches],
+            "fit_settings" => Dict(string(k) => v for (k, v) in pairs(settings) if !isnothing(v)),
+            "calibration_sha256" => digest(joinpath(directory, "calibration.csv")),
             "weather_coverage_sha256" => weather.coverage_hash, "weather_run_sha256" => weather.record_hash,
             "commit" => readchomp(`git -C $(dirname(@__DIR__)) rev-parse HEAD`),
             "julia_version" => string(VERSION), "started_at_utc" => started, "finished_at_utc" => now(UTC))
+        isnothing(panel_hash) || (record["training_panel_sha256"] = panel_hash)
         open(io -> TOML.print(io, record; sorted=true), joinpath(directory, "run.toml"), "w")
         mv(directory, output)
     end

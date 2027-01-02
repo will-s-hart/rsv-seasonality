@@ -76,3 +76,5 @@ end
     @test point.highest == 2
     @test point.candidates[point.highest] == higher
 end
+
+include("m13_regional_profiles.jl")
