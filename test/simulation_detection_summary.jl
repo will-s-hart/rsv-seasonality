@@ -1,6 +1,11 @@
 using Test
 
 include("../scripts/simulation_detection_summary.jl")
+include("../scripts/m12_geographic_omission_plans.jl")
+include("../scripts/m13_geographic_prediction.jl")
+using .M12GeographicOmissionPlans: write_geographic_omission_plan
+using .M13GeographicPrediction: write_geographic_pass
+using RSVSeasonality: geographic_folds
 
 comparison_csv(rows...) = join((COMPARISON_HEADER, rows...), '\n') * "\n"
 comparisons(rows...) = first(read_comparisons(comparison_csv(rows...), "synthetic fixture"))
@@ -293,13 +298,40 @@ end
         calibration = joinpath(directory, "calibration.csv")
         evaluation = joinpath(directory, "evaluation.csv")
         geography = joinpath(directory, "geography.csv")
+        panels = joinpath(directory, "panels with spaces")
+        planfile = joinpath(directory, "omission_plans", "plan.toml")
+        moderate_id(i) = only(observation_draws(:moderate_nonmonotonic, :evaluation, i)).simulation_id
         write(calibration, comparison_csv(STUDY_CALIBRATION...))
         write(evaluation, comparison_csv(
-            (study_score(:moderate_nonmonotonic, i, i <= 80 ? 97 : 96) for i in 1:100)...))
-        moderate_id(i) = only(observation_draws(:moderate_nonmonotonic, :evaluation, i)).simulation_id
-        rows = ["$(moderate_id(i)),$(i <= 65)" for i in 1:75]
-        header = "simulation_id,geographic_pass"
-        write(geography, join([header; reverse(rows); "$(moderate_id(76)),"], '\n') * "\n")
+            (study_score(:moderate_nonmonotonic, i, i <= 80 ? 97 : 96) for i in 100:-1:1)...))
+
+        @test write_geographic_omission_plan(calibration, evaluation, 0.05, panels, planfile) == planfile
+        plan = TOML.parsefile(planfile)
+        draws, folds = plan["dataset"], plan["fold"]
+        @test length(draws) == 100
+        @test plan["loglik_gain_cutoff"] == 96
+        @test plan["role"] == "evaluation"
+        @test plan["smoothing_scope"] == "retained_locations_per_fold"
+        @test plan["configuration"]["smoothing"] == Dict(model => [0, 1, 10, 100]
+                                                        for model in ("free", "monotonic"))
+        @test plan["configuration"]["units"] == 4
+        @test plan["configuration"]["starts"] == 8
+        @test !plan["configuration"]["rainfall"] && !plan["configuration"]["japan_baseline_change"]
+        @test [fold["id"] for fold in folds] == string.([fold.id for fold in geographic_folds()])
+        @test [fold["targets"] for fold in folds] == [collect(fold.targets) for fold in geographic_folds()]
+        @test [fold["country_code"] for fold in folds] == [fold.country_code for fold in geographic_folds()]
+        @test all(draw["simulation_id"] == moderate_id(i) && draw["index"] == i &&
+                  draw["panel"] == joinpath(panels, moderate_id(i)) &&
+                  draw["reporting"] == "constant" for (i, draw) in enumerate(draws))
+        @test all(draw["status"] == "planned" && draw["folds"] == getindex.(folds, "id") for draw in draws[1:80])
+        @test all(draw["status"] == "skipped" && isempty(draw["folds"]) for draw in draws[81:100])
+        @test sum(draw -> length(draw["folds"]), draws) == 1120
+        @test !ispath(panels)
+        @test write_geographic_omission_plan(calibration, evaluation, 0.05, panels, planfile) == planfile
+        @test_throws "plan changed" write_geographic_omission_plan(calibration, evaluation, 0.06, panels, planfile)
+
+        decisions = [moderate_id(i) => (i <= 65) for i in 75:-1:1]
+        open(io -> write_geographic_pass(io, [decisions; moderate_id(76) => missing]), geography, "w")
         summarize(output) = detection_summary_cli(["--planned-study", "--geographic=$geography",
                                                      calibration, evaluation, "0.05", output])
 
@@ -308,28 +340,60 @@ end
         @test summary_rows(output)["moderate_nonmonotonic"]["detection_frequency"] == "0.8"
         file = "geographic_detection_summary.csv"
         report = readlines(joinpath(output, file))
-        @test report[2] == "retained_detection,100,25,ok,65,30,,,,0.65,0.7"
-        @test report[3] == "detection_loss,100,25,ok,10,85,,,,0.1,0.15"
+        @test report[2] == "retained_detection,100,20,0,5,ok,65,30,,,,0.65,0.7"
+        @test report[3] == "detection_loss,100,20,0,5,ok,10,85,,,,0.1,0.15"
+        status = readlines(joinpath(output, "geographic_detection_draws.csv"))
+        @test length(status) == 101
+        @test status[2] == "$(moderate_id(1)),prediction_passed"
+        @test status[67] == "$(moderate_id(66)),prediction_failed"
+        @test status[77] == "$(moderate_id(76)),prediction_missing"
+        @test status[78] == "$(moderate_id(77)),prediction_missing"
+        @test status[82] == "$(moderate_id(81)),skipped"
         @test TOML.parsefile(joinpath(output, "run.toml"))["geographic_sha256"] ==
               bytes2hex(sha256(read(geography)))
 
-        # Missing geography on known non-detections cannot change either answer.
         open(geography, "a") do io
             foreach(i -> println(io, moderate_id(i), ",true"), 76:80)
         end
         @test_throws "duplicate simulation ID" summarize(joinpath(directory, "duplicate"))
-        write(geography, join([header; rows; ["$(moderate_id(i)),true" for i in 76:80]], '\n') * "\n")
+        # An extra prediction on a skipped draw cannot affect either frequency.
+        extra = [moderate_id(i) => true for i in 76:81]
+        open(io -> write_geographic_pass(io, [decisions; extra]), geography, "w")
         output = joinpath(directory, "resolved")
         summarize(output)
         report = readlines(joinpath(output, file))
-        @test startswith(report[2], "retained_detection,100,20,ok,70,30,0.7,")
-        @test startswith(report[3], "detection_loss,100,20,ok,10,90,0.1,")
-        @test parse(Float64, split(report[3], ',')[8]) ≈ 0.0490 atol=0.0001
+        @test startswith(report[2], "retained_detection,100,20,0,0,ok,70,30,0.7,")
+        @test startswith(report[3], "detection_loss,100,20,0,0,ok,10,90,0.1,")
+        @test parse(Float64, split(report[3], ',')[10]) ≈ 0.0490 atol=0.0001
+
+        # A high gain without a supported shape cannot schedule work. Missing
+        # shape or fit evidence also cannot, and remains in the frequency bounds.
+        write(evaluation, comparison_csv(study_score(:moderate_nonmonotonic, 1, 97),
+                                        study_score(:moderate_nonmonotonic, 2, 97; shape=false),
+                                        study_score(:moderate_nonmonotonic, 3, 97; shape=""),
+                                        "moderate_nonmonotonic,$(moderate_id(4)),monotonic_unusable,,,true"))
+        path = joinpath(directory, "unresolved-eligibility.toml")
+        write_geographic_omission_plan(calibration, evaluation, 0.05, panels, path)
+        draws = TOML.parsefile(path)["dataset"]
+        @test getindex.(draws[1:5], "status") ==
+              ["planned", "skipped", "eligibility_unresolved", "eligibility_unresolved", "eligibility_unresolved"]
+        @test sum(draw -> length(draw["folds"]), draws) == 14
+        open(io -> write_geographic_pass(io, [moderate_id(1) => true, moderate_id(3) => false]), geography, "w")
+        output = joinpath(directory, "unresolved_eligibility")
+        summarize(output)
+        @test readlines(joinpath(output, file))[2] == "retained_detection,100,1,98,0,ok,1,1,,,,0.01,0.99"
+        @test readlines(joinpath(output, file))[3] == "detection_loss,100,1,98,0,ok,0,2,,,,0.0,0.98"
 
         write(calibration, comparison_csv(STUDY_CALIBRATION[1:99]...))
         output = joinpath(directory, "incomplete_calibration")
         summarize(output)
-        @test readlines(joinpath(output, file))[2] == "retained_detection,100,20,incomplete,,,,,,,"
+        @test readlines(joinpath(output, file))[2] == "retained_detection,100,1,99,0,incomplete,,,,,,,"
+        path = joinpath(directory, "incomplete-calibration.toml")
+        write_geographic_omission_plan(calibration, evaluation, 0.05, panels, path)
+        plan = TOML.parsefile(path)
+        @test !haskey(plan, "loglik_gain_cutoff")
+        @test plan["calibration_status"] == "incomplete"
+        @test all(draw -> isempty(draw["folds"]), plan["dataset"])
 
         open(geography, "a") do io
             println(io, "evaluation-flat-1,true")
