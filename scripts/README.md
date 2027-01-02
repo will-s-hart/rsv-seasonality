@@ -81,8 +81,9 @@ prediction and paired weeks where both models give zero probability to the
 observed count. Incomplete or undefined comparisons have a blank gain. Each
 country total requires complete comparisons in all its scheduled locations.
 
-For the planned moderate-effect simulations, collect one
-`simulation_id => comparison.geographic_pass` pair per dataset. Use
+For the [planned moderate-effect omissions](#plan-geographic-omissions-for-simulated-surveillance),
+collect one `simulation_id => comparison.geographic_pass` pair per scheduled
+dataset. Use
 `write_geographic_pass(io, decisions)` to write these as the
 `--geographic` input to the [detection summary](#simulation-study-detection-frequencies).
 A complete comparison passes when the unconstrained model ties or leads in
@@ -497,6 +498,33 @@ supported in that location. Each mark represents the difference in log climate
 effect between the bin centres at the exact fixed temperature. Display
 increments separately to preserve gaps and changes in the contributing locations.
 
+## Plan geographic omissions for simulated surveillance
+
+Use the [omission planner](m12_geographic_omission_plans.jl) on the reference
+temperature and humidity comparison. Supply the same calibration and
+evaluation tables used for the detection summary.
+
+```sh
+julia --startup-file=no --project=environments/pilot-profile scripts/m12_geographic_omission_plans.jl \
+  "$CALIBRATION_CSV" "$EVALUATION_CSV" 0.05 "$PANELS" "$OMISSION_PLAN"
+```
+
+The TOML lists all 100 constant-reporting moderate-effect draws. A draw with
+a supported interior minimum and a positive gain strictly above the cutoff
+has status `planned` and gets all 14 geographic folds. A draw with a known
+failure of either criterion is `skipped`. A draw whose eligibility cannot be
+determined is `eligibility_unresolved`. Both have empty fold lists, and no
+draw is scheduled while the calibration cutoff is unavailable.
+
+Each fold ID refers to a table under `fold` giving the country and omitted
+location IDs. For each scheduled draw, the synthetic bundle is at
+`<panel>/<simulation_id>`, using the same parent directory convention as
+the full-panel simulation plans. Select smoothing within the retained
+locations of each fold, using both monotonic directions, and refit on those
+locations before predicting the omitted ones. The plan records the grid and
+fit settings. Planning reads only the comparison CSVs and leaves fitting
+and prediction to the study workflow after Methods approval.
+
 ## Simulation study detection frequencies
 
 Summarise how often the fitted climate effect has a supported interior minimum and the unconstrained model fits better than the monotonic model.
@@ -538,9 +566,13 @@ either country, and blank when geographic prediction is unresolved.
 
 `geographic_detection_summary.csv` reports detection with geographic prediction
 required and the share of simulations detected before this requirement but
-excluded by it. Both use all planned moderate-effect datasets. A missing row
-leaves geography unknown. When any decisions are unresolved, the frequency
-bounds show what is possible if the missing evidence goes either way.
+excluded by it. Both use all 100 planned moderate-effect datasets. The summary
+counts known non-detections whose prediction was skipped, draws with unresolved
+eligibility and eligible draws with missing predictions separately. An absent
+row or blank decision for an eligible draw counts as missing. The per-draw
+`geographic_detection_draws.csv` also identifies eligible draws whose prediction
+passed or failed the criterion. The frequency bounds cover all unresolved
+decisions when the calibration cutoff is available.
 
 The proposed calibration uses the upper-tail rank among the independent monotonic simulations. With *n* calibration gains, the rank probability for a new gain is (1 + the number of calibration gains at least as large) / (*n* + 1). The command computes the equivalent cutoff for the supplied `ALPHA` and requires the new gain to strictly exceed it. Ties at the cutoff fail to clear it. The rank statement applies to an exchangeable draw from the same generating scenario and fitting procedure. If any calibration pair is unusable or `ALPHA` is below 1/(*n* + 1), the cutoff and detection frequencies are blank.
 

@@ -33,3 +33,11 @@ The detection panel marks the study aims of at most 5% under a monotonic
 effect and at least 80% under a moderate non-monotonic effect. The analysis
 and interpretation follow the
 [approved model description once available](../notes/analysis-plan.md#m12-model-description-and-simulation-study).
+
+For the Figure 5 text, use `geographic_detection_summary.csv` from the
+[simulation detection summary](../scripts/README.md#simulation-study-detection-frequencies).
+Report the proportion of the 100 moderate-effect simulations detected
+after requiring geographic prediction and the percentage-point loss caused
+by the requirement. Give bounds when eligible predictions or the evidence
+needed to determine eligibility are missing. Also report how many
+simulations were skipped after a failed shape or gain test.
